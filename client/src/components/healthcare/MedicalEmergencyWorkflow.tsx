@@ -232,7 +232,7 @@ export default function MedicalEmergencyWorkflow({
                   );
                 })}
               </div>
-              <p className="text-xs text-slate-600 lg:border-l lg:border-emerald-200 lg:pl-5 shrink-0">
+              <p className="text-xs text-slate-600 lg:border-l lg:border-emerald-200 lg:pl-5 lg:shrink-0">
                 <span className="inline-flex items-center gap-1.5">
                   <HeartHandshake className="w-4 h-4 text-emerald-700" />
                   Every case verified · every rupee tracked ·{" "}

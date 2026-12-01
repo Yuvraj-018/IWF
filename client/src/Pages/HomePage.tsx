@@ -252,7 +252,7 @@ function HeroSection({ lang }: LanguageProp) {
               <a href="/about" className="bg-[#0b1f3b] hover:bg-[#163a69] text-white font-bold px-6 py-2.5 rounded shadow transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider text-xs">
                 KNOW MORE
               </a>
-              <a href="/volunteer" className="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-bold px-6 py-2.5 rounded shadow transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider text-xs">
+              <a href="/volunteer" className="bg-[#2b88d8] hover:bg-[#1c558c] text-white font-bold px-6 py-2.5 rounded shadow transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider text-xs">
                 GET INVOLVED
               </a>
               <a href="/donate" className="bg-[#f97316] hover:bg-orange-600 text-white font-bold px-6 py-2.5 rounded shadow transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider text-xs">
@@ -649,7 +649,7 @@ function ImpactStats({ lang }: LanguageProp) {
           subtitle={t.ourImpactSub}
         />
 
-        <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
           {dynamicStats.map((stat, i) => (
             <StatCard key={stat.label} stat={stat} visible={visible} lang={lang} index={i} />
           ))}
@@ -1018,17 +1018,18 @@ function GallerySection({ lang }: LanguageProp) {
   const albums = dynamicAlbums.length > 0 ? dynamicAlbums : fallbackAlbums;
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [colsPerView, setColsPerView] = useState(1);
   const [maxIndex, setMaxIndex] = useState(2);
+  const galleryTouchStart = useRef<number>(0);
+  const galleryTouchDelta = useRef<number>(0);
 
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth >= 1024) {
-        setMaxIndex(Math.max(0, albums.length - 4));
-      } else if (window.innerWidth >= 640) {
-        setMaxIndex(Math.max(0, albums.length - 2));
-      } else {
-        setMaxIndex(Math.max(0, albums.length - 1));
-      }
+      const cols = window.innerWidth >= 1024 ? 4 : window.innerWidth >= 640 ? 2 : 1;
+      const nextMax = Math.max(0, albums.length - cols);
+      setColsPerView(cols);
+      setMaxIndex(nextMax);
+      setCurrentIndex((prev) => Math.min(prev, nextMax));
     };
     handleResize();
     window.addEventListener("resize", handleResize);
@@ -1068,56 +1069,78 @@ function GallerySection({ lang }: LanguageProp) {
     <section className="py-5 bg-white border-y border-slate-100 overflow-hidden">
       <div className="max-w-7xl mx-auto px-4">
 
-        {/* Header Title and navigation arrows */}
-        <div className="flex items-center justify-between mb-4 relative">
-          <div className="flex-1">
-            <SectionHeader
-              tag={lang === "en" ? "GALLERY" : "गैलरी"}
-              title={lang === "en" ? "A VISUAL JOURNEY OF IMPACT" : "दृश्य यात्रा"}
-              subtitle={lang === "en" ? "Stories of People, Communities and Change. Click any album to view all photos." : "लोगों, समुदायों और परिवर्तन की कहानियाँ। सभी तस्वीरें देखने के लिए किसी भी एल्बम पर क्लिक करें।"}
-            />
-          </div>
+        {/* Header Title */}
+        <div className="mb-2">
+          <SectionHeader
+            tag={lang === "en" ? "GALLERY" : "गैलरी"}
+            title={lang === "en" ? "A VISUAL JOURNEY OF IMPACT" : "दृश्य यात्रा"}
+            subtitle={lang === "en" ? "Stories of People, Communities and Change. Click any album to view all photos." : "लोगों, समुदायों और परिवर्तन की कहानियाँ। सभी तस्वीरें देखने के लिए किसी भी एल्बम पर क्लिक करें।"}
+          />
+        </div>
 
-          {/* Navigation controls */}
-          <div className="absolute right-0 top-2 flex items-center gap-2">
+        {/* Navigation controls placed cleanly below subtitle so they never collide with title */}
+        {maxIndex > 0 && (
+          <div className="flex items-center justify-center sm:justify-end gap-2.5 mb-3">
             <button
+              type="button"
               onClick={handlePrev}
               disabled={currentIndex === 0}
-              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-all cursor-pointer ${
+              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-all cursor-pointer ${
                 currentIndex === 0
                   ? "border-slate-200 text-slate-300 cursor-not-allowed"
-                  : "border-brand-orange text-brand-orange hover:bg-brand-orange hover:text-white"
+                  : "border-brand-orange text-brand-orange hover:bg-brand-orange hover:text-white shadow-2xs"
               }`}
               aria-label="Previous Slide"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
+            <span className="text-xs font-semibold text-slate-500 sm:hidden tabular-nums">
+              {currentIndex + 1} / {maxIndex + 1}
+            </span>
             <button
+              type="button"
               onClick={handleNext}
               disabled={currentIndex >= maxIndex}
-              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-all cursor-pointer ${
+              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-all cursor-pointer ${
                 currentIndex >= maxIndex
                   ? "border-slate-200 text-slate-300 cursor-not-allowed"
-                  : "border-brand-orange text-brand-orange hover:bg-brand-orange hover:text-white"
+                  : "border-brand-orange text-brand-orange hover:bg-brand-orange hover:text-white shadow-2xs"
               }`}
               aria-label="Next Slide"
             >
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
-        </div>
+        )}
 
         {/* Carousel Viewport of Albums */}
-        <div className="relative w-full overflow-hidden">
+        <div
+          className="relative w-full overflow-hidden"
+          onTouchStart={(e) => {
+            galleryTouchStart.current = e.touches[0].clientX;
+            galleryTouchDelta.current = 0;
+          }}
+          onTouchMove={(e) => {
+            galleryTouchDelta.current = e.touches[0].clientX - galleryTouchStart.current;
+          }}
+          onTouchEnd={() => {
+            if (Math.abs(galleryTouchDelta.current) > 45) {
+              if (galleryTouchDelta.current < 0) handleNext();
+              else handlePrev();
+            }
+          }}
+        >
           <div
             className="flex gap-4 w-full transition-transform duration-500 ease-out"
-            style={{ transform: `translateX(-${currentIndex * (100 / (maxIndex <= 2 ? 4 : 2))}%` }}
+            style={{
+              transform: `translateX(calc(-${currentIndex} * (${100 / colsPerView}% + ${16 / colsPerView}px)))`,
+            }}
           >
             {albums.map((album, idx) => (
               <div
                 key={album.albumId || idx}
                 onClick={() => openAlbum(album)}
-                className="w-[calc(100%-16px)] shrink-0 sm:w-[calc(50%-12px)] lg:w-[calc(25%-12px)] rounded-2xl overflow-hidden shadow-md border border-slate-100 group relative aspect-[4/3] bg-slate-900 cursor-pointer"
+                className="w-full shrink-0 sm:w-[calc((100%-16px)/2)] lg:w-[calc((100%-48px)/4)] rounded-2xl overflow-hidden shadow-md border border-slate-100 group relative aspect-[4/3] bg-slate-900 cursor-pointer"
               >
                 {/* Image */}
                 <img
@@ -1162,8 +1185,25 @@ function GallerySection({ lang }: LanguageProp) {
           </div>
         </div>
 
+        {/* Carousel Pagination Dots */}
+        {maxIndex > 0 && (
+          <div className="flex items-center justify-center gap-1.5 mt-4">
+            {Array.from({ length: maxIndex + 1 }).map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setCurrentIndex(idx)}
+                aria-label={`Go to gallery slide ${idx + 1}`}
+                className={`h-2 rounded-full transition-all cursor-pointer ${
+                  currentIndex === idx ? "w-6 bg-brand-orange" : "w-2 bg-slate-300 hover:bg-slate-400"
+                }`}
+              />
+            ))}
+          </div>
+        )}
+
         {/* View All link below the carousel */}
-        <div className="text-center mt-5">
+        <div className="text-center mt-4">
           <a
             href="/media/gallery"
             className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-green hover:text-brand-green-dark hover:underline transition-colors uppercase tracking-wider"

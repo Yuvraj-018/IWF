@@ -199,7 +199,7 @@ export default function PatientProfilePage() {
                   </div>
 
                   <div>
-                    <div className="flex items-baseline gap-3">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
                         {patient.name}
                       </h1>
@@ -227,7 +227,7 @@ export default function PatientProfilePage() {
 
                   {/* Hospital Info Card */}
                   <div className="bg-sky-50/70 border border-sky-200/80 rounded-2xl p-4">
-                    <div className="flex items-center justify-between gap-2 mb-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                       <div className="flex items-center gap-2">
                         <Building2 className="w-4 h-4 text-sky-700 shrink-0" />
                         <span className="text-[11px] font-black text-sky-800 uppercase tracking-wider">
@@ -315,7 +315,7 @@ export default function PatientProfilePage() {
                             ●
                           </div>
                           <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs">
-                            <div className="flex items-center justify-between gap-2 mb-1">
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                               <span className="font-bold text-slate-900 text-xs">
                                 {update.title}
                               </span>
@@ -468,7 +468,7 @@ export default function PatientProfilePage() {
 
               {/* Contact + transparency pledge */}
               <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-slate-900">Questions about this case?</p>
                     <p className="text-xs text-slate-500">Our team is here to help.</p>

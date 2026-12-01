@@ -185,7 +185,7 @@ function RedesignHeroSection() {
                   <Icon className="w-4.5 h-4.5 text-[#f97316]" />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-lg sm:text-xl font-semibold text-slate-900 block leading-tight whitespace-nowrap">
+                  <span className="text-base sm:text-xl font-semibold text-slate-900 block leading-tight">
                     {value}
                   </span>
                   <span className="text-xs text-slate-500 leading-tight">{label}</span>

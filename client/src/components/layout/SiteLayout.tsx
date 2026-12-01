@@ -586,7 +586,7 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
     <footer className="w-full">
       {/* 6 Core Values Strip */}
       <div className="bg-[#07162c] text-white border-t border-b border-white/10 py-5 px-4 md:px-8">
-        <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 divide-y md:divide-y-0 md:divide-x divide-white/10 gap-3 md:gap-0">
+        <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 lg:divide-x divide-white/10 gap-3 lg:gap-0">
           {[
             {
               Icon: ShieldCheck,
