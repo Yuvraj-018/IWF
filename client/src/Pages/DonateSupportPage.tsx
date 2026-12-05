@@ -91,42 +91,42 @@ const MORE_THAN_DONATION: {
   cta: string;
   to: string;
 }[] = [
-  {
-    icon: HeartHandshake,
-    title: "Volunteer with ISLAH",
-    desc: "Give your time and skills.",
-    cta: "Volunteer With Us",
-    to: "/volunteer",
-  },
-  {
-    icon: Handshake,
-    title: "Partner with ISLAH",
-    desc: "Build a structured institutional collaboration.",
-    cta: "Explore Partnership",
-    to: "/partner",
-  },
-  {
-    icon: GraduationCap,
-    title: "Become a Mentor",
-    desc: "Share knowledge and experience.",
-    cta: "Become a Mentor",
-    to: "/mentor",
-  },
-  {
-    icon: Target,
-    title: "Sponsor a Programme",
-    desc: "Support a defined programme or initiative.",
-    cta: "Sponsor a Programme",
-    to: "/sponsor",
-  },
-  {
-    icon: UserPlus,
-    title: "Become a Member",
-    desc: "Join the ISLAH community.",
-    cta: "Become a Member",
-    to: "/membership",
-  },
-];
+    {
+      icon: HeartHandshake,
+      title: "Volunteer with ISLAH",
+      desc: "Give your time and skills.",
+      cta: "Volunteer With Us",
+      to: "/volunteer",
+    },
+    {
+      icon: Handshake,
+      title: "Partner with ISLAH",
+      desc: "Build a structured institutional collaboration.",
+      cta: "Explore Partnership",
+      to: "/partner",
+    },
+    {
+      icon: GraduationCap,
+      title: "Become a Mentor",
+      desc: "Share knowledge and experience.",
+      cta: "Become a Mentor",
+      to: "/mentor",
+    },
+    {
+      icon: Target,
+      title: "Sponsor a Programme",
+      desc: "Support a defined programme or initiative.",
+      cta: "Sponsor a Programme",
+      to: "/sponsor",
+    },
+    {
+      icon: UserPlus,
+      title: "Become a Member",
+      desc: "Join the ISLAH community.",
+      cta: "Become a Member",
+      to: "/membership",
+    },
+  ];
 
 const primaryBtn =
   "inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand-orange hover:bg-orange-600 text-white font-semibold text-sm transition-all active:scale-95";
@@ -163,17 +163,13 @@ export default function DonateSupportPage() {
         <SubpageHeroCarousel
           tag="DONATION & SUPPORT"
           title="Give With Purpose. Support Meaningful Change."
-          subtitle="Every meaningful community initiative requires people who are willing to support it. Your contribution can help ISLAH strengthen opportunities for people and communities across rural and underserved areas through education, healthcare, livelihoods, empowerment, knowledge, environmental action, social development and humanitarian support."
+          subtitle="Every meaningful community initiative requires people who are willing to support it. Your contribution can help ISLAH strengthen opportunities for people and communities across rural and underserved areas."
           breadcrumbs={[
             { label: "Get Involved", href: "/get-involved" },
             { label: "Donation & Support" },
           ]}
         >
-          <p className="hidden sm:block text-slate-400 text-xs sm:text-sm leading-relaxed max-w-xl mb-3">
-            Whether you choose to make a one-time contribution, provide recurring support, or
-            support a specific programme, your generosity can become part of a larger effort toward
-            meaningful and sustainable community development.
-          </p>
+
           <div className="flex flex-wrap items-center gap-3">
             <a href={donateHref()} target="_blank" rel="noopener noreferrer" className={primaryBtn}>
               Donate Now <ArrowRight className="w-4 h-4" />

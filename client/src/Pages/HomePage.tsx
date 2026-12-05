@@ -158,7 +158,7 @@ function HeroSection({ lang }: LanguageProp) {
           if (mapped.length > 0) setLiveNotices(mapped);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const notices = liveNotices;
@@ -238,7 +238,7 @@ function HeroSection({ lang }: LanguageProp) {
               <p className="text-xs md:text-sm italic text-black font-semibold leading-relaxed">
                 “We ourselves feel that what we are doing is just a drop in the ocean. But the ocean would be less because of that missing drop.”
               </p>
-              <cite className="block text-[10px] md:text-xs font-semibold text-brand-orange mt-1 not-italic">
+              <cite className="block text-[15px] md:text-xs font-semibold text-brand-orange mt-1 not-italic">
                 -Mother Teresa
               </cite>
             </blockquote>
@@ -319,36 +319,36 @@ function HeroSection({ lang }: LanguageProp) {
             {/* Video (Temporarily replacing stats grid under events/notices) */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black">
-              {isVideoPlaying ? (
-                <iframe
-                  className="w-full h-full border-0"
-                  src="https://www.youtube-nocookie.com/embed/ScMzIvxBSi4?autoplay=1&rel=0&modestbranding=1&controls=1"
-                  title="Video"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsVideoPlaying(true)}
-                  className="relative w-full h-full block cursor-pointer group focus:outline-none"
-                  aria-label="Play Video"
-                >
-                  <img
-                    src={overviewHero}
-                    alt="Video thumbnail"
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                {isVideoPlaying ? (
+                  <iframe
+                    className="w-full h-full border-0"
+                    src="https://www.youtube-nocookie.com/embed/ScMzIvxBSi4?autoplay=1&rel=0&modestbranding=1&controls=1"
+                    title="Video"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
                   />
-                  <div className="absolute inset-0 bg-black/25 group-hover:bg-black/15 transition-colors" />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsVideoPlaying(true)}
+                    className="relative w-full h-full block cursor-pointer group focus:outline-none"
+                    aria-label="Play Video"
+                  >
+                    <img
+                      src={overviewHero}
+                      alt="Video thumbnail"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-black/25 group-hover:bg-black/15 transition-colors" />
 
-                  {/* Centered Play Button */}
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-red-500 transition-all duration-300">
-                      <Play className="w-5 h-5 fill-white ml-0.5" />
+                    {/* Centered Play Button */}
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-red-500 transition-all duration-300">
+                        <Play className="w-5 h-5 fill-white ml-0.5" />
+                      </div>
                     </div>
-                  </div>
-                </button>
-              )}
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -425,7 +425,7 @@ function PatientCarousel() {
           setPatients(mapped);
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoading(false));
   }, []);
 
@@ -862,13 +862,13 @@ function OurPartnersSection({ lang }: LanguageProp) {
   const partners =
     cmsPartners && cmsPartners.length > 0
       ? cmsPartners
-          .filter((p) => p.name)
-          .map((p, i) => ({
-            name: p.name as string,
-            short: p.badge || (p.name as string).split(/\s+/).map((w) => w[0]).join("").slice(0, 4),
-            type: p.focusArea || p.category || "",
-            bg: PARTNER_TINTS[i % PARTNER_TINTS.length],
-          }))
+        .filter((p) => p.name)
+        .map((p, i) => ({
+          name: p.name as string,
+          short: p.badge || (p.name as string).split(/\s+/).map((w) => w[0]).join("").slice(0, 4),
+          type: p.focusArea || p.category || "",
+          bg: PARTNER_TINTS[i % PARTNER_TINTS.length],
+        }))
       : PARTNERS;
   const repeatedPartners = [...partners, ...partners];
 
@@ -1085,11 +1085,10 @@ function GallerySection({ lang }: LanguageProp) {
               type="button"
               onClick={handlePrev}
               disabled={currentIndex === 0}
-              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-all cursor-pointer ${
-                currentIndex === 0
-                  ? "border-slate-200 text-slate-300 cursor-not-allowed"
-                  : "border-brand-orange text-brand-orange hover:bg-brand-orange hover:text-white shadow-2xs"
-              }`}
+              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-all cursor-pointer ${currentIndex === 0
+                ? "border-slate-200 text-slate-300 cursor-not-allowed"
+                : "border-brand-orange text-brand-orange hover:bg-brand-orange hover:text-white shadow-2xs"
+                }`}
               aria-label="Previous Slide"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -1101,11 +1100,10 @@ function GallerySection({ lang }: LanguageProp) {
               type="button"
               onClick={handleNext}
               disabled={currentIndex >= maxIndex}
-              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-all cursor-pointer ${
-                currentIndex >= maxIndex
-                  ? "border-slate-200 text-slate-300 cursor-not-allowed"
-                  : "border-brand-orange text-brand-orange hover:bg-brand-orange hover:text-white shadow-2xs"
-              }`}
+              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-all cursor-pointer ${currentIndex >= maxIndex
+                ? "border-slate-200 text-slate-300 cursor-not-allowed"
+                : "border-brand-orange text-brand-orange hover:bg-brand-orange hover:text-white shadow-2xs"
+                }`}
               aria-label="Next Slide"
             >
               <ArrowRight className="w-4 h-4" />
@@ -1194,9 +1192,8 @@ function GallerySection({ lang }: LanguageProp) {
                 type="button"
                 onClick={() => setCurrentIndex(idx)}
                 aria-label={`Go to gallery slide ${idx + 1}`}
-                className={`h-2 rounded-full transition-all cursor-pointer ${
-                  currentIndex === idx ? "w-6 bg-brand-orange" : "w-2 bg-slate-300 hover:bg-slate-400"
-                }`}
+                className={`h-2 rounded-full transition-all cursor-pointer ${currentIndex === idx ? "w-6 bg-brand-orange" : "w-2 bg-slate-300 hover:bg-slate-400"
+                  }`}
               />
             ))}
           </div>
@@ -1304,11 +1301,10 @@ function GallerySection({ lang }: LanguageProp) {
                   <button
                     key={item._id || pIdx}
                     onClick={() => setActivePhotoIdx(pIdx)}
-                    className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
-                      activePhotoIdx === pIdx
-                        ? "border-brand-orange scale-105 ring-2 ring-brand-orange/40"
-                        : "border-white/20 opacity-60 hover:opacity-100"
-                    }`}
+                    className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${activePhotoIdx === pIdx
+                      ? "border-brand-orange scale-105 ring-2 ring-brand-orange/40"
+                      : "border-white/20 opacity-60 hover:opacity-100"
+                      }`}
                   >
                     <img src={item.thumbnailUrl || item.url} alt={item.title} className="w-full h-full object-cover" />
                   </button>
@@ -1334,17 +1330,17 @@ function HeroCarouselSection() {
   const slides =
     heroMediaItems.length > 0
       ? heroMediaItems.map((item, idx) => ({
-          id: idx + 1,
-          img: item.url,
-          alt: item.title || item.altText || `Hero Slide ${idx + 1}`,
-          ctaLink: item.ctaLink,
-        }))
+        id: idx + 1,
+        img: item.url,
+        alt: item.title || item.altText || `Hero Slide ${idx + 1}`,
+        ctaLink: item.ctaLink,
+      }))
       : [
-          { id: 1, img: getMedia("hero-slide-1", slide1), alt: "Education for Every Child" },
-          { id: 2, img: getMedia("hero-slide-2", slide2), alt: "Building a Better India – Vision 2047" },
-          { id: 3, img: getMedia("hero-slide-3", slide3), alt: "Healthcare That Reaches the Last Mile" },
-          { id: 4, img: getMedia("hero-slide-4", slide4), alt: "Skills Today, Success Tomorrow" },
-        ];
+        { id: 1, img: getMedia("hero-slide-1", slide1), alt: "Education for Every Child" },
+        { id: 2, img: getMedia("hero-slide-2", slide2), alt: "Building a Better India – Vision 2047" },
+        { id: 3, img: getMedia("hero-slide-3", slide3), alt: "Healthcare That Reaches the Last Mile" },
+        { id: 4, img: getMedia("hero-slide-4", slide4), alt: "Skills Today, Success Tomorrow" },
+      ];
 
   const SLIDE_DURATION = 4000;
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -1406,9 +1402,8 @@ function HeroCarouselSection() {
   return (
     <section
       id="hero-carousel"
-      className={`relative w-full select-none scroll-mt-20 overflow-hidden bg-slate-950 group h-[280px] sm:h-[360px] md:h-[420px] lg:h-[460px] xl:h-[490px] max-h-[calc(100vh-200px)] ${
-        isPressed ? "cursor-grabbing" : "cursor-default"
-      }`}
+      className={`relative w-full select-none scroll-mt-20 overflow-hidden bg-slate-950 group h-[280px] sm:h-[360px] md:h-[420px] lg:h-[460px] xl:h-[490px] max-h-[calc(100vh-200px)] ${isPressed ? "cursor-grabbing" : "cursor-default"
+        }`}
       onMouseDown={() => setIsPressed(true)}
       onMouseUp={() => setIsPressed(false)}
       onMouseLeave={() => setIsPressed(false)}
@@ -1502,11 +1497,10 @@ function HeroCarouselSection() {
             className="relative cursor-pointer"
           >
             <div
-              className={`rounded-full transition-all duration-500 ${
-                currentSlide === idx
-                  ? "w-10 md:w-12 h-2 bg-white/20"
-                  : "w-2.5 h-2.5 bg-white/40 hover:bg-white/70"
-              }`}
+              className={`rounded-full transition-all duration-500 ${currentSlide === idx
+                ? "w-10 md:w-12 h-2 bg-white/20"
+                : "w-2.5 h-2.5 bg-white/40 hover:bg-white/70"
+                }`}
             />
             {currentSlide === idx && (
               <div
