@@ -93,20 +93,29 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const messagesRef = useRef<HTMLDivElement>(null);
   const userDropdownRef = useRef<HTMLDivElement>(null);
 
-  // Load real applications & contact inquiries from backend with auto-sync
+  // Header alerts: only the newest pending / under-review applications and latest enquiries.
+  // This used to download every application every 20s (per open tab, even in background tabs).
   useEffect(() => {
     let isMounted = true;
     async function fetchHeaderData() {
+      if (document.visibilityState === "hidden") return;
       try {
-        const [appsRes, contactsRes, accessRes] = await Promise.all([
-          api.listApplications(undefined, { force: true }),
-          api.listContacts({ limit: 10 }, { force: true }),
-          api.listAccessRequests({ status: "pending" }).catch(() => null),
+        const [pendingRes, reviewRes, contactsRes, accessRes] = await Promise.all([
+          api.listApplications({ status: "Pending", page: 1, limit: 30 }, { force: true }),
+          api.listApplications({ status: "Under Review", page: 1, limit: 30 }, { force: true }),
+          api.listContacts({ page: 1, limit: 10, archived: false }, { force: true }),
+          api.listAccessRequests({ status: "pending", page: 1, limit: 1 }).catch(() => null),
         ]);
 
         if (isMounted) {
-          if (appsRes?.success && Array.isArray(appsRes.data)) {
-            setNotifications(appsRes.data);
+          const pending = pendingRes?.success && Array.isArray(pendingRes.data) ? pendingRes.data : [];
+          const review = reviewRes?.success && Array.isArray(reviewRes.data) ? reviewRes.data : [];
+          if (pendingRes?.success || reviewRes?.success) {
+            setNotifications(
+              [...pending, ...review].sort(
+                (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+              )
+            );
           }
           if (contactsRes?.success && Array.isArray(contactsRes.data)) {
             setMessages(contactsRes.data);
@@ -121,10 +130,15 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     }
 
     fetchHeaderData();
-    const interval = setInterval(fetchHeaderData, 20000); // 20s live sync
+    const interval = setInterval(fetchHeaderData, 60000); // 60s live sync, skipped while the tab is hidden
+    const onVisible = () => {
+      if (document.visibilityState === "visible") fetchHeaderData();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       isMounted = false;
       clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 

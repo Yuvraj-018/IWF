@@ -1,23 +1,59 @@
 import mongoose from "mongoose";
 
+/**
+ * One shared MongoDB connection per process.
+ *
+ * - The connect promise is cached, so concurrent requests during start-up (or after
+ *   a dropped connection) wait for the same attempt instead of each opening a new one.
+ * - The pool is kept small and idle sockets are closed. The driver opens a pool for
+ *   every replica-set member (3 on Atlas), so the old minPoolSize 10 / maxPoolSize 100
+ *   meant 30 sockets at rest and up to ~300 under load from a single process, and the
+ *   sockets never closed once opened.
+ * Tune with MONGODB_MAX_POOL_SIZE if a deployment genuinely needs more.
+ */
+let connecting: Promise<typeof mongoose> | null = null;
+
 export async function connectDB(): Promise<void> {
-  if (mongoose.connection.readyState >= 1) {
-    return;
+  // 1 = connected
+  if (mongoose.connection.readyState === 1) return;
+
+  if (!connecting) {
+    const uri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/islah_db";
+    const maxPoolSize = Number(process.env.MONGODB_MAX_POOL_SIZE) || 10;
+
+    connecting = mongoose
+      .connect(uri, {
+        maxPoolSize,
+        minPoolSize: 0,
+        maxIdleTimeMS: 30_000,
+        maxConnecting: 2,
+        serverSelectionTimeoutMS: 5000,
+        socketTimeoutMS: 45000,
+      })
+      .then((m) => {
+        console.log(
+          `[MongoDB] Connected to ${m.connection.host}/${m.connection.name} (maxPoolSize ${maxPoolSize})`
+        );
+        return m;
+      })
+      .catch((error) => {
+        // Let the next request try again instead of caching the failure.
+        connecting = null;
+        throw error;
+      });
   }
 
-  const uri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/islah_db";
-
   try {
-    const conn = await mongoose.connect(uri, {
-      maxPoolSize: 100, // Support high concurrency: up to 100 parallel socket connections
-      minPoolSize: 10,  // Keep warm pool ready for instant query execution
-      serverSelectionTimeoutMS: 5000,
-      socketTimeoutMS: 45000,
-    });
-    console.log(`[MongoDB] Connected successfully to ${conn.connection.host}/${conn.connection.name}`);
+    await connecting;
   } catch (error) {
     console.error("[MongoDB] Connection error:", error);
     // In local dev, allow server to continue running if MongoDB is not yet started
     console.warn("[MongoDB] Please ensure MongoDB is running or configure MONGODB_URI in .env");
   }
+}
+
+/** Close the pool on shutdown so restarts (deploys, tsx watch) don't leave sockets open. */
+export async function disconnectDB(): Promise<void> {
+  connecting = null;
+  if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
 }

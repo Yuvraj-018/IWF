@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { readPagination, paginationMeta } from "../utils/pagination.js";
 import { Patient } from "../models/Patient.js";
 import { invalidateCache } from "../middlewares/cache.js";
 
@@ -10,8 +11,17 @@ export async function listPatients(req: Request, res: Response): Promise<void> {
       query.urgent = urgent === "true";
     }
 
-    const patients = await Patient.find(query).sort({ urgent: -1, createdAt: -1 });
-    res.json({ success: true, count: patients.length, data: patients });
+    const paging = readPagination(req);
+    if (!paging) {
+      const patients = await Patient.find(query).sort({ urgent: -1, createdAt: -1 });
+      res.json({ success: true, count: patients.length, data: patients });
+      return;
+    }
+    const [patients, total] = await Promise.all([
+      Patient.find(query).sort({ urgent: -1, createdAt: -1 }).skip(paging.skip).limit(paging.limit),
+      Patient.countDocuments(query),
+    ]);
+    res.json({ success: true, count: patients.length, data: patients, pagination: paginationMeta(paging, total) });
   } catch (error) {
     console.error("listPatients error:", error);
     res.status(500).json({ success: false, message: "Internal server error" });

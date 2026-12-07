@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { escapeRegex } from "../utils/escapeRegex.js";
 import { NewsEvent } from "../models/NewsEvent.js";
 import { invalidateCache } from "../middlewares/cache.js";
 
@@ -30,7 +31,7 @@ export async function listNewsEvents(req: Request, res: Response) {
     }
 
     if (search && typeof search === "string" && search.trim()) {
-      const s = search.trim();
+      const s = escapeRegex(search.trim());
       query.$or = [
         { title: { $regex: s, $options: "i" } },
         { excerpt: { $regex: s, $options: "i" } },
@@ -39,10 +40,12 @@ export async function listNewsEvents(req: Request, res: Response) {
       ];
     }
 
-    const skip = (Number(page) - 1) * Number(limit);
+    const pageNum = Math.max(1, parseInt(String(page), 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(String(limit), 10) || 50));
+    const skip = (pageNum - 1) * limitNum;
 
     const [items, total, allCategoryCounts, upcomingEvents] = await Promise.all([
-      NewsEvent.find(query).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)),
+      NewsEvent.find(query).sort({ createdAt: -1 }).skip(skip).limit(limitNum),
       NewsEvent.countDocuments(query),
       NewsEvent.aggregate([
         { $match: { published: true } },
@@ -64,6 +67,7 @@ export async function listNewsEvents(req: Request, res: Response) {
       count: items.length,
       total,
       data: items,
+      pagination: { total, page: pageNum, limit: limitNum, pages: Math.max(1, Math.ceil(total / limitNum)) },
       categories: [
         "All",
         "News & Updates",

@@ -1,4 +1,6 @@
 import { Request, Response } from "express";
+import { readPagination, paginationMeta } from "../utils/pagination.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 import { Media, MediaCategory, MediaType } from "../models/Media.js";
 import { uploadToCloudinary, deleteFromCloudinary } from "../services/cloudinaryService.js";
 import { uploadToR2, deleteFromR2 } from "../services/r2Service.js";
@@ -16,17 +18,23 @@ export async function listMedia(req: Request, res: Response): Promise<void> {
     if (isCover !== undefined) query.isCover = isCover === "true";
 
     if (search) {
+      const rx = { $regex: escapeRegex(String(search)), $options: "i" };
       query.$or = [
-        { key: { $regex: search as string, $options: "i" } },
-        { title: { $regex: search as string, $options: "i" } },
-        { altText: { $regex: search as string, $options: "i" } },
-        { tags: { $regex: search as string, $options: "i" } },
-        { location: { $regex: search as string, $options: "i" } },
-        { albumTitle: { $regex: search as string, $options: "i" } },
+        { key: rx },
+        { title: rx },
+        { altText: rx },
+        { tags: rx },
+        { location: rx },
+        { albumTitle: rx },
       ];
     }
 
-    const items = await Media.find(query).sort({ order: 1, createdAt: -1 });
+    const paging = readPagination(req, { defaultLimit: 24, maxLimit: 100 });
+    const finder = Media.find(query).sort({ order: 1, createdAt: -1 });
+    const [items, total] = await Promise.all([
+      paging ? finder.skip(paging.skip).limit(paging.limit) : finder,
+      paging ? Media.countDocuments(query) : Promise.resolve(0),
+    ]);
 
     // Also return a convenient key-to-URL map for the frontend to consume
     const keyMap: Record<string, string> = {};
@@ -39,6 +47,7 @@ export async function listMedia(req: Request, res: Response): Promise<void> {
       count: items.length,
       data: items,
       keyMap,
+      ...(paging ? { pagination: paginationMeta(paging, total) } : {}),
     });
   } catch (error: any) {
     console.error("listMedia error:", error);

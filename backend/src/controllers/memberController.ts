@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { readPagination, paginationMeta } from "../utils/pagination.js";
 import { Member, MemberCategory } from "../models/Member.js";
 import { Verification } from "../models/Verification.js";
 import {
@@ -468,17 +469,18 @@ export async function listMembers(req: Request, res: Response): Promise<void> {
     if (category && category !== "All") query.category = category;
     if (state && state !== "All") query.state = state;
     if (search) {
-      query.$or = [
-        { name: { $regex: search as string, $options: "i" } },
-        { memberNo: { $regex: search as string, $options: "i" } },
-        { district: { $regex: search as string, $options: "i" } },
-      ];
+      const rx = { $regex: escapeRegex(String(search)), $options: "i" };
+      query.$or = [{ name: rx }, { memberNo: rx }, { district: rx }];
     }
 
     // Sort by highest contribution / tier first, then by registration date
-    const members = await Member.find(query)
-      .sort({ annualFee: -1, createdAt: -1 })
-      .limit(isAdmin ? 500 : 200);
+    const paging = readPagination(req, { defaultLimit: 20, maxLimit: 200 });
+    const [members, total] = await Promise.all([
+      paging
+        ? Member.find(query).sort({ annualFee: -1, createdAt: -1 }).skip(paging.skip).limit(paging.limit)
+        : Member.find(query).sort({ annualFee: -1, createdAt: -1 }).limit(isAdmin ? 500 : 200),
+      paging ? Member.countDocuments(query) : Promise.resolve(0),
+    ]);
 
     const user = (req as any).adminUser;
     const canViewPii = isAdmin && (user?.permissionsSet?.has("*") || user?.permissionsSet?.has("membership.member:view_pii"));
@@ -506,7 +508,12 @@ export async function listMembers(req: Request, res: Response): Promise<void> {
       };
     });
 
-    res.json({ success: true, count: safeMembers.length, data: safeMembers });
+    res.json({
+      success: true,
+      count: safeMembers.length,
+      data: safeMembers,
+      ...(paging ? { pagination: paginationMeta(paging, total) } : {}),
+    });
   } catch (error) {
     console.error("listMembers error:", error);
     res.status(500).json({ success: false, message: "Internal server error" });

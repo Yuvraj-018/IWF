@@ -1,4 +1,5 @@
 import { Response } from "express";
+import { readPagination, paginationMeta } from "../utils/pagination.js";
 import { Role } from "../models/Role.js";
 import { Admin } from "../models/Admin.js";
 import { RbacRequest } from "../middlewares/rbac.js";
@@ -10,20 +11,26 @@ import { PERMISSIONS, ALL_PERMISSION_KEYS } from "../config/permissions.js";
  */
 export async function listRoles(req: RbacRequest, res: Response): Promise<void> {
   try {
-    const roles = await Role.find({}).sort({ isSystem: -1, name: 1 }).lean();
+    const paging = readPagination(req);
+    const [roles, total, counts] = await Promise.all([
+      paging
+        ? Role.find({}).sort({ isSystem: -1, name: 1 }).skip(paging.skip).limit(paging.limit).lean()
+        : Role.find({}).sort({ isSystem: -1, name: 1 }).lean(),
+      paging ? Role.countDocuments({}) : Promise.resolve(0),
+      // One aggregate instead of one countDocuments per role (that fanned out N queries per request).
+      Admin.aggregate<{ _id: string; count: number }>([
+        { $unwind: "$roles" },
+        { $group: { _id: "$roles", count: { $sum: 1 } } },
+      ]),
+    ]);
+    const countByRole = new Map(counts.map((c) => [c._id, c.count]));
+    const rolesWithCounts = roles.map((r) => ({ ...r, assignedCount: countByRole.get(r.key) ?? 0 }));
 
-    // Attach count of assigned staff to each role
-    const rolesWithCounts = await Promise.all(
-      roles.map(async (r) => {
-        const assignedCount = await Admin.countDocuments({ roles: r.key });
-        return {
-          ...r,
-          assignedCount,
-        };
-      })
-    );
-
-    res.json({ success: true, data: rolesWithCounts });
+    res.json({
+      success: true,
+      data: rolesWithCounts,
+      ...(paging ? { pagination: paginationMeta(paging, total) } : {}),
+    });
   } catch (error: any) {
     console.error("listRoles error:", error);
     res.status(500).json({ success: false, message: "Failed to fetch roles", error: error.message });

@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { api } from "../../services/api";
+import Pagination from "../../components/common/Pagination";
+import { usePagedList } from "../../hooks/usePagedList";
 import { formatKolkataTime } from "../../services/httpClient";
 import {
   Users,
@@ -50,6 +52,7 @@ export default function StaffDirectoryManager() {
     loadDirectory();
   };
 
+  const staffPaged = usePagedList(staffList, 12, staffList.length);
   return (
     <div className="space-y-6 font-sans">
       {/* Header */}
@@ -117,7 +120,7 @@ export default function StaffDirectoryManager() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {staffList.map((member) => (
+          {staffPaged.pageItems.map((member) => (
             <div
               key={member._id}
               className="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between"
@@ -190,6 +193,7 @@ export default function StaffDirectoryManager() {
               </div>
             </div>
           ))}
+          <div className="col-span-full"><Pagination page={staffPaged.page} pages={staffPaged.pages} total={staffPaged.total} limit={staffPaged.limit} onPageChange={staffPaged.setPage} /></div>
         </div>
       )}
     </div>

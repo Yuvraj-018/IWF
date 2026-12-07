@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
+import Pagination from "../../components/common/Pagination";
+import { usePagedList } from "../../hooks/usePagedList";
 import { formatKolkataTime } from "../../services/httpClient";
 import {
   KeyRound,
@@ -122,6 +124,7 @@ export default function AccessRequestsManager() {
       );
     });
   }, [requests, search]);
+  const reqPaged = usePagedList(filteredRequests, 15, `${statusFilter}|${search}`);
 
   return (
     <div className="space-y-6 font-sans">
@@ -256,7 +259,7 @@ export default function AccessRequestsManager() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredRequests.map((req) => (
+                {reqPaged.pageItems.map((req) => (
                   <tr key={req._id} className="hover:bg-slate-50/60 transition">
                     {/* Requester */}
                     <td className="py-3.5 px-4 align-top">
@@ -384,6 +387,7 @@ export default function AccessRequestsManager() {
                 ))}
               </tbody>
             </table>
+            <Pagination page={reqPaged.page} pages={reqPaged.pages} total={reqPaged.total} limit={reqPaged.limit} onPageChange={reqPaged.setPage} className="px-4 pb-4" />
           </div>
         )}
       </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { api } from "../services/api";
+import { api, type Pagination as PageMeta } from "../services/api";
+import Pagination from "../components/common/Pagination";
 import { getClientUrl } from "../services/config";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -39,6 +40,8 @@ export default function NewsManager() {
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState<PageMeta | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<any | null>(null);
@@ -98,17 +101,23 @@ export default function NewsManager() {
 
   const loadData = (force = false) => {
     setLoading(true);
-    api.listNews({ category: selectedCategory, search }, { force }).then((res) => {
+    api.listNews({ category: selectedCategory, search, page, limit: 24 }, { force }).then((res) => {
       if (res.success && res.data) {
         setItems(res.data);
+        setMeta(res.pagination || null);
       }
       setLoading(false);
     });
   };
 
+  // A new filter or search starts again from page 1.
+  useEffect(() => {
+    setPage(1);
+  }, [selectedCategory, search]);
+
   useEffect(() => {
     loadData(false);
-  }, [selectedCategory, search]);
+  }, [selectedCategory, search, page]);
 
   const handleDelete = async (id: string, title: string) => {
     if (!confirm(`Are you sure you want to delete "${title}"?`)) return;
@@ -230,6 +239,7 @@ export default function NewsManager() {
           No news stories found matching criteria.
         </div>
       ) : (
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {items.map((item) => (
             <div
@@ -297,6 +307,10 @@ export default function NewsManager() {
             </div>
           ))}
         </div>
+        {meta && (
+          <Pagination page={meta.page} pages={meta.pages} total={meta.total} limit={meta.limit} onPageChange={setPage} />
+        )}
+        </>
       )}
 
       {/* Publish / Edit Modal */}

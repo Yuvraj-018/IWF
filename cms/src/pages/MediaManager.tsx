@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import Pagination from "../components/common/Pagination";
+import { usePagedList } from "../hooks/usePagedList";
 import { api } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -879,6 +881,16 @@ export default function MediaManager() {
     return isCustom && matchesType;
   });
 
+  // Uploaded assets that are not tied to a preset slot, for the current tab.
+  const extraItems = mediaList.filter((m) => {
+    const isCustom = !SYSTEM_SLOTS.some((s) => s.key === m.key);
+    if (!isCustom) return false;
+    if (activeTab === "all" || activeTab === "custom") return true;
+    return m.category === activeTab;
+  });
+  const extraPaged = usePagedList(extraItems, 12, activeTab);
+  const albumPaged = usePagedList(albums, 9);
+
   return (
     <div className="space-y-6 max-w-6xl">
       {/* Top action header */}
@@ -1113,7 +1125,7 @@ export default function MediaManager() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {albums.map((album) => (
+            {albumPaged.pageItems.map((album) => (
               <div
                 key={album.albumId}
                 className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden flex flex-col justify-between group hover:border-orange-300 hover:shadow-md transition duration-300"
@@ -1170,6 +1182,7 @@ export default function MediaManager() {
               </div>
             ))}
           </div>
+          <Pagination page={albumPaged.page} pages={albumPaged.pages} total={albumPaged.total} limit={albumPaged.limit} onPageChange={albumPaged.setPage} />
         </div>
       ) : (
         <div className="space-y-8">
@@ -1378,13 +1391,6 @@ export default function MediaManager() {
 
           {/* Additional Dynamic Uploaded Items for this section */}
           {(() => {
-            const extraItems = mediaList.filter((m) => {
-              const isCustom = !SYSTEM_SLOTS.some((s) => s.key === m.key);
-              if (!isCustom) return false;
-              if (activeTab === "all" || activeTab === "custom") return true;
-              return m.category === activeTab;
-            });
-
             if (extraItems.length === 0) return null;
 
             return (
@@ -1396,7 +1402,7 @@ export default function MediaManager() {
                   </span>
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {extraItems.map((item) => (
+                  {extraPaged.pageItems.map((item) => (
                     <div
                       key={item.key}
                       className="rounded-2xl bg-white border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col justify-between group hover:border-orange-300 hover:shadow-md transition"
@@ -1497,6 +1503,7 @@ export default function MediaManager() {
                     </div>
                   ))}
                 </div>
+                <Pagination page={extraPaged.page} pages={extraPaged.pages} total={extraPaged.total} limit={extraPaged.limit} onPageChange={extraPaged.setPage} />
               </div>
             );
           })()}

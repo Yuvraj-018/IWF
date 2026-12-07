@@ -1,4 +1,6 @@
 import { Response } from "express";
+import { readPagination, paginationMeta } from "../utils/pagination.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 import { ProgrammeInitiative } from "../models/ProgrammeInitiative.js";
 import { RbacRequest } from "../middlewares/rbac.js";
 import { getActor, logAudit } from "../services/auditService.js";
@@ -19,14 +21,23 @@ export async function listInitiatives(req: RbacRequest, res: Response): Promise<
       filter.sectorCode = String(req.query.sectorCode).toUpperCase();
     }
     if (req.query.search) {
-      const search = String(req.query.search).trim();
+      const search = escapeRegex(String(req.query.search).trim());
       filter.$or = [
         { title: { $regex: search, $options: "i" } },
         { leadOfficer: { $regex: search, $options: "i" } },
       ];
     }
-    const data = await ProgrammeInitiative.find(filter).sort({ createdAt: -1 }).lean();
-    res.json({ success: true, data });
+    const paging = readPagination(req);
+    if (!paging) {
+      const data = await ProgrammeInitiative.find(filter).sort({ createdAt: -1 }).lean();
+      res.json({ success: true, data });
+      return;
+    }
+    const [data, total] = await Promise.all([
+      ProgrammeInitiative.find(filter).sort({ createdAt: -1 }).skip(paging.skip).limit(paging.limit).lean(),
+      ProgrammeInitiative.countDocuments(filter),
+    ]);
+    res.json({ success: true, data, pagination: paginationMeta(paging, total) });
   } catch (error) {
     console.error("listInitiatives error:", error);
     res.status(500).json({ success: false, message: "Failed to load programme initiatives." });

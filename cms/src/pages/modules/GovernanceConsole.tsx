@@ -15,6 +15,8 @@ import {
 import { toast } from "sonner";
 import { api } from "../../services/api";
 import { financeApi } from "../../services/financeApi";
+import Pagination from "../../components/common/Pagination";
+import { usePagedList } from "../../hooks/usePagedList";
 
 export interface StatutoryDoc {
   id: string;
@@ -77,6 +79,8 @@ export default function GovernanceConsole() {
     }
   };
 
+  const docsPaged = usePagedList(docs, 10, docs.length);
+  const snapshotsPaged = usePagedList(snapshots, 10, snapshots.length);
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-12 font-sans select-none">
       {/* ── BANNER ── */}
@@ -167,7 +171,7 @@ export default function GovernanceConsole() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {docs.map((doc) => (
+              {docsPaged.pageItems.map((doc) => (
                 <div
                   key={doc.id}
                   className="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-slate-300 transition space-y-3 shadow-2xs"
@@ -201,6 +205,7 @@ export default function GovernanceConsole() {
                   </div>
                 </div>
               ))}
+              <div className="col-span-full"><Pagination page={docsPaged.page} pages={docsPaged.pages} total={docsPaged.total} limit={docsPaged.limit} onPageChange={docsPaged.setPage} /></div>
             </div>
           )}
         </div>
@@ -230,7 +235,7 @@ export default function GovernanceConsole() {
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {snapshots.map((s) => (
+              {snapshotsPaged.pageItems.map((s) => (
                 <div key={s._id} className="py-4 flex items-center justify-between gap-4">
                   <div>
                     <h4 className="text-xs font-bold text-[#071527]">{s.title || `FY ${s.fy} Financial Summary`}</h4>
@@ -252,6 +257,7 @@ export default function GovernanceConsole() {
                   </button>
                 </div>
               ))}
+              <div className="col-span-full"><Pagination page={snapshotsPaged.page} pages={snapshotsPaged.pages} total={snapshotsPaged.total} limit={snapshotsPaged.limit} onPageChange={snapshotsPaged.setPage} /></div>
             </div>
           )}
         </div>

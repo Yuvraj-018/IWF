@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../services/api";
+import Pagination from "../../components/common/Pagination";
+import { usePagedList } from "../../hooks/usePagedList";
 
 export interface VolunteerTask {
   id: string;
@@ -49,11 +51,11 @@ export default function VolunteersConsole() {
       setLoading(true);
       try {
         const [applicationsRes, tasksRes] = await Promise.all([
-          api.listApplications("volunteer"),
+          api.listApplications({ type: "volunteer", limit: 1 }),
           api.listVolunteerTasks(),
         ]);
         if (applicationsRes?.success && applicationsRes.data) {
-          setActiveVolunteerCount(applicationsRes.data.length);
+          setActiveVolunteerCount(applicationsRes.pagination?.total ?? applicationsRes.data.length);
         }
         if (tasksRes?.success && Array.isArray(tasksRes.data)) {
           setTasks(tasksRes.data.map((task: any) => ({ ...task, id: task._id || task.id })));
@@ -107,6 +109,7 @@ export default function VolunteersConsole() {
     return matchesSector && matchesSearch;
   });
 
+  const tasksPaged = usePagedList(filteredTasks, 10, filteredTasks.length);
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-12 font-sans select-none">
       {/* ── BANNER ── */}
@@ -247,7 +250,7 @@ export default function VolunteersConsole() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium">
-                {filteredTasks.map((t) => (
+                {tasksPaged.pageItems.map((t) => (
                   <tr key={t.id} className="hover:bg-slate-50/70 transition">
                     <td className="py-4">
                       <span className="font-bold text-[#071527] block">{t.title}</span>
@@ -281,6 +284,7 @@ export default function VolunteersConsole() {
                 ))}
               </tbody>
             </table>
+            <Pagination page={tasksPaged.page} pages={tasksPaged.pages} total={tasksPaged.total} limit={tasksPaged.limit} onPageChange={tasksPaged.setPage} className="px-4 pb-4" />
           </div>
         )}
       </div>

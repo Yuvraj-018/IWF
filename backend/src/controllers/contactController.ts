@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { escapeRegex } from "../utils/escapeRegex.js";
 import { Contact } from "../models/Contact.js";
 import {
   sendContactAcknowledgementEmail,
@@ -114,18 +115,22 @@ export async function submitContact(req: Request, res: Response): Promise<void> 
 export async function listContacts(req: Request, res: Response): Promise<void> {
   try {
     const page = Math.max(1, parseInt(req.query.page as string) || 1);
-    const limit = Math.max(1, parseInt(req.query.limit as string) || 20);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 20));
     const skip = (page - 1) * limit;
 
     const filter: any = {};
     if (req.query.status) {
       filter.status = req.query.status;
+    } else if (req.query.archived === "true") {
+      filter.status = "Archived";
+    } else if (req.query.archived === "false") {
+      filter.status = { $ne: "Archived" };
     }
     if (req.query.source) {
       filter.source = req.query.source;
     }
     if (req.query.search) {
-      const q = String(req.query.search).trim();
+      const q = escapeRegex(String(req.query.search).trim());
       filter.$or = [
         { name: { $regex: q, $options: "i" } },
         { email: { $regex: q, $options: "i" } },

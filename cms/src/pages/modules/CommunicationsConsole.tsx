@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../services/api";
+import Pagination from "../../components/common/Pagination";
+import { usePagedList } from "../../hooks/usePagedList";
 
 export interface CampaignBroadcast {
   id: string;
@@ -40,10 +42,10 @@ export default function CommunicationsConsole() {
 
   useEffect(() => {
     setLoading(true);
-    Promise.all([api.listContacts(), api.listBroadcasts()])
+    Promise.all([api.listContacts({ limit: 1 }), api.listBroadcasts()])
       .then(([contactsRes, broadcastsRes]) => {
         if (contactsRes?.success && contactsRes.data) {
-          setContactsCount(contactsRes.data.length);
+          setContactsCount(contactsRes.pagination?.total ?? contactsRes.data.length);
         }
         if (broadcastsRes?.success && Array.isArray(broadcastsRes.data)) {
           setCampaigns(
@@ -109,6 +111,7 @@ export default function CommunicationsConsole() {
       c.targetAudience.toLowerCase().includes(search.toLowerCase())
   );
 
+  const broadcastsPaged = usePagedList(filtered, 10, filtered.length);
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-12 font-sans select-none">
       {/* ── BANNER ── */}
@@ -227,7 +230,7 @@ export default function CommunicationsConsole() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium">
-                {filtered.map((c) => (
+                {broadcastsPaged.pageItems.map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50/70 transition">
                     <td className="py-4">
                       <span className="font-bold text-[#071527] block text-xs">{c.title}</span>
@@ -249,6 +252,7 @@ export default function CommunicationsConsole() {
                 ))}
               </tbody>
             </table>
+            <Pagination page={broadcastsPaged.page} pages={broadcastsPaged.pages} total={broadcastsPaged.total} limit={broadcastsPaged.limit} onPageChange={broadcastsPaged.setPage} className="px-4 pb-4" />
           </div>
         )}
       </div>

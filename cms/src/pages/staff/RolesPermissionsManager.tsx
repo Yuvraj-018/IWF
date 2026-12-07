@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
+import Pagination from "../../components/common/Pagination";
+import { usePagedList } from "../../hooks/usePagedList";
 import {
   Shield,
   Plus,
@@ -249,6 +251,8 @@ export default function RolesPermissionsManager() {
     }
   };
 
+  const rolesPaged = usePagedList(roles, 10);
+
   return (
     <div className="space-y-6 font-sans">
       {/* Title */}
@@ -288,7 +292,7 @@ export default function RolesPermissionsManager() {
             </h3>
 
             <div className="space-y-2">
-              {roles.map((role) => {
+              {rolesPaged.pageItems.map((role) => {
                 const isSelected = selectedRole?.key === role.key;
 
                 return (
@@ -339,6 +343,7 @@ export default function RolesPermissionsManager() {
                   </div>
                 );
               })}
+              <Pagination page={rolesPaged.page} pages={rolesPaged.pages} total={rolesPaged.total} limit={rolesPaged.limit} onPageChange={rolesPaged.setPage} />
             </div>
           </div>
 

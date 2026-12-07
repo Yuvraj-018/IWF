@@ -21,6 +21,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { financeApi } from "../../services/financeApi";
+import Pagination from "../../components/common/Pagination";
+import { usePagedList } from "../../hooks/usePagedList";
 
 type ReportType =
   | "80g-register"
@@ -166,6 +168,7 @@ export default function FinancialReportsManager() {
     }
   };
 
+  const recordsPaged = usePagedList(reportData?.records ?? [], 25, reportData);
   return (
     <div className="space-y-6">
       {/* Toast Notification */}
@@ -372,7 +375,7 @@ export default function FinancialReportsManager() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {reportData.records.map((r: any) => (
+                    {recordsPaged.pageItems.map((r: any) => (
                       <tr key={r.receiptNo} className="hover:bg-slate-50/80 transition">
                         <td className="py-3 px-4 font-mono font-bold text-emerald-700">{r.receiptNo}</td>
                         <td className="py-3 px-4 text-slate-600 font-medium">
@@ -390,6 +393,7 @@ export default function FinancialReportsManager() {
                     ))}
                   </tbody>
                 </table>
+                <Pagination page={recordsPaged.page} pages={recordsPaged.pages} total={recordsPaged.total} limit={recordsPaged.limit} onPageChange={recordsPaged.setPage} className="px-4 pb-4" />
               </div>
             )}
 

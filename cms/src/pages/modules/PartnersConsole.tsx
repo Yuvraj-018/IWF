@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../services/api";
+import Pagination from "../../components/common/Pagination";
+import { usePagedList } from "../../hooks/usePagedList";
 
 export interface PartnerAgreement {
   id: string;
@@ -52,11 +54,11 @@ export default function PartnersConsole() {
       setLoading(true);
       try {
         const [applicationsRes, agreementsRes] = await Promise.all([
-          api.listApplications("partner"),
+          api.listApplications({ type: "partner", limit: 1 }),
           api.listPartnerAgreements(),
         ]);
         if (applicationsRes?.success && applicationsRes.data) {
-          setInboundPartnersCount(applicationsRes.data.length);
+          setInboundPartnersCount(applicationsRes.pagination?.total ?? applicationsRes.data.length);
         }
         if (agreementsRes?.success && Array.isArray(agreementsRes.data)) {
           setAgreements(agreementsRes.data.map((agreement: any) => ({
@@ -114,6 +116,7 @@ export default function PartnersConsole() {
     return matchesType && matchesSearch;
   });
 
+  const agreementsPaged = usePagedList(filteredAgreements, 10, filteredAgreements.length);
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-12 font-sans select-none">
       {/* ── BANNER ── */}
@@ -253,7 +256,7 @@ export default function PartnersConsole() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium">
-                {filteredAgreements.map((a) => (
+                {agreementsPaged.pageItems.map((a) => (
                   <tr key={a.id} className="hover:bg-slate-50/70 transition">
                     <td className="py-4">
                       <span className="font-bold text-[#071527] block text-xs">{a.partnerName}</span>
@@ -279,6 +282,7 @@ export default function PartnersConsole() {
                 ))}
               </tbody>
             </table>
+            <Pagination page={agreementsPaged.page} pages={agreementsPaged.pages} total={agreementsPaged.total} limit={agreementsPaged.limit} onPageChange={agreementsPaged.setPage} className="px-4 pb-4" />
           </div>
         )}
       </div>

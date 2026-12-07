@@ -5,6 +5,30 @@ function getHeaders(isFormData = false): HeadersInit {
   return getAuthHeaders(isFormData);
 }
 
+/** Page params every paginated CMS list accepts. Backend paging is opt-in: it only pages when these are sent. */
+export interface PageQuery {
+  page?: number;
+  limit?: number;
+}
+
+export interface Pagination {
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
+}
+
+/** Builds "?a=1&b=2" from defined, non-empty values ("" when nothing is set). */
+function toQuery(params: Record<string, string | number | boolean | undefined | null>): string {
+  const q = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "") continue;
+    q.set(key, String(value));
+  }
+  const str = q.toString();
+  return str ? `?${str}` : "";
+}
+
 export const api = {
   // ── Cache Controls ──
   invalidateCache(tag?: string) {
@@ -119,8 +143,8 @@ export const api = {
     return apiFetch("/admin/roles/permissions-registry");
   },
 
-  async listRoles() {
-    return apiFetch("/admin/roles");
+  async listRoles(params: PageQuery = {}) {
+    return apiFetch(`/admin/roles${toQuery({ ...params })}`);
   },
 
   async getRoleByKey(key: string) {
@@ -173,8 +197,8 @@ export const api = {
     return apiFetch(`/admin/audit-logs${q}`);
   },
 
-  async listVolunteerTasks() {
-    return apiFetch("/volunteer-tasks");
+  async listVolunteerTasks(params: PageQuery = {}) {
+    return apiFetch(`/volunteer-tasks${toQuery({ ...params })}`);
   },
 
   async createVolunteerTask(data: {
@@ -193,8 +217,8 @@ export const api = {
     });
   },
 
-  async listPartnerAgreements() {
-    return apiFetch("/partner-agreements");
+  async listPartnerAgreements(params: PageQuery = {}) {
+    return apiFetch(`/partner-agreements${toQuery({ ...params })}`);
   },
 
   async createPartnerAgreement(data: {
@@ -286,39 +310,47 @@ export const api = {
         return response.json();
       };
 
-      const [members, donations, applications, patients, news, media, careers, publications, stories, contact, settings] = await Promise.all([
-        getDashboardJson("/members"),
-        getDashboardJson("/donations"),
-        getDashboardJson("/applications"),
-        getDashboardJson("/patients"),
-        getDashboardJson("/news"),
-        getDashboardJson("/media"),
-        getDashboardJson("/careers"),
-        getDashboardJson("/publications"),
-        getDashboardJson("/stories"),
-        getDashboardJson("/contact"),
-        getDashboardJson("/settings"),
-      ]);
+      // Only totals are needed here, so ask each list for one row and read its pagination total.
+      // (This used to download every collection in full on each dashboard load.)
+      const [members, donations, applications, patients, news, media, careers, publications, stories, contact, settings, pendingMembers, volunteerApps, partnerApps, sponsorApps] =
+        await Promise.all([
+          getDashboardJson("/members?limit=1"),
+          getDashboardJson("/donations?limit=1"),
+          getDashboardJson("/applications?limit=1"),
+          getDashboardJson("/patients?limit=1"),
+          getDashboardJson("/news?limit=5"),
+          getDashboardJson("/media?limit=1"),
+          getDashboardJson("/careers?limit=1"),
+          getDashboardJson("/publications?limit=1"),
+          getDashboardJson("/stories?limit=1"),
+          getDashboardJson("/contact?limit=1"),
+          getDashboardJson("/settings"),
+          getDashboardJson("/members?status=Pending&limit=1"),
+          getDashboardJson("/applications?type=volunteer&archived=false&limit=1"),
+          getDashboardJson("/applications?type=partner&archived=false&limit=1"),
+          getDashboardJson("/applications?type=sponsor&archived=false&limit=1"),
+        ]);
 
-      const appData = Array.isArray(applications.data) ? applications.data : [];
+      const totalOf = (r: any): number =>
+        Number(r?.pagination?.total ?? r?.total ?? r?.count ?? (Array.isArray(r?.data) ? r.data.length : 0)) || 0;
 
       const result = {
-        totalMembers: members.total || members.count || (Array.isArray(members.data) ? members.data.length : 0),
-        totalDonations: donations.pagination?.total || donations.total || donations.count || (Array.isArray(donations.data) ? donations.data.length : 0),
-        totalApplications: applications.total || applications.count || appData.length,
-        totalPatients: patients.total || patients.count || (Array.isArray(patients.data) ? patients.data.length : 0),
-        totalNews: news.total || news.count || (Array.isArray(news.data) ? news.data.length : 0),
-        totalMedia: media.total || media.count || (Array.isArray(media.data) ? media.data.length : 0),
-        totalCareers: careers.total || careers.count || (Array.isArray(careers.data) ? careers.data.length : 0),
-        totalPublications: publications.total || publications.count || (Array.isArray(publications.data) ? publications.data.length : 0),
-        totalStories: stories.total || stories.count || (Array.isArray(stories.data) ? stories.data.length : 0),
-        totalContacts: contact.total || contact.count || (Array.isArray(contact.data) ? contact.data.length : 0),
+        totalMembers: totalOf(members),
+        totalDonations: totalOf(donations),
+        totalApplications: totalOf(applications),
+        totalPatients: totalOf(patients),
+        totalNews: totalOf(news),
+        totalMedia: totalOf(media),
+        totalCareers: totalOf(careers),
+        totalPublications: totalOf(publications),
+        totalStories: totalOf(stories),
+        totalContacts: totalOf(contact),
         upcomingEvents: Array.isArray(news.upcomingEvents) ? news.upcomingEvents : [],
         recentNews: Array.isArray(news.data) ? news.data.slice(0, 5) : [],
         settings: settings.data || {},
-        pendingMembership: appData.filter((a: any) => a.type === "membership" && a.status !== "approved").length,
-        pendingVolunteers: appData.filter((a: any) => a.type === "volunteer" && a.status !== "approved").length,
-        pendingPartners: appData.filter((a: any) => (a.type === "partner" || a.type === "sponsor") && a.status !== "approved").length,
+        pendingMembership: totalOf(pendingMembers),
+        pendingVolunteers: totalOf(volunteerApps),
+        pendingPartners: totalOf(partnerApps) + totalOf(sponsorApps),
       };
 
       apiCache.set(cacheKey, result, 60 * 1000, "dashboard");
@@ -330,11 +362,13 @@ export const api = {
   },
 
   // ── Programme Initiatives ──
-  async listInitiatives(params: { sectorCode?: string; search?: string } = {}) {
-    const query = new URLSearchParams();
-    if (params.sectorCode && params.sectorCode !== "all") query.set("sectorCode", params.sectorCode);
-    if (params.search) query.set("search", params.search);
-    const q = query.toString() ? `?${query.toString()}` : "";
+  async listInitiatives(params: { sectorCode?: string; search?: string } & PageQuery = {}) {
+    const q = toQuery({
+      sectorCode: params.sectorCode && params.sectorCode !== "all" ? params.sectorCode : undefined,
+      search: params.search,
+      page: params.page,
+      limit: params.limit,
+    });
     return apiFetch(`/programmes/initiatives${q}`);
   },
 
@@ -353,8 +387,8 @@ export const api = {
   },
 
   // ── Communications Broadcasts ──
-  async listBroadcasts() {
-    return apiFetch("/broadcasts");
+  async listBroadcasts(params: PageQuery = {}) {
+    return apiFetch(`/broadcasts${toQuery({ ...params })}`);
   },
 
   async createBroadcast(data: {
@@ -371,14 +405,19 @@ export const api = {
   },
 
   // ── Media CMS (Cached: 5 mins) ──
-  async listMedia(category?: string, options?: CacheOptions) {
-    const cacheKey = `media_list_${category || "all"}`;
+  async listMedia(
+    category?: string,
+    options?: CacheOptions,
+    params: { search?: string; mediaType?: string } & PageQuery = {}
+  ) {
+    const q = toQuery({ category, ...params });
+    const cacheKey = `media_list_${q}`;
     if (!options?.force) {
       const cached = apiCache.get(cacheKey);
       if (cached) return cached;
     }
 
-    const url = `${API_BASE_URL}/media${category ? `?category=${category}` : ""}`;
+    const url = `${API_BASE_URL}/media${q}`;
     const res = await fetch(url, { headers: getHeaders() });
     const data = await res.json();
 
@@ -451,10 +490,12 @@ export const api = {
   },
 
   // ── News & Events CMS (Cached: 5 mins) ──
-  async listNews(params?: { category?: string; search?: string }, options?: CacheOptions) {
+  async listNews(params?: { category?: string; search?: string } & PageQuery, options?: CacheOptions) {
     const q = new URLSearchParams();
     if (params?.category && params.category !== "All") q.set("category", params.category);
     if (params?.search) q.set("search", params.search);
+    if (params?.page) q.set("page", String(params.page));
+    if (params?.limit) q.set("limit", String(params.limit));
 
     const cacheKey = `news_list_${q.toString()}`;
     if (!options?.force) {
@@ -513,14 +554,15 @@ export const api = {
   },
 
   // ── Patients CMS (Cached: 5 mins) ──
-  async listPatients(options?: CacheOptions) {
-    const cacheKey = "patients_list";
+  async listPatients(options?: CacheOptions, params: PageQuery = {}) {
+    const q = toQuery({ ...params });
+    const cacheKey = `patients_list_${q}`;
     if (!options?.force) {
       const cached = apiCache.get(cacheKey);
       if (cached) return cached;
     }
 
-    const res = await fetch(`${API_BASE_URL}/patients`, { headers: getHeaders() });
+    const res = await fetch(`${API_BASE_URL}/patients${q}`, { headers: getHeaders() });
     const data = await res.json();
 
     if (res.ok) {
@@ -571,11 +613,13 @@ export const api = {
   },
 
   // ── Members Directory (Cached: 5 mins) ──
-  async listMembers(params?: { category?: string; status?: string; search?: string }, options?: CacheOptions) {
+  async listMembers(params?: { category?: string; status?: string; search?: string } & PageQuery, options?: CacheOptions) {
     const q = new URLSearchParams();
     if (params?.category) q.set("category", params.category);
     if (params?.status) q.set("status", params.status);
     if (params?.search) q.set("search", params.search);
+    if (params?.page) q.set("page", String(params.page));
+    if (params?.limit) q.set("limit", String(params.limit));
 
     const cacheKey = `members_list_${q.toString()}`;
     if (!options?.force) {
@@ -603,9 +647,13 @@ export const api = {
   },
 
   // ── Inbound Applications (Cached: 3 mins) ──
-  async listApplications(type?: string, options?: CacheOptions) {
-    const q = type ? `?type=${type}` : "";
-    const cacheKey = `applications_list_${type || "all"}`;
+  async listApplications(
+    typeOrParams?: string | ({ type?: string; status?: string; archived?: boolean; search?: string } & PageQuery),
+    options?: CacheOptions
+  ) {
+    const params = typeof typeOrParams === "string" ? { type: typeOrParams } : typeOrParams || {};
+    const q = toQuery({ ...params });
+    const cacheKey = `applications_list_${q}`;
 
     if (!options?.force) {
       const cached = apiCache.get(cacheKey);
@@ -876,14 +924,11 @@ export const api = {
   },
 
   // ── Inbound Contact Inquiries ──
-  async listContacts(params: { page?: number; limit?: number; status?: string; search?: string } = {}, options?: CacheOptions) {
-    const query = new URLSearchParams();
-    if (params.page) query.set("page", String(params.page));
-    if (params.limit) query.set("limit", String(params.limit || 20));
-    if (params.status) query.set("status", params.status);
-    if (params.search) query.set("search", params.search);
-
-    const q = query.toString() ? `?${query.toString()}` : "";
+  async listContacts(
+    params: { page?: number; limit?: number; status?: string; search?: string; archived?: boolean } = {},
+    options?: CacheOptions
+  ) {
+    const q = toQuery({ ...params });
     const cacheKey = `contacts_${q}`;
 
     if (!options?.force) {
@@ -926,9 +971,8 @@ export const api = {
     });
   },
 
-  async listAccessRequests(params: { status?: string } = {}) {
-    const q = params.status ? `?status=${encodeURIComponent(params.status)}` : "";
-    return apiFetch(`/admin/access-requests${q}`);
+  async listAccessRequests(params: { status?: string } & PageQuery = {}) {
+    return apiFetch(`/admin/access-requests${toQuery({ ...params })}`);
   },
 
   async approveAccessRequest(id: string, reviewNote?: string) {

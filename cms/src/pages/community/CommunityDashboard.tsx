@@ -24,26 +24,32 @@ export default function CommunityDashboard() {
   const [dbStats, setDbStats] = useState<any>(null);
   const [financeData, setFinanceData] = useState<any>(null);
   const [applications, setApplications] = useState<any[]>([]);
-  const [recentMembers, setRecentMembers] = useState<any[]>([]);
+  const [appCounts, setAppCounts] = useState({ volunteersAndMentors: 0, pendingVolunteers: 0 });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadData() {
       setLoading(true);
       try {
-        const [stats, fin, appsRes, membersRes] = await Promise.all([
+        // Only the 8 latest applications are shown, and the tiles need counts: fetch exactly that
+        // (this used to pull every application and up to 500 members on each visit).
+        const totalOf = (r: any) => Number(r?.pagination?.total) || 0;
+        const [stats, fin, appsRes, volunteers, mentors, pendingVolunteers] = await Promise.all([
           api.getDashboardStats({ force: true }),
           financeApi.getFinancialDashboardOverview({}),
-          api.listApplications(undefined, { force: true }),
-          api.listMembers(undefined, { force: true }),
+          api.listApplications({ page: 1, limit: 8 }, { force: true }),
+          api.listApplications({ type: "volunteer", limit: 1 }, { force: true }),
+          api.listApplications({ type: "mentor", limit: 1 }, { force: true }),
+          api.listApplications({ type: "volunteer", status: "Pending", limit: 1 }, { force: true }),
         ]);
+        setAppCounts({
+          volunteersAndMentors: totalOf(volunteers) + totalOf(mentors),
+          pendingVolunteers: totalOf(pendingVolunteers),
+        });
         if (stats) setDbStats(stats);
         if (fin?.success && fin.data) setFinanceData(fin.data);
         if (appsRes?.success && Array.isArray(appsRes.data)) {
           setApplications(appsRes.data);
-        }
-        if (membersRes?.success && Array.isArray(membersRes.data)) {
-          setRecentMembers(membersRes.data);
         }
       } catch (err) {
         console.error("CommunityDashboard load error:", err);
@@ -174,7 +180,7 @@ export default function CommunityDashboard() {
           <div className="mt-4">
             <span className="text-xs font-bold text-slate-500">Volunteers &amp; Mentors</span>
             <div className="text-3xl font-black text-slate-900 mt-1 tracking-tight">
-              {dbStats?.settings?.impact_stats?.volunteersCount || (applications.filter((a) => a.type === "volunteer" || a.type === "mentor").length || "0")}
+              {dbStats?.settings?.impact_stats?.volunteersCount || (appCounts.volunteersAndMentors || "0")}
             </div>
             <p className="text-[11px] text-slate-400 mt-1 font-medium">Active Ground Changemakers</p>
           </div>
@@ -187,7 +193,7 @@ export default function CommunityDashboard() {
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
             <span className="text-[11px] text-slate-500 font-mono">
-              {applications.filter((a) => a.type === "volunteer" && a.status === "Pending").length} pending
+              {appCounts.pendingVolunteers} pending
             </span>
           </div>
         </div>

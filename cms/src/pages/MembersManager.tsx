@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import { api } from "../services/api";
+import Pagination from "../components/common/Pagination";
+import { usePagedList } from "../hooks/usePagedList";
 import { useAuth } from "../context/AuthContext";
 import {
   Search,
@@ -341,6 +343,12 @@ export default function MembersManager() {
     return false;
   });
 
+  const filterKey = `${managerTab}|${category}|${status}|${search}`;
+  const ledgerPaged = usePagedList(members, 25, filterKey);
+  const cardsPaged = usePagedList(members, 12, filterKey);
+  const renewalsPaged = usePagedList(expiringOrExpiredMembers, 25, filterKey);
+  const spotlightPaged = usePagedList(filteredSpotlight, 16, `${directoryFilter}|${directorySearch}`);
+
   return (
     <div className="space-y-6 max-w-6xl">
       {/* Top Header */}
@@ -547,7 +555,7 @@ export default function MembersManager() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {members.map((m) => (
+              {cardsPaged.pageItems.map((m) => (
                 <div
                   key={m.memberNo || m.id || m._id}
                   className="bg-white border-2 border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs hover:border-orange-300 transition group flex flex-col justify-between"
@@ -622,6 +630,7 @@ export default function MembersManager() {
                   </div>
                 </div>
               ))}
+              <div className="col-span-full"><Pagination page={cardsPaged.page} pages={cardsPaged.pages} total={cardsPaged.total} limit={cardsPaged.limit} onPageChange={cardsPaged.setPage} /></div>
             </div>
           )}
         </div>
@@ -681,7 +690,7 @@ export default function MembersManager() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium">
-                    {expiringOrExpiredMembers.map((m) => (
+                    {renewalsPaged.pageItems.map((m) => (
                       <tr key={m.memberNo || m.id || m._id} className="hover:bg-slate-50/80 transition">
                         <td className="p-3.5 pl-5 font-mono text-orange-600 font-bold">{m.memberNo || m.id}</td>
                         <td className="p-3.5">
@@ -723,6 +732,7 @@ export default function MembersManager() {
                   </tbody>
                 </table>
               </div>
+              <Pagination page={renewalsPaged.page} pages={renewalsPaged.pages} total={renewalsPaged.total} limit={renewalsPaged.limit} onPageChange={renewalsPaged.setPage} className="px-5 pb-4" />
             </div>
           )}
         </div>
@@ -799,7 +809,7 @@ export default function MembersManager() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-              {filteredSpotlight.map((item) => (
+              {spotlightPaged.pageItems.map((item) => (
                 <div
                   key={item.id}
                   className="bg-white border border-slate-200/90 rounded-2xl p-4 flex flex-col justify-between hover:border-orange-300 hover:shadow-md transition group shadow-2xs"
@@ -878,6 +888,7 @@ export default function MembersManager() {
                   </div>
                 </div>
               ))}
+              <div className="col-span-full"><Pagination page={spotlightPaged.page} pages={spotlightPaged.pages} total={spotlightPaged.total} limit={spotlightPaged.limit} onPageChange={spotlightPaged.setPage} /></div>
             </div>
           )}
         </div>
@@ -966,6 +977,7 @@ export default function MembersManager() {
                 No member records found matching criteria.
               </div>
             ) : (
+              <div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px] tracking-wider font-extrabold">
@@ -982,7 +994,7 @@ export default function MembersManager() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium">
-                    {members.map((m) => (
+                    {ledgerPaged.pageItems.map((m) => (
                       <tr key={m.memberNo || m.id || m._id} className="hover:bg-slate-50/80 transition">
                         <td className="p-3.5 pl-5 font-mono text-orange-600 font-bold">{m.memberNo || m.id}</td>
                         <td className="p-3.5">
@@ -1041,6 +1053,8 @@ export default function MembersManager() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+                <Pagination page={ledgerPaged.page} pages={ledgerPaged.pages} total={ledgerPaged.total} limit={ledgerPaged.limit} onPageChange={ledgerPaged.setPage} className="px-5 pb-4" />
               </div>
             )}
           </div>

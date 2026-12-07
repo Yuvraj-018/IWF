@@ -1,12 +1,22 @@
 import { Response } from "express";
+import { readPagination, paginationMeta } from "../utils/pagination.js";
 import { PartnerAgreement } from "../models/PartnerAgreement.js";
 import { RbacRequest } from "../middlewares/rbac.js";
 import { getActor, logAudit } from "../services/auditService.js";
 
 export async function listPartnerAgreements(req: RbacRequest, res: Response): Promise<void> {
   try {
-    const data = await PartnerAgreement.find({}).sort({ createdAt: -1 }).limit(200).lean();
-    res.json({ success: true, data });
+    const paging = readPagination(req);
+    if (!paging) {
+      const data = await PartnerAgreement.find({}).sort({ createdAt: -1 }).limit(200).lean();
+      res.json({ success: true, data });
+      return;
+    }
+    const [data, total] = await Promise.all([
+      PartnerAgreement.find({}).sort({ createdAt: -1 }).skip(paging.skip).limit(paging.limit).lean(),
+      PartnerAgreement.countDocuments({}),
+    ]);
+    res.json({ success: true, data, pagination: paginationMeta(paging, total) });
   } catch (error) {
     console.error("listPartnerAgreements error:", error);
     res.status(500).json({ success: false, message: "Failed to load partner agreements." });

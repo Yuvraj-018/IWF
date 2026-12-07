@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { api } from "../services/api";
+import Pagination from "../components/common/Pagination";
+import { usePagedList } from "../hooks/usePagedList";
 import { formatKolkataTime } from "../services/httpClient";
 import {
   Users,
@@ -267,6 +269,7 @@ export default function LeadershipManager() {
     return matchesCategory && matchesSearch;
   });
 
+  const leadersPaged = usePagedList(filteredList, 12, filteredList.length);
   return (
     <div className="space-y-6 max-w-6xl">
       {/* Mode Selector Tabs */}
@@ -537,7 +540,7 @@ export default function LeadershipManager() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {filteredList.map((item) => (
+          {leadersPaged.pageItems.map((item) => (
             <div
               key={item.id}
               className="bg-white border border-slate-200/90 rounded-2xl p-4 flex flex-col justify-between hover:border-orange-300 hover:shadow-md transition group shadow-2xs"
@@ -610,6 +613,7 @@ export default function LeadershipManager() {
               </div>
             </div>
           ))}
+          <div className="col-span-full"><Pagination page={leadersPaged.page} pages={leadersPaged.pages} total={leadersPaged.total} limit={leadersPaged.limit} onPageChange={leadersPaged.setPage} /></div>
         </div>
       )}
         </div>

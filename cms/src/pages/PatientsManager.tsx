@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { api } from "../services/api";
+import { api, type Pagination as PageMeta } from "../services/api";
+import Pagination from "../components/common/Pagination";
 import { getClientUrl } from "../services/config";
 import { Plus, HeartPulse, Loader2, X, Building2, AlertTriangle, RefreshCw, Upload, Link as LinkIcon, CheckCircle2, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -22,6 +23,8 @@ const DEFAULT_PATIENT_FORM = {
 
 export default function PatientsManager() {
   const [patients, setPatients] = useState<any[]>([]);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState<PageMeta | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -99,9 +102,10 @@ export default function PatientsManager() {
 
   const loadPatients = (force = false) => {
     setLoading(true);
-    api.listPatients({ force }).then((res) => {
+    api.listPatients({ force }, { page, limit: 18 }).then((res) => {
       if (res.success && res.data) {
         setPatients(res.data);
+        setMeta(res.pagination || null);
       }
       setLoading(false);
     });
@@ -109,7 +113,7 @@ export default function PatientsManager() {
 
   useEffect(() => {
     loadPatients(false);
-  }, []);
+  }, [page]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,6 +195,7 @@ export default function PatientsManager() {
           No critical patient records found.
         </div>
       ) : (
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {patients.map((p) => {
             const percent = Math.min(100, Math.round(((p.raisedAmount || 0) / (p.neededAmount || 1)) * 100));
@@ -278,6 +283,10 @@ export default function PatientsManager() {
             );
           })}
         </div>
+        {meta && (
+          <Pagination page={meta.page} pages={meta.pages} total={meta.total} limit={meta.limit} onPageChange={setPage} />
+        )}
+        </>
       )}
 
       {/* New / Edit Patient Modal */}

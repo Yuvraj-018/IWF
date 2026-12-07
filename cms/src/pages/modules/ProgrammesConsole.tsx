@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../services/api";
+import Pagination from "../../components/common/Pagination";
+import { usePagedList } from "../../hooks/usePagedList";
 import { financeApi } from "../../services/financeApi";
 
 export interface InitiativeItem {
@@ -128,6 +130,7 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
     return matchesSector && matchesSearch;
   });
 
+  const initiativesPaged = usePagedList(filteredInitiatives, 10, filteredInitiatives.length);
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-12 font-sans select-none">
       {/* ── HEADER BANNER ── */}
@@ -322,7 +325,7 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
-                  {filteredInitiatives.map((item) => (
+                  {initiativesPaged.pageItems.map((item) => (
                     <tr key={item.id} className="hover:bg-slate-50/70 transition">
                       <td className="py-4">
                         <span className="font-bold text-[#071527] block text-xs">{item.title}</span>
@@ -363,6 +366,7 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
                   ))}
                 </tbody>
               </table>
+              <Pagination page={initiativesPaged.page} pages={initiativesPaged.pages} total={initiativesPaged.total} limit={initiativesPaged.limit} onPageChange={initiativesPaged.setPage} className="px-4 pb-4" />
             </div>
           )}
         </div>

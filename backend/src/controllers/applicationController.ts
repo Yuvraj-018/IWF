@@ -1,4 +1,6 @@
 import { Request, Response } from "express";
+import { readPagination, paginationMeta } from "../utils/pagination.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 import { Application } from "../models/Application.js";
 import {
   sendInboundApplicationAcknowledgementEmail,
@@ -141,13 +143,29 @@ export async function submitApplication(req: Request, res: Response): Promise<vo
 
 export async function listApplications(req: Request, res: Response): Promise<void> {
   try {
-    const { type, status } = req.query;
+    const { type, status, archived, search } = req.query;
     const query: Record<string, any> = {};
     if (type) query.type = type;
     if (status) query.status = status;
+    else if (archived === "true") query.status = "Archived";
+    else if (archived === "false") query.status = { $ne: "Archived" };
+    if (search && String(search).trim()) {
+      const rx = { $regex: escapeRegex(String(search).trim()), $options: "i" };
+      query.$or = [{ fullName: rx }, { email: rx }, { phone: rx }, { applicationId: rx }, { organization: rx }];
+    }
 
-    const applications = await Application.find(query).sort({ createdAt: -1 });
-    res.json({ success: true, count: applications.length, data: applications });
+    const paging = readPagination(req);
+    if (!paging) {
+      const applications = await Application.find(query).sort({ createdAt: -1 });
+      res.json({ success: true, count: applications.length, data: applications });
+      return;
+    }
+
+    const [applications, total] = await Promise.all([
+      Application.find(query).sort({ createdAt: -1 }).skip(paging.skip).limit(paging.limit),
+      Application.countDocuments(query),
+    ]);
+    res.json({ success: true, count: applications.length, data: applications, pagination: paginationMeta(paging, total) });
   } catch (error) {
     console.error("listApplications error:", error);
     res.status(500).json({ success: false, message: "Internal server error" });

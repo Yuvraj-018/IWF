@@ -20,6 +20,8 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { financeApi } from "../../services/financeApi";
+import Pagination from "../../components/common/Pagination";
+import { usePagedList } from "../../hooks/usePagedList";
 
 export default function ReconciliationManager() {
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
@@ -273,6 +275,7 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
     setUploadCsvText(sample);
   };
 
+  const linesPaged = usePagedList(lines, 25, `${selectedStatementId}|${activeTab}|${searchQuery}`);
   return (
     <div className="space-y-6">
       {/* Toast Notification */}
@@ -467,7 +470,7 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
                 <p className="text-xs text-slate-500 mt-1">Upload a statement CSV to begin auto-reconciling.</p>
               </div>
             ) : (
-              lines.map((line) => {
+              linesPaged.pageItems.map((line) => {
                 const isSelected = selectedLine?._id === line._id;
                 const isCredit = line.creditPaise > 0;
                 const amount = (isCredit ? line.creditPaise : line.debitPaise) / 100;
@@ -538,6 +541,7 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
               })
             )}
           </div>
+          <Pagination page={linesPaged.page} pages={linesPaged.pages} total={linesPaged.total} limit={linesPaged.limit} onPageChange={linesPaged.setPage} className="px-4 pb-4" />
         </div>
 
         {/* Right Pane: Match Inspector & Action Hub (5 Cols) */}

@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { readPagination, paginationMeta } from "../utils/pagination.js";
 import { PublicSnapshot } from "../models/PublicSnapshot.js";
 import { LedgerEntry } from "../models/LedgerEntry.js";
 import { Donation } from "../models/Donation.js";
@@ -113,8 +114,17 @@ export async function publishSnapshot(req: Request, res: Response): Promise<void
  */
 export async function listSnapshots(req: Request, res: Response): Promise<void> {
   try {
-    const snapshots = await PublicSnapshot.find().sort({ createdAt: -1 });
-    res.json({ success: true, data: snapshots });
+    const paging = readPagination(req);
+    if (!paging) {
+      const snapshots = await PublicSnapshot.find().sort({ createdAt: -1 });
+      res.json({ success: true, data: snapshots });
+      return;
+    }
+    const [snapshots, total] = await Promise.all([
+      PublicSnapshot.find().sort({ createdAt: -1 }).skip(paging.skip).limit(paging.limit),
+      PublicSnapshot.countDocuments(),
+    ]);
+    res.json({ success: true, data: snapshots, pagination: paginationMeta(paging, total) });
   } catch (error: any) {
     console.error("listSnapshots error:", error);
     res.status(500).json({ success: false, message: "Failed to list snapshots", error: error.message });

@@ -1,4 +1,5 @@
 import { Response } from "express";
+import { readPagination, paginationMeta } from "../utils/pagination.js";
 import { AccessRequest } from "../models/AccessRequest.js";
 import { Admin } from "../models/Admin.js";
 import { RbacRequest } from "../middlewares/rbac.js";
@@ -102,16 +103,20 @@ export async function listAccessRequests(req: RbacRequest, res: Response) {
       filter.status = status;
     }
 
-    const requests = await AccessRequest.find(filter).sort({ createdAt: -1 }).limit(100);
-
-    const pendingCount = await AccessRequest.countDocuments(
-      isManager ? { status: "pending" } : { requesterId: user.id, status: "pending" }
-    );
+    const paging = readPagination(req);
+    const [requests, total, pendingCount] = await Promise.all([
+      paging
+        ? AccessRequest.find(filter).sort({ createdAt: -1 }).skip(paging.skip).limit(paging.limit)
+        : AccessRequest.find(filter).sort({ createdAt: -1 }).limit(100),
+      paging ? AccessRequest.countDocuments(filter) : Promise.resolve(0),
+      AccessRequest.countDocuments(isManager ? { status: "pending" } : { requesterId: user.id, status: "pending" }),
+    ]);
 
     res.json({
       success: true,
       data: requests,
       pendingCount,
+      ...(paging ? { pagination: paginationMeta(paging, total) } : {}),
     });
   } catch (err: any) {
     console.error("listAccessRequests error:", err);

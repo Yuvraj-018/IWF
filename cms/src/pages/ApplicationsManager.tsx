@@ -21,6 +21,10 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { toast } from "sonner";
+import Pagination from "../components/common/Pagination";
+import type { Pagination as PageMeta } from "../services/api";
+
+const PAGE_SIZE = 20;
 
 export default function ApplicationsManager({ initialTab }: { initialTab?: string } = {}) {
   const { can } = useAuth();
@@ -28,7 +32,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
   const [taxRequests, setTaxRequests] = useState<any[]>([]);
   const [contacts, setContacts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState(initialTab || "all");
+  const [activeTab, setActiveTabState] = useState(initialTab || "all");
 
   useEffect(() => {
     if (initialTab) {
@@ -36,41 +40,69 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
     }
   }, [initialTab]);
 
+  // Each tab is fetched one page at a time from the server. The archive tab shows two
+  // independently paged lists (applications, contact enquiries), hence page2/meta2.
+  const [page, setPage] = useState(1);
+  const [page2, setPage2] = useState(1);
+  const [meta, setMeta] = useState<PageMeta | null>(null);
+  const [meta2, setMeta2] = useState<PageMeta | null>(null);
+  const [archivedAppsTotal, setArchivedAppsTotal] = useState(0);
+  const [archivedContactsTotal, setArchivedContactsTotal] = useState(0);
+
+  // Changing tab starts from page 1 of each list (batched with the tab change: one fetch).
+  const setActiveTab = (tab: string) => {
+    setActiveTabState(tab);
+    setPage(1);
+    setPage2(1);
+  };
+
+  const loadArchiveCounts = async (force = false) => {
+    try {
+      const [a, c] = await Promise.all([
+        api.listApplications({ archived: true, limit: 1 }, { force }),
+        api.listContacts({ archived: true, limit: 1 }, { force }),
+      ]);
+      setArchivedAppsTotal(a?.pagination?.total ?? 0);
+      setArchivedContactsTotal(c?.pagination?.total ?? 0);
+    } catch {
+      /* counts are cosmetic */
+    }
+  };
+
   const loadData = async (force = false) => {
     setLoading(true);
     try {
       if (activeTab === "tax_exemption") {
-        const res = await api.listTaxExemptions({}, { force });
+        const res = await api.listTaxExemptions({ page, limit: PAGE_SIZE }, { force });
         if (res.success && res.data) {
           setTaxRequests(res.data);
+          setMeta(res.pagination || null);
         }
       } else if (activeTab === "contact_inquiries") {
-        const res = await api.listContacts({}, { force });
+        const res = await api.listContacts({ page, limit: PAGE_SIZE, archived: false }, { force });
         if (res.success && res.data) {
           setContacts(res.data);
+          setMeta(res.pagination || null);
         }
       } else if (activeTab === "archived") {
         const [appsRes, contactsRes] = await Promise.all([
-          api.listApplications(undefined, { force }),
-          api.listContacts({}, { force }),
+          api.listApplications({ archived: true, page, limit: PAGE_SIZE }, { force }),
+          api.listContacts({ archived: true, page: page2, limit: PAGE_SIZE }, { force }),
         ]);
         if (appsRes.success && appsRes.data) {
           setApps(appsRes.data);
+          setMeta(appsRes.pagination || null);
         }
         if (contactsRes.success && contactsRes.data) {
           setContacts(contactsRes.data);
+          setMeta2(contactsRes.pagination || null);
         }
       } else {
         const typeFilter = activeTab === "all" ? undefined : activeTab;
-        const [appsRes, contactsRes] = await Promise.all([
-          api.listApplications(typeFilter, { force }),
-          contacts.length === 0 ? api.listContacts({}, { force }) : Promise.resolve(null),
-        ]);
+        const appsRes = await api.listApplications({ type: typeFilter, archived: false, page, limit: PAGE_SIZE }, { force });
         if (appsRes.success && appsRes.data) {
           setApps(appsRes.data);
-        }
-        if (contactsRes?.success && contactsRes.data) {
-          setContacts(contactsRes.data);
+          setMeta(appsRes.pagination || null);
         }
       }
     } catch (err: any) {
@@ -82,7 +114,11 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
 
   useEffect(() => {
     loadData(false);
-  }, [activeTab]);
+  }, [activeTab, page, page2]);
+
+  useEffect(() => {
+    loadArchiveCounts(false);
+  }, []);
 
   const handleApplicationStatus = async (id: string, newStatus: string) => {
     try {
@@ -94,6 +130,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
           toast.success(`Application updated to ${newStatus}`);
         }
         setApps(apps.map((a) => (a._id === id ? { ...a, status: newStatus } : a)));
+        loadArchiveCounts(true);
       } else {
         toast.error(res.message || "Failed to update status");
       }
@@ -112,6 +149,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
           toast.success(`Contact marked as ${newStatus}`);
         }
         setContacts(contacts.map((c) => (c._id === id ? { ...c, status: newStatus } : c)));
+        loadArchiveCounts(true);
       } else {
         toast.error(res.message || "Failed to update contact");
       }
@@ -147,7 +185,9 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
   const archivedApps = apps.filter((item) => item.status === "Archived");
   const activeContacts = contacts.filter((c) => c.status !== "Archived");
   const archivedContacts = contacts.filter((c) => c.status === "Archived");
-  const totalArchivedCount = archivedApps.length + archivedContacts.length;
+  const totalArchivedCount = archivedAppsTotal + archivedContactsTotal;
+  const pager = (m: PageMeta | null, onChange: (p: number) => void) =>
+    m ? <Pagination page={m.page} pages={m.pages} total={m.total} limit={m.limit} onPageChange={onChange} /> : null;
 
   return (
     <div className="space-y-6 max-w-6xl">
@@ -169,7 +209,10 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
             </button>
           )}
           <button
-            onClick={() => loadData(true)}
+            onClick={() => {
+              loadData(true);
+              loadArchiveCounts(true);
+            }}
             disabled={loading}
             className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold border border-slate-200 transition cursor-pointer disabled:opacity-50 shadow-2xs"
             title="Bypass cache and sync live"
@@ -310,6 +353,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
                 </div>
               </div>
             ))}
+            {pager(meta, setPage)}
           </div>
         )
       ) : activeTab === "contact_inquiries" ? (
@@ -373,6 +417,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
                 </div>
               </div>
             ))}
+            {pager(meta, setPage)}
           </div>
         )
       ) : activeTab === "archived" ? (
@@ -526,6 +571,8 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
               </div>
             ))}
 
+            {pager(meta, setPage)}
+
             {/* Archived Contacts (if any) */}
             {archivedContacts.map((c) => (
               <div
@@ -588,6 +635,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
                 </div>
               </div>
             ))}
+            {pager(meta2, setPage2)}
           </div>
         )
       ) : (
@@ -595,28 +643,28 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
         activeApps.length === 0 ? (
           <div className="p-16 rounded-2xl bg-white border border-slate-200 text-center space-y-3">
             <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-              {archivedApps.length > 0 ? (
+              {archivedAppsTotal > 0 ? (
                 <CheckCircle2 className="w-6 h-6 text-emerald-500" />
               ) : (
                 <Inbox className="w-6 h-6 text-slate-400" />
               )}
             </div>
             <p className="text-sm font-bold text-slate-900">
-              {archivedApps.length > 0
+              {archivedAppsTotal > 0
                 ? "No active pending applications in this category"
                 : "No applications found in this category."}
             </p>
-            {archivedApps.length > 0 && (
+            {archivedAppsTotal > 0 && (
               <>
                 <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                  {archivedApps.length} submission{archivedApps.length > 1 ? "s have" : " has"} been archived and moved out of this active queue.
+                  {archivedAppsTotal} submission{archivedAppsTotal > 1 ? "s have" : " has"} been archived and moved out of this active queue.
                 </p>
                 <button
                   onClick={() => setActiveTab("archived")}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-600 text-xs font-bold border border-orange-200 transition cursor-pointer"
                 >
                   <Archive className="w-3.5 h-3.5" />
-                  <span>View Archived Submissions ({archivedApps.length})</span>
+                  <span>View Archived Submissions ({archivedAppsTotal})</span>
                 </button>
               </>
             )}
@@ -731,6 +779,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
                 </div>
               </div>
             ))}
+            {pager(meta, setPage)}
           </div>
         )
       )}
