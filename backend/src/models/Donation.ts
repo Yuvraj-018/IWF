@@ -160,10 +160,14 @@ DonationSchema.index(
 DonationSchema.index({ email: 1 });
 DonationSchema.index({ phone: 1 });
 DonationSchema.index({ workAreaId: 1, createdAt: -1 });
-// Small partial index: only manual entries carry approvalStatus.
+// Unfiltered "latest donations" list in the CMS sorts on createdAt alone.
+DonationSchema.index({ createdAt: -1 });
+// Small partial index: only manual entries carry approvalStatus. The filter is $exists rather than
+// $type because the query planner can prove {approvalStatus: "submitted"} implies $exists but not $type,
+// so the older $type index ("approvalStatus_1_createdAt_-1") is never chosen and can be dropped.
 DonationSchema.index(
   { approvalStatus: 1, createdAt: -1 },
-  { partialFilterExpression: { approvalStatus: { $type: "string" } } }
+  { name: "approvalStatus_createdAt_manual", partialFilterExpression: { approvalStatus: { $exists: true } } }
 );
 
 export const Donation = mongoose.model<IDonation>("Donation", DonationSchema);

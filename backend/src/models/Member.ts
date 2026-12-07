@@ -80,5 +80,7 @@ MemberSchema.index({ phone: 1 });
 MemberSchema.index({ transactionId: 1 }, { sparse: true });
 MemberSchema.index({ email: 1 });
 MemberSchema.index({ category: 1, createdAt: -1 });
+// Directory and admin list sort order.
+MemberSchema.index({ annualFee: -1, createdAt: -1 });
 
 export const Member = mongoose.model<IMember>("Member", MemberSchema);
