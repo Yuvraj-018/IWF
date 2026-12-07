@@ -18,6 +18,22 @@ function getHeaders(isFormData = false): HeadersInit {
   return headers;
 }
 
+export interface TaxonomyItem {
+  code: string;
+  name: string;
+}
+
+export interface FinanceTaxonomy {
+  workAreas: TaxonomyItem[];
+  generalFund: TaxonomyItem;
+  incomeHeads: TaxonomyItem[];
+  expenseHeads: TaxonomyItem[];
+  offices: TaxonomyItem[];
+  fundingSources: TaxonomyItem[];
+}
+
+let taxonomyCache: FinanceTaxonomy | null = null;
+
 export interface OverviewQueryParams {
   from?: string;
   to?: string;
@@ -32,15 +48,19 @@ export interface FinancialDashboardOverviewData {
   };
   kpis: {
     totalDonations: { amount: number; amountPaise: number; formatted: string };
-    totalDonationsDelta: number;
+    totalDonationsDelta: number | null;
     onlineDonations: { amount: number; amountPaise: number; formatted: string };
     onlineDonationsShare: number;
-    onlineDonationsDelta: number;
+    onlineDonationsDelta: number | null;
     offlineDonations: { amount: number; amountPaise: number; formatted: string };
     offlineDonationsShare: number;
-    offlineDonationsDelta: number;
-    pendingPayments: { amount: number; amountPaise: number; formatted: string; count: number; delta: number };
-    receiptsIssued: { count: number; deliveryRate: number; delta: number };
+    offlineDonationsDelta: number | null;
+    pendingPayments: { amount: number; amountPaise: number; formatted: string; count: number; delta: number | null };
+    receiptsIssued: { count: number; deliveryRate: number | null; delta: number | null };
+    grossReceived?: { amountPaise: number; formatted: string };
+    gatewayFees?: { amountPaise: number; formatted: string };
+    netReceived?: { amountPaise: number; formatted: string };
+    manualAwaitingApproval?: { count: number; amount: number; formatted: string };
   };
   donationTrends: {
     data: Array<{
@@ -53,7 +73,7 @@ export interface FinancialDashboardOverviewData {
     }>;
     summary: {
       total: number;
-      growthPercentage: number;
+      growthPercentage: number | null;
       breakdown: {
         online: number;
         offline: number;
@@ -95,10 +115,10 @@ export interface FinancialDashboardOverviewData {
   monthlyFinancialSummary: {
     income: number;
     formattedIncome: string;
-    incomeDelta: number;
+    incomeDelta: number | null;
     expenses: number;
     formattedExpenses: string;
-    expenseDelta: number;
+    expenseDelta: number | null;
     netBalance: number;
     formattedNetBalance: string;
   };
@@ -111,6 +131,14 @@ export interface FinancialDashboardOverviewData {
     icon: string;
     color: string;
   }>;
+  checks?: {
+    incomeAwaitingReconciliation: { count: number; amount: number; formatted: string };
+    expensesAwaitingApproval: number;
+    unpaidCommitments: { count: number; amount: number; formatted: string };
+    impactUpdatesAwaitingReview: number;
+    programmesAwaitingUpdate: number;
+    spendByWorkArea: Array<{ code: string; name: string; amount: number }>;
+  };
 }
 
 export interface TransactionItem {
@@ -189,6 +217,11 @@ export interface ExpenseItem {
   invoiceRef?: string;
   description: string;
   evidenceUrls: string[];
+  office?: string;
+  fundingSource?: string;
+  reconciledAt?: string;
+  /** submitted → approved → paid → reconciled, or returned / rejected / cancelled. */
+  lifecycle?: string;
   status: "submitted" | "approved" | "returned" | "rejected" | "cancelled";
   payment: {
     status: "unpaid" | "paid";
@@ -382,7 +415,11 @@ export const financeApi = {
     financialType?: string;
     workAreaId?: string;
     initiativeId?: string;
+    incomeHead?: string;
+    office?: string;
+    receivedDate?: string;
     taxExemption?: boolean;
+    isPublicConsent?: boolean;
     notes?: string;
   }) {
     const res = await fetch(`${API_BASE_URL}/finance/donations/manual`, {
@@ -398,6 +435,67 @@ export const financeApi = {
     return data;
   },
 
+  /** Classification lists (work areas, income/expense heads, offices, funding sources). Cached for the session. */
+  async getTaxonomy(): Promise<FinanceTaxonomy> {
+    if (taxonomyCache) return taxonomyCache;
+    const res = await fetch(`${API_BASE_URL}/finance/taxonomy`, { headers: getHeaders() });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.message || "Failed to load finance classifications");
+    taxonomyCache = data.data as FinanceTaxonomy;
+    return taxonomyCache;
+  },
+
+  /** Manual income entries awaiting a second finance user's approval. */
+  async getDonors(params: { page?: number; limit?: number; search?: string; sort?: "total" | "recent"; consent?: "public" } = {}) {
+    const q = new URLSearchParams();
+    q.set("page", String(params.page || 1));
+    q.set("limit", String(params.limit || 25));
+    if (params.search) q.set("search", params.search);
+    if (params.sort) q.set("sort", params.sort);
+    if (params.consent) q.set("consent", params.consent);
+    const res = await fetch(`${API_BASE_URL}/finance/donors?${q.toString()}`, { headers: getHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to load donor directory");
+    return data as {
+      success: boolean;
+      data: Array<{
+        key: string;
+        donorName: string;
+        donorType?: string;
+        email: string;
+        phone: string;
+        city: string;
+        state: string;
+        totalAmount: number;
+        donations: number;
+        firstDonationAt: string;
+        lastDonationAt: string;
+        publicConsent: boolean;
+        hasPan: boolean;
+      }>;
+      summary: { donors: number; totalAmount: number; repeatDonors: number };
+      pagination: { page: number; pages: number; total: number; limit: number };
+    };
+  },
+
+  async getPendingManualIncome(status: "submitted" | "rejected" = "submitted"): Promise<{ success: boolean; data: any[] }> {
+    const res = await fetch(`${API_BASE_URL}/finance/donations/pending-approval?status=${status}`, { headers: getHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to load pending income entries");
+    return data;
+  },
+
+  async reviewManualIncome(id: string, payload: { action: "approve" | "reject"; comments?: string }) {
+    const res = await fetch(`${API_BASE_URL}/finance/donations/${id}/review`, {
+      method: "POST",
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to review income entry");
+    return data;
+  },
+
   /**
    * Expense Management: List Expenses with tab stages
    */
@@ -406,6 +504,8 @@ export const financeApi = {
     status?: string;
     head?: string;
     workAreaId?: string;
+    office?: string;
+    fundingSource?: string;
     fy?: string;
     search?: string;
     page?: number;
@@ -429,6 +529,8 @@ export const financeApi = {
     if (params.head && params.head !== "all") query.set("head", params.head);
     if (params.workAreaId && params.workAreaId !== "all") query.set("workAreaId", params.workAreaId);
     if (params.fy && params.fy !== "all") query.set("fy", params.fy);
+    if (params.office && params.office !== "all") query.set("office", params.office);
+    if (params.fundingSource && params.fundingSource !== "all") query.set("fundingSource", params.fundingSource);
     if (params.search) query.set("search", params.search);
     if (params.page) query.set("page", String(params.page));
     if (params.limit) query.set("limit", String(params.limit));
@@ -462,6 +564,8 @@ export const financeApi = {
     description: string;
     paymentMethod?: string;
     evidenceUrls?: string[];
+    office?: string;
+    fundingSource?: string;
   }) {
     const res = await fetch(`${API_BASE_URL}/finance/expenses`, {
       method: "POST",
@@ -707,6 +811,8 @@ export const financeApi = {
     pan?: string;
     workAreaId?: string;
     financialType?: string;
+    incomeHead?: string;
+    office?: string;
     taxExemption?: boolean;
   }) {
     const res = await fetch(`${API_BASE_URL}/finance/reconciliation/direct-income`, {

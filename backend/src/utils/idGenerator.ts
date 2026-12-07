@@ -7,6 +7,18 @@ import { getNextSequence } from "../models/Counter.js";
  * Utility to generate formatted reference numbers for ISLAH
  */
 
+/** Indian financial year (April–March) a date falls in, e.g. "2025-26". */
+export function financialYearOf(date: Date): string {
+  const y = date.getFullYear();
+  const startYear = date.getMonth() >= 3 ? y : y - 1;
+  return `${startYear}-${String(startYear + 1).slice(-2)}`;
+}
+
+/** "YYYY-MM" month key used by the ledger. */
+export function monthKeyOf(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
 export function getCurrentFinancialYear(): string {
   const now = new Date();
   const currentYear = now.getFullYear();

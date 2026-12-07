@@ -343,6 +343,49 @@ export const api = {
     });
   },
 
+  async updateInitiative(id: string, data: Record<string, unknown>) {
+    return apiFetch(`/programmes/initiatives/${id}`, { method: "PUT", body: JSON.stringify(data) });
+  },
+
+  async listInitiativeUpdates(initiativeId: string) {
+    return apiFetch(`/programmes/initiatives/${initiativeId}/updates`);
+  },
+
+  async listProgrammeUpdates(status = "submitted") {
+    return apiFetch(`/programmes/updates?status=${encodeURIComponent(status)}`);
+  },
+
+  async createProgrammeUpdate(initiativeId: string, data: Record<string, unknown>) {
+    return apiFetch(`/programmes/initiatives/${initiativeId}/updates`, { method: "POST", body: JSON.stringify(data) });
+  },
+
+  async editProgrammeUpdate(updateId: string, data: Record<string, unknown>) {
+    return apiFetch(`/programmes/updates/${updateId}`, { method: "PUT", body: JSON.stringify(data) });
+  },
+
+  async submitProgrammeUpdate(updateId: string) {
+    return apiFetch(`/programmes/updates/${updateId}/submit`, { method: "POST", body: "{}" });
+  },
+
+  async reviewProgrammeUpdate(updateId: string, action: "approve" | "reject", comments?: string) {
+    return apiFetch(`/programmes/updates/${updateId}/review`, {
+      method: "POST",
+      body: JSON.stringify({ action, comments }),
+    });
+  },
+
+  // ── Website & CMS dashboard ──
+  async getCmsSummary(options?: CacheOptions) {
+    const cacheKey = "cms_summary";
+    if (!options?.force) {
+      const cached = apiCache.get<any>(cacheKey);
+      if (cached) return cached;
+    }
+    const json = await apiFetch("/admin/cms-summary");
+    if (json?.success) apiCache.set(cacheKey, json.data, 60 * 1000, "dashboard");
+    return json?.data;
+  },
+
   // ── Communications Broadcasts ──
   async listBroadcasts(params: PageQuery = {}) {
     return apiFetch(`/broadcasts${toQuery({ ...params })}`);
@@ -447,9 +490,10 @@ export const api = {
   },
 
   // ── News & Events CMS (Cached: 5 mins) ──
-  async listNews(params?: { category?: string; search?: string } & PageQuery, options?: CacheOptions) {
+  async listNews(params?: { category?: string; search?: string; status?: string } & PageQuery, options?: CacheOptions) {
     const q = new URLSearchParams();
     if (params?.category && params.category !== "All") q.set("category", params.category);
+    if (params?.status && params.status !== "all") q.set("status", params.status);
     if (params?.search) q.set("search", params.search);
     if (params?.page) q.set("page", String(params.page));
     if (params?.limit) q.set("limit", String(params.limit));
@@ -495,6 +539,21 @@ export const api = {
       apiCache.invalidateTag("dashboard");
     }
     return data;
+  },
+
+  /** Editorial workflow: submit, request_changes, reject, approve, publish, unpublish, archive, restore. */
+  async newsWorkflow(id: string, action: string, extra: { note?: string; publishAt?: string } = {}) {
+    const json = await apiFetch(`/news/${id}/workflow`, {
+      method: "POST",
+      body: JSON.stringify({ action, ...extra }),
+    });
+    apiCache.invalidateTag("news");
+    apiCache.invalidateTag("dashboard");
+    return json;
+  },
+
+  async listNewsVersions(id: string) {
+    return apiFetch(`/news/${id}/versions`);
   },
 
   async deleteNews(id: string) {
@@ -731,12 +790,15 @@ export const api = {
   },
 
   // ── Publications & Research ──
-  async listPublications(params: { page?: number; limit?: number; type?: string; search?: string } = {}, options?: CacheOptions) {
+  async listPublications(params: { page?: number; limit?: number; type?: string; search?: string; approvalStatus?: "pending" | "approved" } = {}, options?: CacheOptions) {
     const query = new URLSearchParams();
+    if (params.approvalStatus) query.set("approvalStatus", params.approvalStatus);
     if (params.page) query.set("page", String(params.page));
     if (params.limit) query.set("limit", String(params.limit));
     if (params.type) query.set("type", params.type);
     if (params.search) query.set("search", params.search);
+    // Staff see private and pending documents too.
+    query.set("all", "true");
 
     const q = query.toString() ? `?${query.toString()}` : "";
     const cacheKey = `publications_${q}`;
@@ -778,6 +840,15 @@ export const api = {
       apiCache.invalidateTag("publications");
     }
     return data;
+  },
+
+  async setPublicationApproval(id: string, approve: boolean) {
+    const json = await apiFetch(`/publications/${id}/approval`, {
+      method: "POST",
+      body: JSON.stringify({ approve }),
+    });
+    apiCache.invalidateTag("publications");
+    return json;
   },
 
   async deletePublication(id: string) {

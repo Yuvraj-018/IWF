@@ -39,6 +39,7 @@ import {
   KeyRound,
   ShieldCheck,
   User as UserIcon,
+  MonitorSmartphone,
 } from "lucide-react";
 
 interface AdminLayoutProps {
@@ -221,9 +222,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     communications: false,
     systemHealth: false,
     staff: false,
+    cms: false,
   });
 
   const pathname = location.pathname;
+  const currentUrl = pathname + location.search;
+  // Pages that belong to the Website & CMS group (other groups own their own prefixes).
+  const CMS_PATHS = ["/cms", "/news", "/media", "/publications", "/careers", "/leadership", "/stories", "/applications", "/members", "/settings"];
+  const isCmsPath = CMS_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   // Auto-expand active category
   useEffect(() => {
@@ -247,6 +253,8 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       setExpanded((p) => ({ ...p, systemHealth: true }));
     } else if (pathname.startsWith("/staff")) {
       setExpanded((p) => ({ ...p, staff: true }));
+    } else if (isCmsPath) {
+      setExpanded((p) => ({ ...p, cms: true }));
     }
   }, [pathname]);
 
@@ -271,6 +279,33 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
      Filterable by user permissions; empty sections automatically hidden
      ───────────────────────────────────────────────────────── */
   const rawNavSections = [
+    {
+      // Order follows the "CMS Sidebar Navigation" list in the ISLAH Website & CMS spec.
+      // Entries without a management screen yet (page builder, navigation editor, SEO) are left out.
+      key: "cms",
+      label: "Website & CMS",
+      icon: MonitorSmartphone,
+      prefix: "/cms",
+      subItems: [
+        { label: "CMS Dashboard", path: "/cms", permission: "cms.dashboard:view" },
+        { label: "Homepage Management", path: "/settings?tab=counters", permission: "cms.settings:view" },
+        { label: "About Us Management", path: "/leadership", permission: "cms.settings:view" },
+        { label: "Programmes & Initiatives", path: "/programmes/initiatives", permission: "programme.initiative:view" },
+        { label: "Events & Notices", path: "/settings?tab=announcements", permission: "cms.settings:view" },
+        { label: "Media & News", path: "/news", permission: "cms.news:view" },
+        { label: "Outcomes & Impact", path: "/settings?tab=milestones", permission: "cms.settings:view" },
+        { label: "Success Stories", path: "/stories", permission: "cms.story:view" },
+        { label: "Gallery & Media Library", path: "/media", permission: "cms.media:view" },
+        { label: "ISLAH Community Display", path: "/members", permission: "community.directory:view" },
+        { label: "Careers Management", path: "/careers", permission: "cms.career:view" },
+        { label: "Contact & Offices", path: "/settings?tab=organization", permission: "cms.settings:view" },
+        { label: "Website Enquiries", path: "/applications", permission: "cms.contact:view" },
+        { label: "Governance & Transparency", path: "/publications", permission: "cms.publication:view" },
+        { label: "Compliance & 80G Records", path: "/settings?tab=compliance", permission: "cms.settings:view" },
+        { label: "Content Approvals", path: "/cms/approvals", permission: "cms.content:review" },
+        { label: "Website Settings", path: "/settings?tab=system", permission: "cms.settings:view" },
+      ],
+    },
     {
       key: "finance",
       label: "Donations & Finance",
@@ -386,12 +421,6 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     }))
     .filter((sec) => sec.subItems.length > 0);
 
-  const canViewCms =
-    can("cms.dashboard:view") ||
-    can("cms.page:view") ||
-    can("cms.news:view") ||
-    can("cms.media:view");
-
   const canViewSettings = can("cms.settings:view") || can("cms.settings:edit");
   const canViewHealth = can("system.health:view");
 
@@ -415,30 +444,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         {isExpanded && <span className="tracking-wide">Dashboard</span>}
       </Link>
 
-      {/* 2. Website & CMS (Gated by permission) */}
-      {canViewCms && (
-        <Link
-          to="/cms"
-          onClick={onNavigate}
-          className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-md text-xs font-semibold transition ${
-            pathname.startsWith("/cms")
-              ? "bg-[#0d2a4d] text-white font-bold border-l-4 border-[#f97316] shadow-2xs"
-              : "text-slate-300 hover:text-white hover:bg-[#0c2444]"
-          }`}
-        >
-          <Globe
-            className={`w-4 h-4 shrink-0 ${
-              pathname.startsWith("/cms") ? "text-[#f97316]" : "text-slate-400"
-            }`}
-          />
-          {isExpanded && <span className="tracking-wide">Website &amp; CMS</span>}
-        </Link>
-      )}
-
       {/* Expandable Sections Filtered by RBAC */}
       {navSections.map((sec) => {
         const Icon = sec.icon;
-        const isSectionActive = pathname.startsWith(sec.prefix);
+        const isSectionActive = sec.key === "cms" ? isCmsPath : pathname.startsWith(sec.prefix);
         const isOpen = expanded[sec.key];
 
         return (
@@ -471,7 +480,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             {isExpanded && isOpen && (
               <div className="mt-1 ml-4 pl-2 border-l border-[#13345e] space-y-0.5 py-1">
                 {sec.subItems.map((sub, idx) => {
-                  const isActive = pathname === sub.path;
+                  // Settings entries differ only by ?tab=, so compare the full URL for those.
+                  const isActive = sub.path.includes("?")
+                    ? currentUrl === sub.path
+                    : pathname === sub.path && !(pathname === "/settings" && location.search.includes("tab="));
                   return (
                     <Link
                       key={idx}

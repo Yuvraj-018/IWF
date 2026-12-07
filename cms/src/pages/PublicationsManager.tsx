@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { api } from "../services/api";
+import { useAuth } from "../context/AuthContext";
 import {
   BookOpen,
   Plus,
@@ -16,10 +17,47 @@ import {
   UploadCloud,
   CheckCircle,
   FileCheck2,
+  ShieldCheck,
+  Lock,
+  Undo2,
 } from "lucide-react";
 import { toast } from "sonner";
 
+const PUBLICATION_TYPES = [
+  "Newsletters",
+  "Research Papers",
+  "Policy Briefs",
+  "Annual Reports",
+  "Legal & Registration",
+  "Governance Documents",
+  "Organisational Policies",
+  "Financial Transparency",
+  "Audit Reports",
+  "Public Disclosures",
+  "Other",
+];
+
+const emptyForm = () => ({
+  title: "",
+  type: "Research Papers",
+  authors: "Islah Welfare Foundation Research Team",
+  date: new Date().toLocaleString("en-US", { month: "long", year: "numeric" }),
+  summary: "",
+  coverUrl: "",
+  downloadUrl: "",
+  fileSize: "PDF",
+  pages: "Document",
+  featured: false,
+  order: 0,
+  fy: "",
+  docVersion: "1.0",
+  visibility: "public",
+  reviewDate: "",
+});
+
 export default function PublicationsManager() {
+  const { can } = useAuth();
+  const canApprove = can("cms.publication:publish") || can("cms.content:approve");
   const [publications, setPublications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -32,19 +70,7 @@ export default function PublicationsManager() {
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
 
-  const [formData, setFormData] = useState({
-    title: "",
-    type: "Research Papers",
-    authors: "Islah Welfare Foundation Research Team",
-    date: new Date().toLocaleString("en-US", { month: "long", year: "numeric" }),
-    summary: "",
-    coverUrl: "",
-    downloadUrl: "",
-    fileSize: "PDF",
-    pages: "Document",
-    featured: false,
-    order: 0,
-  });
+  const [formData, setFormData] = useState(emptyForm());
 
   const loadPublications = async (p = 1, force = false) => {
     setLoading(true);
@@ -83,19 +109,7 @@ export default function PublicationsManager() {
 
   const openAddModal = () => {
     setEditingId(null);
-    setFormData({
-      title: "",
-      type: "Research Papers",
-      authors: "Islah Welfare Foundation Research Team",
-      date: new Date().toLocaleString("en-US", { month: "long", year: "numeric" }),
-      summary: "",
-      coverUrl: "",
-      downloadUrl: "",
-      fileSize: "PDF",
-      pages: "Document",
-      featured: false,
-      order: 0,
-    });
+    setFormData(emptyForm());
     setIsModalOpen(true);
   };
 
@@ -113,6 +127,10 @@ export default function PublicationsManager() {
       pages: pub.pages || "Document",
       featured: pub.featured || false,
       order: pub.order || 0,
+      fy: pub.fy || "",
+      docVersion: pub.docVersion || "1.0",
+      visibility: pub.visibility || "public",
+      reviewDate: pub.reviewDate ? String(pub.reviewDate).slice(0, 10) : "",
     });
     setIsModalOpen(true);
   };
@@ -186,7 +204,7 @@ export default function PublicationsManager() {
       if (editingId) {
         const res = await api.updatePublication(editingId, formData);
         if (res.success) {
-          toast.success("Publication updated successfully");
+          toast.success(res.message || "Publication updated successfully");
           setIsModalOpen(false);
           loadPublications(page, true);
         } else {
@@ -195,7 +213,7 @@ export default function PublicationsManager() {
       } else {
         const res = await api.createPublication(formData);
         if (res.success) {
-          toast.success("Publication published successfully");
+          toast.success(res.message || "Publication saved");
           setIsModalOpen(false);
           loadPublications(1, true);
         } else {
@@ -204,6 +222,17 @@ export default function PublicationsManager() {
       }
     } catch (err: any) {
       toast.error(err.message || "Action failed");
+    }
+  };
+
+  const handleApproval = async (pub: any, approve: boolean) => {
+    if (!approve && !window.confirm("Withdraw this document from the public website?")) return;
+    const res = await api.setPublicationApproval(pub._id, approve);
+    if (res.success) {
+      toast.success(approve ? "Document approved and visible" : "Document withdrawn");
+      loadPublications(page, true);
+    } else {
+      toast.error(res.message || "Action failed");
     }
   };
 
@@ -265,7 +294,7 @@ export default function PublicationsManager() {
       {/* ── FILTERS & SEARCH (CLEAN WHITE WITH NAVY TABS) ── */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
         <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto scrollbar-none">
-          {["All", "Newsletters", "Research Papers", "Policy Briefs", "Annual Reports", "Other"].map((t) => (
+          {["All", ...PUBLICATION_TYPES].map((t) => (
             <button
               key={t}
               onClick={() => {
@@ -315,9 +344,25 @@ export default function PublicationsManager() {
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-orange-50 text-[#ea580c] border border-orange-200">
-                      {pub.type}
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-orange-50 text-[#ea580c] border border-orange-200">
+                        {pub.type}
+                      </span>
+                      {pub.approvalStatus === "pending" ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-700 border border-amber-200">
+                          Awaiting approval
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Approved
+                        </span>
+                      )}
+                      {pub.visibility === "private" && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200 inline-flex items-center gap-1">
+                          <Lock className="w-3 h-3" /> Internal
+                        </span>
+                      )}
+                    </div>
                     <span className="text-[11px] font-mono text-slate-500 flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5 text-slate-400" />
                       <span>{pub.date}</span>
@@ -340,6 +385,22 @@ export default function PublicationsManager() {
                     <span className="font-semibold text-slate-600">{pub.fileSize || "PDF"}</span>
                     <span>•</span>
                     <span>{pub.pages || "Document"}</span>
+                    <span>•</span>
+                    <span>v{pub.docVersion || "1.0"}</span>
+                    {pub.fy && (
+                      <>
+                        <span>•</span>
+                        <span>FY {pub.fy}</span>
+                      </>
+                    )}
+                    {pub.reviewDate && (
+                      <>
+                        <span>•</span>
+                        <span className={new Date(pub.reviewDate) < new Date() ? "text-rose-600 font-semibold" : ""}>
+                          Review {new Date(pub.reviewDate).toLocaleDateString("en-IN")}
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -355,6 +416,24 @@ export default function PublicationsManager() {
                   </a>
 
                   <div className="flex items-center gap-2">
+                    {canApprove && pub.approvalStatus === "pending" && (
+                      <button
+                        onClick={() => handleApproval(pub, true)}
+                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold transition cursor-pointer"
+                        title="Approve"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" /> Approve
+                      </button>
+                    )}
+                    {canApprove && pub.approvalStatus !== "pending" && (
+                      <button
+                        onClick={() => handleApproval(pub, false)}
+                        className="p-2 rounded-lg bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-700 transition cursor-pointer"
+                        title="Withdraw (back to pending)"
+                      >
+                        <Undo2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     <button
                       onClick={() => openEditModal(pub)}
                       className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
@@ -439,11 +518,11 @@ export default function PublicationsManager() {
                       onChange={(e) => setFormData({ ...formData, type: e.target.value })}
                       className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-[#f97316]"
                     >
-                      <option value="Research Papers">Research Papers</option>
-                      <option value="Newsletters">Newsletters</option>
-                      <option value="Policy Briefs">Policy Briefs</option>
-                      <option value="Annual Reports">Annual Reports</option>
-                      <option value="Other">Other</option>
+                      {PUBLICATION_TYPES.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
@@ -479,6 +558,54 @@ export default function PublicationsManager() {
                     placeholder="Brief description of the document or research methodology..."
                   />
                 </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Financial Year</label>
+                    <input
+                      type="text"
+                      value={formData.fy}
+                      onChange={(e) => setFormData({ ...formData, fy: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-[#f97316]"
+                      placeholder="2024-25"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Version</label>
+                    <input
+                      type="text"
+                      value={formData.docVersion}
+                      onChange={(e) => setFormData({ ...formData, docVersion: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-[#f97316]"
+                      placeholder="1.0"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Visibility</label>
+                    <select
+                      value={formData.visibility}
+                      onChange={(e) => setFormData({ ...formData, visibility: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-[#f97316]"
+                    >
+                      <option value="public">Public</option>
+                      <option value="private">Internal only</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Review Date</label>
+                    <input
+                      type="date"
+                      value={formData.reviewDate}
+                      onChange={(e) => setFormData({ ...formData, reviewDate: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-[#f97316]"
+                    />
+                  </div>
+                </div>
+                {!canApprove && (
+                  <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                    New documents wait for an approver before they appear on the website.
+                  </p>
+                )}
 
                 {/* PDF File Upload */}
                 <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
@@ -520,7 +647,7 @@ export default function PublicationsManager() {
                   className="px-5 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Save className="w-4 h-4" />
-                  <span>{editingId ? "Save Changes" : "Publish Document"}</span>
+                  <span>{editingId ? "Save Changes" : canApprove ? "Publish Document" : "Submit for Approval"}</span>
                 </button>
               </div>
             </form>

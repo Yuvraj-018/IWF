@@ -45,22 +45,8 @@ import {
   Cell,
 } from "recharts";
 import { api } from "../services/api";
+import DeltaBadge from "../components/common/DeltaBadge";
 import { financeApi } from "../services/financeApi";
-
-// Vector Sparkline curve matching the KPI card design
-function Sparkline({ color = "#0d9488" }: { color?: string }) {
-  return (
-    <svg className="w-16 h-7 overflow-visible" viewBox="0 0 60 20" fill="none">
-      <path
-        d="M 2 16 Q 16 6, 30 13 T 58 4"
-        fill="none"
-        stroke={color}
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 export default function DashboardOverview() {
   const navigate = useNavigate();
@@ -70,15 +56,18 @@ export default function DashboardOverview() {
   const [dbStats, setDbStats] = useState<any>(null);
   const [financeData, setFinanceData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [initiatives, setInitiatives] = useState<any[]>([]);
 
   useEffect(() => {
     async function loadData() {
       setLoading(true);
       try {
-        const [stats, fin] = await Promise.all([
+        const [stats, fin, inits] = await Promise.all([
           api.getDashboardStats({ force: true }),
           financeApi.getFinancialDashboardOverview({}),
+          api.listInitiatives().catch(() => null),
         ]);
+        if (inits?.success && Array.isArray(inits.data)) setInitiatives(inits.data);
         if (stats) setDbStats(stats);
         if (fin?.success && fin.data) setFinanceData(fin.data);
       } catch (e) {
@@ -89,6 +78,29 @@ export default function DashboardOverview() {
     }
     loadData();
   }, []);
+
+  // Programme progress: average reported progress of active initiatives, per work area.
+  const SECTOR_NAMES: Record<string, string> = {
+    EDU: "Education & Learning", HLT: "Healthcare & Well-being", WYE: "Women & Youth Empowerment",
+    SLE: "Skills, Livelihoods & Entrepreneurship", SJL: "Social Justice & Legal Empowerment",
+    AGR: "Agriculture & Rural Livelihoods", ENV: "Environment & Sustainable Development", HRR: "Humanitarian Relief & Rehabilitation",
+  };
+  const LEGACY: Record<string, string> = { WMN: "WYE", SKL: "SLE", JST: "SJL", RLF: "HRR" };
+  const programmes = (() => {
+    const active = initiatives.filter((i) => i.status === "Active");
+    const groups = new Map<string, number[]>();
+    for (const i of active) {
+      const code = LEGACY[String(i.sectorCode || "").toUpperCase()] || String(i.sectorCode || "").toUpperCase();
+      groups.set(code, [...(groups.get(code) || []), Number(i.progressPct) || 0]);
+    }
+    return {
+      active: active.length,
+      completed: initiatives.filter((i) => i.status === "Completed").length,
+      bySector: [...groups.entries()]
+        .map(([code, list]) => ({ code, name: SECTOR_NAMES[code] || code, count: list.length, avg: Math.round(list.reduce((a, b) => a + b, 0) / list.length) }))
+        .sort((a, b) => b.count - a.count),
+    };
+  })();
 
   // 1. Live 6-Month Donation Trends from DB
   const donationOverviewData = financeData?.donationTrends?.data?.map((d: any) => ({
@@ -194,10 +206,10 @@ export default function DashboardOverview() {
             <span className="text-xs font-semibold text-slate-600">Total Donations</span>
           </div>
           <div className="mt-3">
-            <h3 className="text-xl font-black text-slate-900 tracking-tight">{financeData?.kpis?.totalDonations?.formatted || (dbStats?.totalDonations != null ? "₹ " + Number(dbStats.totalDonations).toLocaleString("en-IN") : "₹ 0")}</h3>
+            <h3 className="text-xl font-black text-slate-900 tracking-tight">{financeData?.kpis?.totalDonations?.formatted || "₹ 0"}</h3>
             <div className="flex items-center justify-between mt-1">
-              <span className="text-xs font-bold text-emerald-600">↑ 12%</span>
-              <Sparkline color="#f97316" />
+              <span className="text-[11px] text-slate-400">this FY vs previous</span>
+              <DeltaBadge delta={financeData?.kpis?.totalDonationsDelta} size="sm" />
             </div>
           </div>
         </div>
@@ -211,10 +223,9 @@ export default function DashboardOverview() {
             <span className="text-xs font-semibold text-slate-600">Active Members</span>
           </div>
           <div className="mt-3">
-            <h3 className="text-xl font-black text-slate-900 tracking-tight">{dbStats?.totalMembers ? dbStats.totalMembers.toLocaleString("en-IN") : "12"}</h3>
+            <h3 className="text-xl font-black text-slate-900 tracking-tight">{Number(dbStats?.totalMembers || 0).toLocaleString("en-IN")}</h3>
             <div className="flex items-center justify-between mt-1">
-              <span className="text-xs font-bold text-emerald-600">↑ 8%</span>
-              <Sparkline color="#2563eb" />
+              <span className="text-[11px] text-slate-400">{Number(dbStats?.pendingMembership || 0)} pending approval</span>
             </div>
           </div>
         </div>
@@ -225,13 +236,12 @@ export default function DashboardOverview() {
             <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 border border-purple-200/50 flex items-center justify-center shrink-0">
               <UserCheck className="w-4 h-4" />
             </div>
-            <span className="text-xs font-semibold text-slate-600">Active Volunteers</span>
+            <span className="text-xs font-semibold text-slate-600">Volunteers on Record</span>
           </div>
           <div className="mt-3">
-            <h3 className="text-xl font-black text-slate-900 tracking-tight">{dbStats?.pendingVolunteers ? dbStats.pendingVolunteers : (dbStats?.settings?.impact_stats?.volunteersCount || "500+")}</h3>
+            <h3 className="text-xl font-black text-slate-900 tracking-tight">{Number(dbStats?.pendingVolunteers || 0).toLocaleString("en-IN")}</h3>
             <div className="flex items-center justify-between mt-1">
-              <span className="text-xs font-bold text-emerald-600">↑ 15%</span>
-              <Sparkline color="#9333ea" />
+              <span className="text-[11px] text-slate-400">Volunteer applications not archived</span>
             </div>
           </div>
         </div>
@@ -245,10 +255,9 @@ export default function DashboardOverview() {
             <span className="text-xs font-semibold text-slate-600">Ongoing Programmes</span>
           </div>
           <div className="mt-3">
-            <h3 className="text-xl font-black text-slate-900 tracking-tight">{dbStats?.settings?.homepage_stats?.activePrograms || "12"}</h3>
+            <h3 className="text-xl font-black text-slate-900 tracking-tight">{programmes.active}</h3>
             <div className="flex items-center justify-between mt-1">
-              <span className="text-[11px] font-medium text-slate-400">3 completed</span>
-              <Sparkline color="#0284c7" />
+              <span className="text-[11px] font-medium text-slate-400">{programmes.completed} completed</span>
             </div>
           </div>
         </div>
@@ -262,27 +271,25 @@ export default function DashboardOverview() {
             <span className="text-xs font-semibold text-slate-600">Pending Approvals</span>
           </div>
           <div className="mt-3">
-            <h3 className="text-xl font-black text-slate-900 tracking-tight">{dbStats?.totalApplications ?? 0}</h3>
+            <h3 className="text-xl font-black text-slate-900 tracking-tight">{dbStats?.pendingApplications ?? 0}</h3>
             <div className="flex items-center justify-between mt-1">
-              <span className="text-[11px] font-bold text-rose-600">Requires attention</span>
-              <Sparkline color="#f97316" />
+              <span className="text-[11px] font-bold text-rose-600">Applications &amp; memberships pending</span>
             </div>
           </div>
         </div>
 
-        {/* Card 6: Available Balance */}
+        {/* Card 6: Recorded income less spend (spec: never call this "available funds") */}
         <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-200/50 flex items-center justify-center shrink-0">
               <Landmark className="w-4 h-4" />
             </div>
-            <span className="text-xs font-semibold text-slate-600">Available Balance</span>
+            <span className="text-xs font-semibold text-slate-600">Income less Spend</span>
           </div>
           <div className="mt-3">
-            <h3 className="text-xl font-black text-slate-900 tracking-tight">{financeData?.monthlyFinancialSummary?.formattedNetBalance || (financeData?.kpis?.totalDonations?.formatted || (dbStats?.totalDonations != null ? "₹ " + Number(dbStats.totalDonations).toLocaleString("en-IN") : "₹ 0"))}</h3>
+            <h3 className="text-xl font-black text-slate-900 tracking-tight">{financeData?.monthlyFinancialSummary?.formattedNetBalance || "₹ 0"}</h3>
             <div className="flex items-center justify-between mt-1">
-              <span className="text-[11px] font-medium text-emerald-600">Reconciled</span>
-              <Sparkline color="#06b6d4" />
+              <span className="text-[11px] font-medium text-slate-500">Recorded this period · not a bank balance</span>
             </div>
           </div>
         </div>
@@ -356,8 +363,8 @@ export default function DashboardOverview() {
                 <Coins className="w-3.5 h-3.5" />
               </div>
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Total Income</span>
-              <p className="text-xs font-black text-slate-900 mt-0.5">{financeData?.monthlyFinancialSummary?.formattedIncome || (financeData?.kpis?.totalDonations?.formatted || (dbStats?.totalDonations != null ? "₹ " + Number(dbStats.totalDonations).toLocaleString("en-IN") : "₹ 0"))}</p>
-              <span className="text-[10px] font-bold text-emerald-600 mt-0.5">↑ 12%</span>
+              <p className="text-xs font-black text-slate-900 mt-0.5">{financeData?.monthlyFinancialSummary?.formattedIncome || "₹ 0"}</p>
+              <span className="mt-0.5"><DeltaBadge delta={financeData?.monthlyFinancialSummary?.incomeDelta} size="sm" /></span>
             </div>
 
             {/* Total Expenses */}
@@ -367,7 +374,7 @@ export default function DashboardOverview() {
               </div>
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Total Expenses</span>
               <p className="text-xs font-black text-slate-900 mt-0.5">{financeData?.monthlyFinancialSummary?.formattedExpenses || "₹ 0"}</p>
-              <span className="text-[10px] font-bold text-rose-600 mt-0.5">↑ 8%</span>
+              <span className="mt-0.5"><DeltaBadge delta={financeData?.monthlyFinancialSummary?.expenseDelta} goodWhenUp={false} size="sm" /></span>
             </div>
 
             {/* Net Balance */}
@@ -606,82 +613,23 @@ export default function DashboardOverview() {
           </div>
 
           <div className="space-y-2.5 my-2">
-            {/* 1. Education & Learning */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700">Education &amp; Learning</span>
-                <span className="font-bold text-slate-900">78%</span>
-              </div>
-              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                <div className="bg-teal-600 h-full rounded-full" style={{ width: "78%" }} />
-              </div>
-            </div>
-
-            {/* 2. Healthcare & Well-being */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700">Healthcare &amp; Well-being</span>
-                <span className="font-bold text-slate-900">62%</span>
-              </div>
-              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                <div className="bg-amber-500 h-full rounded-full" style={{ width: "62%" }} />
-              </div>
-            </div>
-
-            {/* 3. Women & Youth Empowerment */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700">Women &amp; Youth Empowerment</span>
-                <span className="font-bold text-slate-900">54%</span>
-              </div>
-              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                <div className="bg-purple-600 h-full rounded-full" style={{ width: "54%" }} />
-              </div>
-            </div>
-
-            {/* 4. Skills, Livelihoods & Entrepreneurship */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700">Skills, Livelihoods &amp; Entrepreneurship</span>
-                <span className="font-bold text-slate-900">71%</span>
-              </div>
-              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                <div className="bg-blue-600 h-full rounded-full" style={{ width: "71%" }} />
-              </div>
-            </div>
-
-            {/* 5. Social Justice & Legal Empowerment */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700">Social Justice &amp; Legal Empowerment</span>
-                <span className="font-bold text-slate-900">68%</span>
-              </div>
-              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                <div className="bg-emerald-600 h-full rounded-full" style={{ width: "68%" }} />
-              </div>
-            </div>
-
-            {/* 6. Environment & Sustainable Development */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700">Environment &amp; Sustainable Development</span>
-                <span className="font-bold text-slate-900">37%</span>
-              </div>
-              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                <div className="bg-lime-600 h-full rounded-full" style={{ width: "37%" }} />
-              </div>
-            </div>
-
-            {/* 7. Humanitarian Relief & Rehabilitation */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700">Humanitarian Relief &amp; Rehabilitation</span>
-                <span className="font-bold text-slate-900">63%</span>
-              </div>
-              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                <div className="bg-red-500 h-full rounded-full" style={{ width: "63%" }} />
-              </div>
-            </div>
+            {programmes.bySector.length === 0 ? (
+              <p className="text-xs text-slate-400 py-4">No active initiatives yet. Progress appears here once programme updates are approved.</p>
+            ) : (
+              programmes.bySector.map((sec) => (
+                <div key={sec.code} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-700">{sec.name}</span>
+                    <span className="font-bold text-slate-900">
+                      {sec.avg}% <span className="font-normal text-slate-400">· {sec.count} active</span>
+                    </span>
+                  </div>
+                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                    <div className="bg-teal-600 h-full rounded-full" style={{ width: `${sec.avg}%` }} />
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
@@ -739,65 +687,25 @@ export default function DashboardOverview() {
           </div>
 
           <div className="space-y-3.5 my-2">
-            {/* Act 1 */}
-            <div className="flex items-start gap-2.5">
-              <div className="w-6 h-6 rounded-md bg-orange-50 text-[#f97316] flex items-center justify-center shrink-0 mt-0.5">
-                <Heart className="w-3 h-3 fill-[#f97316]" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-800 leading-tight">Donation received</p>
-                <p className="text-[11px] text-slate-600 truncate">₹25,000 from Sarah Johnson</p>
-                <p className="text-[10px] text-slate-400">2 hours ago</p>
-              </div>
-            </div>
-
-            {/* Act 2 */}
-            <div className="flex items-start gap-2.5">
-              <div className="w-6 h-6 rounded-md bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 mt-0.5">
-                <Users className="w-3 h-3" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-800 leading-tight">Membership application</p>
-                <p className="text-[11px] text-slate-600 truncate">Pending approval - Ahmed Raza</p>
-                <p className="text-[10px] text-slate-400">3 hours ago</p>
-              </div>
-            </div>
-
-            {/* Act 3 */}
-            <div className="flex items-start gap-2.5">
-              <div className="w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
-                <Award className="w-3 h-3" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-800 leading-tight">Programme updated</p>
-                <p className="text-[11px] text-slate-600 truncate">Education for All - Phase 2</p>
-                <p className="text-[10px] text-slate-400">4 hours ago</p>
-              </div>
-            </div>
-
-            {/* Act 4 */}
-            <div className="flex items-start gap-2.5">
-              <div className="w-6 h-6 rounded-md bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 mt-0.5">
-                <UserCheck className="w-3 h-3" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-800 leading-tight">New volunteer registered</p>
-                <p className="text-[11px] text-slate-600 truncate">Ayesha Fatima</p>
-                <p className="text-[10px] text-slate-400">6 hours ago</p>
-              </div>
-            </div>
-
-            {/* Act 5 */}
-            <div className="flex items-start gap-2.5">
-              <div className="w-6 h-6 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
-                <Receipt className="w-3 h-3" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-800 leading-tight">Expense approved</p>
-                <p className="text-[11px] text-slate-600 truncate">Office Supplies - ₹12,000</p>
-                <p className="text-[10px] text-slate-400">7 hours ago</p>
-              </div>
-            </div>
+            {(financeData?.recentActivity || []).length === 0 ? (
+              <p className="text-xs text-slate-400 py-4">No recent activity recorded.</p>
+            ) : (
+              (financeData.recentActivity as any[]).slice(0, 5).map((act) => {
+                const Icon = act.icon === "heart" ? Heart : act.icon === "receipt" ? FileText : act.icon === "expense" ? Receipt : act.icon === "sync" ? Landmark : Wallet;
+                return (
+                  <div key={act.id} className="flex items-start gap-2.5">
+                    <div className="w-6 h-6 rounded-md bg-orange-50 text-[#f97316] flex items-center justify-center shrink-0 mt-0.5">
+                      <Icon className="w-3 h-3" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-800 leading-tight">{act.title}</p>
+                      <p className="text-[11px] text-slate-600 truncate">{act.subtitle}</p>
+                      <p className="text-[10px] text-slate-400">{act.timeAgo}</p>
+                    </div>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       </div>

@@ -2,7 +2,7 @@ import { Response } from "express";
 import { readPagination, paginationMeta } from "../utils/pagination.js";
 import { Role } from "../models/Role.js";
 import { Admin } from "../models/Admin.js";
-import { RbacRequest } from "../middlewares/rbac.js";
+import { RbacRequest, invalidateRoleCache } from "../middlewares/rbac.js";
 import { logAudit, getActor } from "../services/auditService.js";
 import { PERMISSIONS, ALL_PERMISSION_KEYS } from "../config/permissions.js";
 
@@ -107,6 +107,7 @@ export async function createRole(req: RbacRequest, res: Response): Promise<void>
       permissions,
       isSystem: false,
     });
+    invalidateRoleCache();
 
     await logAudit({
       req,
@@ -164,6 +165,7 @@ export async function updateRole(req: RbacRequest, res: Response): Promise<void>
     if (permissions !== undefined) role.permissions = permissions;
 
     await role.save();
+    invalidateRoleCache();
 
     await logAudit({
       req,
@@ -218,6 +220,7 @@ export async function deleteRole(req: RbacRequest, res: Response): Promise<void>
     }
 
     await Role.deleteOne({ _id: role._id });
+    invalidateRoleCache();
 
     await logAudit({
       req,

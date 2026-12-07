@@ -930,6 +930,30 @@ export async function handleWebhookController(req: Request, res: Response): Prom
             }
           }
         }
+
+        // The browser's verify call usually records the donation first, and it does not know
+        // Razorpay's fee. Fill the fee in from the webhook so gross, fee and net stay apart.
+        const webhookFeePaise = Number(payment.fee || 0);
+        if (!isMembershipPayment && webhookFeePaise > 0) {
+          const webhookTaxPaise = Number(payment.tax || 0);
+          const grossPaise = Number(payment.amount);
+          await Donation.updateOne(
+            {
+              $and: [
+                { $or: [{ razorpayPaymentId: paymentId }, { transactionId: paymentId }] },
+                { $or: [{ feePaise: { $exists: false } }, { feePaise: 0 }] },
+              ],
+            },
+            {
+              $set: {
+                grossPaise,
+                feePaise: webhookFeePaise,
+                taxOnFeePaise: webhookTaxPaise,
+                netPaise: grossPaise - webhookFeePaise - webhookTaxPaise,
+              },
+            }
+          );
+        }
       }
     }
 

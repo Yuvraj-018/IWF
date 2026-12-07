@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   FileText,
   FileCheck2,
-  FilePlus,
+  Megaphone,
   Clock,
   Image as ImageIcon,
   Mail,
@@ -43,18 +43,86 @@ function Sparkline({ color = "#0d9488" }: { color?: string }) {
   );
 }
 
+const TONES: Record<string, string> = {
+  emerald: "bg-emerald-50 text-emerald-600 border-emerald-200/50",
+  blue: "bg-blue-50 text-blue-600 border-blue-200/50",
+  amber: "bg-amber-50 text-amber-600 border-amber-200/50",
+  purple: "bg-purple-50 text-purple-600 border-purple-200/50",
+  teal: "bg-teal-50 text-teal-600 border-teal-200/50",
+};
+
+function SummaryCard({
+  icon,
+  tone,
+  title,
+  value,
+  rows,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  tone: keyof typeof TONES;
+  title: string;
+  value?: number;
+  rows: Array<[string, number | string | undefined]>;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-left bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between cursor-pointer"
+    >
+      <div className="flex items-center gap-2">
+        <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${TONES[tone]}`}>{icon}</div>
+        <span className="text-xs font-semibold text-slate-600">{title}</span>
+      </div>
+      <h3 className="text-2xl font-black text-slate-900 tracking-tight mt-3">{value ?? "—"}</h3>
+      <div className="mt-2 space-y-0.5">
+        {rows.map(([label, v]) => (
+          <div key={label} className="flex justify-between text-[11px]">
+            <span className="text-slate-500">{label}</span>
+            <span className="font-bold text-slate-700">{v ?? "—"}</span>
+          </div>
+        ))}
+      </div>
+    </button>
+  );
+}
+
+function formatBytes(bytes: number): string {
+  if (!bytes) return "0 MB";
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb.toFixed(1)} MB`;
+}
+
+function describeAction(action: string): string {
+  const verb = action.split(":")[1] || action;
+  const what = action.split(":")[0].split(".")[1] || "";
+  const verbs: Record<string, string> = {
+    create: "Created", edit: "Edited", delete: "Deleted", publish: "Published", unpublish: "Unpublished",
+    submit: "Submitted", approve: "Approved", reject: "Rejected", archive: "Archived", restore: "Restored",
+    request_changes: "Requested changes",
+  };
+  return `${verbs[verb] || verb} ${what}`.trim();
+}
+
 export default function CMSDashboard() {
   const navigate = useNavigate();
   const [activeRange, setActiveRange] = useState("6M");
   const [dbStats, setDbStats] = useState<any>(null);
+  const [summary, setSummary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadStats() {
       setLoading(true);
       try {
-        const stats = await api.getDashboardStats({ force: true });
+        const [stats, cms] = await Promise.all([
+          api.getDashboardStats(),
+          api.getCmsSummary().catch(() => null),
+        ]);
         if (stats) setDbStats(stats);
+        if (cms) setSummary(cms);
       } catch (err) {
         console.error("CMSDashboard stats error:", err);
       } finally {
@@ -118,156 +186,102 @@ export default function CMSDashboard() {
       </div>
 
       {/* ═════════════════════════════════════════════════════════════
-          2. TOP KPI CARDS (5-CARD GRID)
+          2. KPI CARDS — all figures come from /admin/cms-summary
           ═════════════════════════════════════════════════════════════ */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5">
-        {/* Card 1: Total Website Pages */}
-        <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200/50 flex items-center justify-center shrink-0">
-              <FileText className="w-4 h-4" />
-            </div>
-            <span className="text-xs font-semibold text-slate-600">Total Website Pages</span>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-2xl font-black text-slate-900 tracking-tight">6</h3>
-            <div className="flex items-center justify-between mt-1">
-              <span className="text-xs font-bold text-emerald-600">↑ 12% vs last month</span>
-              <Sparkline color="#059669" />
-            </div>
-          </div>
-        </div>
-
-        {/* Card 2: Published Content */}
-        <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-200/50 flex items-center justify-center shrink-0">
-              <FileCheck2 className="w-4 h-4" />
-            </div>
-            <span className="text-xs font-semibold text-slate-600">Published Content</span>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-2xl font-black text-slate-900 tracking-tight">{(dbStats?.totalNews ?? 0) + (dbStats?.totalPublications ?? 0) + (dbStats?.totalStories ?? 0)}</h3>
-            <div className="flex items-center justify-between mt-1">
-              <span className="text-xs font-bold text-emerald-600">↑ 8% vs last month</span>
-              <Sparkline color="#2563eb" />
-            </div>
-          </div>
-        </div>
-
-        {/* Card 3: Pending Approvals */}
-        <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-200/50 flex items-center justify-center shrink-0">
-              <Clock className="w-4 h-4" />
-            </div>
-            <span className="text-xs font-semibold text-slate-600">Pending Approvals</span>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-2xl font-black text-slate-900 tracking-tight">{dbStats?.totalApplications ?? 0}</h3>
-            <div className="flex items-center justify-between mt-1">
-              <span className="text-xs font-bold text-amber-600">↓ 5% vs last month</span>
-              <Sparkline color="#f59e0b" />
-            </div>
-          </div>
-        </div>
-
-        {/* Card 4: Media Library */}
-        <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 border border-purple-200/50 flex items-center justify-center shrink-0">
-              <ImageIcon className="w-4 h-4" />
-            </div>
-            <span className="text-xs font-semibold text-slate-600">Media Library</span>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-2xl font-black text-slate-900 tracking-tight">{(dbStats?.totalMedia ?? 0).toLocaleString()}</h3>
-            <div className="flex items-center justify-between mt-1">
-              <span className="text-xs font-bold text-emerald-600">↑ 10% vs last month</span>
-              <Sparkline color="#9333ea" />
-            </div>
-          </div>
-        </div>
-
-        {/* Card 5: Website Enquiries */}
-        <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 border border-teal-200/50 flex items-center justify-center shrink-0">
-              <Mail className="w-4 h-4" />
-            </div>
-            <span className="text-xs font-semibold text-slate-600">Website Enquiries</span>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-2xl font-black text-slate-900 tracking-tight">{dbStats?.totalContacts ?? 0}</h3>
-            <div className="flex items-center justify-between mt-1">
-              <span className="text-xs font-bold text-emerald-600">↑ 15% vs last month</span>
-              <Sparkline color="#0d9488" />
-            </div>
-          </div>
-        </div>
+        <SummaryCard
+          icon={<FileText className="w-4 h-4" />}
+          tone="emerald"
+          title="News & Events"
+          value={summary?.content.published}
+          rows={[
+            ["Drafts", summary?.content.drafts],
+            ["Under review", summary?.content.underReview],
+            ["Scheduled", summary?.content.scheduled],
+          ]}
+          onClick={() => navigate("/news")}
+        />
+        <SummaryCard
+          icon={<FileCheck2 className="w-4 h-4" />}
+          tone="blue"
+          title="Published Content"
+          value={summary ? summary.published.news + summary.published.programmes + summary.published.documents : undefined}
+          rows={[
+            ["Announcements live", summary?.published.announcements],
+            ["Programmes", summary?.published.programmes],
+            ["Reports & documents", summary?.published.documents],
+          ]}
+          onClick={() => navigate("/publications")}
+        />
+        <SummaryCard
+          icon={<Clock className="w-4 h-4" />}
+          tone="amber"
+          title="Pending Approvals"
+          value={summary ? summary.pendingApprovals.content + summary.pendingApprovals.awaitingPublish + summary.pendingApprovals.programmeUpdates + summary.pendingApprovals.documents : undefined}
+          rows={[
+            ["Content to review", summary?.pendingApprovals.content],
+            ["Programme updates", summary?.pendingApprovals.programmeUpdates],
+            ["Documents", summary?.pendingApprovals.documents],
+          ]}
+          onClick={() => navigate("/cms/approvals")}
+        />
+        <SummaryCard
+          icon={<ImageIcon className="w-4 h-4" />}
+          tone="purple"
+          title="Media Library"
+          value={summary ? summary.media.images + summary.media.videos + summary.media.documents : undefined}
+          rows={[
+            ["Images", summary?.media.images],
+            ["Videos", summary?.media.videos],
+            ["Storage used", summary ? formatBytes(summary.media.storageBytes) : undefined],
+          ]}
+          onClick={() => navigate("/media")}
+        />
+        <SummaryCard
+          icon={<Mail className="w-4 h-4" />}
+          tone="teal"
+          title="Website Enquiries"
+          value={summary?.enquiries.total}
+          rows={[
+            ["Unread", summary?.enquiries.unread],
+            ["Pending response", summary?.enquiries.pending],
+            ["Resolved", summary?.enquiries.resolved],
+          ]}
+          onClick={() => navigate("/communications")}
+        />
       </div>
 
       {/* ═════════════════════════════════════════════════════════════
           3. MIDDLE SECTION: ANALYTICS + CONTENT OVERVIEW + QUICK ACTIONS
           ═════════════════════════════════════════════════════════════ */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Col 1: Website Analytics (6 cols on lg) */}
-        <div className="lg:col-span-6 bg-white rounded-xl border border-slate-200/90 p-4.5 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between pb-2">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-              <span>Website Analytics</span>
-            </h3>
-            <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-xs">
-              {["7D", "30D", "3M", "6M", "FY"].map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveRange(tab)}
-                  className={`px-2 py-0.5 rounded-md font-bold text-[11px] transition cursor-pointer ${
-                    activeRange === tab
-                      ? "bg-[#071527] text-[#f97316] shadow-2xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
+        {/* Col 1: Recent publishing activity (spec 2.1 — activity, who, when) */}
+        <div className="lg:col-span-6 bg-white rounded-xl border border-slate-200/90 p-4.5 shadow-2xs flex flex-col">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+            <h3 className="text-sm font-bold text-slate-900">Recent Publishing Activity</h3>
+            <span className="text-[11px] text-slate-500">
+              {summary?.generatedAt ? `Updated ${new Date(summary.generatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : ""}
+            </span>
           </div>
-
-          <div className="flex items-center gap-4 text-xs font-semibold text-slate-600 mb-2">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#071527]" />
-              <span>Page Views</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
-              <span>Unique Visitors</span>
-            </div>
-          </div>
-
-          <div className="h-[200px] w-full">
-            <div className="h-full flex items-center justify-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-lg">
-              Website analytics will appear after an analytics provider is connected.
-            </div>
-            {/*
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={[]} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <XAxis dataKey="month" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis
-                  stroke="#94a3b8"
-                  fontSize={10}
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={(val) => `${val / 1000}K`}
-                />
-                <Tooltip
-                  formatter={(val: any) => [`${Number(val).toLocaleString()}`, ""]}
-                  contentStyle={{ backgroundColor: "#071527", borderColor: "#1e3a5f", borderRadius: "8px", color: "#fff", fontSize: "11px" }}
-                />
-                <Line type="monotone" dataKey="views" stroke="#0d9488" strokeWidth={2.5} dot={{ r: 4, fill: "#0d9488" }} />
-                <Line type="monotone" dataKey="visitors" stroke="#2563eb" strokeWidth={2.5} dot={{ r: 4, fill: "#2563eb" }} />
-              </LineChart>
-            </ResponsiveContainer> */}
+          <div className="flex-1 divide-y divide-slate-100 mt-1">
+            {loading && !summary ? (
+              <p className="text-xs text-slate-400 py-6 text-center">Loading…</p>
+            ) : summary?.activity?.length ? (
+              summary.activity.map((a: any, i: number) => (
+                <div key={i} className="flex items-center justify-between py-2 text-xs">
+                  <div className="min-w-0">
+                    <span className="font-semibold text-slate-800">{describeAction(a.action)}</span>
+                    <span className="text-slate-500"> · {a.resourceType?.replace(/_/g, " ")}</span>
+                  </div>
+                  <div className="text-right shrink-0 pl-3">
+                    <div className="text-slate-700 font-medium">{a.by}</div>
+                    <div className="text-[10px] text-slate-400">{new Date(a.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</div>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p className="text-xs text-slate-400 py-6 text-center">No publishing activity recorded yet.</p>
+            )}
           </div>
         </div>
 
@@ -344,15 +358,15 @@ export default function CMSDashboard() {
           <h3 className="text-sm font-bold text-slate-900 pb-2 border-b border-slate-100">Quick Actions</h3>
 
           <div className="grid grid-cols-2 gap-2 my-auto">
-            {/* Create New Page */}
+            {/* Publish Announcement */}
             <button
-              onClick={() => navigate("/settings")}
+              onClick={() => navigate("/settings?tab=announcements")}
               className="p-2.5 rounded-xl bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200 hover:border-[#f97316] text-left transition cursor-pointer flex flex-col items-start gap-1.5 group shadow-2xs"
             >
               <div className="w-7 h-7 rounded-lg bg-[#071527] group-hover:bg-[#f97316] text-white flex items-center justify-center transition shadow-2xs">
-                <FilePlus className="w-3.5 h-3.5" />
+                <Megaphone className="w-3.5 h-3.5" />
               </div>
-              <span className="text-[10px] font-bold text-[#071527] group-hover:text-[#ea580c] transition leading-tight">Create New Page</span>
+              <span className="text-[10px] font-bold text-[#071527] group-hover:text-[#ea580c] transition leading-tight">Publish Announcement</span>
             </button>
 
             {/* Add News Article */}

@@ -30,7 +30,7 @@ async function runPhase2Tests() {
     throw new Error("Zero-state query returned non-zero income");
   }
 
-  if (isNaN(zeroData.kpis.totalDonationsDelta) || isNaN(zeroData.monthlyFinancialSummary.netBalance)) {
+  if (Number.isNaN(zeroData.kpis.totalDonationsDelta ?? 0) || isNaN(zeroData.monthlyFinancialSummary.netBalance)) {
     throw new Error("NaN values detected in zero-state calculations");
   }
   console.log("✅ Test 1 PASSED: Zero-state handled gracefully with clean 0 values & no NaN.");
@@ -169,7 +169,7 @@ async function runPhase2Tests() {
   }
   console.log("Sample activities (first 3):");
   overview.recentActivity.slice(0, 3).forEach((a) => {
-    console.log(`  - [${a.type.toUpperCase()}] ${a.title}: ${a.description} (${a.relativeTime})`);
+    console.log(`  - [${a.type.toUpperCase()}] ${a.title}: ${a.subtitle} (${a.timeAgo})`);
   });
   console.log("✅ Test 5 PASSED: Recent activity feed contains real formatted business milestones.");
 

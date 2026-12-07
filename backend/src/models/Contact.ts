@@ -1,5 +1,17 @@
 import mongoose, { Schema, Document } from "mongoose";
 
+export const CONTACT_STATUSES = [
+  "Unread",
+  "Read",
+  "Assigned",
+  "In Progress",
+  "Responded",
+  "Resolved",
+  "Closed",
+  "Archived",
+] as const;
+export type ContactStatus = (typeof CONTACT_STATUSES)[number];
+
 export interface IContact extends Document {
   name: string;
   email: string;
@@ -15,7 +27,12 @@ export interface IContact extends Document {
   regionalOfficeTarget?: string;
   referenceNumber?: string;
   source: "Quick Float Modal" | "Contact Page" | "Other";
-  status: "Unread" | "Read" | "Resolved" | "Archived";
+  /** "Unread" is the spec's "New". "Read" is kept for older records. */
+  status: ContactStatus;
+  assignedTo?: string;
+  internalNote?: string;
+  respondedAt?: Date;
+  resolvedAt?: Date;
   metadata?: Record<string, any>;
   createdAt: Date;
   updatedAt: Date;
@@ -41,7 +58,11 @@ const ContactSchema = new Schema<IContact>(
       enum: ["Quick Float Modal", "Contact Page", "Other"],
       default: "Contact Page",
     },
-    status: { type: String, enum: ["Unread", "Read", "Resolved", "Archived"], default: "Unread" },
+    status: { type: String, enum: CONTACT_STATUSES, default: "Unread", index: true },
+    assignedTo: { type: String },
+    internalNote: { type: String, maxlength: 2000 },
+    respondedAt: { type: Date },
+    resolvedAt: { type: Date },
     metadata: { type: Schema.Types.Mixed, default: {} },
   },
   { timestamps: true }

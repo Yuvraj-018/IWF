@@ -27,7 +27,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { financeApi, ExpenseItem } from "../../services/financeApi";
+import { financeApi, ExpenseItem, FinanceTaxonomy } from "../../services/financeApi";
 import { useAuth } from "../../context/AuthContext";
 import { PiiField } from "../../components/common/PiiField";
 
@@ -51,7 +51,29 @@ const WORK_AREA_NAMES: Record<string, string> = {
   HRR: "Humanitarian Relief",
 };
 
+/** Current Indian FY first, then the two before it, e.g. ["2026-27", "2025-26", "2024-25"]. */
+function recentFinancialYears(): string[] {
+  const now = new Date();
+  const start = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+  return [0, 1, 2].map((i) => `${start - i}-${String(start - i + 1).slice(-2)}`);
+}
+
+const LEGACY_EXPENSE_HEADS = ["Medical Support", "Programme Activities", "Administration", "Travel & Logistics", "Others"];
+
+function useExpenseClassifications() {
+  const [taxonomy, setTaxonomy] = useState<FinanceTaxonomy | null>(null);
+  useEffect(() => {
+    financeApi.getTaxonomy().then(setTaxonomy).catch(() => setTaxonomy(null));
+  }, []);
+  return taxonomy;
+}
+
 export default function ExpensesManager() {
+  const taxonomy = useExpenseClassifications();
+  const expenseHeadNames = [
+    ...(taxonomy?.expenseHeads.map((h) => h.name) || []),
+    ...LEGACY_EXPENSE_HEADS,
+  ];
   const { user: currentUser, can } = useAuth();
   const [expenses, setExpenses] = useState<ExpenseItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -241,11 +263,9 @@ export default function ExpensesManager() {
             className="w-full py-2 px-3 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-purple-500/30"
           >
             <option value="all">All Expense Heads</option>
-            <option value="Medical Support">Medical Support</option>
-            <option value="Programme Activities">Programme Activities</option>
-            <option value="Administration">Administration</option>
-            <option value="Travel & Logistics">Travel &amp; Logistics</option>
-            <option value="Others">Others</option>
+            {expenseHeadNames.map((name) => (
+              <option key={name} value={name}>{name}</option>
+            ))}
           </select>
         </div>
 
@@ -256,6 +276,7 @@ export default function ExpensesManager() {
             className="w-full py-2 px-3 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-purple-500/30"
           >
             <option value="all">All Master Sectors</option>
+            <option value="GEN">General / Administrative (GEN)</option>
             <option value="HLT">Healthcare (HLT)</option>
             <option value="EDU">Education (EDU)</option>
             <option value="SLE">Livelihoods (SLE)</option>
@@ -274,9 +295,9 @@ export default function ExpensesManager() {
             className="w-full py-2 px-3 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-purple-500/30"
           >
             <option value="all">All Fiscal Years</option>
-            <option value="2026-27">FY 2026-27 (Current)</option>
-            <option value="2025-26">FY 2025-26</option>
-            <option value="2024-25">FY 2024-25</option>
+            {recentFinancialYears().map((y, i) => (
+              <option key={y} value={y}>FY {y}{i === 0 ? " (Current)" : ""}</option>
+            ))}
           </select>
         </div>
       </div>
@@ -351,7 +372,7 @@ export default function ExpensesManager() {
                     <td className="py-3 px-4 text-center">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          exp.status === "approved"
+                          ["approved", "paid", "reconciled"].includes(exp.lifecycle || exp.status)
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
                             : exp.status === "submitted"
                             ? "bg-blue-50 text-blue-700 border border-blue-200/60"
@@ -360,7 +381,7 @@ export default function ExpensesManager() {
                             : "bg-rose-50 text-rose-700 border border-rose-200/60"
                         }`}
                       >
-                        {exp.status}
+                        {exp.lifecycle || exp.status}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-center">
@@ -777,12 +798,15 @@ function AddExpenseVoucherModal({
   onClose: () => void;
   onSuccess: () => void;
 }) {
+  const taxonomy = useExpenseClassifications();
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split("T")[0],
     amount: "",
-    head: "Medical Support",
-    workAreaId: "HLT",
+    head: "",
+    workAreaId: "GEN",
+    office: "",
+    fundingSource: "general",
     initiativeId: "",
     payeeName: "",
     payeePan: "",
@@ -793,8 +817,8 @@ function AddExpenseVoucherModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.amount || !formData.payeeName || !formData.description) {
-      toast.error("Please fill in payee name, amount, and description");
+    if (!formData.amount || !formData.payeeName || !formData.description || !formData.head) {
+      toast.error("Please fill in expense head, payee name, amount, and description");
       return;
     }
 
@@ -811,6 +835,8 @@ function AddExpenseVoucherModal({
         invoiceRef: formData.invoiceRef || undefined,
         description: formData.description,
         paymentMethod: formData.paymentMethod,
+        office: formData.office || undefined,
+        fundingSource: formData.fundingSource,
       });
 
       toast.success("Expense voucher submitted for review!");
@@ -874,11 +900,10 @@ function AddExpenseVoucherModal({
                 onChange={(e) => setFormData({ ...formData, head: e.target.value })}
                 className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-purple-500 focus:outline-none"
               >
-                <option value="Medical Support">Medical Support</option>
-                <option value="Programme Activities">Programme Activities</option>
-                <option value="Administration">Administration</option>
-                <option value="Travel & Logistics">Travel &amp; Logistics</option>
-                <option value="Others">Others</option>
+                <option value="">Select head…</option>
+                {(taxonomy?.expenseHeads || []).map((h) => (
+                  <option key={h.code} value={h.name}>{h.name}</option>
+                ))}
               </select>
             </div>
             <div>
@@ -888,6 +913,7 @@ function AddExpenseVoucherModal({
                 onChange={(e) => setFormData({ ...formData, workAreaId: e.target.value })}
                 className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-purple-500 focus:outline-none"
               >
+                <option value="GEN">General / Administrative (GEN)</option>
                 <option value="HLT">Healthcare (HLT)</option>
                 <option value="EDU">Education (EDU)</option>
                 <option value="SLE">Livelihoods (SLE)</option>
@@ -896,6 +922,34 @@ function AddExpenseVoucherModal({
                 <option value="SJL">Social Justice (SJL)</option>
                 <option value="AGR">Agriculture (AGR)</option>
                 <option value="HRR">Humanitarian Relief (HRR)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-[11px] font-bold text-slate-700">Office</label>
+              <select
+                value={formData.office}
+                onChange={(e) => setFormData({ ...formData, office: e.target.value })}
+                className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-purple-500 focus:outline-none"
+              >
+                <option value="">Not specified</option>
+                {(taxonomy?.offices || []).map((o) => (
+                  <option key={o.code} value={o.code}>{o.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-slate-700">Funding Source</label>
+              <select
+                value={formData.fundingSource}
+                onChange={(e) => setFormData({ ...formData, fundingSource: e.target.value })}
+                className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-purple-500 focus:outline-none"
+              >
+                {(taxonomy?.fundingSources || [{ code: "general", name: "General / Unrestricted Funds" }]).map((f) => (
+                  <option key={f.code} value={f.code}>{f.name}</option>
+                ))}
               </select>
             </div>
           </div>

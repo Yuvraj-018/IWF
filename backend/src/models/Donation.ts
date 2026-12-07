@@ -24,6 +24,19 @@ export interface IDonation extends Document {
   workAreaId?: string;
   initiativeId?: string;
   source?: "online" | "upi" | "bank_transfer" | "cash" | "cheque" | "other";
+  /** Income head code from config/financeTaxonomy (individual_donation, grant, ...). */
+  incomeHead?: string;
+  /** Receiving office code (DBG, DEL, PAT, MRT). */
+  office?: string;
+  /** Date the money was actually received (cash handed over / cheque cleared). */
+  receivedDate?: Date;
+  /**
+   * Maker-checker state for manually entered receipts (cash, cheque, bank transfer).
+   * Gateway receipts never set it: they are verified by Razorpay.
+   */
+  approvalStatus?: "submitted" | "approved" | "rejected";
+  approval?: { by?: string; at?: Date; comments?: string };
+  submittedBy?: string;
   taxExemption: boolean;
   pan?: string;
   panFileUrl?: string;
@@ -75,6 +88,16 @@ const DonationSchema = new Schema<IDonation>(
     workAreaId: { type: String, index: true },
     initiativeId: { type: String, index: true },
     source: { type: String },
+    incomeHead: { type: String, index: true },
+    office: { type: String },
+    receivedDate: { type: Date },
+    approvalStatus: { type: String, enum: ["submitted", "approved", "rejected"] },
+    approval: {
+      by: { type: String },
+      at: { type: Date },
+      comments: { type: String },
+    },
+    submittedBy: { type: String },
     taxExemption: { type: Boolean, default: false },
     pan: { type: String },
     panFileUrl: { type: String },
@@ -137,5 +160,10 @@ DonationSchema.index(
 DonationSchema.index({ email: 1 });
 DonationSchema.index({ phone: 1 });
 DonationSchema.index({ workAreaId: 1, createdAt: -1 });
+// Small partial index: only manual entries carry approvalStatus.
+DonationSchema.index(
+  { approvalStatus: 1, createdAt: -1 },
+  { partialFilterExpression: { approvalStatus: { $type: "string" } } }
+);
 
 export const Donation = mongoose.model<IDonation>("Donation", DonationSchema);

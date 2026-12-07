@@ -11,6 +11,9 @@ import { Publication } from "../models/Publication.js";
 import { SuccessStory } from "../models/SuccessStory.js";
 import { Contact } from "../models/Contact.js";
 import { SiteSetting } from "../models/SiteSetting.js";
+import { ProgrammeInitiative } from "../models/ProgrammeInitiative.js";
+import { ProgrammeUpdate } from "../models/ProgrammeUpdate.js";
+import { AuditLog } from "../models/AuditLog.js";
 
 /**
  * Everything the CMS overview needs in ONE request.
@@ -36,6 +39,7 @@ export async function getDashboardSummary(_req: RbacRequest, res: Response): Pro
       pendingMembership,
       pendingVolunteers,
       pendingPartners,
+      pendingApplications,
       recentNews,
       upcomingEvents,
       settingDocs,
@@ -53,6 +57,7 @@ export async function getDashboardSummary(_req: RbacRequest, res: Response): Pro
       Member.countDocuments({ status: "Pending" }),
       Application.countDocuments({ type: "volunteer", status: { $ne: "Archived" } }),
       Application.countDocuments({ type: { $in: ["partner", "sponsor"] }, status: { $ne: "Archived" } }),
+      Application.countDocuments({ status: "Pending" }),
       NewsEvent.find({}).sort({ createdAt: -1 }).limit(5).lean(),
       NewsEvent.find({ published: true, isUpcoming: true }).sort({ createdAt: -1 }).limit(4).lean(),
       SiteSetting.find({}).lean(),
@@ -79,11 +84,136 @@ export async function getDashboardSummary(_req: RbacRequest, res: Response): Pro
         settings,
         pendingMembership,
         pendingVolunteers,
+        pendingApplications: pendingApplications + pendingMembership,
         pendingPartners,
       },
     });
   } catch (error) {
     console.error("getDashboardSummary error:", error);
     res.status(500).json({ success: false, message: "Failed to load dashboard summary." });
+  }
+}
+
+// ─── Website & CMS dashboard ────────────────────────────────────────────────
+
+const CMS_SUMMARY_TTL_MS = 60_000;
+let cmsSummaryCache: { at: number; data: unknown } | null = null;
+
+function countMap(rows: Array<{ _id: unknown; count: number }>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const r of rows) out[String(r._id ?? "unknown")] = r.count;
+  return out;
+}
+
+/**
+ * Figures for the Website & CMS dashboard, all from the database (spec 2.1).
+ * One grouped query per collection, cached for a minute per instance.
+ */
+export async function getCmsSummary(_req: RbacRequest, res: Response): Promise<void> {
+  try {
+    if (cmsSummaryCache && Date.now() - cmsSummaryCache.at < CMS_SUMMARY_TTL_MS) {
+      res.json({ success: true, data: cmsSummaryCache.data, cached: true });
+      return;
+    }
+    const now = new Date();
+    const [newsRows, contactRows, mediaRows, docRows, programmeRows, pendingUpdates, announcementDoc, activity] =
+      await Promise.all([
+        NewsEvent.aggregate([
+          {
+            $group: {
+              _id: {
+                $switch: {
+                  branches: [
+                    { case: { $and: [{ $eq: ["$published", true] }, { $gt: ["$publishAt", now] }] }, then: "scheduled" },
+                    { case: { $eq: ["$published", true] }, then: "published" },
+                  ],
+                  default: { $ifNull: ["$status", "draft"] },
+                },
+              },
+              count: { $sum: 1 },
+            },
+          },
+        ]),
+        Contact.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+        Media.aggregate([{ $group: { _id: "$mediaType", count: { $sum: 1 }, bytes: { $sum: { $ifNull: ["$bytes", 0] } } } }]),
+        Publication.aggregate([
+          {
+            $group: {
+              _id: { $concat: [{ $ifNull: ["$approvalStatus", "approved"] }, ":", { $ifNull: ["$visibility", "public"] }] },
+              count: { $sum: 1 },
+            },
+          },
+        ]),
+        ProgrammeInitiative.aggregate([{ $group: { _id: { $ifNull: ["$publicationStatus", "draft"] }, count: { $sum: 1 } } }]),
+        ProgrammeUpdate.countDocuments({ status: "submitted" }),
+        SiteSetting.findOne({ key: "announcements" }).select("data updatedAt").lean(),
+        AuditLog.find({ action: { $regex: /^(cms\.|programme\.)/ } })
+          .sort({ createdAt: -1 })
+          .limit(8)
+          .select("actorName action resourceType createdAt")
+          .lean(),
+      ]);
+
+    const news = countMap(newsRows);
+    const contacts = countMap(contactRows);
+    const docs = countMap(docRows);
+    const programmes = countMap(programmeRows);
+    const media: Record<string, number> = {};
+    let mediaBytes = 0;
+    for (const r of mediaRows as Array<{ _id: string; count: number; bytes: number }>) {
+      media[r._id || "photo"] = r.count;
+      mediaBytes += r.bytes || 0;
+    }
+    const announcementItems: any[] = Array.isArray((announcementDoc as any)?.data?.items) ? (announcementDoc as any).data.items : [];
+    const activeAnnouncements = announcementItems.filter(
+      (a) => a?.active && (!a.startsAt || new Date(a.startsAt) <= now) && (!a.endsAt || new Date(a.endsAt) >= now)
+    ).length;
+    const sum = (m: Record<string, number>, keys: string[]) => keys.reduce((t, k) => t + (m[k] || 0), 0);
+
+    const data = {
+      content: {
+        published: news.published || 0,
+        drafts: sum(news, ["draft", "changes_requested", "rejected"]),
+        underReview: sum(news, ["submitted", "approved"]),
+        scheduled: news.scheduled || 0,
+        archived: news.archived || 0,
+      },
+      published: {
+        news: news.published || 0,
+        announcements: activeAnnouncements,
+        programmes: programmes.published || 0,
+        documents: docs["approved:public"] || 0,
+      },
+      pendingApprovals: {
+        content: news.submitted || 0,
+        awaitingPublish: news.approved || 0,
+        programmeUpdates: pendingUpdates,
+        documents: sum(docs, ["pending:public", "pending:private"]),
+      },
+      media: {
+        images: media.photo || 0,
+        videos: media.video || 0,
+        documents: media.document || 0,
+        storageBytes: mediaBytes,
+      },
+      enquiries: {
+        total: Object.values(contacts).reduce((t, n) => t + n, 0),
+        unread: contacts.Unread || 0,
+        pending: sum(contacts, ["Read", "Assigned", "In Progress"]),
+        resolved: sum(contacts, ["Responded", "Resolved", "Closed"]),
+      },
+      activity: (activity as any[]).map((a) => ({
+        action: a.action,
+        resourceType: a.resourceType,
+        by: a.actorName,
+        at: a.createdAt,
+      })),
+      generatedAt: now,
+    };
+    cmsSummaryCache = { at: Date.now(), data };
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error("getCmsSummary error:", error);
+    res.status(500).json({ success: false, message: "Failed to load CMS summary." });
   }
 }

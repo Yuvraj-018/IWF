@@ -29,11 +29,13 @@ import StoriesManager from "./pages/StoriesManager";
 
 // Dedicated Control Center Dashboards
 import CMSDashboard from "./pages/cms/CMSDashboard";
+import ContentApprovals from "./pages/cms/ContentApprovals";
 import CommunityDashboard from "./pages/community/CommunityDashboard";
 import ProgrammesDashboard from "./pages/programmes/ProgrammesDashboard";
 
 // Finance Sub-pages
 import DonationOverview from "./pages/finance/DonationOverview";
+import DonorDirectory from "./pages/community/DonorDirectory";
 import TransactionsManager from "./pages/finance/TransactionsManager";
 import ReconciliationManager from "./pages/finance/ReconciliationManager";
 import RefundsManager from "./pages/finance/RefundsManager";
@@ -118,6 +120,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <CMSDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/cms/approvals"
+            element={
+              <ProtectedRoute permission="cms.content:review" moduleName="Content Approvals">
+                <ContentApprovals />
               </ProtectedRoute>
             }
           />
@@ -305,8 +315,8 @@ export default function App() {
           <Route
             path="/community/donors"
             element={
-              <ProtectedRoute>
-                <DonationOverview />
+              <ProtectedRoute permission="community.directory:view" moduleName="Donor Directory">
+                <DonorDirectory />
               </ProtectedRoute>
             }
           />
@@ -457,7 +467,7 @@ export default function App() {
           <Route
             path="/settings"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute permission="cms.settings:view" moduleName="Website Settings">
                 <SiteSettingsManager />
               </ProtectedRoute>
             }
@@ -467,7 +477,7 @@ export default function App() {
           <Route
             path="/news"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute permission="cms.news:view" moduleName="News & Events">
                 <NewsManager />
               </ProtectedRoute>
             }
@@ -475,7 +485,7 @@ export default function App() {
           <Route
             path="/media"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute permission="cms.media:view" moduleName="Media Library">
                 <MediaManager />
               </ProtectedRoute>
             }
@@ -499,7 +509,7 @@ export default function App() {
           <Route
             path="/careers"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute permission="cms.career:view" moduleName="Careers">
                 <CareersManager />
               </ProtectedRoute>
             }
@@ -507,7 +517,7 @@ export default function App() {
           <Route
             path="/publications"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute permission="cms.publication:view" moduleName="Publications">
                 <PublicationsManager />
               </ProtectedRoute>
             }
@@ -515,7 +525,7 @@ export default function App() {
           <Route
             path="/stories"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute permission="cms.story:view" moduleName="Success Stories">
                 <StoriesManager />
               </ProtectedRoute>
             }
@@ -523,7 +533,7 @@ export default function App() {
           <Route
             path="/leadership"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute permission="cms.settings:view" moduleName="About Us Management">
                 <LeadershipManager />
               </ProtectedRoute>
             }

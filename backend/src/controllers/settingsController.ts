@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { SiteSetting } from "../models/SiteSetting.js";
 import { invalidateCache } from "../middlewares/cache.js";
+import { logAudit } from "../services/auditService.js";
 
 export async function getSettings(req: Request, res: Response): Promise<void> {
   try {
@@ -33,11 +34,19 @@ export async function getSettings(req: Request, res: Response): Promise<void> {
 
 export async function updateSetting(req: Request, res: Response): Promise<void> {
   try {
-    const { key } = req.params;
+    const key = String(req.params.key || "");
     const { data, category } = req.body;
 
-    if (!key) {
-      res.status(400).json({ success: false, message: "Setting key is required" });
+    if (!key || !/^[a-z0-9_]{2,60}$/.test(key)) {
+      res.status(400).json({ success: false, message: "A valid setting key is required" });
+      return;
+    }
+    if (!data || typeof data !== "object") {
+      res.status(400).json({ success: false, message: "Setting data must be an object" });
+      return;
+    }
+    if (JSON.stringify(data).length > 200_000) {
+      res.status(413).json({ success: false, message: "Setting is too large" });
       return;
     }
 
@@ -53,6 +62,13 @@ export async function updateSetting(req: Request, res: Response): Promise<void> 
     );
 
     invalidateCache("settings");
+    await logAudit({
+      req,
+      action: "cms.settings:edit",
+      resourceType: "site_setting",
+      resourceId: key,
+      reason: `Website setting "${key}" updated`,
+    });
 
     res.json({
       success: true,

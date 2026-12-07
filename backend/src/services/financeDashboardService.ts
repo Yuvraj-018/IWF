@@ -1,4 +1,8 @@
+import { WORK_AREAS, GENERAL_FUND, EXPENSE_HEADS, normalizeWorkArea } from "../config/financeTaxonomy.js";
 import { Donation } from "../models/Donation.js";
+import { LedgerEntry } from "../models/LedgerEntry.js";
+import { ProgrammeInitiative } from "../models/ProgrammeInitiative.js";
+import { ProgrammeUpdate } from "../models/ProgrammeUpdate.js";
 import { Expense } from "../models/Expense.js";
 import { Refund } from "../models/Refund.js";
 import { BankStatementLine } from "../models/BankStatement.js";
@@ -18,9 +22,13 @@ export function formatIndianRupee(amount: number): string {
   }).format(amount);
 }
 
-export function calculateDelta(current: number, previous: number): number {
+/**
+ * Percentage change from the previous period. Returns null when there is nothing to
+ * compare against (previous period was zero), so the UI shows "new" instead of a fake +100%.
+ */
+export function calculateDelta(current: number, previous: number): number | null {
   if (previous === 0) {
-    return current > 0 ? 100 : 0;
+    return current > 0 ? null : 0;
   }
   const delta = ((current - previous) / previous) * 100;
   return Math.round(delta * 10) / 10;
@@ -89,14 +97,17 @@ export class FinanceDashboardService {
       expenseSummary,
       monthlyFinancialSummary,
       recentActivity,
+      checks,
     ] = await Promise.all([
       this.getKpis(startDate, endDate, prevStartDate, prevEndDate),
-      this.getDonationTrends(endDate, interval),
+      // Never chart future periods: anchor at today when the range ends later (e.g. current FY).
+      this.getDonationTrends(new Date(Math.min(endDate.getTime(), Date.now())), interval),
       this.getDonationsByCategory(startDate, endDate),
       this.getRecentTransactions(10),
       this.getExpenseSummary(startDate, endDate),
       this.getMonthlyFinancialSummary(startDate, endDate, prevStartDate, prevEndDate),
       this.getRecentActivity(),
+      this.getAttentionChecks(startDate, endDate),
     ]);
 
     return {
@@ -112,6 +123,64 @@ export class FinanceDashboardService {
       expenseSummary,
       monthlyFinancialSummary,
       recentActivity,
+      checks,
+    };
+  }
+
+  /**
+   * "Needs attention" figures from the finance spec's dashboard section: unreconciled income,
+   * expense approvals, unpaid commitments, overdue programme updates, and spend by work area.
+   * All are counts or small grouped sums; they run in parallel with the rest of the overview.
+   */
+  private async getAttentionChecks(startDate: Date, endDate: Date) {
+    const staleBefore = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+    const [unreconciled, expensesSubmitted, unpaid, updatesSubmitted, programmesStale, spendRows] = await Promise.all([
+      LedgerEntry.aggregate([
+        {
+          $match: {
+            direction: "credit",
+            type: { $in: ["donation", "manual_income", "membership_fee"] },
+            "reconciliation.status": { $ne: "reconciled" },
+            effectiveDate: { $gte: startDate, $lte: endDate },
+          },
+        },
+        { $group: { _id: null, count: { $sum: 1 }, amountPaise: { $sum: "$amountPaise" } } },
+      ]),
+      Expense.countDocuments({ status: "submitted" }),
+      Expense.aggregate([
+        { $match: { status: "approved", "payment.status": "unpaid" } },
+        { $group: { _id: null, count: { $sum: 1 }, amountPaise: { $sum: "$amountPaise" } } },
+      ]),
+      ProgrammeUpdate.countDocuments({ status: "submitted" }),
+      ProgrammeInitiative.countDocuments({
+        status: "Active",
+        $or: [{ lastUpdateAt: { $exists: false } }, { lastUpdateAt: { $lt: staleBefore } }],
+      }),
+      Expense.aggregate([
+        { $match: { "payment.status": "paid", "payment.date": { $gte: startDate, $lte: endDate } } },
+        { $group: { _id: "$workAreaId", amountPaise: { $sum: "$amountPaise" } } },
+      ]),
+    ]);
+
+    const spend = new Map<string, number>();
+    for (const r of spendRows as Array<{ _id: string | null; amountPaise: number }>) {
+      const code = normalizeWorkArea(r._id);
+      spend.set(code, (spend.get(code) || 0) + (r.amountPaise || 0));
+    }
+    const spendByWorkArea = [...WORK_AREAS, GENERAL_FUND]
+      .map((a) => ({ code: a.code, name: a.name, amount: Math.round((spend.get(a.code) || 0) / 100) }))
+      .filter((a) => a.amount > 0)
+      .sort((a, b) => b.amount - a.amount);
+
+    const u = unreconciled[0] || { count: 0, amountPaise: 0 };
+    const c = unpaid[0] || { count: 0, amountPaise: 0 };
+    return {
+      incomeAwaitingReconciliation: { count: u.count, amount: Math.round(u.amountPaise / 100), formatted: formatIndianRupee(Math.round(u.amountPaise / 100)) },
+      expensesAwaitingApproval: expensesSubmitted,
+      unpaidCommitments: { count: c.count, amount: Math.round(c.amountPaise / 100), formatted: formatIndianRupee(Math.round(c.amountPaise / 100)) },
+      impactUpdatesAwaitingReview: updatesSubmitted,
+      programmesAwaitingUpdate: programmesStale,
+      spendByWorkArea,
     };
   }
 
@@ -126,105 +195,50 @@ export class FinanceDashboardService {
   ) {
     const onlineModesRegex = /online|razorpay|upi|card|netbanking/i;
 
-    // Current period aggregations
-    const currentSuccess = await Donation.aggregate([
+    // One aggregation for both periods (it used to be four sequential queries).
+    const successGroup = {
+      _id: null,
+      totalAmount: { $sum: "$amount" },
+      totalCount: { $sum: 1 },
+      grossPaise: { $sum: { $ifNull: ["$grossPaise", { $ifNull: ["$amountPaise", { $multiply: ["$amount", 100] }] }] } },
+      feePaise: { $sum: { $add: [{ $ifNull: ["$feePaise", 0] }, { $ifNull: ["$taxOnFeePaise", 0] }] } },
+      onlineAmount: {
+        $sum: { $cond: [{ $regexMatch: { input: "$paymentMode", regex: onlineModesRegex } }, "$amount", 0] },
+      },
+      offlineAmount: {
+        $sum: { $cond: [{ $regexMatch: { input: "$paymentMode", regex: onlineModesRegex } }, 0, "$amount"] },
+      },
+      receiptsCount: { $sum: { $cond: [{ $ifNull: ["$receiptNo", false] }, 1, 0] } },
+      receiptsWithEmail: {
+        $sum: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ["$email", ""] } }, 4] }, 1, 0] },
+      },
+    };
+    const pendingGroup = { _id: null, amount: { $sum: "$amount" }, count: { $sum: 1 } };
+    const inCur = { $and: [{ $gte: ["$createdAt", startDate] }, { $lte: ["$createdAt", endDate] }] };
+    const [facets] = await Donation.aggregate([
       {
         $match: {
-          paymentStatus: "Success",
-          createdAt: { $gte: startDate, $lte: endDate },
+          paymentStatus: { $in: ["Success", "Pending"] },
+          createdAt: { $gte: prevStartDate, $lte: endDate },
         },
       },
+      { $addFields: { _isCur: inCur } },
       {
-        $group: {
-          _id: null,
-          totalAmount: { $sum: "$amount" },
-          totalCount: { $sum: 1 },
-          onlineAmount: {
-            $sum: {
-              $cond: [{ $regexMatch: { input: "$paymentMode", regex: onlineModesRegex } }, "$amount", 0],
-            },
-          },
-          offlineAmount: {
-            $sum: {
-              $cond: [{ $regexMatch: { input: "$paymentMode", regex: onlineModesRegex } }, 0, "$amount"],
-            },
-          },
-          receiptsCount: {
-            $sum: {
-              $cond: [{ $ifNull: ["$receiptNo", false] }, 1, 0],
-            },
-          },
-          receiptsWithEmail: {
-            $sum: {
-              $cond: [{ $gt: [{ $strLenCP: { $ifNull: ["$email", ""] } }, 4] }, 1, 0],
-            },
-          },
+        $facet: {
+          currentSuccess: [{ $match: { paymentStatus: "Success", _isCur: true } }, { $group: successGroup }],
+          prevSuccess: [{ $match: { paymentStatus: "Success", _isCur: false, createdAt: { $lte: prevEndDate } } }, { $group: successGroup }],
+          // Manual entries waiting for approval are not "pending payments".
+          currentPending: [{ $match: { paymentStatus: "Pending", approvalStatus: { $exists: false }, _isCur: true } }, { $group: pendingGroup }],
+          prevPending: [{ $match: { paymentStatus: "Pending", approvalStatus: { $exists: false }, _isCur: false, createdAt: { $lte: prevEndDate } } }, { $group: pendingGroup }],
+          awaitingApproval: [{ $match: { approvalStatus: "submitted" } }, { $group: pendingGroup }],
         },
       },
     ]);
-
-    // Previous period aggregations for delta calculations
-    const prevSuccess = await Donation.aggregate([
-      {
-        $match: {
-          paymentStatus: "Success",
-          createdAt: { $gte: prevStartDate, $lte: prevEndDate },
-        },
-      },
-      {
-        $group: {
-          _id: null,
-          totalAmount: { $sum: "$amount" },
-          onlineAmount: {
-            $sum: {
-              $cond: [{ $regexMatch: { input: "$paymentMode", regex: onlineModesRegex } }, "$amount", 0],
-            },
-          },
-          offlineAmount: {
-            $sum: {
-              $cond: [{ $regexMatch: { input: "$paymentMode", regex: onlineModesRegex } }, 0, "$amount"],
-            },
-          },
-          receiptsCount: {
-            $sum: {
-              $cond: [{ $ifNull: ["$receiptNo", false] }, 1, 0],
-            },
-          },
-        },
-      },
-    ]);
-
-    // Pending payments
-    const currentPending = await Donation.aggregate([
-      {
-        $match: {
-          paymentStatus: "Pending",
-          createdAt: { $gte: startDate, $lte: endDate },
-        },
-      },
-      {
-        $group: {
-          _id: null,
-          amount: { $sum: "$amount" },
-          count: { $sum: 1 },
-        },
-      },
-    ]);
-
-    const prevPending = await Donation.aggregate([
-      {
-        $match: {
-          paymentStatus: "Pending",
-          createdAt: { $gte: prevStartDate, $lte: prevEndDate },
-        },
-      },
-      {
-        $group: {
-          _id: null,
-          amount: { $sum: "$amount" },
-        },
-      },
-    ]);
+    const currentSuccess = facets?.currentSuccess || [];
+    const prevSuccess = facets?.prevSuccess || [];
+    const currentPending = facets?.currentPending || [];
+    const prevPending = facets?.prevPending || [];
+    const awaiting = facets?.awaitingApproval?.[0] || { amount: 0, count: 0 };
 
     const cur = currentSuccess[0] || {
       totalAmount: 0,
@@ -255,7 +269,7 @@ export class FinanceDashboardService {
     const deliveryRate =
       cur.receiptsCount > 0
         ? Math.min(100, Math.round((cur.receiptsWithEmail / cur.receiptsCount) * 100))
-        : 96; // Standard delivery benchmark
+        : null; // nothing issued in this period
 
     return {
       totalDonations: {
@@ -289,6 +303,24 @@ export class FinanceDashboardService {
         count: cur.receiptsCount,
         deliveryRate,
         delta: calculateDelta(cur.receiptsCount, prev.receiptsCount),
+      },
+      // Spec: keep gross receipts, gateway fees and net amount apart. Net is not a bank balance.
+      grossReceived: {
+        amountPaise: cur.grossPaise || 0,
+        formatted: formatIndianRupee((cur.grossPaise || 0) / 100),
+      },
+      gatewayFees: {
+        amountPaise: cur.feePaise || 0,
+        formatted: formatIndianRupee((cur.feePaise || 0) / 100),
+      },
+      netReceived: {
+        amountPaise: (cur.grossPaise || 0) - (cur.feePaise || 0),
+        formatted: formatIndianRupee(((cur.grossPaise || 0) - (cur.feePaise || 0)) / 100),
+      },
+      manualAwaitingApproval: {
+        count: awaiting.count,
+        amount: awaiting.amount,
+        formatted: formatIndianRupee(awaiting.amount),
       },
     };
   }
@@ -344,55 +376,34 @@ export class FinanceDashboardService {
 
     const onlineModesRegex = /online|razorpay|upi|card|netbanking/i;
 
-    // Fetch data for each interval
-    const data = await Promise.all(
-      trendPoints.map(async (pt) => {
-        const res = await Donation.aggregate([
-          {
-            $match: {
-              paymentStatus: "Success",
-              createdAt: { $gte: pt.start, $lte: pt.end },
-            },
-          },
-          {
-            $group: {
-              _id: null,
+    // One query for all points: bucket by date instead of six separate aggregations.
+    const boundaries = [...trendPoints.map((p) => p.start), new Date(trendPoints[trendPoints.length - 1].end.getTime() + 1)];
+    const isOnline = { $regexMatch: { input: { $ifNull: ["$paymentMode", ""] }, regex: onlineModesRegex } };
+    const buckets: Array<{ _id: Date | string; total: number; online: number; offline: number; corporate: number }> =
+      await Donation.aggregate([
+        { $match: { paymentStatus: "Success", createdAt: { $gte: boundaries[0], $lt: boundaries[boundaries.length - 1] } } },
+        {
+          $bucket: {
+            groupBy: "$createdAt",
+            boundaries,
+            default: "out",
+            output: {
               total: { $sum: "$amount" },
-              online: {
-                $sum: {
-                  $cond: [{ $regexMatch: { input: "$paymentMode", regex: onlineModesRegex } }, "$amount", 0],
-                },
-              },
-              offline: {
-                $sum: {
-                  $cond: [{ $regexMatch: { input: "$paymentMode", regex: onlineModesRegex } }, 0, "$amount"],
-                },
-              },
-              corporate: {
-                $sum: {
-                  $cond: [{ $eq: ["$donorType", "Corporate"] }, "$amount", 0],
-                },
-              },
+              online: { $sum: { $cond: [isOnline, "$amount", 0] } },
+              offline: { $sum: { $cond: [isOnline, 0, "$amount"] } },
+              corporate: { $sum: { $cond: [{ $eq: ["$donorType", "Corporate"] }, "$amount", 0] } },
             },
           },
-        ]);
-
-        const total = res[0]?.total || 0;
-        const online = res[0]?.online || 0;
-        const offline = res[0]?.offline || 0;
-        const corporate = res[0]?.corporate || 0;
-        const other = Math.max(0, total - online - offline);
-
-        return {
-          label: pt.label,
-          total,
-          online,
-          offline,
-          corporate,
-          other,
-        };
-      })
-    );
+        },
+      ]);
+    const byStart = new Map(buckets.filter((b) => b._id instanceof Date).map((b) => [(b._id as Date).getTime(), b]));
+    const data = trendPoints.map((pt) => {
+      const b = byStart.get(pt.start.getTime());
+      const total = b?.total || 0;
+      const online = b?.online || 0;
+      const offline = b?.offline || 0;
+      return { label: pt.label, total, online, offline, corporate: b?.corporate || 0, other: Math.max(0, total - online - offline) };
+    });
 
     // Summary calculations across the 6 points
     const sumTotal = data.reduce((acc, curr) => acc + curr.total, 0);
@@ -405,10 +416,10 @@ export class FinanceDashboardService {
     const prevMonthTotal = data[data.length - 2]?.total || 0;
     const growthPercentage = calculateDelta(latestMonthTotal, prevMonthTotal);
 
-    const onlineShare = sumTotal > 0 ? Math.round((sumOnline / sumTotal) * 100) : 67;
-    const offlineShare = sumTotal > 0 ? Math.round((sumOffline / sumTotal) * 100) : 33;
-    const corporateShare = sumTotal > 0 ? Math.round((sumCorporate / sumTotal) * 100) : 8;
-    const otherShare = sumTotal > 0 ? Math.round((sumOther / sumTotal) * 100) : 2;
+    const onlineShare = sumTotal > 0 ? Math.round((sumOnline / sumTotal) * 100) : 0;
+    const offlineShare = sumTotal > 0 ? Math.round((sumOffline / sumTotal) * 100) : 0;
+    const corporateShare = sumTotal > 0 ? Math.round((sumCorporate / sumTotal) * 100) : 0;
+    const otherShare = sumTotal > 0 ? Math.round((sumOther / sumTotal) * 100) : 0;
 
     return {
       data,
@@ -429,69 +440,38 @@ export class FinanceDashboardService {
    * 3. Donations by Category (Donut Chart)
    */
   private async getDonationsByCategory(startDate: Date, endDate: Date) {
-    const donations = await Donation.find({
-      paymentStatus: "Success",
-      createdAt: { $gte: startDate, $lte: endDate },
-    }).select("amount workAreaId financialType");
+    // Grouped in the database: one small result row per work area instead of every donation.
+    const rows: Array<{ _id: string | null; amount: number }> = await Donation.aggregate([
+      { $match: { paymentStatus: "Success", createdAt: { $gte: startDate, $lte: endDate } } },
+      { $group: { _id: "$workAreaId", amount: { $sum: "$amount" } } },
+    ]);
 
-    // Standard Category definitions from Mockup
-    const categoryTotals: Record<string, number> = {
-      Education: 0,
-      Healthcare: 0,
-      Livelihoods: 0,
-      "Women & Youth": 0,
-      Environment: 0,
-      Others: 0,
-    };
-
+    const palette = ["#3b82f6", "#0ea5e9", "#ec4899", "#06b6d4", "#6366f1", "#84cc16", "#10b981", "#f97316", "#8b5cf6"];
+    const areas = [...WORK_AREAS, GENERAL_FUND];
+    const totals = new Map<string, number>();
     let grandTotal = 0;
-
-    for (const d of donations) {
-      const amt = Number(d.amount) || 0;
+    for (const r of rows) {
+      const code = normalizeWorkArea(r._id);
+      const amt = Number(r.amount) || 0;
+      totals.set(code, (totals.get(code) || 0) + amt);
       grandTotal += amt;
-      const typeStr = (d.financialType || "").toLowerCase();
-      const area = (d.workAreaId || "").toUpperCase();
-
-      if (area === "EDU" || typeStr.includes("educat") || typeStr.includes("school")) {
-        categoryTotals["Education"] += amt;
-      } else if (area === "HLT" || typeStr.includes("health") || typeStr.includes("medic") || typeStr.includes("patient")) {
-        categoryTotals["Healthcare"] += amt;
-      } else if (area === "SLE" || typeStr.includes("livelihood") || typeStr.includes("skill")) {
-        categoryTotals["Livelihoods"] += amt;
-      } else if (area === "WYE" || typeStr.includes("women") || typeStr.includes("youth")) {
-        categoryTotals["Women & Youth"] += amt;
-      } else if (area === "ENV" || typeStr.includes("environ") || typeStr.includes("plant")) {
-        categoryTotals["Environment"] += amt;
-      } else {
-        categoryTotals["Others"] += amt;
-      }
     }
 
-    const categoryMeta: Record<string, { code: string; color: string }> = {
-      Education: { code: "EDU", color: "#3b82f6" },
-      Healthcare: { code: "HLT", color: "#0ea5e9" },
-      Livelihoods: { code: "SLE", color: "#06b6d4" },
-      "Women & Youth": { code: "WYE", color: "#ec4899" },
-      Environment: { code: "ENV", color: "#10b981" },
-      Others: { code: "OTH", color: "#8b5cf6" },
-    };
+    const categories = areas
+      .map((area, idx) => {
+        const amount = totals.get(area.code) || 0;
+        return {
+          code: area.code,
+          name: area.name,
+          amount,
+          percentage: grandTotal > 0 ? Math.round((amount / grandTotal) * 100) : 0,
+          color: palette[idx % palette.length],
+        };
+      })
+      .filter((c) => c.amount > 0)
+      .sort((a, b) => b.amount - a.amount);
 
-    const categories = Object.keys(categoryTotals).map((name) => {
-      const amount = categoryTotals[name];
-      const percentage = grandTotal > 0 ? Math.round((amount / grandTotal) * 100) : 0;
-      return {
-        code: categoryMeta[name].code,
-        name,
-        amount,
-        percentage,
-        color: categoryMeta[name].color,
-      };
-    });
-
-    return {
-      total: grandTotal,
-      categories,
-    };
+    return { total: grandTotal, categories };
   }
 
   /**
@@ -537,34 +517,17 @@ export class FinanceDashboardService {
     const totalPaise = expenses.reduce((acc, curr) => acc + (curr.totalPaise || 0), 0);
     const totalExpenses = Math.round(totalPaise / 100);
 
-    const headColors: Record<string, string> = {
-      "Medical Support": "#3b82f6",
-      "Programme Activities": "#a855f7",
-      Administration: "#f59e0b",
-      "Travel & Logistics": "#06b6d4",
-      Others: "#64748b",
-    };
-
-    // Standard list of heads from Mockup
-    const standardHeads = [
-      "Medical Support",
-      "Programme Activities",
-      "Administration",
-      "Travel & Logistics",
-      "Others",
-    ];
-
-    const mappedCategories = standardHeads.map((head) => {
-      const match = expenses.find((e) => e._id && e._id.toLowerCase() === head.toLowerCase());
-      const amount = match ? Math.round(match.totalPaise / 100) : 0;
-      const percentage = totalExpenses > 0 ? Math.round((amount / totalExpenses) * 100) : 0;
-      return {
-        head,
-        amount,
-        percentage,
-        color: headColors[head] || "#64748b",
-      };
-    });
+    const headNames = new Map(EXPENSE_HEADS.map((h) => [h.code, h.name]));
+    const colors = ["#3b82f6", "#a855f7", "#f59e0b", "#06b6d4", "#10b981"];
+    const sorted = [...expenses]
+      .map((e) => ({ head: headNames.get(e._id) || e._id || "Unclassified", amount: Math.round((e.totalPaise || 0) / 100) }))
+      .sort((a, b) => b.amount - a.amount);
+    const top = sorted.slice(0, 5);
+    const restAmount = sorted.slice(5).reduce((t, e) => t + e.amount, 0);
+    const mappedCategories = [
+      ...top.map((e, idx) => ({ ...e, color: colors[idx] })),
+      ...(restAmount > 0 ? [{ head: "Others", amount: restAmount, color: "#64748b" }] : []),
+    ].map((e) => ({ ...e, percentage: totalExpenses > 0 ? Math.round((e.amount / totalExpenses) * 100) : 0 }));
 
     return {
       totalExpenses,
@@ -744,77 +707,24 @@ export class FinanceDashboardService {
     // Sort all gathered activities by timestamp descending
     activities.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
 
-    // If fewer than limit events exist, provide fallback system baseline events so the UI feed is populated
-    if (activities.length === 0) {
-      const now = new Date();
-      return [
-        {
-          id: "act-fb-1",
-          type: "donation",
-          title: "Donation received",
-          description: "₹50,000 from Ayesha Khan",
-          timestamp: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
-          relativeTime: "2 hours ago",
-          icon: "heart",
-          status: "received",
-        },
-        {
-          id: "act-fb-2",
-          type: "payment",
-          title: "Payment verified",
-          description: "₹25,000 (Razorpay)",
-          timestamp: new Date(now.getTime() - 3 * 60 * 60 * 1000).toISOString(),
-          relativeTime: "3 hours ago",
-          icon: "credit-card",
-          status: "verified",
-        },
-        {
-          id: "act-fb-3",
-          type: "receipt",
-          title: "Receipt issued",
-          description: "#ISL-2025-0456",
-          timestamp: new Date(now.getTime() - 4 * 60 * 60 * 1000).toISOString(),
-          relativeTime: "4 hours ago",
-          icon: "file-text",
-          status: "issued",
-        },
-        {
-          id: "act-fb-4",
-          type: "expense",
-          title: "Expense approved",
-          description: "Medical supplies - ₹12,500",
-          timestamp: new Date(now.getTime() - 6 * 60 * 60 * 1000).toISOString(),
-          relativeTime: "6 hours ago",
-          icon: "receipt",
-          status: "approved",
-        },
-        {
-          id: "act-fb-5",
-          type: "reconciliation",
-          title: "Reconciliation completed",
-          description: "Bank - Axis Bank",
-          timestamp: new Date(now.getTime() - 7 * 60 * 60 * 1000).toISOString(),
-          relativeTime: "7 hours ago",
-          icon: "refresh",
-          status: "completed",
-        },
-        {
-          id: "act-fb-6",
-          type: "refund",
-          title: "Refund processed",
-          description: "₹8,000 to Rahul Verma",
-          timestamp: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(),
-          relativeTime: "1 day ago",
-          icon: "rotate-ccw",
-          status: "processed",
-        },
-      ];
-    }
-
+    // Shape expected by the CMS feed: icon keys heart/card/receipt/expense/sync + colour.
+    const look: Record<string, { icon: string; color: string }> = {
+      donation: { icon: "heart", color: "emerald" },
+      receipt: { icon: "receipt", color: "teal" },
+      expense: { icon: "expense", color: "amber" },
+      reconciliation: { icon: "sync", color: "blue" },
+      refund: { icon: "card", color: "rose" },
+    };
     return activities.slice(0, limit).map((act) => ({
-      ...act,
+      id: act.id,
+      type: act.type,
+      title: act.title,
+      subtitle: act.description,
+      timeAgo: formatRelativeTime(act.timestamp),
       timestamp: act.timestamp.toISOString(),
-      relativeTime: formatRelativeTime(act.timestamp),
+      icon: look[act.type]?.icon || "card",
+      color: look[act.type]?.color || "purple",
+      status: act.status,
     }));
   }
 }

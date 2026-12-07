@@ -19,7 +19,18 @@ interface PublicFinancialData {
   }>;
   transparencyPillars?: string[];
   lastAuditedAt?: string;
+  refundsRupees?: number;
+  committedRupees?: number;
+  reconciledPercentage?: number;
+  periodFrom?: string;
+  periodTo?: string;
+  publishedAt?: string;
+  lastUpdatedAt?: string;
 }
+
+const fmtDate = (d?: string) =>
+  d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
+const fmtINR = (n?: number) => (n === undefined ? "—" : `₹ ${Number(n).toLocaleString("en-IN")}`);
 
 export default function LiveFinancialTransparencyCard() {
   const [data, setData] = useState<PublicFinancialData | null>(null);
@@ -44,27 +55,31 @@ export default function LiveFinancialTransparencyCard() {
   const netReserve = data?.netReserveBalanceRupees;
   const sectors = data?.sectorSpendBreakdown || [];
 
+  // Only an approved, published snapshot is shown. Nothing published yet → no card.
+  if (loading || !data) return null;
+
   return (
     <div className="bg-gradient-to-br from-[#071527] to-[#0d223f] text-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-emerald-500/20 my-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold uppercase tracking-wider mb-2">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span>Audited Public Transparency Disclosure</span>
+            <span>Approved Financial Summary</span>
           </div>
           <h3 className="text-xl sm:text-2xl font-bold tracking-tight">
-            {data?.title || `Annual Financial & Impact Summary (${data?.fy || "FY 2024-25"})`}
+            {data.title || `Financial Summary FY ${data.fy}`}
           </h3>
           <p className="text-xs sm:text-sm text-slate-300 mt-1">
-            Certified double-entry ledger summaries published directly from the central accounting engine. Zero individual donor PII is exposed.
+            Reporting period {fmtDate(data.periodFrom)} – {fmtDate(data.periodTo)}. Figures come from the foundation's
+            finance records and were approved before publication. No individual donor details are shown.
           </p>
         </div>
 
         <div className="text-right shrink-0">
-          <span className="text-[11px] text-slate-400 block">Status:</span>
+          <span className="text-[11px] text-slate-400 block">Published {fmtDate(data.publishedAt || data.lastAuditedAt)}</span>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Statutorily Verified</span>
+            <span>{data.reconciledPercentage ?? 0}% reconciled with bank</span>
           </span>
         </div>
       </div>
@@ -72,34 +87,32 @@ export default function LiveFinancialTransparencyCard() {
       {/* 3 Column Volume Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-6">
         <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-          <span className="text-xs text-slate-400">Total Contributions Received</span>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-emerald-400 mt-1">
-            {totalDonations === undefined ? "Unavailable" : `₹ ${totalDonations.toLocaleString("en-IN")}`}
-          </div>
-          <span className="text-[11px] text-slate-400 mt-0.5 block">100% deposited in scheduled bank</span>
+          <span className="text-xs text-slate-400">Received</span>
+          <div className="text-xl sm:text-2xl font-bold font-mono text-emerald-400 mt-1">{fmtINR(totalDonations)}</div>
+          <span className="text-[11px] text-slate-400 mt-0.5 block">
+            Donations, grants and fees{data.refundsRupees ? ` · ${fmtINR(data.refundsRupees)} refunded` : ""}
+          </span>
         </div>
 
         <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-          <span className="text-xs text-slate-400">Programme Deployments</span>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-amber-400 mt-1">
-            {totalExpenditure === undefined ? "Unavailable" : `₹ ${totalExpenditure.toLocaleString("en-IN")}`}
-          </div>
-          <span className="text-[11px] text-slate-400 mt-0.5 block">Across 8 core thematic sectors</span>
+          <span className="text-xs text-slate-400">Spent</span>
+          <div className="text-xl sm:text-2xl font-bold font-mono text-amber-400 mt-1">{fmtINR(totalExpenditure)}</div>
+          <span className="text-[11px] text-slate-400 mt-0.5 block">Payments made in the period</span>
         </div>
 
         <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-          <span className="text-xs text-slate-400">Net Reserve Capital Balance</span>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-teal-300 mt-1">
-            {netReserve === undefined ? "Unavailable" : `₹ ${netReserve.toLocaleString("en-IN")}`}
-          </div>
-          <span className="text-[11px] text-slate-400 mt-0.5 block">Reserved for ongoing health & relief</span>
+          <span className="text-xs text-slate-400">Committed</span>
+          <div className="text-xl sm:text-2xl font-bold font-mono text-teal-300 mt-1">{fmtINR(data.committedRupees)}</div>
+          <span className="text-[11px] text-slate-400 mt-0.5 block">
+            Approved but not yet paid{netReserve !== undefined ? ` · received less spent ${fmtINR(netReserve)}` : ""}
+          </span>
         </div>
       </div>
 
       {/* Sector Allocation Breakdown */}
       <div className="space-y-3 pt-2">
         <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider block">
-          Audited Sector Spend Distribution
+          Spending by Sector
         </span>
         <div className="space-y-2.5">
           {sectors.map((sec, i) => (
@@ -125,10 +138,10 @@ export default function LiveFinancialTransparencyCard() {
       <div className="mt-8 pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-400">
         <div className="flex items-center gap-2">
           <HeartHandshake className="w-4 h-4 text-emerald-400" />
-          <span>Transparency Builds Trust — Reg. 80G & 12A Certified Foundation</span>
+          <span>Transparency Builds Trust</span>
         </div>
         <div className="font-mono text-[11px]">
-          Audited at: {data?.lastAuditedAt ? new Date(data.lastAuditedAt).toLocaleDateString("en-IN") : "Recent"}
+          Last updated: {fmtDate(data.lastUpdatedAt || data.publishedAt)}
         </div>
       </div>
     </div>

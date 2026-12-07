@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { escapeRegex } from "../utils/escapeRegex.js";
-import { Contact } from "../models/Contact.js";
+import { Contact, CONTACT_STATUSES } from "../models/Contact.js";
 import {
   sendContactAcknowledgementEmail,
   sendAdminInboundNotificationEmail,
@@ -159,15 +159,25 @@ export async function listContacts(req: Request, res: Response): Promise<void> {
 export async function updateContactStatus(req: Request, res: Response): Promise<void> {
   try {
     const { id } = req.params;
-    const { status } = req.body;
+    const { status, assignedTo, internalNote } = req.body || {};
 
-    const allowed = ["Unread", "Read", "Resolved", "Archived"];
+    const allowed: readonly string[] = CONTACT_STATUSES;
     if (!allowed.includes(status)) {
       res.status(400).json({ success: false, message: `Invalid status. Must be one of: ${allowed.join(", ")}` });
       return;
     }
 
-    const updated = await Contact.findByIdAndUpdate(id, { $set: { status } }, { returnDocument: 'after' });
+    const set: Record<string, unknown> = { status };
+    if (assignedTo !== undefined) set.assignedTo = String(assignedTo).slice(0, 120);
+    if (internalNote !== undefined) set.internalNote = String(internalNote).slice(0, 2000);
+    if (status === "Responded") set.respondedAt = new Date();
+    if (status === "Resolved" || status === "Closed") set.resolvedAt = new Date();
+
+    // Opening a message only marks it read if nobody has started working on it yet.
+    const filter: Record<string, unknown> = status === "Read" ? { _id: String(id), status: "Unread" } : { _id: String(id) };
+    const updated =
+      (await Contact.findOneAndUpdate(filter, { $set: set }, { returnDocument: "after" })) ||
+      (status === "Read" ? await Contact.findById(id) : null);
     if (!updated) {
       res.status(404).json({ success: false, message: "Contact enquiry not found" });
       return;

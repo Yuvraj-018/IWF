@@ -94,9 +94,6 @@ export default function GovernanceConsole() {
               <h1 className="text-xl md:text-2xl font-black text-[#071527] tracking-tight">
                 Governance, Filings &amp; Statutory Compliance
               </h1>
-              <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                100% Compliant
-              </span>
             </div>
             <p className="text-xs text-slate-500 mt-1">
               Statutory foundation registrations, board resolutions archive, and public transparency disclosures.

@@ -44,6 +44,12 @@ export interface IExpense extends Document {
   invoiceRef?: string;
   description: string;
   evidenceUrls: string[];
+  /** Office that incurred the expense (DBG, DEL, PAT, MRT). */
+  office?: string;
+  /** Funding source code from config/financeTaxonomy (general, grant, ...). */
+  fundingSource?: string;
+  /** Set when the payment's ledger entry is matched to a bank statement line. */
+  reconciledAt?: Date;
   status: ExpenseStatus;
   payment: IExpensePayment;
   approval: IExpenseApproval;
@@ -71,6 +77,9 @@ const ExpenseSchema = new Schema<IExpense>(
     invoiceRef: { type: String },
     description: { type: String, required: true },
     evidenceUrls: [{ type: String }],
+    office: { type: String },
+    fundingSource: { type: String, default: "general" },
+    reconciledAt: { type: Date },
     status: {
       type: String,
       enum: ["draft", "submitted", "approved", "returned", "rejected", "cancelled"],

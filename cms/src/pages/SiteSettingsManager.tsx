@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../services/api";
 import {
   Building,
@@ -25,16 +26,32 @@ import {
   TrendingUp,
   FileText,
   Lock,
+  Megaphone,
 } from "lucide-react";
 import { toast } from "sonner";
 import { getClientUrl } from "../services/config";
+import AnnouncementsEditor, { type Announcement } from "./settings/AnnouncementsEditor";
+
+const SETTINGS_TABS = ["organization", "announcements", "counters", "milestones", "compliance", "system"] as const;
+type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export default function SiteSettingsManager() {
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<
-    "organization" | "counters" | "milestones" | "compliance" | "system"
-  >("organization");
+  // The sidebar links straight to a tab (?tab=counters etc.), so the tab follows the URL.
+  const location = useLocation();
+  const tabFromUrl = (): SettingsTab => {
+    const t = new URLSearchParams(location.search).get("tab") as SettingsTab | null;
+    return t && SETTINGS_TABS.includes(t) ? t : "organization";
+  };
+  const [activeTab, setActiveTab] = useState<SettingsTab>(tabFromUrl);
+  const navigate = useNavigate();
+  const selectTab = (tab: SettingsTab) => navigate({ search: `?tab=${tab}` }, { replace: true });
+  useEffect(() => {
+    setActiveTab(tabFromUrl());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search]);
+  const [announcements, setAnnouncements] = useState<Partial<Announcement>[]>([]);
 
   // 1. Organization & Contact Info
   const [contactInfo, setContactInfo] = useState({
@@ -152,6 +169,7 @@ export default function SiteSettingsManager() {
           if (res.data.sector_stats) setSectorStats((prev) => ({ ...prev, ...res.data.sector_stats }));
           if (res.data.demographic_stats) setDemographics((prev) => ({ ...prev, ...res.data.demographic_stats }));
           if (res.data.statutory_reports?.reports) setStatutoryReports(res.data.statutory_reports.reports);
+          if (Array.isArray(res.data.announcements?.items)) setAnnouncements(res.data.announcements.items);
         }
       })
       .catch((err) => {
@@ -309,7 +327,7 @@ export default function SiteSettingsManager() {
           ═════════════════════════════════════════════════════════════ */}
       <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto pb-1 scrollbar-none">
         <button
-          onClick={() => setActiveTab("organization")}
+          onClick={() => selectTab("organization")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer ${
             activeTab === "organization"
               ? "bg-[#071527] text-white shadow-xs"
@@ -321,7 +339,19 @@ export default function SiteSettingsManager() {
         </button>
 
         <button
-          onClick={() => setActiveTab("counters")}
+          onClick={() => selectTab("announcements")}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer ${
+            activeTab === "announcements"
+              ? "bg-[#071527] text-white shadow-xs"
+              : "text-slate-600 hover:text-[#071527] hover:bg-slate-100"
+          }`}
+        >
+          <Megaphone className={`w-4 h-4 ${activeTab === "announcements" ? "text-[#f97316]" : "text-slate-400"}`} />
+          <span>Announcements</span>
+        </button>
+
+        <button
+          onClick={() => selectTab("counters")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer ${
             activeTab === "counters"
               ? "bg-[#071527] text-white shadow-xs"
@@ -333,7 +363,7 @@ export default function SiteSettingsManager() {
         </button>
 
         <button
-          onClick={() => setActiveTab("milestones")}
+          onClick={() => selectTab("milestones")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer ${
             activeTab === "milestones"
               ? "bg-[#071527] text-white shadow-xs"
@@ -345,7 +375,7 @@ export default function SiteSettingsManager() {
         </button>
 
         <button
-          onClick={() => setActiveTab("compliance")}
+          onClick={() => selectTab("compliance")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer ${
             activeTab === "compliance"
               ? "bg-[#071527] text-white shadow-xs"
@@ -357,7 +387,7 @@ export default function SiteSettingsManager() {
         </button>
 
         <button
-          onClick={() => setActiveTab("system")}
+          onClick={() => selectTab("system")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer ${
             activeTab === "system"
               ? "bg-[#071527] text-white shadow-xs"
@@ -580,6 +610,17 @@ export default function SiteSettingsManager() {
       {/* ═════════════════════════════════════════════════════════════
           4. TAB 2: LIVE WEBSITE COUNTERS (HERO & HOMEPAGE)
           ═════════════════════════════════════════════════════════════ */}
+      {activeTab === "announcements" && (
+        <AnnouncementsEditor
+          initial={announcements}
+          saving={savingKey === "announcements"}
+          onSave={async (items) => {
+            await handleSaveSection("announcements", { items }, "Announcements saved. The website ticker updates within a few minutes.");
+            setAnnouncements(items);
+          }}
+        />
+      )}
+
       {activeTab === "counters" && (
         <div className="space-y-6 animate-in fade-in duration-200">
           <form

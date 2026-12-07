@@ -11,6 +11,18 @@ import { getActor, logAudit } from "../services/auditService.js";
 import { checkSeparationOfDuties } from "../services/separationOfDuties.js";
 import { applyScopeFilter } from "../utils/piiFilter.js";
 import { RbacRequest } from "../middlewares/rbac.js";
+import { financialYearOf, monthKeyOf } from "../utils/idGenerator.js";
+import { isFundingSource, isOffice, normalizeWorkArea } from "../config/financeTaxonomy.js";
+
+/**
+ * Single status the spec's expense register shows:
+ * submitted → approved → paid → reconciled (or returned / rejected / cancelled).
+ */
+function expenseLifecycle(e: { status: string; payment?: { status?: string }; reconciledAt?: Date }): string {
+  if (e.status !== "approved") return e.status;
+  if (e.payment?.status !== "paid") return "approved";
+  return e.reconciledAt ? "reconciled" : "paid";
+}
 
 /**
  * 1. Submit an Expense Voucher
@@ -31,12 +43,26 @@ export async function createExpense(req: Request, res: Response): Promise<void> 
       invoiceRef,
       description,
       evidenceUrls = [],
+      office,
+      fundingSource,
       paymentMethod = "Bank Transfer",
       autoApprove = false,
     } = req.body;
 
     if (!amount || !head || !workAreaId || !payeeName || !description) {
       res.status(400).json({ success: false, message: "Missing required expense voucher fields" });
+      return;
+    }
+    if (!(Number(amount) > 0)) {
+      res.status(400).json({ success: false, message: "Amount must be greater than zero" });
+      return;
+    }
+    if (office && !isOffice(office)) {
+      res.status(400).json({ success: false, message: "Unknown office" });
+      return;
+    }
+    if (fundingSource && !isFundingSource(fundingSource)) {
+      res.status(400).json({ success: false, message: "Unknown funding source" });
       return;
     }
 
@@ -55,8 +81,10 @@ export async function createExpense(req: Request, res: Response): Promise<void> 
       date: expenseDate,
       amountPaise,
       head,
-      workAreaId: workAreaId.toUpperCase(),
+      workAreaId: normalizeWorkArea(workAreaId),
       initiativeId,
+      office: office || undefined,
+      fundingSource: fundingSource || "general",
       payee: {
         name: payeeName,
         pan: payeePan,
@@ -125,11 +153,13 @@ export async function listExpenses(req: Request, res: Response): Promise<void> {
       filter.status = "approved";
       filter["payment.status"] = "unpaid";
     } else if (stage === "paid") {
+      filter.status = "approved";
       filter["payment.status"] = "paid";
+      filter.reconciledAt = { $exists: false };
     } else if (stage === "reconciled") {
       filter.status = "approved";
       filter["payment.status"] = "paid";
-      filter.isReconciled = true;
+      filter.reconciledAt = { $exists: true };
     } else if (req.query.status && req.query.status !== "all") {
       filter.status = req.query.status;
     }
@@ -140,6 +170,14 @@ export async function listExpenses(req: Request, res: Response): Promise<void> {
 
     if (req.query.workAreaId && req.query.workAreaId !== "all") {
       filter.workAreaId = String(req.query.workAreaId).toUpperCase();
+    }
+
+    if (req.query.office && req.query.office !== "all") {
+      filter.office = String(req.query.office);
+    }
+
+    if (req.query.fundingSource && req.query.fundingSource !== "all") {
+      filter.fundingSource = String(req.query.fundingSource);
     }
 
     if (req.query.fy && req.query.fy !== "all") {
@@ -232,6 +270,7 @@ export async function listExpenses(req: Request, res: Response): Promise<void> {
       data: expenses.map((e) => ({
         ...e,
         amount: Math.round(e.amountPaise / 100),
+        lifecycle: expenseLifecycle(e),
       })),
       stats: {
         totalAmount: Math.round(statSummary.totalPaise / 100),
@@ -378,16 +417,36 @@ export async function recordPayment(req: Request, res: Response): Promise<void> 
     }
 
     const payDate = paymentDate ? new Date(paymentDate) : new Date();
+    if (Number.isNaN(payDate.getTime())) {
+      res.status(400).json({ success: false, message: "Invalid payment date" });
+      return;
+    }
+    if (paymentMethod !== "Cash" && !String(reference || "").trim()) {
+      res.status(400).json({ success: false, message: "Payment reference (UTR / cheque number) is required" });
+      return;
+    }
 
-    expense.payment = {
-      status: "paid",
-      date: payDate,
-      method: paymentMethod,
-      reference: reference || `UTR-${Date.now()}`,
-      bankAccountId,
-    };
-
-    await expense.save();
+    // Atomic unpaid → paid switch: a double click or retry can never pay (or book budget) twice.
+    const paid = await Expense.findOneAndUpdate(
+      { _id: expense._id, status: "approved", "payment.status": { $ne: "paid" } },
+      {
+        $set: {
+          payment: {
+            status: "paid",
+            date: payDate,
+            method: paymentMethod,
+            reference: String(reference || "").trim() || `CASH-${Date.now()}`,
+            bankAccountId: bankAccountId || undefined,
+          },
+        },
+      },
+      { new: true }
+    );
+    if (!paid) {
+      res.status(409).json({ success: false, message: "Payment is already recorded for this voucher" });
+      return;
+    }
+    expense.payment = paid.payment;
 
     await logAudit({
       req,
@@ -397,10 +456,10 @@ export async function recordPayment(req: Request, res: Response): Promise<void> 
       reason: `Payment disbursed by ${actor.name} (${actor.email})`,
     });
 
-    // Dual-entry Ledger Post: Debit expense
+    // Dual-entry Ledger Post: Debit expense (booked in the FY of the payment date)
     try {
-      const fy = getCurrentFinancialYear();
-      const month = `${payDate.getFullYear()}-${String(payDate.getMonth() + 1).padStart(2, "0")}`;
+      const fy = financialYearOf(payDate);
+      const month = monthKeyOf(payDate);
       const txnNo = await getNextTransactionNo(payDate.getFullYear());
 
       await LedgerEntry.create({
@@ -417,8 +476,9 @@ export async function recordPayment(req: Request, res: Response): Promise<void> 
         sourceId: expense._id,
         workAreaId: expense.workAreaId,
         initiativeId: expense.initiativeId,
-        fundType: "general",
+        fundType: expense.fundingSource && expense.fundingSource !== "general" ? "restricted" : "general",
         paymentMethod,
+        bankAccountId: bankAccountId || undefined,
         idempotencyKey: `pay_exp_${expense.expenseNo}`,
         createdBy: actor.name || actor.email,
       });
@@ -426,9 +486,9 @@ export async function recordPayment(req: Request, res: Response): Promise<void> 
       console.warn("Ledger creation warning for recorded payment:", ledgerErr);
     }
 
-    // Budget Utilization Update: Increment spentPaise on active FY budget
+    // Budget Utilization Update: Increment spentPaise on the payment's FY budget
     try {
-      const fy = getCurrentFinancialYear();
+      const fy = financialYearOf(payDate);
       await Budget.findOneAndUpdate(
         { fy, workAreaId: expense.workAreaId },
         { $inc: { spentPaise: expense.amountPaise } }

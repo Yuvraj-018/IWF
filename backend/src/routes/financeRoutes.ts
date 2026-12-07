@@ -12,6 +12,9 @@ import {
 import {
   listDonations,
   createManualDonation,
+  listPendingManualDonations,
+  listDonors,
+  reviewManualDonation,
   downloadReceiptPdf,
   resendReceiptEmail,
   listReceipts,
@@ -48,6 +51,7 @@ import {
   getPublicFinancialSummary,
 } from "../controllers/transparencyController.js";
 import { authenticate, requirePermission, requireReauth } from "../middlewares/rbac.js";
+import { getTaxonomy } from "../config/financeTaxonomy.js";
 
 export const financeRouter = Router();
 
@@ -76,6 +80,28 @@ financeRouter.post(
   requirePermission("finance.donation:create"),
   createManualDonation
 );
+financeRouter.get(
+  "/donations/pending-approval",
+  authenticate,
+  requirePermission("finance.donation:view"),
+  listPendingManualDonations
+);
+// Donor directory: one row per donor, contact details masked without finance access.
+financeRouter.get("/donors", authenticate, requirePermission("community.directory:view"), listDonors);
+financeRouter.post(
+  "/donations/:id/review",
+  authenticate,
+  requirePermission("finance.donation:approve"),
+  reviewManualDonation
+);
+
+/**
+ * Classification lists (work areas, income/expense heads, offices, funding sources).
+ * Static — no database read.
+ */
+financeRouter.get("/taxonomy", authenticate, (_req, res) => {
+  res.json({ success: true, data: getTaxonomy() });
+});
 
 /**
  * Receipts & Acknowledgements

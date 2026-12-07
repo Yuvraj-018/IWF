@@ -18,6 +18,11 @@ export interface NewsEventItem {
   impactMetrics?: string[];
   readTime?: string;
   author?: string;
+  startTime?: string;
+  endTime?: string;
+  organiser?: string;
+  registrationUrl?: string;
+  eventStatus?: "Upcoming" | "Ongoing" | "Completed" | "Cancelled";
 }
 
 export interface UpcomingEventItem {
@@ -28,6 +33,10 @@ export interface UpcomingEventItem {
   day: string;
   location?: string;
   excerpt?: string;
+  startTime?: string;
+  endTime?: string;
+  registrationUrl?: string;
+  eventStatus?: string;
 }
 
 export interface NewsEventsResponse {

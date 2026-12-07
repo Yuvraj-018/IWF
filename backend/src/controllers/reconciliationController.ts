@@ -325,8 +325,10 @@ export async function recordDirectIncome(req: Request, res: Response): Promise<v
       email = "direct-deposit@islahwelfare.org",
       phone = "9999999999",
       pan,
-      workAreaId = "HLT",
+      workAreaId = "GEN",
       financialType = "Direct Bank Transfer Donation",
+      incomeHead,
+      office,
       taxExemption = true,
     } = req.body;
 
@@ -347,6 +349,8 @@ export async function recordDirectIncome(req: Request, res: Response): Promise<v
       pan,
       workAreaId,
       financialType,
+      incomeHead,
+      office,
       taxExemption,
       adminUser,
     });

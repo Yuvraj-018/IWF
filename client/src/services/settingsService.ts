@@ -241,6 +241,16 @@ export interface SiteSettingsData {
       initials: string;
     }>;
   };
+  announcements?: { items?: SiteAnnouncement[] };
+}
+
+export interface SiteAnnouncement {
+  text: string;
+  link?: string;
+  startsAt?: string;
+  endsAt?: string;
+  active?: boolean;
+  priority?: number;
 }
 
 export interface GetSettingsResponse {
@@ -248,8 +258,16 @@ export interface GetSettingsResponse {
   data: SiteSettingsData;
 }
 
+// One shared request per page view: the header ticker, footer and page body all read settings.
+// The backend already caches /settings for 3 minutes, so a 30s memo here is never staler.
+let settingsMemo: { at: number; promise: Promise<SiteSettingsData> } | null = null;
+const SETTINGS_MEMO_MS = 30_000;
+
 export async function fetchSiteSettings(forceRefresh = false): Promise<SiteSettingsData> {
-  return clientCache.wrap<SiteSettingsData>(
+  if (!forceRefresh && settingsMemo && Date.now() - settingsMemo.at < SETTINGS_MEMO_MS) {
+    return settingsMemo.promise;
+  }
+  const promise = clientCache.wrap<SiteSettingsData>(
     "site_settings",
     async () => {
       try {
@@ -260,9 +278,12 @@ export async function fetchSiteSettings(forceRefresh = false): Promise<SiteSetti
       } catch (err) {
         console.warn("Failed to fetch dynamic site settings from backend, using defaults:", err);
       }
+      settingsMemo = null; // do not keep a failed load
       return {};
     },
     { ttlMs: 1000, forceRefresh, tag: "settings" }
   );
+  settingsMemo = { at: Date.now(), promise };
+  return promise;
 }
 

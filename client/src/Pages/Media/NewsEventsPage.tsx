@@ -301,6 +301,23 @@ export function NewsEventsPage() {
                             <MapPin className="w-3 h-3 text-emerald-600" />
                             <span>{evt.location || "Bihar"}</span>
                           </div>
+                          {(evt.startTime || evt.eventStatus === "Ongoing") && (
+                            <div className="text-[11px] text-slate-500 mt-0.5">
+                              {evt.eventStatus === "Ongoing" && <span className="font-bold text-emerald-700 mr-1">Happening now ·</span>}
+                              {evt.startTime}
+                              {evt.endTime ? ` – ${evt.endTime}` : ""}
+                            </div>
+                          )}
+                          {evt.registrationUrl && (
+                            <a
+                              href={evt.registrationUrl}
+                              target={evt.registrationUrl.startsWith("/") ? undefined : "_blank"}
+                              rel="noopener noreferrer"
+                              className="inline-block text-[11px] font-bold text-emerald-700 hover:underline mt-1"
+                            >
+                              Register →
+                            </a>
+                          )}
                         </div>
                       </div>
                     ))}

@@ -4,7 +4,36 @@ import { LedgerEntry, ILedgerEntry } from "../models/LedgerEntry.js";
 import { Donation } from "../models/Donation.js";
 import { Expense } from "../models/Expense.js";
 import { Verification } from "../models/Verification.js";
-import { getNextReceiptNo, getNextTransactionNo, getCurrentFinancialYear } from "../utils/idGenerator.js";
+import {
+  getNextReceiptNo,
+  getNextTransactionNo,
+  getCurrentFinancialYear,
+  financialYearOf,
+  monthKeyOf,
+} from "../utils/idGenerator.js";
+import { inferIncomeHead, isIncomeHead, isOffice, normalizeWorkArea } from "../config/financeTaxonomy.js";
+
+/**
+ * Updates a ledger entry's reconciliation block and mirrors it onto the source expense
+ * (Expense.reconciledAt), so the expense register can show paid vs reconciled.
+ */
+async function markLedgerReconciled(ledgerId: Types.ObjectId | string, update: Record<string, unknown>) {
+  const entry = await LedgerEntry.findByIdAndUpdate(ledgerId, update, { new: true })
+    .select("sourceType sourceId")
+    .lean();
+  if (entry?.sourceType === "expense") {
+    await Expense.updateOne({ _id: entry.sourceId }, { $set: { reconciledAt: new Date() } });
+  }
+}
+
+async function markLedgerUnreconciled(ledgerId: Types.ObjectId | string, update: Record<string, unknown>) {
+  const entry = await LedgerEntry.findByIdAndUpdate(ledgerId, update, { new: true })
+    .select("sourceType sourceId")
+    .lean();
+  if (entry?.sourceType === "expense") {
+    await Expense.updateOne({ _id: entry.sourceId }, { $unset: { reconciledAt: "" } });
+  }
+}
 
 /**
  * Robust CSV line splitter that handles quoted commas and spaces
@@ -361,7 +390,7 @@ export async function runAutoMatching(statementId?: string): Promise<{
         await line.save();
 
         // Update ledger entry reconciliation sub-document
-        await LedgerEntry.findByIdAndUpdate(matchedLedger._id, {
+        await markLedgerReconciled(matchedLedger._id, {
           "reconciliation.status": "reconciled",
           "reconciliation.bankLineId": line._id,
           "reconciliation.at": new Date(),
@@ -416,7 +445,7 @@ export async function runAutoMatching(statementId?: string): Promise<{
         line.notes = `Auto-matched to ${matchedLedger.entryNo}`;
         await line.save();
 
-        await LedgerEntry.findByIdAndUpdate(matchedLedger._id, {
+        await markLedgerReconciled(matchedLedger._id, {
           "reconciliation.status": "reconciled",
           "reconciliation.bankLineId": line._id,
           "reconciliation.at": new Date(),
@@ -471,7 +500,7 @@ export async function confirmLineMatch({
   line.notes = `Manually confirmed by ${adminUser}`;
   await line.save();
 
-  await LedgerEntry.findByIdAndUpdate(ledgerEntry._id, {
+  await markLedgerReconciled(ledgerEntry._id, {
     "reconciliation.status": "reconciled",
     "reconciliation.bankLineId": line._id,
     "reconciliation.at": new Date(),
@@ -495,7 +524,7 @@ export async function unmatchLine({
   if (!line) throw new Error("Bank statement line not found");
 
   if (line.matchedLedgerEntryId) {
-    await LedgerEntry.findByIdAndUpdate(line.matchedLedgerEntryId, {
+    await markLedgerUnreconciled(line.matchedLedgerEntryId, {
       "reconciliation.status": "unreconciled",
       $unset: {
         "reconciliation.bankLineId": "",
@@ -524,8 +553,10 @@ export async function recordDirectIncomeFromLine({
   email = "direct-bank@islahwelfare.org",
   phone = "9999999999",
   pan,
-  workAreaId = "HLT",
+  workAreaId = "GEN",
   financialType = "Direct Bank Donation",
+  incomeHead,
+  office,
   taxExemption = true,
   adminUser = "superadmin",
 }: {
@@ -537,6 +568,8 @@ export async function recordDirectIncomeFromLine({
   pan?: string;
   workAreaId?: string;
   financialType?: string;
+  incomeHead?: string;
+  office?: string;
   taxExemption?: boolean;
   adminUser?: string;
 }): Promise<{ donation: any; ledgerEntry: any; line: IBankStatementLine }> {
@@ -563,23 +596,28 @@ export async function recordDirectIncomeFromLine({
     grossPaise: line.creditPaise,
     feePaise: 0,
     netPaise: line.creditPaise,
-    workAreaId: workAreaId.toUpperCase(),
+    workAreaId: normalizeWorkArea(workAreaId),
+    incomeHead: incomeHead && isIncomeHead(incomeHead) ? incomeHead : inferIncomeHead({ donorType, financialType }),
+    office: office && isOffice(office) ? office : undefined,
+    receivedDate: line.date,
+    source: "bank_transfer",
     taxExemption: Boolean(taxExemption),
     pan: pan ? pan.toUpperCase() : undefined,
     paymentMode: "Bank Transfer",
     paymentStatus: "Success",
-    websiteConsent: "Yes",
-    isPublicConsent: true,
+    // Bank credit is itself the verification, so no maker-checker step; consent is never assumed.
+    websiteConsent: "No",
+    isPublicConsent: false,
     notes: `Direct bank credit reconciled from line: ${line.narration}`,
   });
 
   await donation.save();
 
-  // Create Reconciled Dual-entry Ledger Entry
-  const fy = getCurrentFinancialYear();
+  // Create Reconciled Dual-entry Ledger Entry, booked in the FY of the bank credit
+  const fy = financialYearOf(line.date);
   const txnNo = await getNextTransactionNo(currentYear);
   const now = new Date();
-  const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const month = monthKeyOf(line.date);
 
   const ledgerEntry = await LedgerEntry.create({
     entryNo: txnNo,
@@ -590,10 +628,10 @@ export async function recordDirectIncomeFromLine({
     direction: "credit",
     amountPaise: line.creditPaise,
     type: "manual_income",
-    head: financialType,
+    head: donation.incomeHead || financialType,
     sourceType: "income",
     sourceId: donation._id,
-    workAreaId: workAreaId.toUpperCase(),
+    workAreaId: donation.workAreaId,
     fundType: "general",
     paymentMethod: "Bank Transfer",
     reconciliation: {

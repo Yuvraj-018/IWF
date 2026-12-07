@@ -32,13 +32,39 @@ const DEFAULT_FORM_DATA = {
   author: "Media & Communications Desk",
   featured: false,
   isUpcoming: false,
+  startTime: "",
+  endTime: "",
+  organiser: "",
+  registrationUrl: "",
+  eventStatus: "",
+  relatedSector: "",
+  seoTitle: "",
+  metaDescription: "",
+  tags: "",
 };
+
+const STATUS_STYLES: Record<string, string> = {
+  draft: "bg-slate-100 text-slate-700 border-slate-200",
+  submitted: "bg-blue-50 text-blue-700 border-blue-200",
+  changes_requested: "bg-amber-50 text-amber-700 border-amber-200",
+  rejected: "bg-rose-50 text-rose-700 border-rose-200",
+  approved: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  scheduled: "bg-purple-50 text-purple-700 border-purple-200",
+  published: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  archived: "bg-slate-200 text-slate-600 border-slate-300",
+};
+
+const STATUS_FILTERS = ["all", "draft", "submitted", "changes_requested", "approved", "scheduled", "published", "archived"];
+const label = (s: string) => s.replace(/_/g, " ");
 
 export default function NewsManager() {
   const { can } = useAuth();
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [history, setHistory] = useState<{ title: string; rows: any[] } | null>(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState<PageMeta | null>(null);
@@ -76,6 +102,15 @@ export default function NewsManager() {
       author: item.author || "Media & Communications Desk",
       featured: !!item.featured,
       isUpcoming: !!item.isUpcoming,
+      startTime: item.startTime || "",
+      endTime: item.endTime || "",
+      organiser: item.organiser || "",
+      registrationUrl: item.registrationUrl || "",
+      eventStatus: item.eventStatus || "",
+      relatedSector: item.relatedSector || "",
+      seoTitle: item.seoTitle || "",
+      metaDescription: item.metaDescription || "",
+      tags: Array.isArray(item.tags) ? item.tags.join(", ") : "",
     });
     setPhotoPreview(item.image || null);
     setModalOpen(true);
@@ -101,7 +136,7 @@ export default function NewsManager() {
 
   const loadData = (force = false) => {
     setLoading(true);
-    api.listNews({ category: selectedCategory, search, page, limit: 24 }, { force }).then((res) => {
+    api.listNews({ category: selectedCategory, search, status: statusFilter, page, limit: 24 }, { force }).then((res) => {
       if (res.success && res.data) {
         setItems(res.data);
         setMeta(res.pagination || null);
@@ -113,11 +148,75 @@ export default function NewsManager() {
   // A new filter or search starts again from page 1.
   useEffect(() => {
     setPage(1);
-  }, [selectedCategory, search]);
+  }, [selectedCategory, search, statusFilter]);
 
   useEffect(() => {
     loadData(false);
-  }, [selectedCategory, search, page]);
+  }, [selectedCategory, search, statusFilter, page]);
+
+  const canPublish = can("cms.news:publish") || can("cms.content:approve");
+  const canReview = canPublish || can("cms.content:review");
+  const canEdit = can("cms.news:edit");
+
+  const runWorkflow = async (item: any, action: string) => {
+    const extra: { note?: string; publishAt?: string } = {};
+    if (action === "request_changes" || action === "reject") {
+      const note = window.prompt(action === "reject" ? "Reason for rejecting?" : "What needs to change?");
+      if (!note) return;
+      extra.note = note;
+    }
+    if (action === "schedule") {
+      const when = window.prompt("Publish at (YYYY-MM-DD HH:MM, your local time):");
+      if (!when) return;
+      const at = new Date(when.replace(" ", "T"));
+      if (Number.isNaN(at.getTime()) || at.getTime() <= Date.now()) {
+        toast.error("Enter a future date and time");
+        return;
+      }
+      extra.publishAt = at.toISOString();
+      action = "publish";
+    }
+    if ((action === "unpublish" || action === "archive") && !confirm(`${label(action)} "${item.title}"? It will be removed from the website.`)) return;
+    setBusyId(item._id);
+    try {
+      const res = await api.newsWorkflow(item._id, action, extra);
+      if (res?.success) {
+        toast.success(res.message || "Updated");
+        setItems((prev) => prev.map((i) => (i._id === item._id ? { ...i, ...res.data } : i)));
+      } else {
+        toast.error(res?.message || "Action failed");
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const showHistory = async (item: any) => {
+    const res = await api.listNewsVersions(item._id);
+    if (res?.success) setHistory({ title: item.title, rows: res.data || [] });
+    else toast.error(res?.message || "Could not load history");
+  };
+
+  /** Workflow buttons available for an item, given its status and the user's permissions. */
+  const actionsFor = (item: any): Array<[string, string]> => {
+    const st = item.status || (item.published ? "published" : "draft");
+    const out: Array<[string, string]> = [];
+    if (["draft", "changes_requested", "rejected"].includes(st)) {
+      if (canEdit) out.push(["submit", "Submit for review"]);
+      if (canPublish) out.push(["publish", "Publish now"]);
+    } else if (st === "submitted") {
+      if (canPublish) out.push(["approve", "Approve"]);
+      if (canReview) out.push(["request_changes", "Request changes"], ["reject", "Reject"]);
+    } else if (st === "approved") {
+      if (canPublish) out.push(["publish", "Publish"], ["schedule", "Schedule"]);
+    } else if (st === "published" || st === "scheduled") {
+      if (canPublish) out.push(["unpublish", "Unpublish"]);
+    } else if (st === "archived") {
+      if (canEdit) out.push(["restore", "Restore"]);
+    }
+    if (canPublish && !["archived", "published", "scheduled"].includes(st)) out.push(["archive", "Archive"]);
+    return out;
+  };
 
   const handleDelete = async (id: string, title: string) => {
     if (!confirm(`Are you sure you want to delete "${title}"?`)) return;
@@ -155,7 +254,7 @@ export default function NewsManager() {
       } else {
         const res = await api.createNews(formData);
         if (res.success) {
-          toast.success("News story published successfully!");
+          toast.success(res.message || "Draft saved");
           setModalOpen(false);
           loadData(true);
         } else {
@@ -193,7 +292,7 @@ export default function NewsManager() {
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold transition shadow-sm cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Publish New Story</span>
+              <span>New Story</span>
             </button>
           )}
         </div>
@@ -215,6 +314,17 @@ export default function NewsManager() {
             </button>
           ))}
         </div>
+
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 capitalize focus:outline-none focus:border-orange-500"
+          aria-label="Filter by status"
+        >
+          {STATUS_FILTERS.map((st) => (
+            <option key={st} value={st}>{st === "all" ? "All statuses" : label(st)}</option>
+          ))}
+        </select>
 
         <div className="relative w-full sm:w-64 shrink-0">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -252,6 +362,9 @@ export default function NewsManager() {
                   <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#071527] text-white shadow-sm">
                     {item.category}
                   </span>
+                  <span className={`absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border shadow-sm ${STATUS_STYLES[item.status] || STATUS_STYLES.draft}`}>
+                    {label(item.status || (item.published ? "published" : "draft"))}
+                  </span>
                 </div>
                 <div className="p-4">
                   <div className="flex items-center gap-2 text-[11px] text-slate-500 mb-2">
@@ -269,6 +382,29 @@ export default function NewsManager() {
                   <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
                     {item.excerpt}
                   </p>
+                  {item.reviewNote && ["changes_requested", "rejected"].includes(item.status) && (
+                    <p className="mt-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+                      Reviewer: {item.reviewNote}
+                    </p>
+                  )}
+                  {item.status === "scheduled" && item.publishAt && (
+                    <p className="mt-2 text-[11px] text-purple-700">Goes live {new Date(item.publishAt).toLocaleString("en-IN")}</p>
+                  )}
+                  <div className="flex flex-wrap gap-1.5 mt-3">
+                    {actionsFor(item).map(([action, text]) => (
+                      <button
+                        key={action}
+                        disabled={busyId === item._id}
+                        onClick={() => runWorkflow(item, action)}
+                        className="px-2 py-1 rounded-md border border-slate-200 bg-white text-[11px] font-bold text-slate-700 hover:border-orange-400 hover:text-orange-600 disabled:opacity-50"
+                      >
+                        {text}
+                      </button>
+                    ))}
+                    <button onClick={() => showHistory(item)} className="px-2 py-1 rounded-md text-[11px] font-semibold text-slate-500 hover:text-slate-800">
+                      History
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -283,7 +419,7 @@ export default function NewsManager() {
                   <ExternalLink className="w-3 h-3 shrink-0" />
                 </a>
                 <div className="flex items-center gap-1">
-                  {can("cms.news:update") && (
+                  {canEdit && (!item.published || canPublish) && (
                     <button
                       onClick={() => handleEdit(item)}
                       title="Edit story"
@@ -491,6 +627,58 @@ export default function NewsManager() {
                   )}
                 </div>
 
+                {(formData.category === "Events" || formData.isUpcoming) && (
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
+                    <p className="text-xs font-bold text-slate-800">Event details</p>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div className="col-span-2">
+                        <label className="block text-slate-700 font-semibold mb-1">Location</label>
+                        <input value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 outline-none focus:border-[#f97316]" />
+                      </div>
+                      <div>
+                        <label className="block text-slate-700 font-semibold mb-1">Start time</label>
+                        <input type="time" value={formData.startTime} onChange={(e) => setFormData({ ...formData, startTime: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 outline-none focus:border-[#f97316]" />
+                      </div>
+                      <div>
+                        <label className="block text-slate-700 font-semibold mb-1">End time</label>
+                        <input type="time" value={formData.endTime} onChange={(e) => setFormData({ ...formData, endTime: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 outline-none focus:border-[#f97316]" />
+                      </div>
+                      <div className="col-span-2">
+                        <label className="block text-slate-700 font-semibold mb-1">Organising department</label>
+                        <input value={formData.organiser} onChange={(e) => setFormData({ ...formData, organiser: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 outline-none focus:border-[#f97316]" />
+                      </div>
+                      <div>
+                        <label className="block text-slate-700 font-semibold mb-1">Status</label>
+                        <select value={formData.eventStatus} onChange={(e) => setFormData({ ...formData, eventStatus: e.target.value, isUpcoming: e.target.value ? e.target.value === "Upcoming" : formData.isUpcoming })} className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 outline-none focus:border-[#f97316]">
+                          <option value="">—</option>
+                          <option>Upcoming</option>
+                          <option>Ongoing</option>
+                          <option>Completed</option>
+                          <option>Cancelled</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-slate-700 font-semibold mb-1">Related programme</label>
+                        <select value={formData.relatedSector} onChange={(e) => setFormData({ ...formData, relatedSector: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 outline-none focus:border-[#f97316]">
+                          <option value="">—</option>
+                          <option value="EDU">Education</option>
+                          <option value="HLT">Healthcare</option>
+                          <option value="WYE">Women &amp; Youth</option>
+                          <option value="SLE">Skills &amp; Livelihoods</option>
+                          <option value="SJL">Social Justice</option>
+                          <option value="AGR">Agriculture</option>
+                          <option value="ENV">Environment</option>
+                          <option value="HRR">Relief</option>
+                        </select>
+                      </div>
+                      <div className="col-span-2 sm:col-span-4">
+                        <label className="block text-slate-700 font-semibold mb-1">Registration link (optional)</label>
+                        <input value={formData.registrationUrl} onChange={(e) => setFormData({ ...formData, registrationUrl: e.target.value })} placeholder="https://… or /volunteer" className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 outline-none focus:border-[#f97316]" />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Short Excerpt (Card summary) *</label>
                   <textarea
@@ -501,6 +689,36 @@ export default function NewsManager() {
                     onChange={(e) => setFormData({ ...formData, excerpt: e.target.value })}
                     className="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 text-xs focus:border-orange-500 outline-none"
                   />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700">SEO title <span className="font-normal text-slate-400">({formData.seoTitle.length}/70)</span></label>
+                    <input
+                      maxLength={70}
+                      value={formData.seoTitle}
+                      onChange={(e) => setFormData({ ...formData, seoTitle: e.target.value })}
+                      className="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-orange-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-700">Tags <span className="font-normal text-slate-400">(comma separated)</span></label>
+                    <input
+                      value={formData.tags}
+                      onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+                      className="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-orange-500"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="text-xs font-bold text-slate-700">Meta description <span className="font-normal text-slate-400">({formData.metaDescription.length}/170)</span></label>
+                    <textarea
+                      rows={2}
+                      maxLength={170}
+                      value={formData.metaDescription}
+                      onChange={(e) => setFormData({ ...formData, metaDescription: e.target.value })}
+                      className="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-orange-500"
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -552,10 +770,37 @@ export default function NewsManager() {
                   className="px-5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition flex items-center gap-2 cursor-pointer disabled:opacity-50 shadow-xs"
                 >
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                  <span>{editingItem ? "Update Story" : "Save to MongoDB"}</span>
+                  <span>{editingItem ? "Save Changes" : canPublish ? "Save Draft" : "Save Draft"}</span>
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {history && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" onClick={() => setHistory(null)}>
+          <div className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-extrabold text-[#071527]">Version history · {history.title}</h3>
+              <button onClick={() => setHistory(null)} className="p-1 text-slate-400 hover:text-slate-700" aria-label="Close"><X className="w-4 h-4" /></button>
+            </div>
+            {history.rows.length === 0 ? (
+              <p className="text-xs text-slate-500">No earlier versions yet. A version is saved each time live content is edited, published, unpublished or archived.</p>
+            ) : (
+              <ul className="divide-y divide-slate-100 max-h-[60vh] overflow-y-auto">
+                {history.rows.map((v) => (
+                  <li key={v._id} className="py-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="font-bold text-slate-800">v{v.version} · {label(v.action)}</span>
+                      <span className="text-slate-500">{new Date(v.createdAt).toLocaleString("en-IN")}</span>
+                    </div>
+                    <div className="text-slate-500">by {v.by} · was {label(v.status || "")}</div>
+                    {v.snapshot?.title && <div className="text-slate-700 mt-0.5 truncate">“{v.snapshot.title}”</div>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       )}

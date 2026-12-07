@@ -24,7 +24,7 @@ export default function CommunityDashboard() {
   const [dbStats, setDbStats] = useState<any>(null);
   const [financeData, setFinanceData] = useState<any>(null);
   const [applications, setApplications] = useState<any[]>([]);
-  const [appCounts, setAppCounts] = useState({ volunteersAndMentors: 0, pendingVolunteers: 0 });
+  const [appCounts, setAppCounts] = useState({ volunteersAndMentors: 0, pendingVolunteers: 0, partners: 0 });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -34,20 +34,23 @@ export default function CommunityDashboard() {
         // Only the 8 latest applications are shown, and the tiles need counts: fetch exactly that
         // (this used to pull every application and up to 500 members on each visit).
         const totalOf = (r: any) => Number(r?.pagination?.total) || 0;
-        const [stats, fin, appsRes, volunteers, mentors, pendingVolunteers] = await Promise.all([
+        const [stats, fin, appsRes, volunteers, mentors, pendingVolunteers, partners] = await Promise.all([
           api.getDashboardStats({ force: true }),
-          financeApi.getFinancialDashboardOverview({}),
+          // Donor count and lifetime total from the donor directory (one grouped, cached query).
+          financeApi.getDonors({ limit: 1 }).catch(() => null),
           api.listApplications({ page: 1, limit: 8 }, { force: true }),
           api.listApplications({ type: "volunteer", limit: 1 }, { force: true }),
           api.listApplications({ type: "mentor", limit: 1 }, { force: true }),
           api.listApplications({ type: "volunteer", status: "Pending", limit: 1 }, { force: true }),
+          api.listApplications({ type: "partner", limit: 1 }, { force: true }),
         ]);
         setAppCounts({
           volunteersAndMentors: totalOf(volunteers) + totalOf(mentors),
           pendingVolunteers: totalOf(pendingVolunteers),
+          partners: totalOf(partners),
         });
         if (stats) setDbStats(stats);
-        if (fin?.success && fin.data) setFinanceData(fin.data);
+        if (fin?.success) setFinanceData(fin.summary);
         if (appsRes?.success && Array.isArray(appsRes.data)) {
           setApplications(appsRes.data);
         }
@@ -151,7 +154,7 @@ export default function CommunityDashboard() {
           <div className="mt-4">
             <span className="text-xs font-bold text-slate-500">Verified Donors</span>
             <div className="text-3xl font-black text-slate-900 mt-1 tracking-tight">
-              {financeData?.kpis?.activeDonors?.count ?? (dbStats?.totalDonations ? Number(dbStats.totalDonations).toLocaleString("en-IN") : "0")}
+              {Number(financeData?.donors || 0).toLocaleString("en-IN")}
             </div>
             <p className="text-[11px] text-slate-400 mt-1 font-medium">Online &amp; Offline Contributors</p>
           </div>
@@ -164,7 +167,7 @@ export default function CommunityDashboard() {
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
             <span className="text-[11px] text-slate-500 font-mono">
-              ₹ {Number(financeData?.kpis?.totalDonations?.amount || 0).toLocaleString("en-IN")}
+              ₹ {Number(financeData?.totalAmount || 0).toLocaleString("en-IN")} total
             </span>
           </div>
         </div>
@@ -180,7 +183,7 @@ export default function CommunityDashboard() {
           <div className="mt-4">
             <span className="text-xs font-bold text-slate-500">Volunteers &amp; Mentors</span>
             <div className="text-3xl font-black text-slate-900 mt-1 tracking-tight">
-              {dbStats?.settings?.impact_stats?.volunteersCount || (appCounts.volunteersAndMentors || "0")}
+              {Number(appCounts.volunteersAndMentors || 0).toLocaleString("en-IN")}
             </div>
             <p className="text-[11px] text-slate-400 mt-1 font-medium">Active Ground Changemakers</p>
           </div>
@@ -209,7 +212,7 @@ export default function CommunityDashboard() {
           <div className="mt-4">
             <span className="text-xs font-bold text-slate-500">Partners &amp; Institutions</span>
             <div className="text-3xl font-black text-slate-900 mt-1 tracking-tight">
-              {dbStats?.settings?.impact_stats?.partnersCount || "0"}
+              {Number(appCounts.partners || 0).toLocaleString("en-IN")}
             </div>
             <p className="text-[11px] text-slate-400 mt-1 font-medium">CSR &amp; Civil Collaborations</p>
           </div>

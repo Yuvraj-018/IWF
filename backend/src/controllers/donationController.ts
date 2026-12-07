@@ -9,12 +9,23 @@ import {
   getNextReceiptNo,
   getNextTransactionNo,
   getCurrentFinancialYear,
+  financialYearOf,
+  monthKeyOf,
 } from "../utils/idGenerator.js";
+import { Types } from "mongoose";
+import {
+  inferIncomeHead,
+  isIncomeHead,
+  isOffice,
+  normalizeWorkArea,
+} from "../config/financeTaxonomy.js";
+import { checkSeparationOfDuties } from "../services/separationOfDuties.js";
 import { verifyToken } from "../utils/authUtils.js";
 import { sendReceiptEmail, sendAdminInboundNotificationEmail } from "../services/emailService.js";
 import { syncToCommunityDirectory } from "../services/directorySyncService.js";
 import { generateReceiptPdfBuffer } from "../services/receiptPdfService.js";
 import { projectDonor } from "../utils/piiFilter.js";
+import { readPagination, paginationMeta } from "../utils/pagination.js";
 import { getActor, logAudit } from "../services/auditService.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { isValidPan } from "../utils/pan.js";
@@ -263,7 +274,9 @@ export async function getDonationByReceiptNo(req: Request, res: Response): Promi
     const { receiptNo } = req.params;
     const donation = await Donation.findOne({ receiptNo });
 
-    if (!donation) {
+    // Unapproved manual entries and failed payments have no valid receipt.
+    if (!donation || donation.approvalStatus === "submitted" || donation.approvalStatus === "rejected" ||
+        donation.paymentStatus === "Pending" || donation.paymentStatus === "Failed") {
       res.status(404).json({ success: false, message: "Donation receipt not found" });
       return;
     }
@@ -468,7 +481,7 @@ export async function resendReceiptEmail(req: Request, res: Response): Promise<v
     const { receiptNo } = req.params;
     const donation = await Donation.findOne({ receiptNo });
 
-    if (!donation) {
+    if (!donation || !["Success", "Partially Refunded"].includes(donation.paymentStatus)) {
       res.status(404).json({ success: false, message: "Donation receipt not found" });
       return;
     }
@@ -516,15 +529,20 @@ export async function resendReceiptEmail(req: Request, res: Response): Promise<v
 }
 
 /**
- * Dedicated Manual Offline Donation Endpoint (POST /api/finance/donations/manual)
+ * Manual income entry (POST /api/finance/donations/manual)
+ *
+ * Maker step of the maker-checker flow from the financial reporting spec: the entry is
+ * saved as "submitted" with no receipt number, ledger posting or email. A different
+ * finance user approves it (reviewManualDonation) once the cash is counted or the cheque
+ * has cleared; only then does it count as income.
  */
 export async function createManualDonation(req: Request, res: Response): Promise<void> {
   try {
     const {
       donorName,
       donorType = "Individual",
-      email = "offline-donor@islahwelfare.org",
-      phone = "9999999999",
+      email,
+      phone,
       countryCode = "+91",
       address,
       city,
@@ -533,185 +551,277 @@ export async function createManualDonation(req: Request, res: Response): Promise
       amount,
       paymentMode = "Cash",
       paymentReference,
-      workAreaId = "HLT",
+      workAreaId,
       initiativeId,
       financialType = "General Donation",
+      incomeHead,
+      office,
+      receivedDate,
       taxExemption = true,
       pan,
       notes,
+      isPublicConsent = false,
     } = req.body;
 
-    if (!donorName || !amount) {
-      res.status(400).json({ success: false, message: "Donor name and donation amount are required" });
+    const amountNum = Number(amount);
+    if (!donorName || !Number.isFinite(amountNum) || amountNum < 1) {
+      res.status(400).json({ success: false, message: "Donor name and a valid amount are required" });
+      return;
+    }
+    if (!["Cash", "Cheque", "Bank Transfer"].includes(paymentMode)) {
+      res.status(400).json({ success: false, message: "Payment mode must be Cash, Cheque or Bank Transfer" });
+      return;
+    }
+    if (paymentMode !== "Cash" && !String(paymentReference || "").trim()) {
+      res.status(400).json({ success: false, message: "Cheque number or bank reference (UTR) is required" });
+      return;
+    }
+    if (incomeHead && !isIncomeHead(incomeHead)) {
+      res.status(400).json({ success: false, message: "Unknown income head" });
+      return;
+    }
+    if (office && !isOffice(office)) {
+      res.status(400).json({ success: false, message: "Unknown office" });
+      return;
+    }
+    if (taxExemption && pan && !isValidPan(pan)) {
+      res.status(400).json({ success: false, message: "Invalid PAN. Must be 10 characters: 5 letters, 4 digits, 1 letter (e.g. ABCPE1234F)" });
       return;
     }
 
-    if (taxExemption && pan) {
-      if (!isValidPan(pan)) {
-        res.status(400).json({ success: false, message: "Invalid PAN. Must be 10 characters: 5 letters, 4 digits, 1 letter (e.g. ABCPE1234F)" });
-        return;
-      }
+    const actor = getActor(req);
+    const submittedBy = actor.email || actor.name || "finance_staff";
+    const amountPaise = Math.round(amountNum * 100);
+    const received = receivedDate ? new Date(receivedDate) : new Date();
+    if (Number.isNaN(received.getTime()) || received.getTime() > Date.now() + 86400000) {
+      res.status(400).json({ success: false, message: "Received date is invalid or in the future" });
+      return;
     }
 
-    const currentYear = new Date().getFullYear();
-    const receiptNo = await getNextReceiptNo(currentYear);
-    const certificateNo = `CERT-${currentYear}-${receiptNo.replace(/\D/g, "").slice(-5)}`;
-    const transactionId = paymentReference || `MAN-${Date.now()}`;
-    const amountNum = Number(amount);
-    const amountPaise = Math.round(amountNum * 100);
-
     const donation = new Donation({
-      receiptNo,
-      certificateNo,
-      transactionId,
-      donorName: donorName.trim(),
+      // Real receipt number is only issued on approval; this placeholder never reaches a donor.
+      receiptNo: `PENDING-${new Types.ObjectId().toHexString()}`,
+      transactionId: String(paymentReference || "").trim() || `MAN-${Date.now()}`,
+      donorName: String(donorName).trim(),
       donorType,
-      email: email.trim().toLowerCase(),
-      phone: phone.trim(),
+      email: String(email || "offline-donor@islahwelfare.org").trim().toLowerCase(),
+      phone: String(phone || "0000000000").trim(),
       countryCode,
       address,
       city,
       state,
       pincode,
       financialType,
+      incomeHead: incomeHead || inferIncomeHead({ donorType, financialType }),
+      office: office || undefined,
+      receivedDate: received,
       amount: amountNum,
       amountPaise,
       grossPaise: amountPaise,
       feePaise: 0,
       netPaise: amountPaise,
-      workAreaId: workAreaId.toUpperCase(),
+      workAreaId: normalizeWorkArea(workAreaId),
       initiativeId,
+      source: paymentMode === "Cash" ? "cash" : paymentMode === "Cheque" ? "cheque" : "bank_transfer",
       taxExemption: Boolean(taxExemption),
-      pan: pan ? pan.toUpperCase() : undefined,
+      pan: pan ? String(pan).toUpperCase() : undefined,
       paymentMode,
-      paymentStatus: "Success",
-      websiteConsent: "Yes",
-      isPublicConsent: true,
+      paymentStatus: "Pending",
+      approvalStatus: "submitted",
+      submittedBy,
+      websiteConsent: isPublicConsent ? "Yes" : "No",
+      isPublicConsent: Boolean(isPublicConsent),
       notes,
     });
 
     await donation.save();
-
-    const actor = getActor(req);
 
     await logAudit({
       req,
       action: "finance.donation:create",
       resourceType: "donation",
       resourceId: donation._id.toString(),
-      after: { receiptNo, donorName, amount: amountNum, financialType },
-      reason: `Manual donation recorded by ${actor.name || actor.email}`,
+      after: { donorName, amount: amountNum, paymentMode, incomeHead: donation.incomeHead, approvalStatus: "submitted" },
+      reason: `Manual income entry submitted by ${submittedBy}`,
     });
 
-    // Dual-entry Ledger append
-    try {
-      const fy = getCurrentFinancialYear();
-      const now = new Date();
-      const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-      const txnNo = await getNextTransactionNo(currentYear);
+    res.status(201).json({
+      success: true,
+      message: "Income entry submitted. Another finance user must approve it before a receipt is issued.",
+      data: donation,
+    });
+  } catch (error: any) {
+    console.error("createManualDonation error:", error);
+    res.status(500).json({ success: false, message: "Failed to record manual income entry" });
+  }
+}
 
-      await LedgerEntry.create({
-        entryNo: txnNo,
-        effectiveDate: now,
-        postedAt: now,
-        fy,
-        month,
-        direction: "credit",
-        amountPaise,
-        type: "manual_income",
-        head: financialType,
-        sourceType: "income",
-        sourceId: donation._id,
-        workAreaId: workAreaId.toUpperCase(),
-        initiativeId,
-        fundType: "general",
-        paymentMethod: paymentMode,
-        idempotencyKey: `man_don_${receiptNo}`,
-        createdBy: actor.name || actor.email,
-      });
-    } catch (ledgerErr) {
-      console.warn("Manual donation ledger post warning:", ledgerErr);
+/**
+ * Manual entries awaiting approval (GET /api/finance/donations/pending-approval)
+ */
+export async function listPendingManualDonations(req: Request, res: Response): Promise<void> {
+  try {
+    const status = req.query.status === "rejected" ? "rejected" : "submitted";
+    const data = await Donation.find({ approvalStatus: status })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .select("donorName donorType amount paymentMode transactionId financialType incomeHead office workAreaId receivedDate submittedBy approval notes createdAt")
+      .lean();
+    res.json({ success: true, data });
+  } catch (error: any) {
+    console.error("listPendingManualDonations error:", error);
+    res.status(500).json({ success: false, message: "Failed to load pending income entries" });
+  }
+}
+
+/**
+ * Checker step (POST /api/finance/donations/:id/review) — body { action: "approve" | "reject", comments }
+ * Approval issues the receipt number, posts the ledger credit and sends the receipt.
+ */
+export async function reviewManualDonation(req: Request, res: Response): Promise<void> {
+  try {
+    const { action, comments } = req.body || {};
+    if (action !== "approve" && action !== "reject") {
+      res.status(400).json({ success: false, message: "Action must be approve or reject" });
+      return;
+    }
+    const actor = getActor(req);
+    const reviewer = actor.email || actor.name || "finance_approver";
+
+    const existing = await Donation.findById(req.params.id).select("approvalStatus submittedBy").lean();
+    if (!existing || existing.approvalStatus !== "submitted") {
+      res.status(409).json({ success: false, message: "This entry is not awaiting approval" });
+      return;
+    }
+    const sod = checkSeparationOfDuties(action, actor, { submittedBy: existing.submittedBy }, req.body.breakGlassReason);
+    if (!sod.allowed) {
+      res.status(403).json({ success: false, message: sod.reason });
+      return;
     }
 
-    // Auto-create document verification record for 80G receipt
+    if (action === "reject") {
+      if (!String(comments || "").trim()) {
+        res.status(400).json({ success: false, message: "Give a reason for rejecting this entry" });
+        return;
+      }
+      const rejected = await Donation.findOneAndUpdate(
+        { _id: req.params.id, approvalStatus: "submitted" },
+        { $set: { approvalStatus: "rejected", paymentStatus: "Failed", approval: { by: reviewer, at: new Date(), comments } } },
+        { new: true }
+      );
+      if (!rejected) {
+        res.status(409).json({ success: false, message: "This entry was already reviewed" });
+        return;
+      }
+      await logAudit({
+        req,
+        action: "finance.donation:reject",
+        resourceType: "donation",
+        resourceId: rejected._id.toString(),
+        severity: "warning",
+        reason: comments,
+      });
+      res.json({ success: true, message: "Income entry rejected", data: rejected });
+      return;
+    }
+
+    // Approve: claim the entry atomically first so two approvers can never post it twice.
+    const received = new Date();
+    const claimed = await Donation.findOneAndUpdate(
+      { _id: req.params.id, approvalStatus: "submitted" },
+      { $set: { approvalStatus: "approved", approval: { by: reviewer, at: received, comments } } },
+      { new: true }
+    );
+    if (!claimed) {
+      res.status(409).json({ success: false, message: "This entry was already reviewed" });
+      return;
+    }
+
+    const receivedOn = claimed.receivedDate || claimed.createdAt;
+    const receiptNo = await getNextReceiptNo(receivedOn.getFullYear());
+    const certificateNo = `CERT-${receivedOn.getFullYear()}-${receiptNo.replace(/\D/g, "").slice(-5)}`;
+    claimed.receiptNo = receiptNo;
+    claimed.donationNo = receiptNo;
+    claimed.certificateNo = certificateNo;
+    claimed.paymentStatus = "Success";
+    await claimed.save();
+
+    try {
+      await LedgerEntry.create({
+        entryNo: await getNextTransactionNo(receivedOn.getFullYear()),
+        effectiveDate: receivedOn,
+        postedAt: new Date(),
+        fy: financialYearOf(receivedOn),
+        month: monthKeyOf(receivedOn),
+        direction: "credit",
+        amountPaise: claimed.amountPaise || Math.round(claimed.amount * 100),
+        type: "manual_income",
+        head: claimed.incomeHead || claimed.financialType,
+        sourceType: "income",
+        sourceId: claimed._id,
+        workAreaId: claimed.workAreaId,
+        initiativeId: claimed.initiativeId,
+        fundType: claimed.workAreaId && claimed.workAreaId !== "GEN" ? "restricted" : "general",
+        paymentMethod: claimed.paymentMode,
+        idempotencyKey: `man_don_${claimed._id}`,
+        createdBy: reviewer,
+      });
+    } catch (ledgerErr: any) {
+      if (ledgerErr?.code !== 11000) console.warn("Manual income ledger post warning:", ledgerErr);
+    }
+
+    const financialType = claimed.financialType;
     await Verification.findOneAndUpdate(
       { documentNo: receiptNo },
       {
         documentNo: receiptNo,
         documentType: "donation_receipt",
         title: `80G Donation Receipt - ${financialType}`,
-        issuedTo: donorName.trim(),
-        issueDate: new Date(),
+        issuedTo: claimed.donorName,
+        issueDate: receivedOn,
         status: "Verified",
-        details: {
-          amount: amountNum,
-          financialType,
-          receiptNo,
-          pan: pan ? pan.toUpperCase() : undefined,
-          paymentMode,
-        },
+        details: { amount: claimed.amount, financialType, receiptNo, pan: claimed.pan, paymentMode: claimed.paymentMode },
       },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
-    // Auto-create document verification record for donor certificate
-    await Verification.findOneAndUpdate(
-      { documentNo: certificateNo },
-      {
-        documentNo: certificateNo,
-        documentType: "programme_certificate",
-        title: `Donor Appreciation Certificate - ${financialType}`,
-        issuedTo: donorName.trim(),
-        issueDate: new Date(),
-        status: "Verified",
-        details: {
-          amount: amountNum,
-          financialType,
-          receiptNo,
-          certificateNo,
-        },
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-
-    // Asynchronously dispatch official 80G receipt email if valid email provided
-    if (email && email.includes("@") && !email.includes("offline-donor")) {
-      sendReceiptEmail(email.trim().toLowerCase(), {
-        donorName: donorName.trim(),
-        donorType,
-        email: email.trim().toLowerCase(),
-        phone,
-        address,
-        city,
-        state,
-        pincode,
+    const email = claimed.email || "";
+    if (email.includes("@") && !email.includes("offline-donor")) {
+      sendReceiptEmail(email, {
+        donorName: claimed.donorName,
+        donorType: claimed.donorType,
+        email,
+        phone: claimed.phone,
+        address: claimed.address,
+        city: claimed.city,
+        state: claimed.state,
+        pincode: claimed.pincode,
         receiptNo,
-        amount: amountNum,
+        amount: claimed.amount,
         cause: financialType,
-        paymentMode,
-        pan: pan ? pan.toUpperCase() : undefined,
-        taxExemption: Boolean(taxExemption),
-        transactionId,
-        createdAt: donation.createdAt,
-        certificateNo: donation.certificateNo,
-        donationRef: donation.donationNo?.startsWith("ISLAH-DON") ? donation.donationNo : undefined,
-        frequency: donation.frequency,
-        purpose: typeof donation.metadata?.purpose === "string" ? donation.metadata.purpose : undefined,
-      }).catch((e) => console.warn("Manual donation receipt email error:", e));
+        paymentMode: claimed.paymentMode,
+        pan: claimed.pan,
+        taxExemption: Boolean(claimed.taxExemption),
+        transactionId: claimed.transactionId,
+        createdAt: claimed.createdAt,
+        certificateNo,
+        frequency: claimed.frequency,
+      }).catch((e) => console.warn("Manual income receipt email error:", e));
     }
 
-    res.status(201).json({
-      success: true,
-      message: `Offline donation recorded successfully with Receipt #${receiptNo}`,
-      data: donation,
+    await logAudit({
+      req,
+      action: "finance.donation:approve",
+      resourceType: "donation",
+      resourceId: claimed._id.toString(),
+      after: { receiptNo, amount: claimed.amount, incomeHead: claimed.incomeHead },
+      reason: comments || `Manual income approved by ${reviewer}`,
     });
+
+    res.json({ success: true, message: `Income approved. Receipt #${receiptNo} issued.`, data: claimed });
   } catch (error: any) {
-    console.error("createManualDonation error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to record manual donation",
-      error: error.message,
-    });
+    console.error("reviewManualDonation error:", error);
+    res.status(500).json({ success: false, message: "Failed to review income entry" });
   }
 }
 
@@ -726,6 +836,8 @@ export async function listReceipts(req: Request, res: Response): Promise<void> {
 
     const filter: any = {
       receiptNo: { $exists: true, $ne: null },
+      // Manual entries get a real receipt only once approved.
+      approvalStatus: { $nin: ["submitted", "rejected"] },
     };
 
     if (req.query.search) {
@@ -776,5 +888,109 @@ export async function listReceipts(req: Request, res: Response): Promise<void> {
   } catch (error: any) {
     console.error("listReceipts error:", error);
     res.status(500).json({ success: false, message: "Failed to list receipts", error: error.message });
+  }
+}
+
+
+// ─── Donor directory (one row per donor, not per donation) ──────────────────
+
+const PLACEHOLDER_EMAILS = ["support@iwfindia.org", ""];
+const donorDirectoryCache = new Map<string, { at: number; body: unknown }>();
+const DONOR_CACHE_MS = 60_000;
+
+/**
+ * Donors grouped by email (or phone when the email is a placeholder), with totals.
+ * Contact details are masked unless the viewer can see finance records.
+ * One aggregation with $facet for the page and the total; cached for a minute.
+ */
+export async function listDonors(req: Request, res: Response): Promise<void> {
+  try {
+    const paging = readPagination(req) || { page: 1, limit: 25, skip: 0 };
+    const search = String(req.query.search || "").trim().slice(0, 80);
+    const sort = req.query.sort === "recent" ? "recent" : "total";
+    const consent = req.query.consent === "public";
+    const permissions = (req as any).adminUser?.permissionsSet as Set<string> | undefined;
+    const canSeeContact = Boolean(permissions?.has("*") || permissions?.has("finance.donation:view"));
+
+    const cacheKey = JSON.stringify([paging.page, paging.limit, search, sort, consent, canSeeContact]);
+    const hit = donorDirectoryCache.get(cacheKey);
+    if (hit && Date.now() - hit.at < DONOR_CACHE_MS) {
+      res.json(hit.body);
+      return;
+    }
+
+    const match: Record<string, unknown> = {
+      paymentStatus: { $in: ["Success", "Partially Refunded"] },
+      approvalStatus: { $nin: ["submitted", "rejected"] },
+    };
+    if (search) {
+      const rx = { $regex: escapeRegex(search), $options: "i" };
+      match.$or = [{ donorName: rx }, { email: rx }, { city: rx }];
+    }
+
+    const [result] = await Donation.aggregate([
+      { $match: match },
+      { $sort: { createdAt: -1 } },
+      {
+        $group: {
+          _id: {
+            $cond: [
+              { $in: [{ $toLower: { $ifNull: ["$email", ""] } }, PLACEHOLDER_EMAILS] },
+              { $concat: ["phone:", { $ifNull: ["$phone", "unknown"] }] },
+              { $toLower: "$email" },
+            ],
+          },
+          donorName: { $first: "$donorName" },
+          donorType: { $first: "$donorType" },
+          email: { $first: "$email" },
+          phone: { $first: "$phone" },
+          city: { $first: "$city" },
+          state: { $first: "$state" },
+          totalAmount: { $sum: "$amount" },
+          donations: { $sum: 1 },
+          firstDonationAt: { $last: "$createdAt" },
+          lastDonationAt: { $first: "$createdAt" },
+          publicConsent: { $max: { $ifNull: ["$isPublicConsent", false] } },
+          hasPan: { $max: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ["$pan", ""] } }, 0] }, true, false] } },
+        },
+      },
+      ...(consent ? [{ $match: { publicConsent: true } }] : []),
+      { $sort: sort === "recent" ? { lastDonationAt: -1 as const } : { totalAmount: -1 as const } },
+      {
+        $facet: {
+          rows: [{ $skip: paging.skip }, { $limit: paging.limit }],
+          meta: [{ $group: { _id: null, total: { $sum: 1 }, amount: { $sum: "$totalAmount" }, repeat: { $sum: { $cond: [{ $gt: ["$donations", 1] }, 1, 0] } } } }],
+        },
+      },
+    ]).allowDiskUse(true);
+
+    const meta = result?.meta?.[0] || { total: 0, amount: 0, repeat: 0 };
+    const data = (result?.rows || []).map((d: any) => ({
+      key: String(d._id),
+      donorName: d.donorName,
+      donorType: d.donorType,
+      email: canSeeContact ? d.email : maskEmail(d.email),
+      phone: canSeeContact ? d.phone : maskPhone(d.phone),
+      city: d.city && d.city !== "Not Specified" ? d.city : "",
+      state: d.state && d.state !== "Not Specified" ? d.state : "",
+      totalAmount: d.totalAmount,
+      donations: d.donations,
+      firstDonationAt: d.firstDonationAt,
+      lastDonationAt: d.lastDonationAt,
+      publicConsent: d.publicConsent,
+      hasPan: d.hasPan,
+    }));
+    const body = {
+      success: true,
+      data,
+      summary: { donors: meta.total, totalAmount: meta.amount, repeatDonors: meta.repeat },
+      pagination: paginationMeta(paging as any, meta.total),
+    };
+    donorDirectoryCache.set(cacheKey, { at: Date.now(), body });
+    if (donorDirectoryCache.size > 200) donorDirectoryCache.clear();
+    res.json(body);
+  } catch (error) {
+    console.error("listDonors error:", error);
+    res.status(500).json({ success: false, message: "Failed to load donor directory." });
   }
 }

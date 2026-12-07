@@ -21,22 +21,41 @@ import { api } from "../../services/api";
 import Pagination from "../../components/common/Pagination";
 import { usePagedList } from "../../hooks/usePagedList";
 import { financeApi } from "../../services/financeApi";
+import { useAuth } from "../../context/AuthContext";
+import InitiativeDetailModal, { INITIATIVE_STATUSES, STATUS_TONE } from "./InitiativeDetailModal";
 
 export interface InitiativeItem {
-  id: string;
+  _id?: string;
+  id?: string;
   title: string;
   sector: string;
   sectorCode: string;
   targetBeneficiaries: number;
   allocatedBudget: number;
   leadOfficer: string;
-  status: "Active" | "Upcoming" | "Completed";
+  status: string;
   progressPct: number;
+  code?: string;
+  publicationStatus?: "draft" | "published";
+  lastUpdateAt?: string;
+  [key: string]: unknown;
 }
+
+type ConsoleTab = "initiatives" | "reviews" | "activities" | "beneficiaries";
+const rowId = (item: InitiativeItem) => String(item._id || item.id || "");
+// Older records used non-standard sector codes; compare using the finance spec's codes.
+const LEGACY_SECTOR: Record<string, string> = { WMN: "WYE", SKL: "SLE", JST: "SJL", RLF: "HRR" };
+const specSector = (code?: string) => LEGACY_SECTOR[String(code || "").toUpperCase()] || String(code || "").toUpperCase();
 
 export default function ProgrammesConsole({ initialTab }: { initialTab?: "initiatives" | "activities" | "beneficiaries" }) {
   const location = useLocation();
-  const [activeTab, setActiveTab] = useState<"initiatives" | "activities" | "beneficiaries">(
+  const { can } = useAuth();
+  const canReviewUpdates = can("programme.impact:approve");
+  const [selected, setSelected] = useState<InitiativeItem | null>(null);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [reviewQueue, setReviewQueue] = useState<any[]>([]);
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<ConsoleTab>(
     initialTab || "initiatives"
   );
   const [initiatives, setInitiatives] = useState<InitiativeItem[]>([]);
@@ -82,6 +101,36 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
       .finally(() => setLoading(false));
   }, []);
 
+  const loadReviewQueue = async () => {
+    setReviewLoading(true);
+    const res = await api.listProgrammeUpdates("submitted");
+    if (res.success && Array.isArray(res.data)) setReviewQueue(res.data);
+    setReviewLoading(false);
+  };
+
+  useEffect(() => {
+    if (canReviewUpdates) loadReviewQueue();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canReviewUpdates]);
+
+  const reviewFromQueue = async (u: any, action: "approve" | "reject") => {
+    let comments: string | undefined;
+    if (action === "reject") {
+      const reason = window.prompt("Reason for returning this update:");
+      if (!reason?.trim()) return;
+      comments = reason.trim();
+    }
+    const res = await api.reviewProgrammeUpdate(u._id, action, comments);
+    if (res.success) {
+      toast.success(action === "approve" ? "Update approved." : "Update returned.");
+      setReviewQueue((q) => q.filter((x) => x._id !== u._id));
+      if (action === "approve" && typeof res.data?.progressPct === "number") {
+        const initId = String(u.initiativeId?._id || u.initiativeId);
+        setInitiatives((list) => list.map((i) => (rowId(i) === initId ? { ...i, progressPct: res.data.progressPct } : i)));
+      }
+    } else toast.error(res.message || "Review failed.");
+  };
+
   const handleAddInitiative = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) {
@@ -92,12 +141,12 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
     const sectorCodeMap: Record<string, string> = {
       "Education & Learning": "EDU",
       "Healthcare & Well-being": "HLT",
-      "Women & Youth Empowerment": "WMN",
-      "Skills & Livelihoods": "SKL",
-      "Social Justice & Legal Empowerment": "JST",
+      "Women & Youth Empowerment": "WYE",
+      "Skills & Livelihoods": "SLE",
+      "Social Justice & Legal Empowerment": "SJL",
       "Agriculture & Rural Livelihoods": "AGR",
       "Environment & Sustainability": "ENV",
-      "Humanitarian Relief & Rehabilitation": "RLF",
+      "Humanitarian Relief & Rehabilitation": "HRR",
     };
 
     try {
@@ -123,11 +172,14 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
   };
 
   const filteredInitiatives = initiatives.filter((init) => {
-    const matchesSector = selectedSector === "all" || init.sectorCode === selectedSector;
+    const matchesSector = selectedSector === "all" || specSector(init.sectorCode) === selectedSector;
+    const matchesStatus = statusFilter === "all" || init.status === statusFilter;
+    const q = search.toLowerCase();
     const matchesSearch =
-      init.title.toLowerCase().includes(search.toLowerCase()) ||
-      init.leadOfficer.toLowerCase().includes(search.toLowerCase());
-    return matchesSector && matchesSearch;
+      init.title.toLowerCase().includes(q) ||
+      (init.leadOfficer || "").toLowerCase().includes(q) ||
+      (init.code || "").toLowerCase().includes(q);
+    return matchesSector && matchesStatus && matchesSearch;
   });
 
   const initiativesPaged = usePagedList(filteredInitiatives, 10, filteredInitiatives.length);
@@ -175,9 +227,9 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
           {loading ? (
             <div className="h-8 w-16 bg-slate-100 animate-pulse rounded-lg mt-1" />
           ) : (
-            <p className="text-2xl font-black text-[#071527]">{initiatives.length}</p>
+            <p className="text-2xl font-black text-[#071527]">{initiatives.filter((i) => i.status === "Active").length}</p>
           )}
-          <p className="text-[11px] text-slate-400 mt-1">Covering 8 Core Sectors</p>
+          <p className="text-[11px] text-slate-400 mt-1">{initiatives.length} initiatives in total</p>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
@@ -240,6 +292,18 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
         >
           Master Initiatives ({initiatives.length})
         </button>
+        {canReviewUpdates && (
+          <button
+            onClick={() => setActiveTab("reviews")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+              activeTab === "reviews"
+                ? "bg-[#071527] text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            Updates Awaiting Review ({reviewQueue.length})
+          </button>
+        )}
         <button
           onClick={() => setActiveTab("activities")}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
@@ -285,12 +349,24 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
             <option value="all">All 8 Sectors</option>
             <option value="EDU">Education (EDU)</option>
             <option value="HLT">Healthcare (HLT)</option>
-            <option value="WMN">Women &amp; Youth (WMN)</option>
-            <option value="SKL">Skills &amp; Livelihoods (SKL)</option>
+            <option value="WYE">Women &amp; Youth (WYE)</option>
+            <option value="SLE">Skills &amp; Livelihoods (SLE)</option>
             <option value="AGR">Agriculture (AGR)</option>
             <option value="ENV">Environment (ENV)</option>
-            <option value="RLF">Relief (RLF)</option>
-            <option value="JST">Social Justice (JST)</option>
+            <option value="HRR">Relief (HRR)</option>
+            <option value="SJL">Social Justice (SJL)</option>
+          </select>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-white focus:outline-none focus:border-[#f97316] cursor-pointer"
+          >
+            <option value="all">All statuses</option>
+            {INITIATIVE_STATUSES.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
           </select>
         </div>
       </div>
@@ -326,21 +402,24 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {initiativesPaged.pageItems.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50/70 transition">
+                    <tr key={rowId(item)} onClick={() => setSelected(item)} className="hover:bg-slate-50/70 transition cursor-pointer" title="Open details and progress updates">
                       <td className="py-4">
                         <span className="font-bold text-[#071527] block text-xs">{item.title}</span>
+                        {item.publicationStatus === "published" && (
+                          <span className="text-[10px] font-bold text-emerald-600">● On website</span>
+                        )}
                         <span className="text-[11px] text-slate-500">{item.sector}</span>
                       </td>
                       <td className="py-4">
                         <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[10px] font-bold border border-slate-200">
-                          {item.sectorCode}
+                          {item.code || item.sectorCode}
                         </span>
                       </td>
                       <td className="py-4 font-bold text-slate-800">
-                        {item.targetBeneficiaries.toLocaleString("en-IN")} people
+                        {Number(item.targetBeneficiaries || 0).toLocaleString("en-IN")} people
                       </td>
                       <td className="py-4 font-bold text-emerald-700">
-                        ₹{item.allocatedBudget.toLocaleString("en-IN")}
+                        ₹{Number(item.allocatedBudget || 0).toLocaleString("en-IN")}
                       </td>
                       <td className="py-4 text-slate-600">{item.leadOfficer}</td>
                       <td className="py-4">
@@ -357,8 +436,7 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
                         </div>
                       </td>
                       <td className="py-4 text-right">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                          <CheckCircle2 className="w-3 h-3" />
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${STATUS_TONE[item.status] || STATUS_TONE.Proposed}`}>
                           {item.status}
                         </span>
                       </td>
@@ -368,6 +446,60 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
               </table>
               <Pagination page={initiativesPaged.page} pages={initiativesPaged.pages} total={initiativesPaged.total} limit={initiativesPaged.limit} onPageChange={initiativesPaged.setPage} className="px-4 pb-4" />
             </div>
+          )}
+        </div>
+      )}
+
+      {/* ── REVIEW QUEUE ── */}
+      {activeTab === "reviews" && canReviewUpdates && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-[#071527]">Progress Updates Awaiting Review</h3>
+            <button onClick={loadReviewQueue} className="text-[11px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer">
+              Refresh
+            </button>
+          </div>
+          {reviewLoading ? (
+            <div className="h-16 bg-slate-100 animate-pulse rounded-xl" />
+          ) : reviewQueue.length === 0 ? (
+            <p className="py-10 text-center text-xs text-slate-400">Nothing waiting for review.</p>
+          ) : (
+            reviewQueue.map((u) => (
+              <div key={u._id} className="p-4 rounded-xl border border-slate-200 text-xs space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <span className="font-bold text-[#071527]">{u.initiativeId?.title || "Initiative"}</span>
+                    <span className="text-slate-500">
+                      {" "}
+                      · {new Date(u.periodFrom).toLocaleDateString("en-IN")} – {new Date(u.periodTo).toLocaleDateString("en-IN")} · v{u.version} · by {u.submittedBy || u.createdBy}
+                    </span>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <button
+                      onClick={() => reviewFromQueue(u, "approve")}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold cursor-pointer"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      onClick={() => reviewFromQueue(u, "reject")}
+                      className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold cursor-pointer"
+                    >
+                      Return
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-slate-700">
+                  <p><b className="text-[10px] uppercase text-slate-400 block">Activities</b>{u.activities}</p>
+                  <p><b className="text-[10px] uppercase text-slate-400 block">Outputs</b>{u.outputs || "—"}</p>
+                  <p><b className="text-[10px] uppercase text-slate-400 block">Outcomes</b>{u.outcomes || "—"}</p>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Reached {Number(u.beneficiariesReached || 0).toLocaleString("en-IN")} people
+                  {typeof u.progressPct === "number" ? ` · ${u.progressPct}% complete` : ""}
+                </p>
+              </div>
+            ))
           )}
         </div>
       )}
@@ -416,6 +548,17 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
             </a>
           </div>
         </div>
+      )}
+
+      {selected && (
+        <InitiativeDetailModal
+          initiative={selected}
+          onClose={() => setSelected(null)}
+          onSaved={(updated) => {
+            setInitiatives((list) => list.map((i) => (rowId(i) === String(updated._id || updated.id) ? updated : i)));
+            setSelected(updated);
+          }}
+        />
       )}
 
       {/* ── NEW INITIATIVE MODAL ── */}

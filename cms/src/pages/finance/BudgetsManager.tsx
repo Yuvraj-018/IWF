@@ -130,7 +130,7 @@ export default function BudgetsManager() {
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
           <p className="text-xs text-slate-500 font-medium">Remaining Budget Envelope</p>
           <h3 className="text-xl font-black text-orange-600 mt-1">{formatINR(summary.totalRemaining)}</h3>
-          <p className="text-[10px] text-orange-700 font-medium mt-0.5">Available for deployment</p>
+          <p className="text-[10px] text-orange-700 font-medium mt-0.5">Planned allocation not yet spent (not cash in hand)</p>
         </div>
 
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">

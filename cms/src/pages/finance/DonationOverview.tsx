@@ -41,6 +41,8 @@ import {
   Cell,
 } from "recharts";
 import { toast } from "sonner";
+import DeltaBadge from "../../components/common/DeltaBadge";
+import { ManualIncomeApprovals, ReceiptBreakdown, AttentionChecks, RecordIncomeModal } from "./IncomeEntry";
 import {
   financeApi,
   FinancialDashboardOverviewData,
@@ -129,6 +131,11 @@ const emptyDashboardData: FinancialDashboardOverviewData = {
   recentActivity: [],
 };
 
+/** yyyy-mm-dd in the browser's timezone (toISOString would shift Indian dates back a day). */
+function localDate(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export default function DonationOverview() {
   const navigate = useNavigate();
   const { can } = useAuth();
@@ -147,7 +154,7 @@ export default function DonationOverview() {
   const [trendInterval, setTrendInterval] = useState<"monthly" | "weekly" | "daily">("monthly");
 
   // Date Range state defaulting to current financial year
-  const [datePreset, setDatePreset] = useState(`Financial Year ${fyStartYear}-${String(fyStartYear + 1).slice(2)} (Current)`);
+  const [datePreset, setDatePreset] = useState(`FY ${fyStartYear}-${String(fyStartYear + 1).slice(2)} (current)`);
   const [fromDate, setFromDate] = useState(currentFyStart);
   const [toDate, setToDate] = useState(currentFyEnd);
   const [showDateDropdown, setShowDateDropdown] = useState(false);
@@ -265,26 +272,27 @@ export default function DonationOverview() {
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 py-1.5">
                   Select Reporting Window
                 </div>
-                <button
-                  onClick={() => handleSelectPreset("Financial Year 2026-27", "2026-04-01", "2027-03-31")}
-                  className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-800 transition cursor-pointer flex items-center justify-between"
-                >
-                  <span>Financial Year 2026-27</span>
-                  <span className="text-[10px] bg-orange-100 text-orange-800 px-1.5 py-0.5 rounded font-bold">
-                    Current
-                  </span>
-                </button>
-                <button
-                  onClick={() => handleSelectPreset("Financial Year 2025-26", "2025-04-01", "2026-03-31")}
-                  className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-800 transition cursor-pointer"
-                >
-                  Financial Year 2025-26
-                </button>
+                {[0, 1, 2].map((back) => {
+                  const y = fyStartYear - back;
+                  const label = `FY ${y}-${String(y + 1).slice(2)}`;
+                  return (
+                    <button
+                      key={y}
+                      onClick={() => handleSelectPreset(back === 0 ? `${label} (current)` : label, `${y}-04-01`, `${y + 1}-03-31`)}
+                      className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-800 transition cursor-pointer flex items-center justify-between"
+                    >
+                      <span>Financial Year {y}-{String(y + 1).slice(2)}</span>
+                      {back === 0 && (
+                        <span className="text-[10px] bg-orange-100 text-orange-800 px-1.5 py-0.5 rounded font-bold">Current</span>
+                      )}
+                    </button>
+                  );
+                })}
                 <button
                   onClick={() => {
                     const now = new Date();
-                    const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
-                    const end = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split("T")[0];
+                    const start = localDate(new Date(now.getFullYear(), now.getMonth(), 1));
+                    const end = localDate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
                     handleSelectPreset("This Month", start, end);
                   }}
                   className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-800 transition cursor-pointer"
@@ -294,8 +302,8 @@ export default function DonationOverview() {
                 <button
                   onClick={() => {
                     const now = new Date();
-                    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().split("T")[0];
-                    const end = new Date(now.getFullYear(), now.getMonth(), 0).toISOString().split("T")[0];
+                    const start = localDate(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+                    const end = localDate(new Date(now.getFullYear(), now.getMonth(), 0));
                     handleSelectPreset("Last Month", start, end);
                   }}
                   className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-800 transition cursor-pointer"
@@ -303,7 +311,7 @@ export default function DonationOverview() {
                   Last Month
                 </button>
                 <button
-                  onClick={() => handleSelectPreset("All Records", "2020-01-01", "2030-12-31")}
+                  onClick={() => handleSelectPreset("All Time", "2015-01-01", localDate(new Date()))}
                   className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-800 transition cursor-pointer"
                 >
                   All Time
@@ -346,6 +354,10 @@ export default function DonationOverview() {
             LEFT & CENTER COLUMN (9 Columns on xl)
             ══════════════════════════════════════════════════════════ */}
         <div className="xl:col-span-9 space-y-5">
+          <ManualIncomeApprovals onChange={() => loadDashboard()} />
+          <ReceiptBreakdown kpis={kpis} />
+          <AttentionChecks checks={dashboardData.checks} />
+
           {/* 1. TOP 5 KPI STAT CARDS */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
             {/* CARD 1: Total Donations */}
@@ -354,17 +366,14 @@ export default function DonationOverview() {
                 <div className="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center">
                   <Heart className="w-4.5 h-4.5 text-orange-600 fill-orange-600/20" />
                 </div>
-                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full">
-                  <TrendingUp className="w-3 h-3" />
-                  <span>+{kpis.totalDonationsDelta}%</span>
-                </span>
+                <DeltaBadge delta={kpis.totalDonationsDelta} />
               </div>
               <div className="mt-3">
                 <p className="text-xs text-slate-500 font-medium">Total Donations</p>
                 <h3 className="text-xl font-black text-slate-900 mt-0.5 tracking-tight">
                   {kpis.totalDonations.formatted}
                 </h3>
-                <p className="text-[10px] text-slate-400 mt-0.5">vs. last month</p>
+                <p className="text-[10px] text-slate-400 mt-0.5">vs. previous period</p>
               </div>
             </div>
 
@@ -374,10 +383,7 @@ export default function DonationOverview() {
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                   <CreditCard className="w-4.5 h-4.5 text-blue-600" />
                 </div>
-                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                  <TrendingUp className="w-3 h-3" />
-                  <span>+{kpis.onlineDonationsDelta}%</span>
-                </span>
+                <DeltaBadge delta={kpis.onlineDonationsDelta} />
               </div>
               <div className="mt-3">
                 <p className="text-xs text-slate-500 font-medium">Online Donations</p>
@@ -394,10 +400,7 @@ export default function DonationOverview() {
                 <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
                   <Users className="w-4.5 h-4.5 text-purple-600" />
                 </div>
-                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                  <TrendingUp className="w-3 h-3" />
-                  <span>+{kpis.offlineDonationsDelta}%</span>
-                </span>
+                <DeltaBadge delta={kpis.offlineDonationsDelta} />
               </div>
               <div className="mt-3">
                 <p className="text-xs text-slate-500 font-medium">Offline Donations</p>
@@ -414,10 +417,7 @@ export default function DonationOverview() {
                 <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                   <Clock className="w-4.5 h-4.5 text-amber-600" />
                 </div>
-                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">
-                  <TrendingDown className="w-3 h-3" />
-                  <span>{kpis.pendingPayments.delta}%</span>
-                </span>
+                <DeltaBadge delta={kpis.pendingPayments.delta} goodWhenUp={false} />
               </div>
               <div className="mt-3">
                 <p className="text-xs text-slate-500 font-medium">Pending Payments</p>
@@ -434,17 +434,16 @@ export default function DonationOverview() {
                 <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
                   <FileCheck2 className="w-4.5 h-4.5 text-teal-600" />
                 </div>
-                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                  <TrendingUp className="w-3 h-3" />
-                  <span>+{kpis.receiptsIssued.delta}%</span>
-                </span>
+                <DeltaBadge delta={kpis.receiptsIssued.delta} />
               </div>
               <div className="mt-3">
                 <p className="text-xs text-slate-500 font-medium">Receipts Issued</p>
                 <h3 className="text-xl font-black text-slate-900 mt-0.5 tracking-tight">
                   {Number(kpis.receiptsIssued.count).toLocaleString("en-IN")}
                 </h3>
-                <p className="text-[10px] text-slate-400 mt-0.5">{kpis.receiptsIssued.deliveryRate}% delivery rate</p>
+                <p className="text-[10px] text-slate-400 mt-0.5">
+                  {kpis.receiptsIssued.deliveryRate === null ? "None issued this period" : `${kpis.receiptsIssued.deliveryRate}% sent by email`}
+                </p>
               </div>
             </div>
           </div>
@@ -457,7 +456,7 @@ export default function DonationOverview() {
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">Donation Trend</h3>
-                  <p className="text-[11px] text-slate-400">Last 6 Months</p>
+                  <p className="text-[11px] text-slate-400">Last 6 {trendInterval === "monthly" ? "months" : trendInterval === "weekly" ? "weeks" : "days"} up to today</p>
                 </div>
                 {/* Interval Selector */}
                 <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
@@ -532,9 +531,9 @@ export default function DonationOverview() {
                     <h4 className="text-xl font-black text-slate-900 mt-0.5">
                       {formatINR(trends.summary.total)}
                     </h4>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 mt-0.5">
-                      <TrendingUp className="w-3 h-3" />
-                      <span>+{trends.summary.growthPercentage}% from last month</span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 mt-0.5">
+                      <DeltaBadge delta={trends.summary.growthPercentage} size="sm" />
+                      <span>latest vs previous {trendInterval === "monthly" ? "month" : trendInterval === "weekly" ? "week" : "day"}</span>
                     </span>
                   </div>
 
@@ -803,10 +802,7 @@ export default function DonationOverview() {
                     <p className="text-xs font-black text-slate-900 mt-0.5">
                       {monthly.formattedIncome}
                     </p>
-                    <span className="text-[9px] font-bold text-emerald-600 inline-flex items-center">
-                      <TrendingUp className="w-2.5 h-2.5 mr-0.5" />
-                      +{monthly.incomeDelta}%
-                    </span>
+                    <DeltaBadge delta={monthly.incomeDelta} goodWhenUp={true} size="sm" />
                   </div>
 
                   <div>
@@ -814,10 +810,7 @@ export default function DonationOverview() {
                     <p className="text-xs font-black text-slate-900 mt-0.5">
                       {monthly.formattedExpenses}
                     </p>
-                    <span className="text-[9px] font-bold text-emerald-600 inline-flex items-center">
-                      <TrendingUp className="w-2.5 h-2.5 mr-0.5" />
-                      +{monthly.expenseDelta}%
-                    </span>
+                    <DeltaBadge delta={monthly.expenseDelta} goodWhenUp={false} size="sm" />
                   </div>
 
                   <div>
@@ -1038,7 +1031,7 @@ export default function DonationOverview() {
 
       {/* MODAL 1: RECORD DONATION */}
       {isRecordDonationOpen && (
-        <RecordDonationModal
+        <RecordIncomeModal
           onClose={() => setIsRecordDonationOpen(false)}
           onSuccess={() => {
             setIsRecordDonationOpen(false);
@@ -1062,208 +1055,6 @@ export default function DonationOverview() {
       {isIssueReceiptOpen && (
         <IssueReceiptModal onClose={() => setIsIssueReceiptOpen(false)} />
       )}
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────
-// RECORD DONATION MODAL COMPONENT
-// ─────────────────────────────────────────────────────────────
-function RecordDonationModal({
-  onClose,
-  onSuccess,
-}: {
-  onClose: () => void;
-  onSuccess: () => void;
-}) {
-  const [submitting, setSubmitting] = useState(false);
-  const [formData, setFormData] = useState({
-    donorName: "",
-    email: "",
-    phone: "",
-    pan: "",
-    amount: "",
-    paymentMode: "UPI",
-    financialType: "General Donation",
-    workAreaId: "HLT",
-    taxExemption: true,
-  });
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.donorName || !formData.amount) {
-      toast.error("Please fill in donor name and amount");
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      await financeApi.recordManualDonation({
-        donorName: formData.donorName,
-        email: formData.email || "donor@example.org",
-        phone: formData.phone || "9876543210",
-        pan: formData.pan || undefined,
-        amount: Number(formData.amount),
-        paymentMode: formData.paymentMode,
-        financialType: formData.financialType,
-        workAreaId: formData.workAreaId,
-      });
-
-      toast.success("Donation recorded and ledger entry posted successfully!");
-      onSuccess();
-    } catch (err: any) {
-      toast.error(err.message || "Failed to record donation");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-200 animate-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold">
-              <Heart className="w-4 h-4 fill-teal-600/30" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900">Record Offline Donation</h3>
-              <p className="text-[11px] text-slate-500">Atomic 80G receipt + append-only ledger entry</p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-bold text-slate-700">Donor Full Name *</label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. Ayesha Khan"
-                value={formData.donorName}
-                onChange={(e) => setFormData({ ...formData, donorName: e.target.value })}
-                className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] font-bold text-slate-700">Amount (₹) *</label>
-              <input
-                type="number"
-                required
-                min={1}
-                placeholder="e.g. 50000"
-                value={formData.amount}
-                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-bold text-slate-700">Donor Email</label>
-              <input
-                type="email"
-                placeholder="ayesha@example.com"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] font-bold text-slate-700">Phone Number</label>
-              <input
-                type="tel"
-                placeholder="9876543210"
-                value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-bold text-slate-700">Payment Mode</label>
-              <select
-                value={formData.paymentMode}
-                onChange={(e) => setFormData({ ...formData, paymentMode: e.target.value })}
-                className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              >
-                <option value="UPI">Direct UPI</option>
-                <option value="Bank Transfer">Bank Transfer (NEFT/RTGS)</option>
-                <option value="Cheque">Cheque</option>
-                <option value="Cash">Cash</option>
-                <option value="Online">Online Gateway</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-[11px] font-bold text-slate-700">Work Area / Cause</label>
-              <select
-                value={formData.workAreaId}
-                onChange={(e) => setFormData({ ...formData, workAreaId: e.target.value })}
-                className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              >
-                <option value="HLT">Healthcare (HLT)</option>
-                <option value="EDU">Education (EDU)</option>
-                <option value="SLE">Livelihoods (SLE)</option>
-                <option value="WYE">Women &amp; Youth (WYE)</option>
-                <option value="ENV">Environment (ENV)</option>
-                <option value="SJL">Social Justice (SJL)</option>
-                <option value="AGR">Agriculture (AGR)</option>
-                <option value="HRR">Humanitarian Relief (HRR)</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-bold text-slate-700">Donor PAN (for 80G)</label>
-              <input
-                type="text"
-                placeholder="ABCPE1234F"
-                value={formData.pan}
-                onChange={(e) => setFormData({ ...formData, pan: e.target.value.toUpperCase() })}
-                className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs uppercase font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] font-bold text-slate-700">Category Tag</label>
-              <input
-                type="text"
-                value={formData.financialType}
-                onChange={(e) => setFormData({ ...formData, financialType: e.target.value })}
-                className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-5 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
-            >
-              {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>Save &amp; Generate Receipt</span>
-            </button>
-          </div>
-        </form>
-      </div>
     </div>
   );
 }

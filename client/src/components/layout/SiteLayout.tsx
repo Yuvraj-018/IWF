@@ -198,7 +198,21 @@ function getMegaHref(menu: string, item: string) {
 export function NotificationTicker() {
   const currentLang = useCurrentLanguage();
   const localizedAddress = getLocalizedAddress(currentLang);
-  const items = [
+  const { settings } = useSiteSettings();
+  // Announcements managed in the CMS (Site Settings → Announcements). Only active items
+  // inside their start/end window are shown, highest priority first.
+  const now = Date.now();
+  const managed = (settings.announcements?.items || [])
+    .filter(
+      (a) =>
+        a?.active &&
+        a.text?.trim() &&
+        (!a.startsAt || new Date(a.startsAt).getTime() <= now) &&
+        (!a.endsAt || new Date(a.endsAt).getTime() >= now)
+    )
+    .sort((x, y) => (y.priority || 0) - (x.priority || 0))
+    .map((a) => ({ text: a.text.trim(), href: a.link?.trim() || "#" }));
+  const fallback = [
     { text: "Notification for change in Registration", href: "/about/legal-status" },
     { text: "ISLAH — Integrated Social, Livelihood, Advancement & Humanitarian Action", href: "/" },
     { text: "Registered Office: Bathiya, Darbhanga, Bihar – 847423", href: "/about/legal-status" },
@@ -207,6 +221,7 @@ export function NotificationTicker() {
     { text: "Free Health Camp — Medical Relief & Consultations | June 25", href: "/news-and-events" },
     { text: "Annual Scholarship Distribution — Education Support | July 15", href: "/news-and-events" },
   ];
+  const items = managed.length > 0 ? managed : fallback;
   const loopItems = [...items, ...items];
 
   return (

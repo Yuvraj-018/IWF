@@ -409,9 +409,13 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
                     onChange={(e) => handleContactStatus(c._id, e.target.value)}
                     className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs text-orange-600 font-bold outline-none cursor-pointer hover:border-orange-500 shadow-sm transition"
                   >
-                    <option value="Unread">Unread</option>
+                    <option value="Unread">New</option>
                     <option value="Read">Read</option>
+                    <option value="Assigned">Assigned</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Responded">Responded</option>
                     <option value="Resolved">Resolved</option>
+                    <option value="Closed">Closed</option>
                     <option value="Archived">Move to Archive</option>
                   </select>
                 </div>
@@ -628,7 +632,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
                     className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 font-bold outline-none cursor-pointer hover:border-orange-500 shadow-sm transition"
                   >
                     <option value="Archived">Status: Archived</option>
-                    <option value="Unread">Restore as Unread</option>
+                    <option value="Unread">Restore as New</option>
                     <option value="Read">Restore as Read</option>
                     <option value="Resolved">Restore as Resolved</option>
                   </select>

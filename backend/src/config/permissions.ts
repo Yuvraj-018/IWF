@@ -70,6 +70,9 @@ export const PERMISSIONS: PermissionDefinition[] = [
   { key: "cms.settings:view", module: "cms", resource: "settings", action: "view", name: "View Site Settings", description: "View public website settings and configuration" },
   { key: "cms.settings:edit", module: "cms", resource: "settings", action: "edit", name: "Edit Site Settings", description: "Update public website configuration, SEO, and navigation" },
 
+  { key: "cms.content:review", module: "cms", resource: "content", action: "review", name: "Review Content", description: "Review submitted content and request corrections" },
+  { key: "cms.content:approve", module: "cms", resource: "content", action: "approve", name: "Approve Content", description: "Approve, schedule and publish reviewed content" },
+
   { key: "cms.contact:view", module: "cms", resource: "contact", action: "view", name: "View Contact Enquiries", description: "View contact form messages" },
   { key: "cms.contact:edit", module: "cms", resource: "contact", action: "edit", name: "Manage Contact Enquiries", description: "Update enquiry status, notes, assignment" },
   { key: "cms.contact:delete", module: "cms", resource: "contact", action: "delete", name: "Delete Contact Enquiry", description: "Remove enquiry records" },
@@ -106,6 +109,7 @@ export const PERMISSIONS: PermissionDefinition[] = [
 
   { key: "finance.donation:view", module: "finance", resource: "donation", action: "view", name: "View Donations", description: "View donation transactions (masked donor PII)" },
   { key: "finance.donation:create", module: "finance", resource: "donation", action: "create", name: "Record Manual Donation", description: "Record offline or manual donation vouchers" },
+  { key: "finance.donation:approve", module: "finance", resource: "donation", action: "approve", name: "Approve Manual Income", description: "Approve or reject manually entered cash, cheque and bank receipts (maker-checker)" },
   { key: "finance.donation:edit", module: "finance", resource: "donation", action: "edit", name: "Edit Donation", description: "Update donation classification and metadata" },
   { key: "finance.donation:view_pii", module: "finance", resource: "donation", action: "view_pii", name: "View Donor PII", description: "View unmasked donor contact, PAN, and address info", isPii: true },
   { key: "finance.donation:export", module: "finance", resource: "donation", action: "export", name: "Export Donations", description: "Export donation register to CSV/Excel" },
@@ -243,7 +247,9 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
       "cms.patient:view", "cms.patient:create", "cms.patient:edit", "cms.patient:delete", "cms.patient:publish",
       "cms.settings:view", "cms.settings:edit",
       "cms.contact:view", "cms.contact:edit",
+      "cms.content:review", "cms.content:approve",
       "comms.broadcast:view", "comms.broadcast:create",
+      "programme.overview:view", "programme.initiative:view", "programme.impact:view",
     ],
   },
   {
@@ -272,6 +278,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
       "cms.publication:view",
       "cms.media:view",
       "cms.patient:view",
+      "cms.content:review",
     ],
   },
   {
@@ -286,6 +293,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
       "cms.publication:view", "cms.publication:publish",
       "cms.media:view",
       "cms.patient:view", "cms.patient:publish",
+      "cms.content:review", "cms.content:approve",
     ],
   },
   {
@@ -342,7 +350,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     description: "Review, approve, and record payments for expenses, reconcile statements, approve refunds, and view statutory reports.",
     permissions: [
       "finance.dashboard:view",
-      "finance.donation:view", "finance.donation:view_pii", "finance.donation:export",
+      "finance.donation:view", "finance.donation:view_pii", "finance.donation:export", "finance.donation:approve",
       "finance.expense:view", "finance.expense:approve", "finance.expense:reject", "finance.expense:pay", "finance.expense:reverse", "finance.expense:export",
       "finance.receipt:view", "finance.receipt:edit", "finance.receipt:export",
       "finance.budget:view", "finance.budget:edit",
@@ -396,6 +404,19 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     ],
   },
 ];
+
+/**
+ * Permissions added after system roles were first seeded. resolveAdminPermissions adds them
+ * to the matching system roles at runtime, so deployments pick them up without a reseed
+ * (and without undoing any other edits made to those roles).
+ */
+export const LATE_ADDED_PERMISSIONS = new Set<string>([
+  "finance.donation:approve",
+  "cms.content:review",
+  "cms.content:approve",
+]);
+
+export const SYSTEM_ROLE_MAP = new Map(SYSTEM_ROLES.map((r) => [r.key, r]));
 
 export function isValidPermission(perm: string): boolean {
   if (perm === "*") return true;

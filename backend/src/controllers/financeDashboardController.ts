@@ -8,6 +8,9 @@ const dashboardOverviewQuerySchema = z.object({
   interval: z.enum(["daily", "weekly", "monthly"]).optional().default("monthly"),
 });
 
+const OVERVIEW_TTL_MS = 60_000;
+const overviewCache = new Map<string, { at: number; data: unknown }>();
+
 export async function getDashboardOverview(req: Request, res: Response): Promise<void> {
   try {
     const parseResult = dashboardOverviewQuerySchema.safeParse(req.query);
@@ -21,11 +24,17 @@ export async function getDashboardOverview(req: Request, res: Response): Promise
     }
 
     const { from, to, interval } = parseResult.data;
-    const overviewData = await financeDashboardService.getOverviewData({
-      from,
-      to,
-      interval,
-    });
+    // The overview runs several aggregations; staff opening the page repeatedly reuse one result.
+    const cacheKey = `${from || ""}|${to || ""}|${interval}`;
+    const cached = overviewCache.get(cacheKey);
+    let overviewData: unknown;
+    if (cached && Date.now() - cached.at < OVERVIEW_TTL_MS) {
+      overviewData = cached.data;
+    } else {
+      overviewData = await financeDashboardService.getOverviewData({ from, to, interval });
+      if (overviewCache.size > 50) overviewCache.clear();
+      overviewCache.set(cacheKey, { at: Date.now(), data: overviewData });
+    }
 
     res.status(200).json({
       success: true,

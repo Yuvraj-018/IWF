@@ -16,6 +16,12 @@ export interface IPublicSnapshot extends Document {
   totalDonationsRupees: number;
   totalExpenditureRupees: number;
   netSurplusRupees: number;
+  /** Refunds paid back to donors in the period. */
+  refundsRupees?: number;
+  /** Approved expenses not yet paid ("committed", never counted as spent). */
+  committedRupees?: number;
+  /** Share of received amount already matched to bank statements. */
+  reconciledPercentage?: number;
   sectorSpend: ISectorSpendSummary[];
   metrics: {
     totalDonorsCount: number;
@@ -26,6 +32,8 @@ export interface IPublicSnapshot extends Document {
   };
   auditNotes?: string;
   publishedBy: string;
+  /** Who generated the draft; publishing it is a separate, re-authenticated step. */
+  generatedBy?: string;
   isPublished: boolean;
   publishedAt?: Date;
   createdAt: Date;
@@ -52,6 +60,9 @@ const PublicSnapshotSchema = new Schema<IPublicSnapshot>(
     totalDonationsRupees: { type: Number, required: true },
     totalExpenditureRupees: { type: Number, required: true },
     netSurplusRupees: { type: Number, required: true },
+    refundsRupees: { type: Number, default: 0 },
+    committedRupees: { type: Number, default: 0 },
+    reconciledPercentage: { type: Number, default: 0 },
     sectorSpend: [SectorSpendSummarySchema],
     metrics: {
       totalDonorsCount: { type: Number, default: 0 },
@@ -62,8 +73,9 @@ const PublicSnapshotSchema = new Schema<IPublicSnapshot>(
     },
     auditNotes: { type: String },
     publishedBy: { type: String, required: true },
-    isPublished: { type: Boolean, default: true, index: true },
-    publishedAt: { type: Date, default: Date.now },
+    generatedBy: { type: String },
+    isPublished: { type: Boolean, default: false, index: true },
+    publishedAt: { type: Date },
   },
   { timestamps: true }
 );

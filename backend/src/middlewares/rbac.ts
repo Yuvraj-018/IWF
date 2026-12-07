@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { Admin, IAdmin } from "../models/Admin.js";
 import { Role } from "../models/Role.js";
 import { verifyToken } from "../utils/authUtils.js";
-import { ALL_PERMISSION_KEYS } from "../config/permissions.js";
+import { ALL_PERMISSION_KEYS, LATE_ADDED_PERMISSIONS, SYSTEM_ROLE_MAP } from "../config/permissions.js";
 import { logAudit, getActor } from "../services/auditService.js";
 
 export type RbacEnforcementMode = "off" | "report" | "enforce";
@@ -35,6 +35,34 @@ export interface RbacRequest extends Request {
 }
 
 /**
+ * Role permissions change rarely, so they are read once a minute per instance instead of
+ * on every authenticated request. Role edits call invalidateRoleCache().
+ */
+const ROLE_CACHE_TTL_MS = 60_000;
+let roleCache: { at: number; byKey: Map<string, string[]> } | null = null;
+
+export function invalidateRoleCache(): void {
+  roleCache = null;
+}
+
+async function loadRolePermissions(): Promise<Map<string, string[]>> {
+  if (roleCache && Date.now() - roleCache.at < ROLE_CACHE_TTL_MS) return roleCache.byKey;
+  const roles = await Role.find({}).select("key permissions isSystem").lean();
+  const byKey = new Map<string, string[]>();
+  for (const role of roles as Array<{ key: string; permissions?: string[]; isSystem?: boolean }>) {
+    const perms = new Set(role.permissions || []);
+    if (role.isSystem) {
+      for (const p of SYSTEM_ROLE_MAP.get(role.key)?.permissions || []) {
+        if (LATE_ADDED_PERMISSIONS.has(p)) perms.add(p);
+      }
+    }
+    byKey.set(role.key, Array.from(perms));
+  }
+  roleCache = { at: Date.now(), byKey };
+  return byKey;
+}
+
+/**
  * Resolves live effective permissions for an Admin:
  * effective = union(role.permissions) + directPermissions.grant - directPermissions.deny (deny wins)
  */
@@ -60,11 +88,11 @@ export async function resolveAdminPermissions(admin: IAdmin): Promise<{
   }
 
   // Load roles from database
-  const roles = await Role.find({ key: { $in: roleKeys } });
+  const rolePermissions = await loadRolePermissions();
   const permissionsSet = new Set<string>();
 
-  for (const role of roles) {
-    for (const perm of role.permissions) {
+  for (const key of roleKeys) {
+    for (const perm of rolePermissions.get(key) || []) {
       if (perm === "*") {
         ALL_PERMISSION_KEYS.forEach((p) => permissionsSet.add(p));
         permissionsSet.add("*");
