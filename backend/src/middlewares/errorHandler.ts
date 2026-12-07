@@ -13,6 +13,17 @@ export function globalErrorHandler(
   res: Response,
   _next: NextFunction
 ): void {
+  // File upload problems are the user's to fix (too big / wrong type), not server errors.
+  if (err?.name === "MulterError" || String(err?.message || "").startsWith("Unsupported file type")) {
+    res.status(400).json({
+      success: false,
+      message:
+        err.code === "LIMIT_FILE_SIZE"
+          ? "File is too large. Please upload a file under 10 MB."
+          : err.message || "File could not be uploaded.",
+    });
+    return;
+  }
   console.error("[Unhandled Error]:", err);
   const status = err.status || 500;
   res.status(status).json({

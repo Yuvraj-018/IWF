@@ -6,13 +6,13 @@ import {
   deleteFile,
   getPrivateFile,
 } from "../controllers/uploadController.js";
-import { formSubmissionLimiter } from "../middlewares/rateLimiter.js";
+import { uploadRateLimiter } from "../middlewares/rateLimiter.js";
 import { authenticate, requirePermission } from "../middlewares/rbac.js";
 
 export const uploadRouter = Router();
 
 // Single file upload (field: "file") - Used by Public Career & Application Wizard for resumes/documents
-uploadRouter.post("/single", formSubmissionLimiter, uploadMiddleware.single("file"), uploadSingleFile);
+uploadRouter.post("/single", uploadRateLimiter, uploadMiddleware.single("file"), uploadSingleFile);
 
 // Multiple files upload (field: "files", max 10 files) - Restricted to authenticated CMS admins
 uploadRouter.post(

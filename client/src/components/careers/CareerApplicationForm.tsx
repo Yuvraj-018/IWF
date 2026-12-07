@@ -54,6 +54,7 @@ export function CareerApplicationForm({
   const [photo, setPhoto] = useState<UploadedFile | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [token, setToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [reference, setReference] = useState<string | null>(null);
@@ -93,6 +94,10 @@ export function CareerApplicationForm({
       setErrors(e);
       toast.error("Please complete the highlighted fields.");
       setTimeout(() => focusFirstError(e), 50);
+      return;
+    }
+    if (!token) {
+      toast.error("Please wait for the security check to finish, then submit.");
       return;
     }
     setSubmitting(true);
@@ -137,7 +142,10 @@ export function CareerApplicationForm({
     } catch (err) {
       const msg =
         err instanceof Error && err.message ? err.message : "Could not submit your application.";
-      setApiError(`${msg} Please check your connection and try again.`);
+      setApiError(`${msg} Please try again.`);
+      // The security token was spent by this attempt; get a fresh one for the retry.
+      setToken("");
+      setTurnstileReset((n) => n + 1);
       toast.error("Submission failed. Please try again.");
     } finally {
       setSubmitting(false);
@@ -302,6 +310,7 @@ export function CareerApplicationForm({
       <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <Turnstile
           action="application"
+          resetSignal={turnstileReset}
           onSuccess={setToken}
           onExpire={() => setToken("")}
           onError={() => setToken("")}

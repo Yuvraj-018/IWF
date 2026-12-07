@@ -9,7 +9,7 @@ export async function listCareerOpenings(req: Request, res: Response): Promise<v
     const skip = (page - 1) * limit;
 
     const filter: any = {};
-    const isAdmin = Boolean(req.headers.authorization);
+    const isAdmin = Boolean((req as any).adminUser); // verified by optionalAuthenticate
 
     // If not admin, only show active listings whose lastDate has not passed
     if (!isAdmin && req.query.all !== "true") {

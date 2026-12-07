@@ -16,7 +16,9 @@ export async function listNewsEvents(req: Request, res: Response) {
   try {
     const { category, search, featured, isUpcoming, limit = 50, page = 1, all } = req.query;
 
-    const query: Record<string, any> = (all === "true" || req.headers.authorization) ? {} : { published: true };
+    // Unpublished drafts are visible to verified staff only (optionalAuthenticate), never via ?all=true alone.
+    const isAdmin = Boolean((req as any).adminUser);
+    const query: Record<string, any> = isAdmin && all !== "false" ? {} : { published: true };
 
     if (category && category !== "All") {
       query.category = category;

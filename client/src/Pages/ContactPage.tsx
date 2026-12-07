@@ -247,6 +247,7 @@ function ContactForm() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [countryCode, setCountryCode] = useState("+91");
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const {
     register,
@@ -295,7 +296,7 @@ function ContactForm() {
     try {
       setSubmitError(null);
       const randomCode = Math.floor(10000 + Math.random() * 90000);
-      const generatedRef = `ISLAH-ENQ-2026-${randomCode}`;
+      const generatedRef = `ISLAH-ENQ-${new Date().getFullYear()}-${randomCode}`;
 
 
       const addressLine = [data.cityDistrict, data.state, data.pinCode ? `PIN: ${data.pinCode}` : ""]
@@ -333,7 +334,10 @@ function ContactForm() {
       console.error("Contact Form error:", err);
       const msg = err?.message || "We couldn't submit your enquiry. Please check your details and try again.";
       setSubmitError(msg);
-      toast.error(err, "We couldn't submit your enquiry. Please check your details and try again.");
+      toast.error(msg);
+      // The security token was spent by this attempt; get a fresh one for the retry.
+      setTurnstileToken("");
+      setTurnstileReset((n) => n + 1);
     }
   };
 
@@ -653,6 +657,7 @@ function ContactForm() {
               {/* Cloudflare Turnstile Bot Protection Widget */}
               <Turnstile
                 action="contact"
+                resetSignal={turnstileReset}
                 onSuccess={(tok) => setTurnstileToken(tok)}
                 onExpire={() => setTurnstileToken("")}
                 onError={() => setTurnstileToken("")}

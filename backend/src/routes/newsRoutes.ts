@@ -7,12 +7,12 @@ import {
   deleteNewsEvent,
 } from "../controllers/newsController.js";
 import { cacheResponse } from "../middlewares/cache.js";
-import { authenticate, requirePermission } from "../middlewares/rbac.js";
+import { authenticate, optionalAuthenticate, requirePermission } from "../middlewares/rbac.js";
 
 export const newsRouter = Router();
 
 // Public News & Events (Preserved Exactly)
-newsRouter.get("/", cacheResponse(180, "news"), listNewsEvents);
+newsRouter.get("/", cacheResponse(180, "news"), optionalAuthenticate, listNewsEvents);
 newsRouter.get("/:slug", cacheResponse(300, "news"), getNewsEventBySlug);
 
 // Protected Admin Operations

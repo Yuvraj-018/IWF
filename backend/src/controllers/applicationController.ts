@@ -8,6 +8,21 @@ import {
   sendApplicationStatusUpdateEmail,
 } from "../services/emailService.js";
 
+/**
+ * Next reference for a type, e.g. ISLAH-VOL-2026-0003, from the highest existing number this year.
+ * (It used to be count + 1, which repeats an existing ID forever once any application is deleted,
+ * so every later submission of that type failed with a duplicate-key error.)
+ */
+async function nextApplicationId(type: string): Promise<string> {
+  const prefix = `ISLAH-${type.toUpperCase().slice(0, 3)}-${new Date().getFullYear()}-`;
+  const last = await Application.findOne({ applicationId: { $regex: new RegExp(`^${escapeRegex(prefix)}[0-9]+$`) } })
+    .sort({ applicationId: -1 })
+    .select("applicationId")
+    .lean();
+  const lastNo = last ? parseInt(String(last.applicationId).slice(prefix.length), 10) || 0 : 0;
+  return `${prefix}${String(lastNo + 1).padStart(4, "0")}`;
+}
+
 export async function submitApplication(req: Request, res: Response): Promise<void> {
   try {
     const {
@@ -57,10 +72,7 @@ export async function submitApplication(req: Request, res: Response): Promise<vo
       return;
     }
 
-    const count = await Application.countDocuments({ type: normalizedType as any });
-    const formattedAppId =
-      req.body.applicationId ||
-      `ISLAH-${normalizedType.toUpperCase().slice(0, 3)}-${new Date().getFullYear()}-${String(count + 1).padStart(4, "0")}`;
+    let formattedAppId = await nextApplicationId(normalizedType);
 
     const appFormData = formData ? { ...formData } : {};
     const extractedResumeUrl =
@@ -82,8 +94,7 @@ export async function submitApplication(req: Request, res: Response): Promise<vo
       appFormData.cvFileName = extractedResumeName;
     }
 
-    const application = new Application({
-      applicationId: formattedAppId,
+    const applicationFields = {
       type: normalizedType as any,
       fullName: trimmedName,
       email: trimmedEmail.toLowerCase(),
@@ -97,9 +108,20 @@ export async function submitApplication(req: Request, res: Response): Promise<vo
       resumeUrl: extractedResumeUrl || undefined,
       message,
       formData: appFormData,
-    });
+    };
 
-    await application.save();
+    // Two people submitting at the same moment can draw the same number: retry with the next one.
+    let application = new Application({ applicationId: formattedAppId, ...applicationFields });
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await application.save();
+        break;
+      } catch (err: any) {
+        if (err?.code !== 11000 || attempt >= 4) throw err;
+        formattedAppId = await nextApplicationId(normalizedType);
+        application = new Application({ applicationId: formattedAppId, ...applicationFields });
+      }
+    }
 
     // ── Dispatch Applicant Acknowledgement & Admin Alert (Async, Non-blocking) ──
     if (trimmedEmail) {

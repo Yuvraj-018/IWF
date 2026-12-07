@@ -188,6 +188,44 @@ export async function authenticate(req: RbacRequest, res: Response, next: NextFu
 }
 
 /**
+ * For public endpoints that show more to signed-in staff (e.g. unpublished items).
+ * A valid admin token attaches req.adminUser; a missing or invalid one simply continues as public.
+ * Never trust the mere presence of an Authorization header — anyone can send one.
+ */
+export async function optionalAuthenticate(req: RbacRequest, _res: Response, next: NextFunction): Promise<void> {
+  try {
+    const authHeader = req.headers.authorization;
+    const { valid, payload } = authHeader ? verifyToken(authHeader) : { valid: false, payload: undefined };
+    if (valid && payload?.adminId) {
+      const admin = await Admin.findById(payload.adminId);
+      const notLocked = !admin?.lockoutUntil || admin.lockoutUntil <= new Date();
+      const versionOk =
+        payload.tokenVersion === undefined || admin?.tokenVersion === undefined || payload.tokenVersion === admin.tokenVersion;
+      if (admin && admin.isActive && notLocked && versionOk) {
+        const { permissions, permissionsSet } = await resolveAdminPermissions(admin);
+        const ctx: AdminUserContext = {
+          id: admin._id.toString(),
+          email: admin.email,
+          name: admin.name,
+          role: admin.role,
+          roles: admin.roles?.length ? admin.roles : [admin.role || "super_admin"],
+          permissions,
+          permissionsSet,
+          scope: admin.scope || { workAreas: [], offices: [] },
+          tokenVersion: admin.tokenVersion || 0,
+          lastReauthAt: admin.lastReauthAt,
+        };
+        req.adminUser = ctx;
+        req.user = ctx;
+      }
+    }
+  } catch (err) {
+    console.warn("optionalAuthenticate: continuing as public", err);
+  }
+  next();
+}
+
+/**
  * Middleware factory requiring a specific permission key (e.g. "finance.expense:approve")
  * Honors RBAC_ENFORCEMENT_MODE: "off" | "report" | "enforce"
  */

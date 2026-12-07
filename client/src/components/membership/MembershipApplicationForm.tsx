@@ -643,6 +643,8 @@ export function MembershipApplicationForm({
       };
 
       // ── Step 3: Verify Payment Signature & Create Member in DB ──
+      // From here on the money has been taken, so every failure message carries the payment ID.
+      const paidId = paymentResult.razorpay_payment_id;
       const verifyData = await verifyPayment({
         razorpay_order_id: paymentResult.razorpay_order_id,
         razorpay_payment_id: paymentResult.razorpay_payment_id,
@@ -667,10 +669,20 @@ export function MembershipApplicationForm({
           photoUrl: uploadedPhotoUrl,
           metadata: finalMetadata,
         },
+      }).catch((verifyErr: any) => {
+        const base = verifyErr?.message || "We could not confirm your membership.";
+        throw new Error(
+          base.includes(paidId)
+            ? base
+            : `${base} Your payment was received — please contact ISLAH with payment ID ${paidId}; do not pay again.`,
+        );
       });
 
       if (!verifyData?.success) {
-        throw new Error(verifyData?.message || "Payment signature verification failed. Please contact support.");
+        throw new Error(
+          verifyData?.message ||
+            `Payment received but membership could not be confirmed. Please contact ISLAH with payment ID ${paidId}.`,
+        );
       }
 
       // ── Step 4: Clear Local Storage Draft ──

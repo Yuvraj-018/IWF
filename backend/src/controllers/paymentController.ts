@@ -28,6 +28,15 @@ import {
   calculateMembershipRenewalExpiry,
 } from "../utils/dateUtils.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
+import {
+  MEMBERSHIP_ANNUAL_FEES,
+  expectedMembershipFee,
+  parseMembershipYears,
+  type MembershipTier,
+} from "../config/membership.js";
+
+const findMemberByNo = (memberNo: string) =>
+  Member.findOne({ memberNo: { $regex: new RegExp(`^${escapeRegex(String(memberNo).trim())}$`, "i") } });
 
 export async function createOrderController(req: Request, res: Response): Promise<void> {
   try {
@@ -39,6 +48,32 @@ export async function createOrderController(req: Request, res: Response): Promis
         message: "Amount is required (in Rupees or minimum 1)",
       });
       return;
+    }
+
+    // Membership orders must be for exactly the plan price (tier fee × years), so nobody is ever
+    // charged a wrong amount and nobody can buy a card for less than its price.
+    const isMembershipOrder = notes?.isMembership === "true" || notes?.isRenewal === "true";
+    if (isMembershipOrder) {
+      const tier = notes.category ?? notes.tier;
+      const expected = expectedMembershipFee(tier, notes.years);
+      if (expected === null) {
+        res.status(400).json({ success: false, message: "Invalid membership plan or period selected." });
+        return;
+      }
+      if (Math.abs(Number(amount) - expected) > 0.01) {
+        res.status(400).json({
+          success: false,
+          message: `The amount does not match the selected plan (₹${expected.toLocaleString("en-IN")}). Please refresh and try again.`,
+        });
+        return;
+      }
+      if (notes.isRenewal === "true") {
+        const existing = notes.memberNo ? await findMemberByNo(String(notes.memberNo)) : null;
+        if (!existing) {
+          res.status(404).json({ success: false, message: "Membership ID not found. Please check it before paying." });
+          return;
+        }
+      }
     }
 
     const order = await createRazorpayOrder({
@@ -98,9 +133,10 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
 
     // The amount arrives from the browser, so check it against the order ISLAH created on the server.
     const claimed = donationData || memberData;
+    let orderRupees = 0;
     if (claimed) {
       const order: any = await razorpayInstance.orders.fetch(razorpay_order_id);
-      const orderRupees = Number(order?.amount) / 100;
+      orderRupees = Number(order?.amount) / 100;
       if (claimed.amount === undefined || claimed.amount === null || claimed.amount === "") {
         claimed.amount = orderRupees;
       } else if (!Number.isFinite(Number(claimed.amount)) || Math.abs(Number(claimed.amount) - orderRupees) > 0.01) {
@@ -306,7 +342,41 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
 
     // Handle Member registration or renewal upon verified payment
     if (memberData) {
-      const catKey = (memberData.category as MemberCategory) || "Blue";
+      // The plan must be a real tier/period and the paid order must equal its price.
+      const planYears = parseMembershipYears(memberData.membershipPeriod);
+      const planFee = expectedMembershipFee(memberData.category, memberData.membershipPeriod);
+      if (planFee === null || planYears === null) {
+        res.status(400).json({
+          success: false,
+          message: `Invalid membership plan. Your payment (${razorpay_payment_id}) is safe — please contact ISLAH to complete your membership.`,
+        });
+        return;
+      }
+      if (Math.abs(orderRupees - planFee) > 0.01) {
+        res.status(400).json({
+          success: false,
+          message: `Payment amount does not match the membership plan. Please contact ISLAH with your payment ID (${razorpay_payment_id}).`,
+        });
+        return;
+      }
+      const tier = memberData.category as MembershipTier;
+
+      // A retry (network drop, double click, refresh) must not create a second membership
+      // or extend the same membership twice for one payment.
+      const alreadyApplied = await Member.findOne({ transactionId: razorpay_payment_id });
+      if (alreadyApplied) {
+        res.status(200).json({
+          success: true,
+          message: "Payment already verified",
+          payment_id: razorpay_payment_id,
+          order_id: razorpay_order_id,
+          receiptNo: alreadyApplied.receiptNo,
+          entity: alreadyApplied,
+        });
+        return;
+      }
+
+      const catKey = tier as MemberCategory;
       const CATEGORY_CODE_MAP: Record<string, string> = {
         Blue: "BL",
         Yellow: "YL",
@@ -317,18 +387,34 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
         Patron: "PAT",
       };
       const catCode = CATEGORY_CODE_MAP[catKey] || catKey.slice(0, 2).toUpperCase();
-      const periodMultiplier = Math.max(1, Math.min(10, Number(memberData.membershipPeriod) || 1));
+      const periodMultiplier = planYears;
 
       createdReceiptNo = await getNextReceiptNumber();
 
       if (memberData.isRenewal && memberData.memberNo) {
         // ── RENEWAL FLOW VIA RAZORPAY ──
-        const existing = await Member.findOne({
-          memberNo: { $regex: new RegExp(`^${escapeRegex(memberData.memberNo.trim())}$`, "i") },
-        });
+        const existing = await findMemberByNo(memberData.memberNo);
 
-        if (existing) {
+        if (!existing) {
+          res.status(404).json({
+            success: false,
+            message: `Membership ID not found. Your payment (${razorpay_payment_id}) is safe — please contact ISLAH to apply it.`,
+          });
+          return;
+        }
+
+        {
           const newValidTill = calculateMembershipRenewalExpiry(existing.validTill, periodMultiplier);
+
+          // "Change plan & renew" pays the new tier's price, so the card moves to that tier.
+          existing.category = catKey;
+          existing.annualFee = MEMBERSHIP_ANNUAL_FEES[tier];
+          // Contact details confirmed in the renewal form (a changed mobile is OTP-checked there).
+          if (typeof memberData.name === "string" && memberData.name.trim().length >= 2) existing.name = memberData.name.trim();
+          if (typeof memberData.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(memberData.email.trim()))
+            existing.email = memberData.email.trim().toLowerCase();
+          if (typeof memberData.phone === "string" && /^[0-9+]{8,15}$/.test(memberData.phone.replace(/[\s-]/g, "")))
+            existing.phone = memberData.phone.replace(/[\s-]/g, "");
 
           existing.validTill = newValidTill;
           existing.status = "Active";
@@ -377,7 +463,8 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
           name: (memberData.fullName || memberData.name || "").trim(),
           fatherName: memberData.fatherName,
           category: catKey,
-          annualFee: Number(memberData.amount || memberData.annualFee || 2500),
+          // Per-year fee of the tier; the total paid is annualFee × membershipPeriod.
+          annualFee: MEMBERSHIP_ANNUAL_FEES[tier],
           membershipPeriod: periodMultiplier,
           email: (memberData.email || "").trim(),
           phone: (memberData.mobile || memberData.phone || "").trim(),

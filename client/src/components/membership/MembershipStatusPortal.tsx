@@ -389,7 +389,8 @@ export function MembershipStatusPortal() {
         },
       });
 
-      // STEP 3: Verify Payment Signature on backend
+      // STEP 3: Verify Payment Signature on backend (money is taken from here on)
+      const paidId = paymentResult.razorpay_payment_id;
       const verifyData = await verifyPayment({
         razorpay_order_id: paymentResult.razorpay_order_id,
         razorpay_payment_id: paymentResult.razorpay_payment_id,
@@ -403,7 +404,22 @@ export function MembershipStatusPortal() {
           email: contact.email,
           phone: contact.phone,
         },
+      }).catch((verifyErr: any) => {
+        const base = verifyErr?.message || "We could not confirm your renewal.";
+        throw new Error(
+          base.includes(paidId)
+            ? base
+            : `${base} Your payment was received — please contact ISLAH with payment ID ${paidId}; do not pay again.`,
+        );
       });
+
+      // Never show "renewed" unless the server actually applied the payment.
+      if (!verifyData?.success) {
+        throw new Error(
+          verifyData?.message ||
+            `Payment received but the renewal could not be confirmed. Please contact ISLAH with payment ID ${paymentResult.razorpay_payment_id}.`,
+        );
+      }
 
       const validFrom = formatDisplayMonth(renewalDates.from);
       const validTill = formatDisplayMonth(renewalDates.till);

@@ -35,6 +35,7 @@ export function QuickMessageWidget() {
   const [errors, setErrors] = useState<Partial<Record<keyof Fields | "form", string>>>({});
   const [status, setStatus] = useState<"idle" | "loading" | "success">("idle");
   const [token, setToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const close = () => {
     setOpen(false);
@@ -93,6 +94,9 @@ export function QuickMessageWidget() {
       setV(EMPTY);
     } catch (err) {
       setStatus("idle");
+      // The security token was spent by this attempt; get a fresh one for the retry.
+      setToken("");
+      setTurnstileReset((n) => n + 1);
       setErrors({
         form: (err as Error).message || "Could not send your message. Please try again.",
       });
@@ -258,6 +262,7 @@ export function QuickMessageWidget() {
                     size="flexible"
                     theme="light"
                     action="contact"
+                    resetSignal={turnstileReset}
                     onSuccess={setToken}
                     onExpire={() => setToken("")}
                     onError={() => setToken("")}

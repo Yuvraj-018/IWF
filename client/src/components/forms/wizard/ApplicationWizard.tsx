@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
@@ -275,6 +275,9 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
   const [savedLabel, setSavedLabel] = useState<string | null>(null);
   const [draftReady, setDraftReady] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  // Files already uploaded in an earlier (failed) attempt are reused on retry, not re-sent.
+  const uploadedRef = useRef<Map<File, { name: string; url: string }>>(new Map());
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [reference, setReference] = useState<string | null>(null);
@@ -400,6 +403,10 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
   const handleSubmit = async () => {
     const e = validateStep(2);
     if (Object.keys(e).length) return showErrors(e);
+    if (!turnstileToken) {
+      toast.error("Please wait for the security check above the Submit button to finish, then submit.");
+      return;
+    }
     setSubmitting(true);
     setApiError(null);
     try {
@@ -407,8 +414,13 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
       const uploaded: Record<string, { name: string; url: string }> = {};
       for (const [key, f] of Object.entries(files)) {
         if (!f) continue;
-        const res = await uploadSingleFile(f.file, `islah/applications/${config.applicationType}`);
-        uploaded[key] = { name: f.name, url: res.url };
+        let done = uploadedRef.current.get(f.file);
+        if (!done) {
+          const res = await uploadSingleFile(f.file, `islah/applications/${config.applicationType}`);
+          done = { name: f.name, url: res.url };
+          uploadedRef.current.set(f.file, done);
+        }
+        uploaded[key] = done;
       }
 
       const sectorField = allFields(config).find((f) => f.type === "sectors");
@@ -451,8 +463,11 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
     } catch (err) {
       const msg =
         err instanceof Error && err.message ? err.message : "Could not submit your application.";
-      setApiError(`${msg} Please check your connection and try again — your answers are saved.`);
+      setApiError(`${msg} Please try again — your answers are saved.`);
       toast.error("Submission failed. Please try again.");
+      // The security token was used by this attempt; get a fresh one for the retry.
+      setTurnstileToken("");
+      setTurnstileReset((n) => n + 1);
     } finally {
       setSubmitting(false);
     }
@@ -916,6 +931,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
           <div className="pt-5 mt-5 border-t border-slate-100 space-y-3">
             <Turnstile
               action="application"
+              resetSignal={turnstileReset}
               onSuccess={setTurnstileToken}
               onExpire={() => setTurnstileToken("")}
               onError={() => setTurnstileToken("")}

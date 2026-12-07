@@ -77,6 +77,7 @@ const MemberSchema = new Schema<IMember>(
 // High-performance compound indexes for directory listing and search
 MemberSchema.index({ status: 1, validTill: 1, consentDisplay: 1 });
 MemberSchema.index({ phone: 1 });
+MemberSchema.index({ transactionId: 1 }, { sparse: true });
 MemberSchema.index({ email: 1 });
 MemberSchema.index({ category: 1, createdAt: -1 });
 

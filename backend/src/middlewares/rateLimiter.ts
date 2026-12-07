@@ -79,13 +79,25 @@ export const otpRateLimiter = createRateLimiter({
 });
 
 /**
- * 2. Form Submissions Limiter (Contact & Applications):
- * Max 5 submissions per 15 minutes per IP.
+ * 2. Form Submissions Limiter (Contact, Applications, Donations):
+ * Max 10 submissions per 15 minutes per IP. Many people share one IP (college / office / mobile
+ * carrier NAT), and one retry after a failed attempt must not lock a person out.
  */
 export const formSubmissionLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 5,
+  max: 10,
   message: "Too many form submissions from this network. Please try again after 15 minutes.",
+});
+
+/**
+ * 2b. Public file uploads (photos / CVs / documents attached to forms):
+ * Kept separate from form submissions: one application can carry 3–6 files, and counting them
+ * against the submission limit blocked people before they could press Submit.
+ */
+export const uploadRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  message: "Too many file uploads from this network. Please try again after 15 minutes.",
 });
 
 /**

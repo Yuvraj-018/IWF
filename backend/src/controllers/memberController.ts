@@ -18,15 +18,17 @@ import { syncToCommunityDirectory } from "../services/directorySyncService.js";
 import { projectMember, maskPhone, maskEmail } from "../utils/piiFilter.js";
 import { getActor, logAudit } from "../services/auditService.js";
 import { escapeRegex, maskPan } from "../utils/escapeRegex.js";
+import { MEMBERSHIP_ANNUAL_FEES } from "../config/membership.js";
 
+// Current card prices come from config/membership.ts; legacy categories map onto their card.
 const CATEGORY_FEE_MAP: Record<MemberCategory, number> = {
-  Community: 2500,
-  Contributing: 4000,
-  Patron: 6000,
-  Blue: 2500,
-  Yellow: 1000,
-  Green: 500,
-  Orange: 9600,
+  Community: MEMBERSHIP_ANNUAL_FEES.Blue,
+  Contributing: MEMBERSHIP_ANNUAL_FEES.Yellow,
+  Patron: MEMBERSHIP_ANNUAL_FEES.Green,
+  Blue: MEMBERSHIP_ANNUAL_FEES.Blue,
+  Yellow: MEMBERSHIP_ANNUAL_FEES.Yellow,
+  Green: MEMBERSHIP_ANNUAL_FEES.Green,
+  Orange: MEMBERSHIP_ANNUAL_FEES.Orange,
 };
 
 const CATEGORY_CODE_MAP: Record<MemberCategory, string> = {
@@ -92,7 +94,7 @@ export async function registerMember(req: Request, res: Response): Promise<void>
     const catKey = category as MemberCategory;
     const baseFee = CATEGORY_FEE_MAP[catKey] || 2500;
     const periodMultiplier = Math.max(1, Math.min(10, Number(membershipPeriod) || 1));
-    const annualFee = baseFee * periodMultiplier;
+    const annualFee = baseFee; // per year; total = annualFee × membershipPeriod
     const catCode = CATEGORY_CODE_MAP[catKey] || "MEM";
 
     const memberNo = await getNextMemberNumber(catCode);
@@ -448,7 +450,8 @@ export async function listMembers(req: Request, res: Response): Promise<void> {
   try {
     const { category, state, status, search } = req.query;
     const query: Record<string, any> = {};
-    const isAdmin = Boolean(req.headers.authorization);
+    // Set only when optionalAuthenticate verified a real admin token.
+    const isAdmin = Boolean((req as any).adminUser);
 
     if (!isAdmin) {
       // Filter Active by default for public directory

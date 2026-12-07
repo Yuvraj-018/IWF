@@ -32,6 +32,11 @@ export interface TurnstileProps {
   theme?: "light" | "dark" | "auto";
   size?: "normal" | "flexible" | "compact";
   className?: string;
+  /**
+   * Change this number to get a fresh challenge. A Turnstile token is single-use: once the server
+   * has checked it (even if the submission then failed), retrying with it is rejected.
+   */
+  resetSignal?: number;
 }
 
 /**
@@ -50,6 +55,7 @@ export function Turnstile({
   theme = "light",
   size = "normal",
   className = "",
+  resetSignal = 0,
 }: TurnstileProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
@@ -132,6 +138,18 @@ export function Turnstile({
       }
     };
   }, [siteKey, action, cdata, theme, size]);
+
+  useEffect(() => {
+    if (!resetSignal || !widgetIdRef.current || !window.turnstile) return;
+    try {
+      window.turnstile.reset(widgetIdRef.current);
+    } catch {
+      /* widget already gone */
+    }
+    setToken("");
+    onExpire?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetSignal]);
 
   return (
     <div className={`turnstile-wrapper my-2.5 ${className}`}>
