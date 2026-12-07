@@ -48,7 +48,7 @@ const WAYS_TO_GIVE: [string, string][] = [
     "Emergency / Humanitarian Support",
     "Help ISLAH respond with relief and rehabilitation when needs arise.",
   ],
-  ["Recurring Support", "Give every month or every year to help sustain ongoing programmes."],
+  ["Repeat Giving", "Return and give again whenever you wish to help sustain ongoing programmes."],
 ];
 
 const MORE_WAYS: [string, string][] = [

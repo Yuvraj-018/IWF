@@ -893,7 +893,7 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
                   <label className="block text-xs font-bold text-slate-700 mb-1">Donor PAN (Optional)</label>
                   <input
                     type="text"
-                    placeholder="ABCDE1234F"
+                    placeholder="ABCPE1234F"
                     value={directIncomeDonor.pan}
                     onChange={(e) => setDirectIncomeDonor({ ...directIncomeDonor, pan: e.target.value.toUpperCase() })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 font-mono"

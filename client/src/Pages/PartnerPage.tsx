@@ -28,6 +28,7 @@ import {
   CheckPills,
   FinalCta,
   FormSection,
+  BROCHURES,
   HeroActions,
   IconCards,
   JourneySteps,
@@ -76,12 +77,7 @@ export default function PartnerPage() {
         >
           <HeroActions
             primary={{ label: "Partner With ISLAH", target: "partner-form" }}
-            secondary={{ label: "Explore Partnership Options", target: "partnership-models" }}
-            community={{
-              label: "See our partner community",
-              to: "/about/community",
-              search: { tab: "partners" },
-            }}
+            brochure={{ label: "Partnership Brochure (PDF)", href: BROCHURES.organisation }}
           />
         </SubpageHeroCarousel>
 

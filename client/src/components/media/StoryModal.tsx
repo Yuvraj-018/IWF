@@ -53,7 +53,12 @@ export function StoryModal({ story, onClose }: StoryModalProps) {
           {story.quote && (
             <div className="p-4 rounded-xl bg-emerald-50 border-l-4 border-emerald-600 flex items-start gap-3">
               <Quote className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-              <p className="text-sm font-semibold italic text-emerald-950">"{story.quote}"</p>
+              <div>
+                <p className="text-sm font-semibold italic text-emerald-950">“{story.quote}”</p>
+                <p className="text-xs font-semibold text-emerald-800 mt-1.5">
+                  — {story.quoteBy || story.personName}
+                </p>
+              </div>
             </div>
           )}
 

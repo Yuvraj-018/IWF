@@ -17,6 +17,7 @@ import { generateReceiptPdfBuffer } from "../services/receiptPdfService.js";
 import { projectDonor } from "../utils/piiFilter.js";
 import { getActor, logAudit } from "../services/auditService.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
+import { isValidPan } from "../utils/pan.js";
 
 function maskEmail(email: string): string {
   if (!email || !email.includes("@")) return "***";
@@ -77,7 +78,7 @@ export async function createDonation(req: Request, res: Response): Promise<void>
       return;
     }
 
-    if (taxExemption && (!pan || !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i.test(pan))) {
+    if (taxExemption && !isValidPan(pan)) {
       res.status(400).json({ success: false, message: "A valid 10-character PAN is required for 80G tax exemption" });
       return;
     }
@@ -546,9 +547,8 @@ export async function createManualDonation(req: Request, res: Response): Promise
     }
 
     if (taxExemption && pan) {
-      const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
-      if (!panRegex.test(pan.toUpperCase())) {
-        res.status(400).json({ success: false, message: "Invalid PAN format. Must be 10 characters (e.g. ABCDE1234F)" });
+      if (!isValidPan(pan)) {
+        res.status(400).json({ success: false, message: "Invalid PAN. Must be 10 characters: 5 letters, 4 digits, 1 letter (e.g. ABCPE1234F)" });
         return;
       }
     }

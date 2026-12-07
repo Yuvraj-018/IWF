@@ -24,6 +24,7 @@ import {
   CheckPills,
   FinalCta,
   FormSection,
+  BROCHURES,
   HeroActions,
   IconCards,
   JourneySteps,
@@ -115,12 +116,7 @@ export default function MentorPage() {
         >
           <HeroActions
             primary={{ label: "Become a Mentor", target: "mentor-form" }}
-            secondary={{ label: "Explore Mentorship Options", target: "mentorship-areas" }}
-            community={{
-              label: "Meet our mentor community",
-              to: "/about/community",
-              search: { tab: "volunteers" },
-            }}
+            brochure={{ label: "Mentorship Handbook (PDF)", href: BROCHURES.getInvolved }}
           />
         </SubpageHeroCarousel>
 

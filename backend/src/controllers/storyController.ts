@@ -20,6 +20,7 @@ export async function listStories(req: Request, res: Response): Promise<void> {
         { personName: { $regex: q, $options: "i" } },
         { village: { $regex: q, $options: "i" } },
         { excerpt: { $regex: q, $options: "i" } },
+        { quote: { $regex: q, $options: "i" } },
       ];
     }
 
@@ -80,6 +81,8 @@ export async function createStory(req: Request, res: Response): Promise<void> {
       state: body.state || "Bihar",
       excerpt: body.excerpt,
       fullStory: body.fullStory,
+      quote: typeof body.quote === "string" ? body.quote.trim() : "",
+      quoteBy: typeof body.quoteBy === "string" ? body.quoteBy.trim() : "",
       image: body.image || "",
       videoUrl: body.videoUrl || "",
       impactMetrics: Array.isArray(body.impactMetrics)

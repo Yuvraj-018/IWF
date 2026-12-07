@@ -22,16 +22,10 @@ import {
   downloadDonationReceiptPdf,
   type DonationReceiptInfo,
 } from "@/components/documents/donationReceipt";
-import { formatDocMonth, useLogoDataUrl } from "@/components/documents/docUtils";
+import { formatDocLongDate, useLogoDataUrl } from "@/components/documents/docUtils";
 import { donorTierFor } from "@/components/documents/donorTier";
 import { ORG } from "@/components/documents/orgDetails";
-import {
-  FREQUENCY_LABEL,
-  PROGRAMME_MULTIPLE,
-  PROGRAMME_SPECIFIC,
-  RECOGNITION_LABEL,
-  RECURRING_AUTO_DEBIT_ENABLED,
-} from "@/content/donationContent";
+import { RECOGNITION_LABEL } from "@/content/donationContent";
 import { donorDisplayName, type DonationValues } from "./donationModel";
 
 export interface DonationOutcome {
@@ -191,12 +185,7 @@ function DonationSuccess({
   const svgRef = useRef<SVGSVGElement>(null);
   const [busy, setBusy] = useState<null | "receipt" | "card">(null);
 
-  const programme =
-    v.programmeChoice === PROGRAMME_SPECIFIC
-      ? v.programme
-      : v.programmeChoice === PROGRAMME_MULTIPLE
-        ? v.programmes.join(", ")
-        : v.programmeChoice || "Not specified";
+  const programme = v.programme || "Left to ISLAH — where the need is greatest";
 
   const receiptNo = outcome.receiptNo ?? "";
   const receipt: DonationReceiptInfo = {
@@ -215,7 +204,7 @@ function DonationSuccess({
     paymentMode: "Online",
     paymentStatus: "Successful",
     transactionId: outcome.paymentId ?? "",
-    frequency: FREQUENCY_LABEL[v.frequency],
+    frequency: "One Time",
     purpose: outcome.purpose ?? "General Support",
     beneficiary: v.patientSlug && v.patientName ? v.patientName : undefined,
   };
@@ -224,7 +213,7 @@ function DonationSuccess({
     donorName: donor,
     amount,
     cause: outcome.purpose ?? "ISLAH Programmes",
-    date: formatDocMonth(paidAt),
+    date: formatDocLongDate(paidAt),
     year: paidAt.getFullYear(),
     certificateNo: outcome.certificateNo || receiptNo.replace(/RCPT|REC/i, "CERT"),
   };
@@ -244,12 +233,11 @@ function DonationSuccess({
   const rows: [string, ReactNode][] = [
     ["Donor", donor],
     ["Donation Amount", fmtINR(amount)],
-    ["Support Area", v.supportAreas.join(", ")],
+    ["Support Area", v.supportArea],
     ["Programme / Initiative", programme],
     ...(v.patientSlug && v.patientName
       ? ([["Patient / Beneficiary", v.patientName]] as [string, string][])
       : []),
-    ["Donation Frequency", FREQUENCY_LABEL[v.frequency]],
     [
       "Payment Status",
       <span key="s" className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
@@ -330,13 +318,6 @@ function DonationSuccess({
             {tax &&
               "Tax-deduction documentation is issued only where ISLAH is eligible and the applicable requirements are met."}
           </p>
-          {v.frequency !== "One Time" && (
-            <p className="text-[11px] text-slate-500 text-center mt-1">
-              {RECURRING_AUTO_DEBIT_ENABLED
-                ? `Your ${v.frequency.toLowerCase()} mandate is active. You can cancel it at any time.`
-                : `Your ${v.frequency === "Monthly" ? "monthly" : "yearly"} pledge is recorded — nothing is charged automatically.`}
-            </p>
-          )}
         </div>
       </div>
 

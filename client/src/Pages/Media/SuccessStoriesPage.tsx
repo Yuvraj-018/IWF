@@ -26,6 +26,7 @@ const getInitialsAvatar = (name: string, category: string) => {
     case "women empowerment": c1 = "#db2777"; c2 = "#f43f5e"; break;
     case "livelihood": c1 = "#d97706"; c2 = "#f59e0b"; break;
     case "healthcare": c1 = "#2563eb"; c2 = "#3b82f6"; break;
+    case "critical patients": c1 = "#be123c"; c2 = "#e11d48"; break;
     case "agriculture": c1 = "#65a30d"; c2 = "#84cc16"; break;
     default: c1 = "#ea580c"; c2 = "#f97316"; break;
   }
@@ -255,6 +256,17 @@ export function SuccessStoriesPage() {
                           <p className="text-xs text-slate-600 mt-2.5 leading-relaxed line-clamp-3">
                             {story.excerpt}
                           </p>
+                          {story.quote && (
+                            <figure className="mt-3 rounded-xl bg-emerald-50/70 border-l-4 border-emerald-600 px-3.5 py-2.5">
+                              <Quote className="w-3.5 h-3.5 text-emerald-600 mb-1" />
+                              <blockquote className="text-xs italic text-emerald-950 leading-relaxed line-clamp-4">
+                                “{story.quote}”
+                              </blockquote>
+                              <figcaption className="text-[11px] font-semibold text-emerald-800 mt-1.5">
+                                — {story.quoteBy || story.personName}
+                              </figcaption>
+                            </figure>
+                          )}
                         </div>
 
                         <div className="pt-4 mt-3 border-t border-slate-100">

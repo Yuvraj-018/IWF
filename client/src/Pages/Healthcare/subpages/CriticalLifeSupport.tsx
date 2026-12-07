@@ -270,11 +270,11 @@ function BottomCTABanner() {
     "Every case is verified, and funds go directly to the hospital.",
   ];
 
-  // Past healthcare cases from the CMS (Success Stories → Healthcare).
+  // Past critical-patient cases from the CMS (Success Stories → Critical Patients).
   const [pastCases, setPastCases] = useState<SuccessStoryItem[]>([]);
   useEffect(() => {
     let cancelled = false;
-    fetchSuccessStories({ category: "Healthcare", limit: 3 }).then((res) => {
+    fetchSuccessStories({ category: "Critical Patients", limit: 3 }).then((res) => {
       if (!cancelled && res?.success && Array.isArray(res.data)) setPastCases(res.data.slice(0, 3));
     });
     return () => {
@@ -300,7 +300,7 @@ function BottomCTABanner() {
     }
   };
 
-  const storiesLink = { to: "/media/success-stories" as const, search: { category: "Healthcare" } };
+  const storiesLink = { to: "/media/success-stories" as const, search: { category: "Critical Patients" } };
 
   return (
     <section className={`bg-slate-50 border-y border-slate-200 ${SECTION}`}>

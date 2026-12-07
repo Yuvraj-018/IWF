@@ -24,7 +24,7 @@ export const Route = createFileRoute("/donate")({
       {
         name: "description",
         content:
-          "Make a one-time or recurring donation to ISLAH Welfare Foundation and choose the programme area you wish to support — education, healthcare, empowerment, livelihoods, environment and humanitarian relief.",
+          "Donate online to ISLAH Welfare Foundation and choose the programme area you wish to support — education, healthcare, empowerment, livelihoods, environment and humanitarian relief.",
       },
     ],
   }),

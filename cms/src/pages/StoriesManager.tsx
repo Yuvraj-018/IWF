@@ -19,6 +19,18 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+/** Must match the categories on the public Success Stories page (client mediaContent). */
+const STORY_CATEGORIES = [
+  "Education",
+  "Healthcare",
+  "Critical Patients",
+  "Livelihood",
+  "Women Empowerment",
+  "Agriculture",
+  "Environment",
+  "Community Development",
+];
+
 const getCategoryColors = (cat: string) => {
   switch (cat?.toLowerCase()) {
     case "education":
@@ -29,6 +41,8 @@ const getCategoryColors = (cat: string) => {
       return { bg: "bg-amber-50", text: "text-amber-800", border: "border-amber-200", gradient: ["#d97706", "#f59e0b"] };
     case "healthcare":
       return { bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-200", gradient: ["#2563eb", "#3b82f6"] };
+    case "critical patients":
+      return { bg: "bg-rose-50", text: "text-rose-700", border: "border-rose-200", gradient: ["#be123c", "#e11d48"] };
     case "agriculture":
       return { bg: "bg-lime-50", text: "text-lime-800", border: "border-lime-200", gradient: ["#65a30d", "#84cc16"] };
     default:
@@ -77,6 +91,8 @@ export default function StoriesManager() {
     state: "Bihar",
     excerpt: "",
     fullStory: "",
+    quote: "",
+    quoteBy: "",
     image: "",
     videoUrl: "",
     impactMetrics: "",
@@ -128,6 +144,8 @@ export default function StoriesManager() {
       state: "Bihar",
       excerpt: "",
       fullStory: "",
+      quote: "",
+      quoteBy: "",
       image: "",
       videoUrl: "",
       impactMetrics: "Verified Community Impact\nDirect Beneficiary Support",
@@ -147,6 +165,8 @@ export default function StoriesManager() {
       state: item.state || "Bihar",
       excerpt: item.excerpt,
       fullStory: item.fullStory,
+      quote: item.quote || "",
+      quoteBy: item.quoteBy || "",
       image: item.image || "",
       videoUrl: item.videoUrl || "",
       impactMetrics: Array.isArray(item.impactMetrics)
@@ -277,7 +297,7 @@ export default function StoriesManager() {
       {/* Filters & Search */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
         <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto scrollbar-none">
-          {["All Stories", "Education", "Healthcare", "Women Empowerment", "Livelihood", "Agriculture"].map((c) => (
+          {["All Stories", ...STORY_CATEGORIES].map((c) => (
             <button
               key={c}
               onClick={() => {
@@ -369,6 +389,12 @@ export default function StoriesManager() {
                     <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
                       "{item.excerpt}"
                     </p>
+
+                    {item.quote && (
+                      <p className="text-xs italic text-emerald-900 bg-emerald-50 border-l-4 border-emerald-500 rounded-r-lg px-3 py-2 line-clamp-2">
+                        “{item.quote}” <span className="not-italic font-semibold">— {item.quoteBy || item.personName}</span>
+                      </p>
+                    )}
 
                     {Array.isArray(item.impactMetrics) && item.impactMetrics.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-1">
@@ -470,11 +496,11 @@ export default function StoriesManager() {
                       onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                       className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-orange-500"
                     >
-                      <option value="Education">Education</option>
-                      <option value="Healthcare">Healthcare</option>
-                      <option value="Women Empowerment">Women Empowerment</option>
-                      <option value="Livelihood">Livelihood</option>
-                      <option value="Agriculture">Agriculture</option>
+                      {STORY_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -593,6 +619,31 @@ export default function StoriesManager() {
                     className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-orange-500"
                     placeholder="Complete narrative showing the background, intervention by IWF, and sustainable outcome..."
                   />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="block text-slate-700 font-bold mb-1">Testimonial (shown on the story card)</label>
+                    <textarea
+                      rows={2}
+                      maxLength={600}
+                      value={formData.quote}
+                      onChange={(e) => setFormData({ ...formData, quote: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-orange-500"
+                      placeholder="In their own words, e.g. “ISLAH stood by us when no one else did.”"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Testimonial By</label>
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={formData.quoteBy}
+                      onChange={(e) => setFormData({ ...formData, quoteBy: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-orange-500"
+                      placeholder="Defaults to beneficiary name"
+                    />
+                  </div>
                 </div>
 
                 <div>

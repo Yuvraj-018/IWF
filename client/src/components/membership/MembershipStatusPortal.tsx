@@ -136,7 +136,7 @@ const VERIFICATION_TYPE_LABEL: Record<string, string> = {
   authorisation_letter: "Authorisation Letter",
 };
 
-export function MembershipStatusPortal({ onOpenPolicy }: { onOpenPolicy: () => void }) {
+export function MembershipStatusPortal() {
   // Lookup
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
@@ -1138,16 +1138,25 @@ export function MembershipStatusPortal({ onOpenPolicy }: { onOpenPolicy: () => v
                   hasError={Boolean(errors.agree)}
                 >
                   My details are accurate and I agree to the{" "}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onOpenPolicy();
-                    }}
+                  <a
+                    href="/membership-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
                     className="text-brand-orange font-semibold underline underline-offset-2"
                   >
                     Membership Policy
-                  </button>
+                  </a>{" "}
+                  and{" "}
+                  <a
+                    href="/code-of-conduct"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="text-brand-orange font-semibold underline underline-offset-2"
+                  >
+                    Code of Conduct
+                  </a>
                   .
                 </CheckboxRow>
               </div>

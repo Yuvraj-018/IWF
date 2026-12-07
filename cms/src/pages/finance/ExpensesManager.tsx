@@ -916,7 +916,7 @@ function AddExpenseVoucherModal({
               <label className="text-[11px] font-bold text-slate-700">Payee PAN (optional)</label>
               <input
                 type="text"
-                placeholder="ABCDE1234F"
+                placeholder="ABCPE1234F"
                 value={formData.payeePan}
                 onChange={(e) => setFormData({ ...formData, payeePan: e.target.value.toUpperCase() })}
                 className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono uppercase focus:ring-2 focus:ring-purple-500 focus:outline-none"

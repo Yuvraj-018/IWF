@@ -23,6 +23,7 @@ import { DonationForm } from "@/components/donation/DonationForm";
 import { ORG } from "@/components/documents/orgDetails";
 import { useAllPatients } from "@/services/patientService";
 import {
+  GATEWAY_FEE_DISCLAIMER,
   OFFLINE_BANK_DETAILS,
   prefillFromSearch,
   type DonateSearch,
@@ -85,7 +86,7 @@ export default function DonatePage() {
         <SubpageHeroCarousel
           tag="DONATE • ISLAH WELFARE FOUNDATION"
           title="Donation & Community Support Form"
-          subtitle="Make a difference. Empower communities. Create lasting impact. Make a one-time or recurring contribution and choose the area you wish to support."
+          subtitle="Make a difference. Empower communities. Create lasting impact. Choose the area you wish to support and give securely online."
           breadcrumbs={[
             { label: "Get Involved", href: "/get-involved" },
             { label: "Donation & Support", href: "/donate-and-support" },
@@ -127,7 +128,7 @@ export default function DonatePage() {
                 <ReceiptText className="w-3.5 h-3.5 text-brand-orange" /> Instant receipt
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-brand-orange" /> No platform fee
+                <ShieldCheck className="w-3.5 h-3.5 text-brand-orange" /> UPI, cards & net banking
               </span>
             </div>
           )}
@@ -137,10 +138,14 @@ export default function DonatePage() {
           id="donation-form"
           eyebrow="Donation & Community Support Form"
           title="Make a Difference. Empower Communities. Create Lasting Impact."
-          desc="Your contribution can help ISLAH advance education, healthcare, women and youth empowerment, skills development, rural livelihoods, social justice, environmental sustainability and humanitarian relief. Complete this form to make a one-time or recurring contribution and select the area you wish to support."
+          desc="Choose a support area — or leave it to us — enter your amount and pay securely. Your receipt is emailed as soon as the payment is confirmed."
         >
           <DonationForm prefill={prefill} />
-          <p className="mt-4 text-xs text-slate-500 text-center">
+          <p className="mt-4 text-xs text-slate-600 leading-relaxed max-w-3xl mx-auto text-center">
+            <span className="font-semibold text-[#071527]">Disclaimer:</span>{" "}
+            {GATEWAY_FEE_DISCLAIMER}
+          </p>
+          <p className="mt-3 text-xs text-slate-500 text-center">
             Want to know how your contribution is used?{" "}
             <Link
               to="/donate-and-support"

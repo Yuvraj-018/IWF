@@ -243,7 +243,10 @@ export interface SuccessStoryItem {
   state: string;
   excerpt: string;
   fullStory: string;
+  /** Testimonial in the beneficiary's (or family's) own words. */
   quote?: string;
+  /** Who gave the testimonial; defaults to personName. */
+  quoteBy?: string;
   impactMetrics: string[];
   image: string;
 }
@@ -267,8 +270,10 @@ export const SUCCESS_STORIES_DATA = {
     "All Stories",
     "Education",
     "Healthcare",
+    "Critical Patients",
     "Livelihood",
     "Women Empowerment",
+    "Agriculture",
     "Environment",
     "Community Development",
   ],

@@ -20,7 +20,7 @@ export interface DonationCertificateData {
   donorName: string;
   amount: number;
   cause: string;
-  /** Display month, e.g. "November 2026". */
+  /** Date of donation, e.g. "5 November 2026". */
   date: string;
   year: number;
   certificateNo: string;
@@ -327,7 +327,7 @@ export const DonationCertificateSvg = forwardRef<
         letterSpacing="2.5"
         fill={MUTED}
       >
-        MONTH OF DONATION
+        DATE OF DONATION
       </text>
 
       {/* Signatory */}

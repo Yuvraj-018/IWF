@@ -22,6 +22,7 @@ import { volunteerFormConfig } from "@/components/forms/wizard/configs/volunteer
 import {
   FinalCta,
   FormSection,
+  BROCHURES,
   HeroActions,
   IconCards,
   JourneySteps,
@@ -60,12 +61,7 @@ export default function VolunteerPage() {
         >
           <HeroActions
             primary={{ label: "Volunteer With Us", target: "volunteer-form" }}
-            secondary={{ label: "Explore Volunteer Options", target: "opportunities" }}
-            community={{
-              label: "Meet our volunteer community",
-              to: "/about/community",
-              search: { tab: "volunteers" },
-            }}
+            brochure={{ label: "Volunteer Handbook (PDF)", href: BROCHURES.getInvolved }}
           />
         </SubpageHeroCarousel>
 

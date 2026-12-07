@@ -326,6 +326,7 @@ export async function generateAcknowledgementCardPdfBuffer(data: Acknowledgement
       const green = "#004724";
       const muted = "#64748b";
       const date = new Date(data.createdAt || Date.now()).toLocaleDateString("en-IN", {
+        day: "numeric",
         month: "long",
         year: "numeric",
       });
@@ -359,7 +360,7 @@ export async function generateAcknowledgementCardPdfBuffer(data: Acknowledgement
 
       const footY = H - 150;
       doc.font("Helvetica").fontSize(9).fillColor(muted);
-      doc.text("Date", 110, footY);
+      doc.text("Date of Donation", 110, footY);
       doc.text("Certificate No.", W / 2 - 90, footY, { width: 180, align: "center" });
       doc.text("Donation Reference", W - 290, footY, { width: 180, align: "right" });
       doc.font("Helvetica-Bold").fontSize(11).fillColor(navy);

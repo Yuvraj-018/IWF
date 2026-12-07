@@ -60,19 +60,19 @@ export function Field({
 }) {
   return (
     <div id={`field-${name}`} className={`scroll-mt-28 ${className}`}>
-      <label className="block text-xs font-semibold text-slate-700 mb-1">
+      <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">
         {label}
         {required && <span className="text-red-500 ml-0.5">*</span>}
         {optional && <span className="text-slate-400 font-normal ml-1">(Optional)</span>}
       </label>
       {children}
       {error ? (
-        <p className="mt-1 text-[11px] text-red-600 flex items-center gap-1">
-          <AlertCircle className="w-3 h-3 shrink-0" />
+        <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
           {error}
         </p>
       ) : hint ? (
-        <p className="mt-1 text-[11px] text-slate-500 leading-snug">{hint}</p>
+        <p className="mt-1 text-xs text-slate-600 leading-snug">{hint}</p>
       ) : null}
     </div>
   );
@@ -82,8 +82,8 @@ export function Field({
 export function SubHeading({ title, desc }: { title: string; desc?: string }) {
   return (
     <div className="pt-1">
-      <h4 className="text-sm font-semibold text-[#071527]">{title}</h4>
-      {desc && <p className="text-xs text-slate-500 mt-0.5">{desc}</p>}
+      <h4 className="text-[15px] font-semibold text-[#071527]">{title}</h4>
+      {desc && <p className="text-[13px] text-slate-600 mt-0.5 leading-relaxed">{desc}</p>}
     </div>
   );
 }
@@ -277,7 +277,7 @@ export function CheckChips({
             role="checkbox"
             aria-checked={checked}
             onClick={() => onToggle(opt)}
-            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg border text-left text-xs sm:text-[13px] transition ${
+            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-left text-[13px] sm:text-sm transition ${
               checked
                 ? "border-emerald-400 bg-emerald-50/70 text-emerald-900"
                 : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -323,7 +323,7 @@ export function RadioPills({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(opt)}
-            className={`px-3.5 py-2 rounded-lg border text-xs sm:text-[13px] transition ${
+            className={`px-3.5 py-2 rounded-lg border text-[13px] sm:text-sm transition ${
               active
                 ? "border-[#071527] bg-slate-50 text-[#071527] font-semibold ring-1 ring-[#071527]/20"
                 : hasError
@@ -378,10 +378,10 @@ export function RadioCards<T extends string>({
               {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
             </span>
             <span>
-              <span className="block text-xs sm:text-[13px] font-semibold text-[#071527]">
+              <span className="block text-[13px] sm:text-sm font-semibold text-[#071527]">
                 {opt.title}
               </span>
-              <span className="block text-[11px] text-slate-600 mt-0.5 leading-snug">
+              <span className="block text-xs text-slate-600 mt-0.5 leading-snug">
                 {opt.desc}
               </span>
             </span>
@@ -407,7 +407,7 @@ export function CheckboxRow({
 }) {
   return (
     <label
-      className={`flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer rounded-lg px-2 py-1.5 -mx-2 transition ${
+      className={`flex items-start gap-2.5 text-[13px] text-slate-700 cursor-pointer rounded-lg px-2 py-1.5 -mx-2 transition ${
         hasError ? "bg-red-50" : "hover:bg-slate-50"
       }`}
     >

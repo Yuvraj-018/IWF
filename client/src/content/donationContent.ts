@@ -15,8 +15,12 @@ export const SECTOR_AREAS = SECTOR_CATALOGUE.slice(0, 8).map((s) => s.name);
 export const GENERAL_SUPPORT = "General Support Across ISLAH's Programmes";
 export const NON_RECURRING_SUPPORT = "Non-recurring support to ISLAH";
 
-/** 1.2 Preferred Support Area — select one or more. */
-export const SUPPORT_AREAS = [...SECTOR_AREAS, GENERAL_SUPPORT, NON_RECURRING_SUPPORT];
+/** Preferred Support Area — one choice; General Support is the default and listed first. */
+export const SUPPORT_AREAS = [GENERAL_SUPPORT, ...SECTOR_AREAS, NON_RECURRING_SUPPORT];
+
+/** Healthcare area and the programme that individual patient appeals belong to. */
+export const HEALTHCARE_AREA = "Healthcare & Well-being";
+export const PATIENT_PROGRAMME = "Critical Life & Emergency Support (CLES)";
 
 /** Work-area codes used by the finance ledger. */
 export const AREA_WORK_CODES: Record<string, string> = {
@@ -93,51 +97,20 @@ export const SUPPORT_AREA_INFO: SupportAreaInfo[] = [
 // Form option lists
 // ============================================================================
 
-export const CONTRIBUTION_TYPES = [
-  "General Donation",
-  "Programme-Specific Donation",
-  "Community Initiative Donation",
-  "Emergency / Humanitarian Support",
-  "Other — Please Specify",
-];
-export const CONTRIBUTION_OTHER = "Other — Please Specify";
-
-export const PROGRAMME_SPECIFIC = "Select a Specific Programme";
-export const PROGRAMME_MULTIPLE = "Support Multiple Programmes";
-export const PROGRAMME_GENERAL = "General Organisational Support";
-export const PROGRAMME_RECOMMEND = "Recommend a Suitable Programme";
-/** 1.3 Preferred Programme / Initiative. */
-export const PROGRAMME_CHOICES = [
-  PROGRAMME_SPECIFIC,
-  PROGRAMME_MULTIPLE,
-  PROGRAMME_GENERAL,
-  PROGRAMME_RECOMMEND,
-];
-
 /** Suggested contributions (illustrative). */
 export const PRESET_AMOUNTS = [1000, 3000, 5000, 10000];
 export const MIN_DONATION = 100;
 /** Larger gifts go through bank transfer (payment-gateway per-transaction limits). */
 export const MAX_ONLINE_DONATION = 500000;
 
-export type DonationFrequency = "One Time" | "Monthly" | "Yearly";
-export const FREQUENCY_OPTIONS: { value: DonationFrequency; label: string }[] = [
-  { value: "One Time", label: "No, Just Once" },
-  { value: "Monthly", label: "Every Month" },
-  { value: "Yearly", label: "Every Year" },
-];
-export const FREQUENCY_LABEL: Record<DonationFrequency, string> = {
-  "One Time": "One-Time",
-  Monthly: "Recurring — Every Month",
-  Yearly: "Recurring — Every Year",
-};
-
 /**
- * Set to true only once e-mandate / subscription billing is live on the payment
- * gateway. While false, a recurring choice is recorded as a pledge with reminders
- * and nothing is debited automatically — the form tells the donor exactly this.
+ * Razorpay, ISLAH's payment gateway, deducts its transaction fee from every payment
+ * before settling it. Update these if ISLAH's Razorpay pricing plan changes.
  */
-export const RECURRING_AUTO_DEBIT_ENABLED = false;
+export const GATEWAY_NAME = "Razorpay";
+export const GATEWAY_FEE_PERCENT = 2;
+export const GATEWAY_FEE_GST_PERCENT = 18;
+export const GATEWAY_FEE_DISCLAIMER = `Please note that ${GATEWAY_NAME}, ISLAH's authorised payment gateway, deducts a transaction fee of approximately ${GATEWAY_FEE_PERCENT}% (plus GST at ${GATEWAY_FEE_GST_PERCENT}% on that fee) from every payment it processes. This fee is retained by the payment gateway and not by ISLAH; consequently, the net amount received by ISLAH is marginally lower than the amount contributed. No additional charge is levied on the donor, and the receipt is issued for the full amount paid.`;
 
 export const DONOR_INDIVIDUAL = "Individual";
 export const DONOR_ORGANISATION = "Organisation / Institution";
@@ -217,6 +190,24 @@ export function flatProgrammes(areas: string[]): string[] {
   return programmesForAreas(areas).flatMap((g) => g.programmes);
 }
 
+/** Programmes listed under one support area (empty for general support). */
+export function programmesForArea(area: string): string[] {
+  return SECTOR_PROGRAMMES[area] ?? [];
+}
+
+/** Type of contribution recorded with the donation, derived from what the donor chose. */
+export function contributionTypeFor(v: {
+  supportArea: string;
+  programme: string;
+  patientSlug: string;
+}): string {
+  if (v.patientSlug) return "Emergency / Humanitarian Support";
+  if (v.programme) return "Programme-Specific Donation";
+  if (v.supportArea === GENERAL_SUPPORT) return "General Donation";
+  if (v.supportArea === NON_RECURRING_SUPPORT) return "Non-recurring Support";
+  return "Programme Area Donation";
+}
+
 // ============================================================================
 // Prefill from links into /donate (programme pages, patients, campaigns)
 // ============================================================================
@@ -235,9 +226,7 @@ export interface DonateSearch {
 }
 
 export interface DonationPrefill {
-  contributionType?: string;
-  supportAreas?: string[];
-  programmeChoice?: string;
+  supportArea?: string;
   programme?: string;
   amount?: string;
   patientSlug?: string;
@@ -290,7 +279,7 @@ export function areaFromLabel(raw?: string): string | undefined {
       "health",
     )
   )
-    return "Healthcare & Well-being";
+    return HEALTHCARE_AREA;
   if (has("agri", "farm", "crop")) return "Agriculture & Rural Livelihoods";
   if (has("env", "green", "tree", "climate", "water", "plastic", "sustainab"))
     return "Environment & Sustainable Development";
@@ -343,10 +332,8 @@ export function prefillFromSearch(search: DonateSearch): DonationPrefill {
   if (patientSlug) {
     out.patientSlug = patientSlug;
     if (search.name) out.patientName = decodeURIComponent(search.name);
-    out.contributionType = "Emergency / Humanitarian Support";
-    out.supportAreas = ["Healthcare & Well-being"];
-    out.programmeChoice = PROGRAMME_SPECIFIC;
-    out.programme = "Critical Life & Emergency Support (CLES)";
+    out.supportArea = HEALTHCARE_AREA;
+    out.programme = PATIENT_PROGRAMME;
     out.contextLabel = search.name
       ? `Emergency patient support: ${decodeURIComponent(search.name)}`
       : "Emergency patient support";
@@ -357,8 +344,7 @@ export function prefillFromSearch(search: DonateSearch): DonationPrefill {
     const campaign = CAMPAIGNS_DATA[search.campaign];
     const title = campaign?.name ?? decodeURIComponent(search.campaign).replace(/-/g, " ");
     const area = areaFromLabel(campaign?.category);
-    out.contributionType = "Community Initiative Donation";
-    if (area) out.supportAreas = [area];
+    if (area) out.supportArea = area;
     out.purposeDetails = `Campaign: ${title}`;
     out.contextLabel = `Campaign: ${title}`;
     return out;
@@ -367,18 +353,12 @@ export function prefillFromSearch(search: DonateSearch): DonationPrefill {
   const rawType = search.financialType || search.program || search.type || search.cause;
   const area =
     areaFromLabel(rawType) ?? (search.initiative ? areaFromLabel(search.initiative) : undefined);
-  if (/emergency/i.test(rawType ?? "")) out.contributionType = "Emergency / Humanitarian Support";
-  if (area) out.supportAreas = [area];
-  if (area === GENERAL_SUPPORT) {
-    out.contributionType = "General Donation";
-    out.programmeChoice = PROGRAMME_GENERAL;
-  }
+  if (area) out.supportArea = area;
 
   if (search.initiative) {
     const programme = matchProgramme(search.initiative, area);
     if (programme) {
-      out.contributionType ??= "Programme-Specific Donation";
-      out.programmeChoice = PROGRAMME_SPECIFIC;
+      out.supportArea ??= SECTOR_AREAS.find((a) => programmesForArea(a).includes(programme));
       out.programme = programme;
       out.contextLabel = programme;
     } else if (!area || !tokens(search.initiative).every((t) => tokens(area).includes(t))) {
@@ -397,43 +377,35 @@ export function prefillFromSearch(search: DonateSearch): DonationPrefill {
 export const DONATION_FAQS: { q: string; a: string }[] = [
   {
     q: "How can I donate to ISLAH?",
-    a: "You can use the available online donation facility or the other payment methods officially provided by ISLAH.",
+    a: "Use the online donation form (UPI, cards and net banking through Razorpay), or give offline by bank transfer or cheque using the details on the donation page.",
   },
   {
     q: "Can I choose what my donation supports?",
-    a: "Where a programme designation option is available, you may indicate your preferred area. Allocation remains subject to programme requirements and ISLAH's applicable policies.",
+    a: "Yes. Choose a support area and, if you wish, a specific programme or patient. If you do not pick one, ISLAH allocates your contribution where the need is greatest.",
   },
   {
     q: "Can I make a recurring donation?",
-    a: "If recurring payments are enabled on the ISLAH donation system, you can choose the applicable recurring option.",
-  },
-  {
-    q: "Can I donate to a specific programme?",
-    a: "Where programme-specific support is available, you can select the relevant programme or initiative.",
+    a: "Automatic recurring payments are not available yet. Each online donation is a one-time payment; you are welcome to donate again whenever you like.",
   },
   {
     q: "Will I receive a donation receipt?",
-    a: "A receipt or acknowledgement should be issued according to the donation system and applicable documentation requirements.",
+    a: "Yes. A receipt and acknowledgement are emailed to you as soon as your payment is confirmed.",
+  },
+  {
+    q: "Can I request tax-deduction documentation?",
+    a: "Yes, where ISLAH is eligible and the legal requirements are met. Choose the tax-documentation option in the form and provide your PAN and full postal address.",
   },
   {
     q: "Can I remain anonymous?",
-    a: "Yes, where the donation system provides an anonymity option. ISLAH should respect the donor's applicable privacy preference.",
-  },
-  {
-    q: "Can I support ISLAH without donation?",
-    a: "Yes. You can volunteer, become a member, become a mentor, partner with ISLAH or contribute knowledge and skills.",
+    a: "Yes. Choose Private or Anonymous recognition in the form and your name will not be displayed publicly.",
   },
   {
     q: "Can organisations support ISLAH?",
-    a: "Yes. Organisations can explore programme support, CSR engagement, resource support or structured partnerships.",
+    a: "Yes. Organisations can donate through the same form, or explore CSR engagement, programme sponsorship and partnerships.",
   },
   {
-    q: "Can I request tax-related donation documentation?",
-    a: "If ISLAH is eligible to issue the relevant documentation and the applicable legal requirements are met, the appropriate documentation can be provided. Donors should retain the receipt and follow applicable tax rules.",
-  },
-  {
-    q: "How can I know more about ISLAH's work?",
-    a: "Explore our programmes, impact information, organisational information and relevant reports available through the website.",
+    q: "Can I support ISLAH without donating?",
+    a: "Yes. You can volunteer, become a member or mentor, or partner with ISLAH.",
   },
 ];
 

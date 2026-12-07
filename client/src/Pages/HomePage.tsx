@@ -1402,7 +1402,7 @@ function HeroCarouselSection() {
   return (
     <section
       id="hero-carousel"
-      className={`relative w-full select-none scroll-mt-20 overflow-hidden bg-slate-950 group h-[280px] sm:h-[360px] md:h-[420px] lg:h-[460px] xl:h-[490px] max-h-[calc(100vh-200px)] ${isPressed ? "cursor-grabbing" : "cursor-default"
+      className={`relative w-full select-none scroll-mt-20 overflow-hidden bg-slate-950 group aspect-video sm:aspect-auto sm:h-[360px] md:h-[420px] lg:h-[460px] xl:h-[490px] sm:max-h-[calc(100vh-200px)] ${isPressed ? "cursor-grabbing" : "cursor-default"
         }`}
       onMouseDown={() => setIsPressed(true)}
       onMouseUp={() => setIsPressed(false)}
@@ -1432,7 +1432,7 @@ function HeroCarouselSection() {
           <img
             src={slide.img}
             alt={slide.alt}
-            className="w-full h-full object-cover object-[center_35%]"
+            className="w-full h-full object-cover object-center sm:object-[center_35%]"
             draggable={false}
             loading="eager"
           />
@@ -1471,7 +1471,7 @@ function HeroCarouselSection() {
       </button>
 
       {/* Bottom Indicator */}
-      <div className="absolute bottom-3 sm:bottom-4 md:bottom-5 left-1/2 -translate-x-1/2 z-[5] flex items-center gap-2.5 sm:gap-3 bg-black/40 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full backdrop-blur-2xl border border-white/10 shadow-2xl">
+      <div className="absolute bottom-1.5 right-2 sm:right-auto sm:bottom-4 md:bottom-5 sm:left-1/2 sm:-translate-x-1/2 z-[5] flex items-center gap-2 sm:gap-3 bg-black/40 px-2.5 sm:px-4 py-1 sm:py-2.5 rounded-full backdrop-blur-2xl border border-white/10 shadow-2xl">
         {/* Toggle Pause / Resume Button */}
         <button
           onClick={(e) => {

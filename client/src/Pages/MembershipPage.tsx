@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
-  ArrowDown,
   ArrowRight,
   Briefcase,
   Check,
@@ -10,12 +9,11 @@ import {
   ChevronUp,
   GraduationCap,
   Heart,
-  UserCheck,
   Users,
 } from "lucide-react";
 import { Footer, Header, NotificationTicker, UtilityBar } from "@/components/layout/SiteLayout";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
-import { MembershipPolicyModal } from "@/components/membership/MembershipPolicyModal";
+import { BROCHURES, HeroActions } from "@/components/getInvolved/PageSections";
 import { MembershipApplicationForm } from "@/components/membership/MembershipApplicationForm";
 import { MembershipStatusPortal } from "@/components/membership/MembershipStatusPortal";
 import {
@@ -25,7 +23,6 @@ import {
 } from "@/components/membership/membershipConfig";
 
 export default function MembershipPage() {
-  const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
   // Applicant type & tier are shared between the tier cards and the application form
   const [formMode, setFormMode] = useState<FormMode>("individual");
   const [selectedTier, setSelectedTier] = useState<TierType>("Yellow");
@@ -66,31 +63,10 @@ export default function MembershipPage() {
             { label: "Become a Member" },
           ]}
         >
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <a
-              href="#membership-form"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand-orange hover:bg-orange-600 text-white font-semibold text-sm transition-all shadow-sm shadow-orange-950/20 active:scale-95"
-            >
-              <span>Become a Member</span>
-              <ArrowRight className="w-4 h-4" />
-            </a>
-
-            <a
-              href="#membership-options"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white font-medium text-sm transition-all active:scale-95"
-            >
-              <span>Membership Options</span>
-              <ArrowDown className="w-4 h-4" />
-            </a>
-
-            <a
-              href="#membership-status"
-              className="inline-flex items-center gap-1.5 text-xs text-white/80 hover:text-white underline underline-offset-4 ml-1 transition-colors"
-            >
-              <UserCheck className="w-3.5 h-3.5 text-brand-orange" />
-              <span>Already a member? Check Status / Renew</span>
-            </a>
-          </div>
+          <HeroActions
+            primary={{ label: "Become a Member", target: "membership-form" }}
+            brochure={{ label: "Membership Handbook (PDF)", href: BROCHURES.getInvolved }}
+          />
         </SubpageHeroCarousel>
 
         {/* ================================================================== */}
@@ -679,7 +655,6 @@ export default function MembershipPage() {
               onModeChange={setFormMode}
               tier={selectedTier}
               onTierChange={setSelectedTier}
-              onOpenPolicy={() => setIsPolicyModalOpen(true)}
             />
           </div>
         </section>
@@ -704,7 +679,7 @@ export default function MembershipPage() {
                 or switch to a different one.
               </p>
             </div>
-            <MembershipStatusPortal onOpenPolicy={() => setIsPolicyModalOpen(true)} />
+            <MembershipStatusPortal />
           </div>
         </section>
 
@@ -907,12 +882,6 @@ export default function MembershipPage() {
           </div>
         </section>
       </main>
-
-      {/* Official Membership Policy Modal */}
-      <MembershipPolicyModal
-        isOpen={isPolicyModalOpen}
-        onClose={() => setIsPolicyModalOpen(false)}
-      />
 
       <Footer />
     </div>

@@ -8,7 +8,7 @@ export const Route = createFileRoute("/donate-and-support")({
       {
         name: "description",
         content:
-          "Give with purpose. Support ISLAH's work across education, healthcare, women and youth empowerment, livelihoods, social justice, agriculture, environment and humanitarian relief — one-time, recurring or programme-specific.",
+          "Give with purpose. Support ISLAH's work across education, healthcare, women and youth empowerment, livelihoods, social justice, agriculture, environment and humanitarian relief — by area, programme or patient.",
       },
     ],
   }),

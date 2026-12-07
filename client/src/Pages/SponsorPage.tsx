@@ -20,6 +20,7 @@ import {
   CheckPills,
   FinalCta,
   FormSection,
+  BROCHURES,
   HeroActions,
   IconCards,
   JourneySteps,
@@ -69,12 +70,7 @@ export default function SponsorPage() {
         >
           <HeroActions
             primary={{ label: "Sponsor a Programme", target: "sponsor-form" }}
-            secondary={{ label: "Explore Sponsor Options", target: "what-to-sponsor" }}
-            community={{
-              label: "See our sponsor community",
-              to: "/about/community",
-              search: { tab: "partners" },
-            }}
+            brochure={{ label: "Programme Brochure (PDF)", href: BROCHURES.organisation }}
           />
         </SubpageHeroCarousel>
 

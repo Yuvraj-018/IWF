@@ -8,6 +8,10 @@ export interface ISuccessStory extends Document {
   state: string;
   excerpt: string;
   fullStory: string;
+  /** Testimonial in the beneficiary's (or family's) own words, shown on the story card. */
+  quote: string;
+  /** Who said it, e.g. "Rukhsana, mother of the patient". Defaults to personName. */
+  quoteBy: string;
   image: string;
   videoUrl?: string;
   impactMetrics: string[];
@@ -30,6 +34,8 @@ const SuccessStorySchema = new Schema<ISuccessStory>(
     state: { type: String, default: "Bihar" },
     excerpt: { type: String, required: true },
     fullStory: { type: String, required: true },
+    quote: { type: String, default: "", trim: true, maxlength: 600 },
+    quoteBy: { type: String, default: "", trim: true, maxlength: 120 },
     image: { type: String, default: "" },
     videoUrl: { type: String, default: "" },
     impactMetrics: [{ type: String }],

@@ -187,13 +187,11 @@ export function MembershipApplicationForm({
   onModeChange,
   tier,
   onTierChange,
-  onOpenPolicy,
 }: {
   mode: FormMode;
   onModeChange: (m: FormMode) => void;
   tier: TierType;
   onTierChange: (t: TierType) => void;
-  onOpenPolicy: () => void;
 }) {
   const [v, setValues] = useState<FormValues>(INITIAL);
   const [files, setFiles] = useState<Record<FileKey, UploadedFile | null>>({
@@ -382,7 +380,7 @@ export function MembershipApplicationForm({
       if (!isValidPhone(v.orgCountryCode, v.orgPhone))
         e.orgPhone = phoneError(v.orgCountryCode, v.orgPhone) ?? "Enter a valid contact number.";
       if (v.orgPan && v.orgCountry === "India" && !PAN_RE.test(v.orgPan))
-        e.orgPan = "PAN must be in the format ABCDE1234F.";
+        e.orgPan = "Enter a valid PAN: 5 letters, 4 digits, 1 letter (e.g. ABCCE1234F).";
       req("orgAddress", v.orgAddress, "Enter the registered office address.");
       req("orgCity", v.orgCity, "Enter the city or district.");
       req("orgState", v.orgState, "Select or enter the state / union territory.");
@@ -1201,7 +1199,7 @@ export function MembershipApplicationForm({
                     </Field>
                     <Field name="orgPan" label="PAN / Tax ID" optional error={err("orgPan")}>
                       {textInput("orgPan", {
-                        placeholder: "ABCDE1234F",
+                        placeholder: "ABCCE1234F",
                         maxLength: 20,
                         sanitize: (s) => s.toUpperCase().replace(/\s/g, ""),
                       })}
@@ -1845,16 +1843,25 @@ export function MembershipApplicationForm({
                   hasError={has("declPolicy")}
                 >
                   I have read and agree to the{" "}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onOpenPolicy();
-                    }}
+                  <a
+                    href="/membership-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
                     className="text-brand-orange font-semibold underline underline-offset-2"
                   >
-                    Membership Policy & Code of Conduct
-                  </button>
+                    Membership Policy
+                  </a>{" "}
+                  and{" "}
+                  <a
+                    href="/code-of-conduct"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="text-brand-orange font-semibold underline underline-offset-2"
+                  >
+                    Code of Conduct
+                  </a>
                   {isOrg
                     ? ", and the organisation will comply with the applicable requirements."
                     : ", and agree to comply with the applicable requirements."}

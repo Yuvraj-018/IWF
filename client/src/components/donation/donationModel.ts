@@ -1,26 +1,18 @@
-import type {
-  DocumentationPreference,
-  DonationFrequency,
-  RecognitionPreference,
-} from "@/content/donationContent";
+import type { DocumentationPreference, RecognitionPreference } from "@/content/donationContent";
 import { DONOR_ORGANISATION } from "@/content/donationContent";
 
 /** Answers held by the Donation & Community Support Form. */
 export interface DonationValues {
   // 01 — Contribution
-  contributionType: string;
-  contributionOther: string;
-  supportAreas: string[];
-  programmeChoice: string;
+  /** One support area; General Support by default. */
+  supportArea: string;
+  /** Optional programme within the area — empty means ISLAH decides. */
   programme: string;
-  programmes: string[];
   patientSlug: string;
   /** Name of the chosen patient, kept so review, receipt and card can show it. */
   patientName: string;
   amountPreset: string;
   amount: string;
-  frequency: DonationFrequency;
-  recurringAck: boolean;
   purposeDetails: string;
   // 02 — Donor
   donorCategory: string;

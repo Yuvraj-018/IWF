@@ -235,14 +235,28 @@ export function FinalCta({
 }
 
 /** Hero action buttons used inside SubpageHeroCarousel. */
+/** Official brochures opened from the Get Involved hero sections. */
+const DOCS = "https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev/docs";
+export const BROCHURES = {
+  getInvolved: `${DOCS}/get_involved_and_volunteer_handbook.pdf`,
+  organisation: `${DOCS}/islah_foundation_brochure.pdf`,
+} as const;
+
+export const HERO_PRIMARY_BTN =
+  "inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand-orange hover:bg-orange-600 text-white font-semibold text-sm transition-all active:scale-95";
+export const HERO_SECONDARY_BTN =
+  "inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white font-medium text-sm transition-all active:scale-95 disabled:opacity-60";
+
+/**
+ * The two hero buttons every Get Involved page uses: the primary action scrolls to
+ * the page's form, the secondary opens that page's brochure (PDF) in a new tab.
+ */
 export function HeroActions({
   primary,
-  secondary,
-  community,
+  brochure,
 }: {
   primary: { label: string; target: string };
-  secondary: { label: string; target: string };
-  community?: { label: string; to: string; search?: Record<string, string> };
+  brochure: { label: string; href: string };
 }) {
   const scroll = (id: string) => {
     const el = document.getElementById(id);
@@ -254,29 +268,12 @@ export function HeroActions({
   };
   return (
     <div className="flex flex-wrap items-center gap-3 pt-2">
-      <button
-        type="button"
-        onClick={() => scroll(primary.target)}
-        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand-orange hover:bg-orange-600 text-white font-semibold text-sm transition-all active:scale-95"
-      >
+      <button type="button" onClick={() => scroll(primary.target)} className={HERO_PRIMARY_BTN}>
         {primary.label} <ArrowRight className="w-4 h-4" />
       </button>
-      <button
-        type="button"
-        onClick={() => scroll(secondary.target)}
-        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white font-medium text-sm transition-all active:scale-95"
-      >
-        {secondary.label}
-      </button>
-      {community && (
-        <Link
-          to={community.to}
-          search={community.search as never}
-          className="inline-flex items-center gap-1.5 text-xs text-white/80 hover:text-white underline underline-offset-4 ml-1 transition-colors"
-        >
-          {community.label}
-        </Link>
-      )}
+      <a href={brochure.href} target="_blank" rel="noopener noreferrer" className={HERO_SECONDARY_BTN}>
+        <FileText className="w-4 h-4" /> {brochure.label}
+      </a>
     </div>
   );
 }

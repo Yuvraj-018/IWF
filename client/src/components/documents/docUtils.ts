@@ -71,6 +71,11 @@ export function formatDocDate(d: Date): string {
   return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+/** "5 November 2026" — used where the exact date matters, e.g. the donation certificate. */
+export function formatDocLongDate(d: Date): string {
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
+
 /**
  * "November 2026". Donations and memberships are recorded by month — a payment on
  * 2 November and on 28 November both count as November.

@@ -19,6 +19,7 @@ import {
   HandHeart,
   Globe2,
   Quote,
+  FileText,
 } from "lucide-react";
 import {
   Footer,
@@ -29,6 +30,7 @@ import {
 } from "@/components/layout/SiteLayout";
 import type { RoleType } from "@/components/forms/RoleFormModal";
 import { StandardPageHero } from "@/components/layout/StandardPageHero";
+import { BROCHURES } from "@/components/getInvolved/PageSections";
 
 export default function GetInvolvedPage() {
   const { settings } = useSiteSettings();
@@ -67,10 +69,12 @@ export default function GetInvolvedPage() {
               Choose How to Join <ArrowRight className="w-4 h-4" />
             </button>
             <a
-              href="/volunteer"
+              href={BROCHURES.getInvolved}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-6 py-3 rounded-xl transition text-xs sm:text-sm uppercase tracking-wider"
             >
-              Volunteer Page
+              <FileText className="w-4 h-4" /> Get Involved Handbook
             </a>
           </div>
         </StandardPageHero>

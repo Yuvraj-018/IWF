@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ChevronDown,
   Info,
   Lock,
   Pencil,
@@ -15,7 +16,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import {
-  CheckChips,
   CheckboxRow,
   CityField,
   Field,
@@ -37,40 +37,30 @@ import {
   isValidPhone,
   phoneError,
 } from "@/components/forms/formRules";
-import { DOC_ACCEPT } from "@/components/forms/wizard/fieldKit";
 import { INDIAN_STATES } from "@/content/locations";
 import {
   AREA_WORK_CODES,
-  CONTRIBUTION_OTHER,
-  CONTRIBUTION_TYPES,
   DOCUMENTATION_OPTIONS,
   DONOR_CATEGORIES,
   DONOR_INDIVIDUAL,
   DONOR_ORGANISATION,
-  FREQUENCY_LABEL,
-  FREQUENCY_OPTIONS,
+  GATEWAY_FEE_DISCLAIMER,
   GENERAL_SUPPORT,
+  HEALTHCARE_AREA,
   HEAR_ABOUT_OPTIONS,
   MAX_ONLINE_DONATION,
   MIN_DONATION,
+  NON_RECURRING_SUPPORT,
   ORGANISATION_TYPES,
+  PATIENT_PROGRAMME,
   PRESET_AMOUNTS,
-  PROGRAMME_CHOICES,
-  PROGRAMME_GENERAL,
-  PROGRAMME_MULTIPLE,
-  PROGRAMME_RECOMMEND,
-  PROGRAMME_SPECIFIC,
   RECOGNITION_LABEL,
   RECOGNITION_OPTIONS,
-  RECURRING_AUTO_DEBIT_ENABLED,
   SECTOR_AREAS,
   SUPPORT_AREAS,
-  flatProgrammes,
-  programmesForAreas,
-  type DocumentationPreference,
-  type DonationFrequency,
+  contributionTypeFor,
+  programmesForArea,
   type DonationPrefill,
-  type RecognitionPreference,
 } from "@/content/donationContent";
 import { ORG } from "@/components/documents/orgDetails";
 import { amountInWords } from "@/components/documents/docUtils";
@@ -92,22 +82,16 @@ import { donorDisplayName, type DonationValues } from "./donationModel";
 // State
 // ============================================================================
 
-type FileKey = "panCard" | "supportingDoc" | "photo" | "orgLogo";
+type FileKey = "panCard" | "photo" | "orgLogo";
 type Files = Record<FileKey, UploadedFile | null>;
 
 const INITIAL: DonationValues = {
-  contributionType: "",
-  contributionOther: "",
-  supportAreas: [],
-  programmeChoice: "",
+  supportArea: GENERAL_SUPPORT,
   programme: "",
-  programmes: [],
   patientSlug: "",
   patientName: "",
   amountPreset: "5000",
   amount: "5000",
-  frequency: "One Time",
-  recurringAck: false,
   purposeDetails: "",
   donorCategory: DONOR_INDIVIDUAL,
   fullName: "",
@@ -141,9 +125,10 @@ const INITIAL: DonationValues = {
   optUpdates: false,
 };
 
-const NO_FILES: Files = { panCard: null, supportingDoc: null, photo: null, orgLogo: null };
+const NO_FILES: Files = { panCard: null, photo: null, orgLogo: null };
 
-const DRAFT_KEY = "islah_donation_draft";
+/** v2: single support area, no contribution type or frequency. */
+const DRAFT_KEY = "islah_donation_draft_v2";
 /** Never kept in the browser draft. */
 const PRIVATE_KEYS: (keyof DonationValues)[] = ["pan"];
 
@@ -173,25 +158,18 @@ const isOrg = (v: DonationValues) => v.donorCategory === DONOR_ORGANISATION;
 // Derived labels (review, receipt, payload)
 // ============================================================================
 
-function contributionLabel(v: DonationValues) {
-  return v.contributionType === CONTRIBUTION_OTHER
-    ? `Other — ${v.contributionOther.trim()}`
-    : v.contributionType;
-}
+const LEFT_TO_ISLAH = "Left to ISLAH — where the need is greatest";
 
 function programmeLabel(v: DonationValues) {
-  if (v.programmeChoice === PROGRAMME_SPECIFIC) return v.programme;
-  if (v.programmeChoice === PROGRAMME_MULTIPLE) return v.programmes.join(", ");
-  return v.programmeChoice || "Not specified";
+  return v.programme || LEFT_TO_ISLAH;
 }
 
 /** Short purpose used on the receipt and acknowledgement card. */
 function purposeLabel(v: DonationValues) {
   if (v.patientSlug && v.patientName) return `Medical support for ${v.patientName}`;
-  const sectors = v.supportAreas.filter((a) => SECTOR_AREAS.includes(a));
-  if (v.programmeChoice === PROGRAMME_SPECIFIC && v.programme) return v.programme;
-  if (sectors.length === 1) return sectors[0];
-  if (sectors.length > 1) return "Multiple ISLAH Programme Areas";
+  if (v.programme) return v.programme;
+  if (SECTOR_AREAS.includes(v.supportArea)) return v.supportArea;
+  if (v.supportArea === NON_RECURRING_SUPPORT) return NON_RECURRING_SUPPORT;
   return "General Support — ISLAH Programmes";
 }
 
@@ -206,30 +184,13 @@ function validateStep(step: number, v: DonationValues, files: Files): FieldError
   };
 
   if (step === 0) {
-    need("contributionType", Boolean(v.contributionType), "Please select an option.");
-    if (v.contributionType === CONTRIBUTION_OTHER)
-      need(
-        "contributionOther",
-        v.contributionOther.trim().length >= 3,
-        "Please specify the contribution type.",
-      );
-    need("supportAreas", v.supportAreas.length > 0, "Please select at least one support area.");
-    if (v.programmeChoice === PROGRAMME_SPECIFIC)
-      need("programme", Boolean(v.programme), "Please select a programme.");
-    if (v.programmeChoice === PROGRAMME_MULTIPLE)
-      need("programmes", v.programmes.length >= 2, "Please select at least two programmes.");
+    need("supportArea", Boolean(v.supportArea), "Please select a support area.");
     const amount = Number(v.amount);
     if (!v.amount || !amount) e.amount = "Please enter your donation amount.";
     else if (amount < MIN_DONATION)
       e.amount = `The minimum online donation is ${fmtINR(MIN_DONATION)}.`;
     else if (amount > MAX_ONLINE_DONATION)
       e.amount = `For contributions above ${fmtINR(MAX_ONLINE_DONATION)}, please use bank transfer or contact us.`;
-    if (v.frequency !== "One Time")
-      need(
-        "recurringAck",
-        v.recurringAck,
-        "Please confirm you understand how recurring support works.",
-      );
   }
 
   if (step === 1) {
@@ -286,10 +247,14 @@ function validateStep(step: number, v: DonationValues, files: Files): FieldError
       );
       const pan = v.pan.toUpperCase();
       if (!pan) e.pan = "Please enter the donor's PAN.";
-      else if (!PAN_RE.test(pan)) e.pan = "Enter a valid PAN, e.g. ABCDE1234F.";
+      else if (pan.length !== 10)
+        e.pan = "PAN has 10 characters: 5 letters, 4 digits and 1 letter (e.g. ABCPE1234F).";
+      else if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan))
+        e.pan = "PAN format is 5 letters, then 4 digits, then 1 letter (e.g. ABCPE1234F).";
+      else if (!PAN_RE.test(pan))
+        e.pan =
+          "This PAN is not valid. The 4th letter must be a valid holder type (e.g. P individual, C company, F firm, T trust, H HUF) and the digits cannot be 0000.";
       else if (pan === ORG.pan) e.pan = "This is ISLAH's PAN. Please enter the donor's own PAN.";
-      else if (!org && pan[3] !== "P")
-        e.pan = "For an individual, the 4th character of the PAN is 'P'. Please check the PAN.";
     }
   }
 
@@ -449,23 +414,19 @@ export function DonationForm({
     clearError(key);
   };
 
-  /** Keeps programme selections in step with the chosen support areas. */
-  const setSupportAreas = (areas: string[]) => {
-    const available = flatProgrammes(areas);
-    const hasSectors = available.length > 0;
-    patch({
-      supportAreas: areas,
-      programme: available.includes(v.programme) ? v.programme : "",
-      programmes: v.programmes.filter((p) => available.includes(p)),
-      programmeChoice:
-        !hasSectors &&
-        (v.programmeChoice === PROGRAMME_SPECIFIC || v.programmeChoice === PROGRAMME_MULTIPLE)
-          ? ""
-          : v.programmeChoice,
-      patientSlug: areas.includes("Healthcare & Well-being") ? v.patientSlug : "",
-      patientName: areas.includes("Healthcare & Well-being") ? v.patientName : "",
-    });
+  /** Choosing a new area clears the programme and patient picked under the old one. */
+  const setSupportArea = (area: string) => {
+    if (area === v.supportArea) return;
+    patch({ supportArea: area, programme: "", patientSlug: "", patientName: "" });
   };
+
+  /** A programme other than CLES cannot carry a patient choice. */
+  const setProgramme = (programme: string) =>
+    patch(
+      programme === PATIENT_PROGRAMME
+        ? { programme }
+        : { programme, patientSlug: "", patientName: "" },
+    );
 
   // ---------------------------------------------------------------- navigation
   const scrollToTop = () =>
@@ -504,33 +465,17 @@ export function DonationForm({
   // ---------------------------------------------------------------- derived
   const amount = Number(v.amount) || 0;
   const tier = donorTierFor(amount);
-  const sectorAreas = v.supportAreas.filter((a) => SECTOR_AREAS.includes(a));
-  const programmeGroups = programmesForAreas(sectorAreas);
-  const programmeOptions = programmeGroups.length
-    ? PROGRAMME_CHOICES
-    : [PROGRAMME_GENERAL, PROGRAMME_RECOMMEND];
-  const showPatients = v.supportAreas.includes("Healthcare & Well-being");
+  const isSectorArea = SECTOR_AREAS.includes(v.supportArea);
   const patientRemaining = selectedPatient
     ? Math.max((selectedPatient.neededAmount || 0) - (selectedPatient.raisedAmount || 0), 0)
     : 0;
 
   const choosePatient = (p: Patient | null) => {
     if (!p) return patch({ patientSlug: "", patientName: "" });
-    const changes: Partial<DonationValues> = { patientSlug: p.slug, patientName: p.name };
-    if (!v.contributionType) changes.contributionType = "Emergency / Humanitarian Support";
-    if (
-      !v.programmeChoice ||
-      v.programmeChoice === PROGRAMME_GENERAL ||
-      v.programmeChoice === PROGRAMME_RECOMMEND
-    ) {
-      changes.programmeChoice = PROGRAMME_SPECIFIC;
-      changes.programme = "Critical Life & Emergency Support (CLES)";
-    }
-    patch(changes);
+    patch({ patientSlug: p.slug, patientName: p.name, programme: PATIENT_PROGRAMME });
   };
   const tax = v.documentation === "tax";
   const org = isOrg(v);
-  const freqWord = v.frequency === "Monthly" ? "month" : "year";
 
   // ---------------------------------------------------------------- payment
   const handlePay = async () => {
@@ -547,15 +492,8 @@ export function DonationForm({
     setPayNotice(null);
     const donorName = donorDisplayName(v);
     const purpose = purposeLabel(v);
-    const primaryArea = sectorAreas[0];
-
-    const financialType =
-      sectorAreas.length === 1
-        ? primaryArea
-        : sectorAreas.length
-          ? "Multiple Programme Areas"
-          : "General Donation";
-    const workAreaId = sectorAreas.length === 1 ? AREA_WORK_CODES[primaryArea] : undefined;
+    const financialType = isSectorArea ? v.supportArea : "General Donation";
+    const workAreaId = isSectorArea ? AREA_WORK_CODES[v.supportArea] : undefined;
     // Razorpay allows 15 notes of up to 256 characters each.
     const gatewayNotes = Object.fromEntries(
       Object.entries({
@@ -570,8 +508,7 @@ export function DonationForm({
         cause: purpose,
         workAreaId,
         patientSlug: v.patientSlug,
-        frequency: v.frequency,
-        reminder: v.frequency === "One Time" ? "None" : v.frequency,
+        frequency: "One Time",
         pan: tax ? v.pan.toUpperCase() : undefined,
       })
         .filter(([, x]) => x)
@@ -629,9 +566,8 @@ export function DonationForm({
         return undefined;
       }
     };
-    const [panFileUrl, supportingDocUrl, donorPhotoUrl, orgLogoUrl] = await Promise.all([
+    const [panFileUrl, donorPhotoUrl, orgLogoUrl] = await Promise.all([
       tax ? upload("panCard", "donations/pan", true) : Promise.resolve(undefined),
-      upload("supportingDoc", "donations/documents", true),
       upload("photo", "donors/photos"),
       v.recognition === "public" && org
         ? upload("orgLogo", "donors/logos")
@@ -648,7 +584,6 @@ export function DonationForm({
 
     try {
       const { verifyPayment } = await import("@/services/donationService");
-      const recurring = v.frequency !== "One Time";
       const res = await verifyPayment({
         razorpay_order_id: payment.razorpay_order_id,
         razorpay_payment_id: payment.razorpay_payment_id,
@@ -665,9 +600,9 @@ export function DonationForm({
           pincode: v.pin,
           financialType,
           workAreaId,
-          frequency: v.frequency,
-          reminder: v.frequency === "One Time" ? "None" : v.frequency,
-          recurringPledge: recurring,
+          frequency: "One Time",
+          reminder: "None",
+          recurringPledge: false,
           amount,
           taxExemption: tax,
           pan: tax ? v.pan.toUpperCase() : undefined,
@@ -678,10 +613,10 @@ export function DonationForm({
           isPublicConsent: v.recognition === "public",
           metadata: {
             source: "donation-form-v2",
-            contributionType: contributionLabel(v),
-            supportAreas: v.supportAreas,
-            programmeChoice: v.programmeChoice,
-            programmes: v.programmeChoice === PROGRAMME_SPECIFIC ? [v.programme] : v.programmes,
+            contributionType: contributionTypeFor(v),
+            supportAreas: [v.supportArea],
+            programmeChoice: v.programme ? "Specific Programme" : LEFT_TO_ISLAH,
+            programmes: v.programme ? [v.programme] : [],
             purpose,
             purposeDetails: v.purposeDetails.trim(),
             patientName: v.patientSlug ? v.patientName : undefined,
@@ -699,7 +634,6 @@ export function DonationForm({
             country: v.country,
             documentation: v.documentation,
             legalName: tax ? v.legalName.trim() : undefined,
-            supportingDocUrl,
             orgLogoUrl,
             hearAbout: v.hearAbout,
             comments: v.comments.trim(),
@@ -707,7 +641,6 @@ export function DonationForm({
             displayName: v.recognition === "public" ? v.displayName.trim() || donorName : undefined,
             displayOrgName: v.recognition === "public" ? v.displayOrgName.trim() : undefined,
             recognitionLevel: tier.label,
-            recurringAutoDebit: recurring ? RECURRING_AUTO_DEBIT_ENABLED : undefined,
             communicationConsent: v.optUpdates,
             declarations: {
               accurate: v.declAccurate,
@@ -766,14 +699,14 @@ export function DonationForm({
     children: React.ReactNode,
     first = false,
   ) => (
-    <div className={first ? "space-y-3.5" : "pt-5 mt-5 border-t border-slate-100 space-y-3.5"}>
+    <div className={first ? "space-y-4" : "pt-6 mt-6 border-t border-slate-200 space-y-4"}>
       <SubHeading title={title} desc={desc} />
       {children}
     </div>
   );
   const grid = (children: React.ReactNode, cols: 2 | 3 = 2) => (
     <div
-      className={`grid gap-x-4 gap-y-3.5 ${cols === 3 ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"}`}
+      className={`grid gap-x-4 gap-y-4 ${cols === 3 ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"}`}
     >
       {children}
     </div>
@@ -815,196 +748,114 @@ export function DonationForm({
         undefined,
         <>
           <Field
-            name="contributionType"
-            label="Contribution Type"
-            required
-            error={err("contributionType")}
-          >
-            <RadioPills
-              options={CONTRIBUTION_TYPES}
-              value={v.contributionType}
-              onChange={(x) => {
-                const changes: Partial<DonationValues> = { contributionType: x };
-                if (x === "General Donation" && !v.supportAreas.length) {
-                  changes.supportAreas = [GENERAL_SUPPORT];
-                  changes.programmeChoice = v.programmeChoice || PROGRAMME_GENERAL;
-                }
-                patch(changes);
-              }}
-              hasError={Boolean(err("contributionType"))}
-            />
-          </Field>
-          {v.contributionType === CONTRIBUTION_OTHER && (
-            <Field
-              name="contributionOther"
-              label="Please specify"
-              required
-              error={err("contributionOther")}
-            >
-              {textInput("contributionOther", {
-                placeholder: "Type of contribution",
-                maxLength: 100,
-              })}
-            </Field>
-          )}
-
-          <Field
-            name="supportAreas"
+            name="supportArea"
             label="Preferred Support Area"
             required
-            hint="Select one or more. Choose General Support if you would like ISLAH to allocate your contribution according to current priorities."
-            error={err("supportAreas")}
+            hint="Choose one. Programmes are optional — if you do not pick one, ISLAH will direct your contribution where it is needed most."
+            error={err("supportArea")}
           >
-            <CheckChips
-              options={SUPPORT_AREAS}
-              selected={v.supportAreas}
-              onToggle={(o) =>
-                setSupportAreas(
-                  v.supportAreas.includes(o)
-                    ? v.supportAreas.filter((x) => x !== o)
-                    : [...v.supportAreas, o],
-                )
-              }
-              hasError={Boolean(err("supportAreas"))}
-            />
-          </Field>
-
-          <Field
-            name="programmeChoice"
-            label="Preferred Programme / Initiative"
-            optional
-            hint={
-              programmeGroups.length
-                ? "Programme options follow the support areas you selected."
-                : "Select one of the eight programme areas above to choose specific programmes."
-            }
-          >
-            <RadioPills
-              options={programmeOptions}
-              value={v.programmeChoice}
-              onChange={(x) => set("programmeChoice", x)}
-            />
-          </Field>
-
-          {v.programmeChoice === PROGRAMME_SPECIFIC && programmeGroups.length > 0 && (
-            <Field name="programme" label="Programme" required error={err("programme")}>
-              <select
-                value={v.programme}
-                onChange={(e) => set("programme", e.target.value)}
-                className={inputClass(Boolean(err("programme")))}
-              >
-                <option value="" disabled>
-                  Select a programme
-                </option>
-                {programmeGroups.map((g) => (
-                  <optgroup key={g.area} label={g.area}>
-                    {g.programmes.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </Field>
-          )}
-
-          {v.programmeChoice === PROGRAMME_MULTIPLE && programmeGroups.length > 0 && (
-            <Field
-              name="programmes"
-              label="Programmes"
-              required
-              hint="Select two or more."
-              error={err("programmes")}
-            >
-              <div className="space-y-3">
-                {programmeGroups.map((g) => (
-                  <div key={g.area}>
-                    {programmeGroups.length > 1 && (
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
-                        {g.area}
-                      </p>
+            <SupportAreaPicker
+              value={v.supportArea}
+              onChange={setSupportArea}
+              hasError={Boolean(err("supportArea"))}
+              renderDetails={(area) => {
+                const programmes = programmesForArea(area);
+                if (!programmes.length) return null;
+                const isHealthcare = area === HEALTHCARE_AREA;
+                return (
+                  <div className="space-y-3">
+                    <label className="block">
+                      <span className="block text-[13px] font-semibold text-slate-700 mb-1.5">
+                        Programme <span className="font-normal text-slate-500">(Optional)</span>
+                      </span>
+                      <select
+                        value={v.programme}
+                        onChange={(e) => setProgramme(e.target.value)}
+                        className={inputClass(false)}
+                      >
+                        <option value="">Any programme (ISLAH decides)</option>
+                        {programmes.map((p) => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {isHealthcare && (
+                      <div>
+                        <span className="block text-[13px] font-semibold text-slate-700 mb-1.5">
+                          Support a specific patient{" "}
+                          <span className="font-normal text-slate-500">(Optional)</span>
+                        </span>
+                        <PatientPicker
+                          patients={patients}
+                          loading={patientsLoading}
+                          value={v.patientSlug}
+                          onChange={choosePatient}
+                        />
+                        <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+                          Choosing a patient directs your contribution to their verified treatment
+                          under {PATIENT_PROGRAMME}.
+                        </p>
+                      </div>
                     )}
-                    <CheckChips
-                      options={g.programmes}
-                      selected={v.programmes}
-                      onToggle={(o) =>
-                        set(
-                          "programmes",
-                          v.programmes.includes(o)
-                            ? v.programmes.filter((x) => x !== o)
-                            : [...v.programmes, o],
-                        )
-                      }
-                      hasError={Boolean(err("programmes"))}
-                    />
+                    {isHealthcare && selectedPatient && (
+                      <div className="rounded-lg border border-slate-200 bg-white p-3 text-[13px] text-slate-700 leading-relaxed space-y-1.5">
+                        <p>
+                          Your contribution will be directed to{" "}
+                          <strong className="font-semibold text-[#071527]">
+                            {selectedPatient.name}
+                          </strong>
+                          's treatment. If their verified need is already fully met, ISLAH will
+                          use it for other patients under the same programme, in line with its{" "}
+                          <Link
+                            to="/donation-policy"
+                            target="_blank"
+                            className="text-brand-orange font-semibold underline underline-offset-2"
+                          >
+                            Donation Policy
+                          </Link>
+                          .
+                        </p>
+                        {patientRemaining >= MIN_DONATION && (
+                          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span>
+                              Still needed:{" "}
+                              <strong className="font-semibold text-[#071527]">
+                                {fmtINR(patientRemaining)}
+                              </strong>
+                            </span>
+                            {patientRemaining <= MAX_ONLINE_DONATION &&
+                              amount !== patientRemaining && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    patch({
+                                      amount: String(patientRemaining),
+                                      amountPreset: "Other",
+                                    })
+                                  }
+                                  className="text-xs font-semibold text-brand-orange hover:text-orange-700 underline underline-offset-2"
+                                >
+                                  Donate the remaining amount
+                                </button>
+                              )}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
-                ))}
-              </div>
-            </Field>
-          )}
-
-          {showPatients && (
-            <Field
-              name="patientSlug"
-              label="Support a specific patient"
-              optional
-              hint="Direct your contribution to a verified patient's treatment, or let ISLAH support the patient whose need is greatest."
-            >
-              <PatientPicker
-                patients={patients}
-                loading={patientsLoading}
-                value={v.patientSlug}
-                onChange={choosePatient}
-              />
-            </Field>
-          )}
-          {showPatients && selectedPatient && (
-            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-700 leading-relaxed space-y-1.5">
-              <p>
-                Your contribution will be directed to{" "}
-                <strong className="font-semibold text-[#071527]">{selectedPatient.name}</strong>'s
-                treatment. If their verified need is already fully met, ISLAH will use it for other
-                patients under the same programme, in line with its{" "}
-                <Link
-                  to="/donation-policy"
-                  target="_blank"
-                  className="text-brand-orange font-semibold underline underline-offset-2"
-                >
-                  Donation Policy
-                </Link>
-                .
-              </p>
-              {patientRemaining >= MIN_DONATION && (
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span>
-                    Still needed:{" "}
-                    <strong className="font-semibold text-[#071527]">
-                      {fmtINR(patientRemaining)}
-                    </strong>
-                  </span>
-                  {patientRemaining <= MAX_ONLINE_DONATION && amount !== patientRemaining && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        patch({ amount: String(patientRemaining), amountPreset: "Other" })
-                      }
-                      className="text-[11px] font-semibold text-brand-orange hover:text-orange-700 underline underline-offset-2"
-                    >
-                      Donate the remaining amount
-                    </button>
-                  )}
-                </p>
-              )}
-            </div>
-          )}
+                );
+              }}
+            />
+          </Field>
         </>,
         true,
       )}
 
       {block(
-        "Donation Amount & Frequency",
-        "The suggested amounts are illustrative. You may enter another amount, subject to applicable payment-gateway limits.",
+        "Donation Amount",
+        "Online donations are one-time payments. Choose a suggested amount or enter your own.",
         <>
           <Field
             name="amount"
@@ -1060,66 +911,6 @@ export function DonationForm({
               </div>
             </div>
           </Field>
-
-          <Field name="frequency" label="Donation Frequency" required>
-            <RadioPills
-              options={FREQUENCY_OPTIONS.map((o) => o.label)}
-              value={FREQUENCY_OPTIONS.find((o) => o.value === v.frequency)?.label ?? ""}
-              onChange={(label) =>
-                patch({
-                  frequency: FREQUENCY_OPTIONS.find((o) => o.label === label)?.value ?? "One Time",
-                  recurringAck: false,
-                })
-              }
-            />
-          </Field>
-
-          {v.frequency !== "One Time" && (
-            <div
-              id="field-recurringAck"
-              className={`scroll-mt-28 rounded-lg border p-3.5 space-y-2 ${
-                err("recurringAck")
-                  ? "border-red-300 bg-red-50/40"
-                  : "border-amber-200 bg-amber-50/50"
-              }`}
-            >
-              <p className="flex items-start gap-2 text-xs text-slate-700 leading-relaxed">
-                <Info className="w-4 h-4 text-amber-600 shrink-0 mt-px" />
-                {RECURRING_AUTO_DEBIT_ENABLED ? (
-                  <span>
-                    You will authorise a {v.frequency.toLowerCase()} payment mandate of{" "}
-                    <strong>{fmtINR(amount)}</strong> with the payment gateway. It renews every{" "}
-                    {freqWord} until you cancel it, which you can do at any time through the gateway
-                    link in your confirmation email or by writing to {ORG.email}.
-                  </span>
-                ) : (
-                  <span>
-                    Today's payment of <strong>{fmtINR(amount || 0)}</strong> is your first{" "}
-                    {freqWord}ly contribution. Automatic debits (e-mandates) are not yet enabled on
-                    ISLAH's payment gateway, so{" "}
-                    <strong>nothing will be charged automatically</strong>. Your {freqWord}ly pledge
-                    is recorded with this donation; make each next contribution on this page, and
-                    stop whenever you like.
-                  </span>
-                )}
-              </p>
-              <CheckboxRow
-                checked={v.recurringAck}
-                onChange={(c) => set("recurringAck", c)}
-                required
-                hasError={Boolean(err("recurringAck"))}
-              >
-                I understand that nothing is charged automatically and that I make each future
-                contribution myself.
-              </CheckboxRow>
-              {err("recurringAck") && (
-                <p className="text-[11px] text-red-600 flex items-center gap-1">
-                  <AlertCircle className="w-3 h-3 shrink-0" />
-                  {err("recurringAck")}
-                </p>
-              )}
-            </div>
-          )}
 
           <Field name="purposeDetails" label="Additional Purpose Details" optional>
             <textarea
@@ -1201,6 +992,19 @@ export function DonationForm({
                 <Field name="email" label="Email Address" required error={err("email")}>
                   {textInput("email", { type: "email", placeholder: "name@organisation.org" })}
                 </Field>
+                <Field
+                  name="photo"
+                  label="Photo"
+                  optional
+                  hint="Used only with your recognition choice."
+                >
+                  <FileUpload
+                    value={files.photo}
+                    onChange={(f) => setFile("photo", f)}
+                    accept="image/*"
+                    imageOnly
+                  />
+                </Field>
               </>
             ) : (
               <>
@@ -1216,6 +1020,22 @@ export function DonationForm({
                     maxLength: 60,
                     name: true,
                   })}
+                </Field>
+                <Field name="email" label="Email Address" required error={err("email")}>
+                  {textInput("email", { type: "email", placeholder: "name@example.com" })}
+                </Field>
+                <Field
+                  name="photo"
+                  label="Photo"
+                  optional
+                  hint="Used only with your recognition choice."
+                >
+                  <FileUpload
+                    value={files.photo}
+                    onChange={(f) => setFile("photo", f)}
+                    accept="image/*"
+                    imageOnly
+                  />
                 </Field>
                 <Field
                   name="phone"
@@ -1245,15 +1065,6 @@ export function DonationForm({
                     onChange={(p) => set("whatsapp", p)}
                     hasError={Boolean(err("whatsapp"))}
                   />
-                </Field>
-                <Field
-                  name="email"
-                  label="Email Address"
-                  required
-                  error={err("email")}
-                  className="sm:col-span-2"
-                >
-                  {textInput("email", { type: "email", placeholder: "name@example.com" })}
                 </Field>
               </>
             ),
@@ -1371,7 +1182,7 @@ export function DonationForm({
               hasError={Boolean(err("documentation"))}
             />
           </Field>
-          <p className="text-[11px] text-slate-500 leading-snug">
+          <p className="text-xs text-slate-600 leading-snug">
             Tax-related documentation is subject to ISLAH's eligibility, applicable registration or
             approval status, the nature of the contribution and the legal requirements in force.
           </p>
@@ -1397,10 +1208,10 @@ export function DonationForm({
                     name="pan"
                     label="Donor's PAN"
                     required
-                    hint="Enter the donor's own PAN — not ISLAH's PAN."
+                    hint="10 characters: 5 letters, 4 digits, 1 letter. Enter the donor's own PAN, not ISLAH's."
                     error={err("pan")}
                   >
-                    {textInput("pan", { placeholder: "ABCDE1234F", maxLength: 10, upper: true })}
+                    {textInput("pan", { placeholder: "ABCPE1234F", maxLength: 10, upper: true })}
                   </Field>
                   <Field
                     name="panCard"
@@ -1417,7 +1228,7 @@ export function DonationForm({
                   </Field>
                 </>,
               )}
-              <p className="text-[11px] text-slate-600 leading-snug">
+              <p className="text-xs text-slate-600 leading-snug">
                 Your postal address, city, state, country and PIN above are used on the tax
                 documentation. ISLAH provides tax-related documentation only where legally
                 authorised and the relevant conditions are satisfied. A donation does not
@@ -1428,46 +1239,13 @@ export function DonationForm({
         </>,
       )}
 
-      {block(
-        "04 — Supporting Documents",
-        "Optional, where applicable. Routine donors do not need to upload a photograph or identity proof — share documents only if ISLAH has asked for them for a specific verification or statutory purpose. Files are stored securely.",
-        grid(
-          <>
-            <Field
-              name="supportingDoc"
-              label="Supporting Document"
-              optional
-              hint="PDF, JPG, PNG or Word."
-            >
-              <FileUpload
-                value={files.supportingDoc}
-                onChange={(f) => setFile("supportingDoc", f)}
-                accept={DOC_ACCEPT}
-              />
-            </Field>
-            <Field
-              name="photo"
-              label="Photo"
-              optional
-              hint="Used only with your recognition choice."
-            >
-              <FileUpload
-                value={files.photo}
-                onChange={(f) => setFile("photo", f)}
-                accept="image/*"
-                imageOnly
-              />
-            </Field>
-          </>,
-        ),
-      )}
     </>
   );
 
   const stepPreferences = (
     <>
       {block(
-        "05 — Additional Information",
+        "04 — Additional Information",
         undefined,
         grid(
           <>
@@ -1495,7 +1273,7 @@ export function DonationForm({
       )}
 
       {block(
-        "06 — Donor Recognition & Privacy",
+        "05 — Donor Recognition & Privacy",
         "Public recognition is optional and does not affect the ability to donate. Donor contact details and transaction information will not be published.",
         <>
           <Field
@@ -1577,7 +1355,7 @@ export function DonationForm({
       )}
 
       {block(
-        "07 — Declaration & Consent",
+        "06 — Declaration & Consent",
         "Mandatory declarations",
         <div className="space-y-1">
           {(
@@ -1641,7 +1419,7 @@ export function DonationForm({
               </CheckboxRow>
             </div>
           ))}
-          <p className="text-xs font-semibold text-[#071527] pt-3">
+          <p className="text-[13px] font-semibold text-[#071527] pt-3">
             Optional Communication Preference
           </p>
           <CheckboxRow checked={v.optUpdates} onChange={(c) => set("optUpdates", c)}>
@@ -1674,9 +1452,7 @@ export function DonationForm({
       step: 0,
       title: "Contribution",
       rows: [
-        ["Contribution Type", contributionLabel(v)],
-        ["Donation Frequency", FREQUENCY_LABEL[v.frequency]],
-        ["Support Area", v.supportAreas.join(", ")],
+        ["Support Area", v.supportArea],
         ["Programme / Initiative", programmeLabel(v)],
         ["Patient / Beneficiary", v.patientSlug ? v.patientName || "Selected patient" : ""],
         ["Donation Purpose", v.purposeDetails.trim() || purposeLabel(v)],
@@ -1713,7 +1489,7 @@ export function DonationForm({
                 <button
                   type="button"
                   onClick={() => goTo(g.step)}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-orange hover:text-orange-700 px-1.5 py-0.5 rounded hover:bg-orange-50 transition"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand-orange hover:text-orange-700 px-1.5 py-0.5 rounded hover:bg-orange-50 transition"
                 >
                   <Pencil className="w-3 h-3" /> Edit
                 </button>
@@ -1722,7 +1498,7 @@ export function DonationForm({
                 {g.rows
                   .filter(([, text]) => text)
                   .map(([label, text]) => (
-                    <div key={label} className="flex justify-between gap-3 text-xs sm:text-[13px]">
+                    <div key={label} className="flex justify-between gap-3 text-[13px] sm:text-sm">
                       <dt className="text-slate-500 shrink-0 max-w-[45%]">{label}</dt>
                       <dd className="text-slate-800 text-right min-w-0 break-words">{text}</dd>
                     </div>
@@ -1732,12 +1508,12 @@ export function DonationForm({
           ))}
         </div>
         <div className="px-4 py-3 border-t border-slate-200 bg-slate-50/70 space-y-1.5">
-          <div className="flex justify-between text-xs sm:text-[13px]">
+          <div className="flex justify-between text-[13px] sm:text-sm">
             <span className="text-slate-500">Donation Amount</span>
             <span className="text-slate-800">{fmtINR(amount)}</span>
           </div>
-          <div className="flex justify-between text-xs sm:text-[13px]">
-            <span className="text-slate-500">Processing / platform fee</span>
+          <div className="flex justify-between text-[13px] sm:text-sm">
+            <span className="text-slate-500">Additional charge to you</span>
             <span className="text-slate-800">₹0</span>
           </div>
           <div className="flex justify-between items-baseline pt-1.5 border-t border-slate-200">
@@ -1749,14 +1525,13 @@ export function DonationForm({
         </div>
       </div>
 
-      <p className="text-[11px] text-slate-500 leading-relaxed">
-        ISLAH does not add any processing or platform fee — you pay exactly {fmtINR(amount)}
-        {v.frequency !== "One Time" &&
-          (RECURRING_AUTO_DEBIT_ENABLED
-            ? ` every ${freqWord}`
-            : ` today, as the first of your ${freqWord}ly contributions`)}
-        . Your bank or card issuer may apply its own charges.
-      </p>
+      <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-[13px] sm:text-sm text-slate-700 leading-relaxed">
+        <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <p>
+          <strong className="font-semibold text-[#071527]">Payment gateway charges: </strong>
+          {GATEWAY_FEE_DISCLAIMER} Your bank or card issuer may apply its own charges.
+        </p>
+      </div>
 
       <div className="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-xs text-slate-700 leading-relaxed">
         <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-px" />
@@ -1845,9 +1620,8 @@ export function DonationForm({
             </span>
           )}
           {amount >= MIN_DONATION && (
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] text-slate-600">
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs text-slate-600">
               <span className="font-semibold text-[#071527]">{fmtINR(amount)}</span>
-              {v.frequency !== "One Time" && <span>/ {freqWord}</span>}
               <span className="text-slate-300">·</span>
               {tier.label}
             </span>
@@ -1865,12 +1639,12 @@ export function DonationForm({
         </div>
       </div>
 
-      <div className="p-5 sm:p-7">
+      <div className="px-4 py-5 sm:p-7">
         <div className="mb-5">
-          <h3 className="text-base sm:text-lg font-semibold text-[#071527]">
-            {step === LAST ? "08 — Review & Secure Payment" : STEPS[step].title}
+          <h3 className="text-lg sm:text-xl font-semibold text-[#071527]">
+            {step === LAST ? "07 — Review & Secure Payment" : STEPS[step].title}
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-[13px] text-slate-600 mt-1">
             {STEPS[step].intro}{" "}
             {step < LAST && (
               <>
@@ -1925,6 +1699,81 @@ export function DonationForm({
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// Support area picker (one area; its programmes open beneath it)
+// ============================================================================
+
+function SupportAreaPicker({
+  value,
+  onChange,
+  hasError,
+  renderDetails,
+}: {
+  value: string;
+  onChange: (area: string) => void;
+  hasError?: boolean;
+  renderDetails: (area: string) => React.ReactNode;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      className={`rounded-xl border divide-y overflow-hidden ${
+        hasError ? "border-red-300 divide-red-100" : "border-slate-200 divide-slate-200"
+      }`}
+    >
+      {SUPPORT_AREAS.map((area) => {
+        const active = value === area;
+        const expandable = programmesForArea(area).length > 0;
+        const details = active ? renderDetails(area) : null;
+        return (
+          <div key={area} className={active ? "bg-orange-50/40" : "bg-white"}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={active}
+              aria-expanded={expandable ? active : undefined}
+              onClick={() => onChange(area)}
+              className={`w-full flex items-center gap-3 px-4 py-3 text-left transition ${
+                active ? "" : "hover:bg-slate-50"
+              }`}
+            >
+              <span
+                className={`w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center shrink-0 ${
+                  active ? "border-brand-orange bg-brand-orange" : "border-slate-300 bg-white"
+                }`}
+              >
+                {active && <span className="w-2 h-2 rounded-full bg-white" />}
+              </span>
+              <span
+                className={`flex-1 min-w-0 text-sm leading-snug ${
+                  active || area === NON_RECURRING_SUPPORT
+                    ? "font-semibold text-[#071527]"
+                    : "text-slate-700"
+                } ${area === NON_RECURRING_SUPPORT ? "font-bold" : ""}`}
+              >
+                {area}
+                {area === GENERAL_SUPPORT && (
+                  <span className="ml-2 align-middle inline-flex px-1.5 py-px rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
+                    Default
+                  </span>
+                )}
+              </span>
+              {expandable && (
+                <ChevronDown
+                  className={`w-4 h-4 shrink-0 transition-transform ${
+                    active ? "rotate-180 text-brand-orange" : "text-slate-400"
+                  }`}
+                />
+              )}
+            </button>
+            {details && <div className="px-4 pb-4 sm:pl-11">{details}</div>}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -1988,7 +1837,7 @@ function PatientPicker({
           className={row(!value)}
         >
           {radio(!value)}
-          <span className="text-xs sm:text-[13px] font-semibold text-[#071527]">
+          <span className="text-[13px] sm:text-sm font-semibold text-[#071527]">
             Any patient — where the need is greatest
           </span>
         </button>
@@ -2028,7 +1877,7 @@ function PatientPicker({
               )}
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2">
-                  <span className="text-xs sm:text-[13px] font-semibold text-[#071527] truncate">
+                  <span className="text-[13px] sm:text-sm font-semibold text-[#071527] truncate">
                     {p.name}
                   </span>
                   {p.urgent && (
@@ -2037,7 +1886,7 @@ function PatientPicker({
                     </span>
                   )}
                 </span>
-                <span className="block text-[11px] text-slate-500 truncate">
+                <span className="block text-xs text-slate-600 truncate">
                   {[p.disease, p.hospital].filter(Boolean).join(" · ")}
                 </span>
                 {needed > 0 && (
@@ -2045,7 +1894,7 @@ function PatientPicker({
                     <span className="h-1 flex-1 max-w-40 rounded-full bg-slate-200 overflow-hidden">
                       <span className="block h-full bg-emerald-500" style={{ width: `${pct}%` }} />
                     </span>
-                    <span className="text-[10px] text-slate-500 shrink-0">
+                    <span className="text-[11px] text-slate-600 shrink-0">
                       {remaining > 0 ? `${fmtINR(remaining)} still needed` : "Fully funded"}
                     </span>
                   </span>
