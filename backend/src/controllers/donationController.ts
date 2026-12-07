@@ -216,6 +216,8 @@ export async function createDonation(req: Request, res: Response): Promise<void>
       isPublicConsent,
       receiptNo,
       certificateNo,
+      email: trimmedEmail,
+      phone: trimmedPhone,
     }).catch((e) => console.warn("Donor directory sync warning:", e));
 
     // Dispatch Official 80G Donation Receipt Email with PDF Attachment (Async, Non-blocking)

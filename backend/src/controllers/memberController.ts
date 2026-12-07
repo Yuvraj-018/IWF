@@ -230,6 +230,8 @@ export async function registerMember(req: Request, res: Response): Promise<void>
       memberNo,
       receiptNo,
       certificateNo: memberCertNo,
+      email: member.email,
+      phone: member.phone,
     }).catch((e) => console.warn("Member directory sync warning:", e));
 
     // Dispatch welcome / membership card email
@@ -614,6 +616,8 @@ export async function toggleMemberVisibility(req: Request, res: Response): Promi
       memberNo: member.memberNo,
       receiptNo: member.receiptNo,
       certificateNo: member.certificateNo,
+      email: member.email,
+      phone: member.phone,
     });
 
     invalidateCache("members");
@@ -851,6 +855,8 @@ export async function renewMember(req: Request, res: Response): Promise<void> {
       memberNo: member.memberNo,
       receiptNo: renewalReceiptNo,
       certificateNo: member.certificateNo || `CERT-${member.memberNo}`,
+      email: member.email,
+      phone: member.phone,
     }).catch((err) =>
       console.warn("Directory sync warning during renewal:", err)
     );

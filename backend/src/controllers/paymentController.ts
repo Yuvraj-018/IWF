@@ -411,6 +411,8 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
         isPublicConsent,
         receiptNo: createdReceiptNo,
         certificateNo: createdCertificateNo,
+        email: donationData.email,
+        phone: donationData.phone,
       }).catch((e) => console.warn("Donor directory sync warning:", e));
 
       // Dispatch 80G Donation Receipt email with PDF Attachment
@@ -726,6 +728,8 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
           memberNo,
           receiptNo: createdReceiptNo,
           certificateNo: memberCertNo,
+          email: member.email,
+          phone: member.phone,
         }).catch((e) => console.warn("Member directory sync warning:", e));
 
         // Dispatch Membership card welcome email
