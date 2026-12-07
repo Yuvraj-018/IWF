@@ -101,6 +101,16 @@ export const uploadRateLimiter = createRateLimiter({
 });
 
 /**
+ * 2c. "Do I already have a membership?" check in the membership form. Limited so it cannot be
+ * used to test long lists of emails or numbers.
+ */
+export const membershipCheckLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  max: 15,
+  message: "Too many checks from this network. Please try again in a few minutes.",
+});
+
+/**
  * 3. Payment Order Creation Limiter:
  * Max 10 order initializations per 10 minutes per IP to prevent payment card testing.
  */

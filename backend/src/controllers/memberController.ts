@@ -14,6 +14,12 @@ import { Application } from "../models/Application.js";
 import { sendMembershipCardEmail } from "../services/emailService.js";
 import { sendOtp, verifyOtp } from "../services/otpService.js";
 import {
+  existingMembershipMessage,
+  findExistingMembership,
+  isMembershipCurrent,
+  renewalNotOpenMessage,
+} from "../services/membershipRules.js";
+import {
   MEMBER_SESSION_MINUTES,
   phoneDigits,
   readMemberSession,
@@ -434,6 +440,9 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
             consentDisplay: member.consentDisplay || "public",
             isPublicConsent: member.isPublicConsent !== false,
             photoUrl: member.photoUrl,
+            // Renewal and plan changes open only after the paid period ends (no mid-term changes).
+            renewalOpen: !isMembershipCurrent(member),
+            renewalMessage: isMembershipCurrent(member) ? renewalNotOpenMessage(member) : undefined,
           }
           : null,
         donations: donations.map((d) => ({
@@ -619,6 +628,30 @@ export async function toggleMemberVisibility(req: Request, res: Response): Promi
   } catch (error) {
     console.error("toggleMemberVisibility error:", error);
     res.status(500).json({ success: false, message: "Internal server error" });
+  }
+}
+
+/**
+ * Membership form pre-check: { email, phone } → whether a membership already exists for them.
+ * Only a yes/no and a message are returned — no member details.
+ */
+export async function checkExistingMembership(req: Request, res: Response): Promise<void> {
+  try {
+    const { email, phone } = req.body || {};
+    const existing = await findExistingMembership(email, phone);
+    if (!existing) {
+      res.json({ success: true, exists: false });
+      return;
+    }
+    res.json({
+      success: true,
+      exists: true,
+      active: isMembershipCurrent(existing),
+      message: existingMembershipMessage(existing),
+    });
+  } catch (error) {
+    console.error("checkExistingMembership error:", error);
+    res.status(500).json({ success: false, message: "Could not check membership right now." });
   }
 }
 

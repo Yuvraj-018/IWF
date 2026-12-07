@@ -117,7 +117,10 @@ export async function verifyPayment(
       });
     } catch (err: any) {
       const status: number | undefined = err?.statusCode;
-      const retryable = status === undefined || status === 0 || status >= 500 || status === 409 || status === 429;
+      // 409 means "still processing" — except a refused duplicate membership, which will not change.
+      const finalConflict = err?.data?.code === "MEMBERSHIP_EXISTS";
+      const retryable =
+        status === undefined || status === 0 || status >= 500 || (status === 409 && !finalConflict) || status === 429;
       if (!retryable || attempt >= delays.length) throw err;
       await new Promise((r) => setTimeout(r, delays[attempt]));
     }

@@ -90,6 +90,9 @@ interface MemberProfile {
   district: string;
   state: string;
   pincode: string;
+  /** Renewal and plan changes are only possible once the paid period has ended. */
+  renewalOpen: boolean;
+  renewalMessage?: string;
 }
 
 type ContactFields = Pick<
@@ -207,9 +210,13 @@ export function MembershipStatusPortal() {
         district: m.district || "",
         state: m.state || "",
         pincode: m.pincode || "",
+        renewalOpen: m.renewalOpen ?? false,
+        renewalMessage: m.renewalMessage,
       };
       const till = parseValidTill(found.validTill);
       if (till && till.getTime() < new Date().setHours(0, 0, 0, 0)) found.status = "Expired";
+      // The server decides; an older server without the flag falls back to the expiry date.
+      if (m.renewalOpen === undefined) found.renewalOpen = found.status === "Expired";
       setMember(found);
       setSupporterData(suppData);
       // A silent refresh (after renewal) must not leave the "renewed" confirmation screen.
@@ -312,7 +319,7 @@ export function MembershipStatusPortal() {
     !phoneChanged || newPhoneVerifiedFor === `${contact?.countryCode}${contact?.phone}`;
 
   const startRenewal = (p: "same" | "change") => {
-    if (!member) return;
+    if (!member || !member.renewalOpen) return;
     setPath(p);
     if (p === "change") {
       setNewTier(INDIVIDUAL_TIERS.find((t) => t !== member.tier) || "Yellow");
@@ -474,6 +481,9 @@ export function MembershipStatusPortal() {
         status: "Active",
         validFrom,
         validTill,
+        // Just renewed: the next renewal opens after this new period ends.
+        renewalOpen: false,
+        renewalMessage: `Your membership is active till ${validTill}. You can renew or change your plan once it expires.`,
       });
 
       setReceipt({
@@ -904,7 +914,16 @@ export function MembershipStatusPortal() {
               ))}
             </dl>
 
-            {stage === "overview" ? (
+            {!member.renewalOpen ? (
+              // No mid-term renewal or plan change: the running period is already paid for.
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600 flex gap-2.5">
+                <Calendar className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                <p className="leading-relaxed">
+                  {member.renewalMessage ||
+                    "Your membership is active. You can renew or change your plan once it expires."}
+                </p>
+              </div>
+            ) : stage === "overview" ? (
               <button
                 type="button"
                 onClick={() => setStage("choose")}

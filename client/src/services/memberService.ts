@@ -194,6 +194,9 @@ export interface SupporterProfileData {
     consentDisplay: string;
     isPublicConsent: boolean;
     photoUrl?: string;
+    /** False while the paid period runs: renewal and plan changes open only after expiry. */
+    renewalOpen?: boolean;
+    renewalMessage?: string;
   } | null;
   donations: Array<{
     receiptNo: string;
@@ -259,6 +262,17 @@ export async function listMembers(params?: {
 
   const qs = query.toString();
   return apiRequest<ListMembersResponse>(`/members${qs ? `?${qs}` : ""}`);
+}
+
+/** Whether a membership already exists for this email or mobile (one membership per person). */
+export async function checkExistingMembership(
+  email: string,
+  phone: string
+): Promise<{ success: boolean; exists: boolean; active?: boolean; message?: string }> {
+  return apiRequest("/members/check-existing", {
+    method: "POST",
+    body: JSON.stringify({ email, phone }),
+  });
 }
 
 /** Sends an OTP to the registered mobile (and email) of the membership matching this ID, mobile or email. */

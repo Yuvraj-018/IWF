@@ -20,6 +20,7 @@ import {
   sanitizeName,
 } from "@/utils/formValidation";
 import { INDIAN_STATES } from "@/content/locations";
+import { checkExistingMembership } from "@/services/memberService";
 import {
   AGE_GROUPS,
   COUNTRIES,
@@ -208,6 +209,13 @@ export function MembershipApplicationForm({
   const [result, setResult] = useState<SubmissionResult | null>(null);
   const [savedLabel, setSavedLabel] = useState<string | null>(null);
   const [draftReady, setDraftReady] = useState(false);
+  /** Set when the email/mobile already has a membership: such a person renews instead of applying. */
+  const [existingMembership, setExistingMembership] = useState<string | null>(null);
+  const [checkingExisting, setCheckingExisting] = useState(false);
+  // Changed contact details need a fresh check.
+  useEffect(() => {
+    setExistingMembership(null);
+  }, [v.email, v.phone, v.orgEmail, v.orgPhone, mode]);
 
   const isOrg = mode === "organisation";
   const effectiveTier: TierType = isOrg
@@ -449,7 +457,27 @@ export function MembershipApplicationForm({
       });
   };
 
-  const goTo = (target: number) => {
+  /**
+   * One membership per person: stop here when this email or mobile already has a membership, before
+   * the rest of the form and the payment. The server enforces the same rule when the order is created.
+   */
+  const hasExistingMembership = async (): Promise<boolean> => {
+    const email = (isOrg ? v.orgEmail : v.email).trim();
+    const phone = isOrg ? v.orgPhone : v.phone;
+    setCheckingExisting(true);
+    try {
+      const res = await checkExistingMembership(email, phone);
+      setExistingMembership(res.exists ? res.message || "A membership already exists for these details." : null);
+      return Boolean(res.exists);
+    } catch {
+      // Could not check (offline / rate limit): continue; the payment step checks again.
+      return false;
+    } finally {
+      setCheckingExisting(false);
+    }
+  };
+
+  const goTo = async (target: number) => {
     // Moving forward requires every step in between to be valid
     for (let s = step; s < target; s++) {
       const e = validate(s);
@@ -462,6 +490,11 @@ export function MembershipApplicationForm({
         setTimeout(() => focusFirstError(e), 50);
         return;
       }
+    }
+    if (step <= 1 && target > 1 && (await hasExistingMembership())) {
+      setStep(1);
+      scrollToFormTop();
+      return;
     }
     if (target === 3 && isOrg) {
       setValues((p) => ({
@@ -1984,6 +2017,20 @@ export function MembershipApplicationForm({
           </div>
         )}
 
+        {/* Existing member: renew from the status portal instead of applying again */}
+        {existingMembership && step === 1 && (
+          <div role="alert" className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs sm:text-sm text-amber-900">
+            <p className="font-semibold">You are already an ISLAH member</p>
+            <p className="mt-1 leading-relaxed">{existingMembership}</p>
+            <a
+              href="#membership-status"
+              className="mt-2 inline-flex items-center gap-1 font-semibold text-[#071527] hover:underline"
+            >
+              Check Membership Status <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        )}
+
         {/* Navigation */}
         <div className="flex items-center justify-between gap-3 pt-5 mt-6 border-t border-slate-200">
           {step > 1 ? (
@@ -2007,10 +2054,17 @@ export function MembershipApplicationForm({
             <button
               type="button"
               onClick={() => goTo(step + 1)}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#071527] hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition"
+              disabled={checkingExisting}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#071527] hover:bg-slate-800 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold transition"
             >
-              {step === 1 ? "Continue to Membership" : "Review Application"}
-              <ArrowRight className="w-3.5 h-3.5" />
+              {checkingExisting ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <>
+                  {step === 1 ? "Continue to Membership" : "Review Application"}
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </>
+              )}
             </button>
           ) : (
             <button

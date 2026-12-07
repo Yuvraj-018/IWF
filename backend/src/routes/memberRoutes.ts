@@ -8,8 +8,9 @@ import {
   verifyMemberOtp,
   renewMember,
   toggleMemberVisibility,
+  checkExistingMembership,
 } from "../controllers/memberController.js";
-import { otpRateLimiter } from "../middlewares/rateLimiter.js";
+import { membershipCheckLimiter, otpRateLimiter } from "../middlewares/rateLimiter.js";
 import { cacheResponse } from "../middlewares/cache.js";
 import { authenticate, optionalAuthenticate, requirePermission } from "../middlewares/rbac.js";
 
@@ -29,6 +30,8 @@ memberRouter.get("/", cacheResponse(120, "members"), optionalAuthenticate, listM
 memberRouter.get("/profile/:identifier", optionalAuthenticate, getMemberProfile);
 memberRouter.get("/status/:memberNo", optionalAuthenticate, checkMemberStatus);
 memberRouter.post("/send-otp", otpRateLimiter, sendMemberOtp);
+// Membership form: stops an existing member from applying (and paying) for a second membership.
+memberRouter.post("/check-existing", membershipCheckLimiter, checkExistingMembership);
 memberRouter.post("/verify-otp", verifyMemberOtp);
 
 // Protected Admin Member Visibility Management

@@ -30,6 +30,12 @@ import {
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { phoneDigits, readMemberSession, readPhoneProof } from "../utils/memberSession.js";
 import {
+  existingMembershipMessage,
+  findExistingMembership,
+  isMembershipCurrent,
+  renewalNotOpenMessage,
+} from "../services/membershipRules.js";
+import {
   MEMBERSHIP_ANNUAL_FEES,
   expectedMembershipFee,
   parseMembershipYears,
@@ -157,6 +163,22 @@ export async function createOrderController(req: Request, res: Response): Promis
         const existing = notes.memberNo ? await findMemberByNo(String(notes.memberNo)) : null;
         if (!existing) {
           res.status(404).json({ success: false, message: "Membership ID not found. Please check it before paying." });
+          return;
+        }
+        // No mid-term renewal or plan change: the running period is already paid for at its plan's price.
+        if (isMembershipCurrent(existing)) {
+          res.status(409).json({ success: false, code: "RENEWAL_NOT_OPEN", message: renewalNotOpenMessage(existing) });
+          return;
+        }
+      } else {
+        if (!notes.email && !notes.phone) {
+          res.status(400).json({ success: false, message: "Email or mobile number is required for membership." });
+          return;
+        }
+        // One membership per person: an existing member renews instead of applying again.
+        const existing = await findExistingMembership(notes.email, notes.phone);
+        if (existing) {
+          res.status(409).json({ success: false, code: "MEMBERSHIP_EXISTS", message: existingMembershipMessage(existing) });
           return;
         }
       }
@@ -569,6 +591,19 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
         }
       } else {
         // ── NEW MEMBER REGISTRATION VIA RAZORPAY ──
+        // create-order already refuses a second membership; this catches an order made with other
+        // details than the form sends. The payment stays on record for ISLAH to refund or apply.
+        const duplicate = await findExistingMembership(memberData.email, memberData.mobile || memberData.phone);
+        if (duplicate) {
+          await releaseMembershipClaim(razorpay_payment_id);
+          heldMemberClaim = null;
+          res.status(409).json({
+            success: false,
+            code: "MEMBERSHIP_EXISTS",
+            message: `${existingMembershipMessage(duplicate)} Your payment (${razorpay_payment_id}) is safe — please contact ISLAH and it will be refunded or applied to your membership.`,
+          });
+          return;
+        }
         const memberNo = await getNextMemberNumber(catCode);
         const memberCertNo = `CERT-${memberNo}`;
         const isPublicConsent =
