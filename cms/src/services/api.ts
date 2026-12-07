@@ -302,56 +302,13 @@ export const api = {
     }
 
     try {
-      const getDashboardJson = async (path: string) => {
-        const response = await fetch(`${API_BASE_URL}${path}`, { headers: getHeaders() });
-        if (!response.ok) {
-          throw new Error(`Dashboard data request failed (${response.status}).`);
-        }
-        return response.json();
-      };
-
-      // Only totals are needed here, so ask each list for one row and read its pagination total.
-      // (This used to download every collection in full on each dashboard load.)
-      const [members, donations, applications, patients, news, media, careers, publications, stories, contact, settings, pendingMembers, volunteerApps, partnerApps, sponsorApps] =
-        await Promise.all([
-          getDashboardJson("/members?limit=1"),
-          getDashboardJson("/donations?limit=1"),
-          getDashboardJson("/applications?limit=1"),
-          getDashboardJson("/patients?limit=1"),
-          getDashboardJson("/news?limit=5"),
-          getDashboardJson("/media?limit=1"),
-          getDashboardJson("/careers?limit=1"),
-          getDashboardJson("/publications?limit=1"),
-          getDashboardJson("/stories?limit=1"),
-          getDashboardJson("/contact?limit=1"),
-          getDashboardJson("/settings"),
-          getDashboardJson("/members?status=Pending&limit=1"),
-          getDashboardJson("/applications?type=volunteer&archived=false&limit=1"),
-          getDashboardJson("/applications?type=partner&archived=false&limit=1"),
-          getDashboardJson("/applications?type=sponsor&archived=false&limit=1"),
-        ]);
-
-      const totalOf = (r: any): number =>
-        Number(r?.pagination?.total ?? r?.total ?? r?.count ?? (Array.isArray(r?.data) ? r.data.length : 0)) || 0;
-
-      const result = {
-        totalMembers: totalOf(members),
-        totalDonations: totalOf(donations),
-        totalApplications: totalOf(applications),
-        totalPatients: totalOf(patients),
-        totalNews: totalOf(news),
-        totalMedia: totalOf(media),
-        totalCareers: totalOf(careers),
-        totalPublications: totalOf(publications),
-        totalStories: totalOf(stories),
-        totalContacts: totalOf(contact),
-        upcomingEvents: Array.isArray(news.upcomingEvents) ? news.upcomingEvents : [],
-        recentNews: Array.isArray(news.data) ? news.data.slice(0, 5) : [],
-        settings: settings.data || {},
-        pendingMembership: totalOf(pendingMembers),
-        pendingVolunteers: totalOf(volunteerApps),
-        pendingPartners: totalOf(partnerApps) + totalOf(sponsorApps),
-      };
+      // One request for the whole overview. (It used to be ~15 parallel requests; on the
+      // serverless backend each could start its own instance with its own Mongo connections.)
+      const json = await apiFetch("/admin/dashboard-summary");
+      if (!json?.success || !json.data) {
+        throw new Error(json?.message || "Dashboard data request failed.");
+      }
+      const result = json.data;
 
       apiCache.set(cacheKey, result, 60 * 1000, "dashboard");
       return result;

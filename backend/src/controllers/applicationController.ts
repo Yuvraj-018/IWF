@@ -168,8 +168,11 @@ export async function listApplications(req: Request, res: Response): Promise<voi
     const { type, status, archived, search } = req.query;
     const query: Record<string, any> = {};
     if (type) query.type = type;
-    if (status) query.status = status;
-    else if (archived === "true") query.status = "Archived";
+    if (status) {
+      // "Pending,Under Review" → either status
+      const list = String(status).split(",").map((x) => x.trim()).filter(Boolean);
+      query.status = list.length > 1 ? { $in: list } : list[0];
+    } else if (archived === "true") query.status = "Archived";
     else if (archived === "false") query.status = { $ne: "Archived" };
     if (search && String(search).trim()) {
       const rx = { $regex: escapeRegex(String(search).trim()), $options: "i" };

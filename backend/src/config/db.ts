@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { attachDatabasePool } from "@vercel/functions";
 
 /**
  * One shared MongoDB connection per process.
@@ -10,7 +11,13 @@ import mongoose from "mongoose";
  *   meant 30 sockets at rest and up to ~300 under load from a single process, and the
  *   sockets never closed once opened.
  * Tune with MONGODB_MAX_POOL_SIZE if a deployment genuinely needs more.
+ *
+ * On Vercel every function instance is a separate process with its own client, and a page that
+ * fires 15 requests at once can start ~10 instances. So there the pool is tiny (3) and idle
+ * sockets close after 5s; attachDatabasePool keeps the instance alive just long enough to close
+ * them, instead of a suspended instance holding its sockets open until Atlas times them out.
  */
+const ON_VERCEL = Boolean(process.env.VERCEL);
 let connecting: Promise<typeof mongoose> | null = null;
 
 export async function connectDB(): Promise<void> {
@@ -19,18 +26,25 @@ export async function connectDB(): Promise<void> {
 
   if (!connecting) {
     const uri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/islah_db";
-    const maxPoolSize = Number(process.env.MONGODB_MAX_POOL_SIZE) || 10;
+    const maxPoolSize = Number(process.env.MONGODB_MAX_POOL_SIZE) || (ON_VERCEL ? 3 : 10);
 
     connecting = mongoose
       .connect(uri, {
         maxPoolSize,
         minPoolSize: 0,
-        maxIdleTimeMS: 30_000,
+        maxIdleTimeMS: ON_VERCEL ? 5_000 : 30_000,
         maxConnecting: 2,
         serverSelectionTimeoutMS: 5000,
         socketTimeoutMS: 45000,
       })
       .then((m) => {
+        if (ON_VERCEL) {
+          try {
+            attachDatabasePool(m.connection.getClient());
+          } catch (err) {
+            console.warn("[MongoDB] attachDatabasePool unavailable:", err);
+          }
+        }
         console.log(
           `[MongoDB] Connected to ${m.connection.host}/${m.connection.name} (maxPoolSize ${maxPoolSize})`
         );

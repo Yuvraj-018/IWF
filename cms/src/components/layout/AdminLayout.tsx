@@ -100,22 +100,15 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     async function fetchHeaderData() {
       if (document.visibilityState === "hidden") return;
       try {
-        const [pendingRes, reviewRes, contactsRes, accessRes] = await Promise.all([
-          api.listApplications({ status: "Pending", page: 1, limit: 30 }, { force: true }),
-          api.listApplications({ status: "Under Review", page: 1, limit: 30 }, { force: true }),
+        const [appsRes, contactsRes, accessRes] = await Promise.all([
+          api.listApplications({ status: "Pending,Under Review", page: 1, limit: 40 }, { force: true }),
           api.listContacts({ page: 1, limit: 10, archived: false }, { force: true }),
           api.listAccessRequests({ status: "pending", page: 1, limit: 1 }).catch(() => null),
         ]);
 
         if (isMounted) {
-          const pending = pendingRes?.success && Array.isArray(pendingRes.data) ? pendingRes.data : [];
-          const review = reviewRes?.success && Array.isArray(reviewRes.data) ? reviewRes.data : [];
-          if (pendingRes?.success || reviewRes?.success) {
-            setNotifications(
-              [...pending, ...review].sort(
-                (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-              )
-            );
+          if (appsRes?.success && Array.isArray(appsRes.data)) {
+            setNotifications(appsRes.data);
           }
           if (contactsRes?.success && Array.isArray(contactsRes.data)) {
             setMessages(contactsRes.data);

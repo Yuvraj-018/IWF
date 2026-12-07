@@ -31,6 +31,8 @@ import {
 } from "../controllers/paymentController.js";
 import { getPublicFinancialSummary } from "../controllers/transparencyController.js";
 import { orderRateLimiter, apiGlobalLimiter } from "../middlewares/rateLimiter.js";
+import { authenticate } from "../middlewares/rbac.js";
+import { getDashboardSummary } from "../controllers/dashboardController.js";
 
 export const apiRouter = Router();
 
@@ -95,6 +97,7 @@ apiRouter.use("/admin/staff", staffRouter);
 apiRouter.use("/admin/roles", roleRouter);
 apiRouter.use("/admin/audit-logs", auditRouter);
 apiRouter.use("/admin/access-requests", accessRequestRouter);
+apiRouter.get("/admin/dashboard-summary", authenticate, getDashboardSummary);
 
 // Razorpay Direct Route Aliases (Preserved Exactly)
 apiRouter.post("/create-order", orderRateLimiter, createOrderController);
