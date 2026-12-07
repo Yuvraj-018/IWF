@@ -68,6 +68,10 @@ export async function openRazorpayModal(
     "";
 
   return new Promise((resolve, reject) => {
+    // Razorpay keeps the checkout open after a failed attempt so the payer can retry there,
+    // so a failure only ends this promise once they close the checkout.
+    let lastFailure: string | null = null;
+    let settled = false;
     const rzpOptions = {
       key,
       amount: options.amount,
@@ -87,10 +91,14 @@ export async function openRazorpayModal(
       },
       modal: {
         ondismiss: function () {
-          reject(new Error("Payment cancelled by user."));
+          if (settled) return;
+          settled = true;
+          reject(new Error(lastFailure || "Payment cancelled by user."));
         },
       },
       handler: function (response: RazorpayPaymentSuccess) {
+        if (settled) return;
+        settled = true;
         resolve(response);
       },
     };
@@ -98,9 +106,8 @@ export async function openRazorpayModal(
     const rzp = new window.Razorpay(rzpOptions);
 
     rzp.on("payment.failed", function (response: any) {
-      const errorMsg =
+      lastFailure =
         response.error?.description || response.error?.reason || "Payment transaction failed";
-      reject(new Error(errorMsg));
     });
 
     rzp.open();

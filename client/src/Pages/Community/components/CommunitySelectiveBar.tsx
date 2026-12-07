@@ -1,5 +1,5 @@
 import { Users, Heart, Building2, UserCheck, LayoutGrid } from "lucide-react";
-import { COMMUNITY_STATS } from "../communityData";
+import { countLabel, useCommunityCounts } from "../useCommunityCounts";
 
 export type CommunityTab = "overview" | "members" | "donors" | "partners" | "volunteers";
 
@@ -12,7 +12,8 @@ export function CommunitySelectiveBar({
   activeTab,
   onTabChange,
 }: CommunitySelectiveBarProps) {
-  const tabs = [
+  const counts = useCommunityCounts();
+  const tabs: Array<{ id: CommunityTab; label: string; badge?: string; icon: typeof Users }> = [
     {
       id: "overview" as CommunityTab,
       label: "Overview",
@@ -22,25 +23,25 @@ export function CommunitySelectiveBar({
     {
       id: "members" as CommunityTab,
       label: "Members",
-      badge: COMMUNITY_STATS.membersCount,
+      badge: countLabel(counts.members),
       icon: Users,
     },
     {
       id: "donors" as CommunityTab,
       label: "Donors",
-      badge: COMMUNITY_STATS.donorsCount,
+      badge: countLabel(counts.donors),
       icon: Heart,
     },
     {
       id: "partners" as CommunityTab,
       label: "Partners & Sponsors",
-      badge: COMMUNITY_STATS.partnersCount,
+      badge: countLabel(counts.partners),
       icon: Building2,
     },
     {
       id: "volunteers" as CommunityTab,
       label: "Volunteers & Mentors",
-      badge: COMMUNITY_STATS.volunteersCount,
+      badge: countLabel(counts.volunteers),
       icon: UserCheck,
     },
   ];
@@ -68,6 +69,7 @@ export function CommunitySelectiveBar({
                   }`}
                 />
                 <span>{t.label}</span>
+                {t.badge && (
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tracking-tight transition-colors ${
                     isActive
@@ -77,6 +79,7 @@ export function CommunitySelectiveBar({
                 >
                   {t.badge}
                 </span>
+                )}
               </button>
             );
           })}

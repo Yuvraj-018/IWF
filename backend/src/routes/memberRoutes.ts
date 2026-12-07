@@ -21,10 +21,13 @@ export const memberRouter = Router();
 memberRouter.post("/", authenticate, requirePermission("membership.member:create"), registerMember);
 memberRouter.post("/renew", authenticate, requirePermission("membership.member:edit"), renewMember);
 
-// Public lookups
+// Public directory
 memberRouter.get("/", cacheResponse(120, "members"), optionalAuthenticate, listMembers);
-memberRouter.get("/profile/:identifier", getMemberProfile);
-memberRouter.get("/status/:memberNo", checkMemberStatus);
+
+// Membership status portal: personal details need an OTP-issued member session (X-Member-Token)
+// or a staff login. The OTP goes to the member's registered mobile via APITxT (and email).
+memberRouter.get("/profile/:identifier", optionalAuthenticate, getMemberProfile);
+memberRouter.get("/status/:memberNo", optionalAuthenticate, checkMemberStatus);
 memberRouter.post("/send-otp", otpRateLimiter, sendMemberOtp);
 memberRouter.post("/verify-otp", verifyMemberOtp);
 

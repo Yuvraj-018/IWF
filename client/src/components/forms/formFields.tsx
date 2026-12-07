@@ -5,7 +5,6 @@ import { blockNonDigitsOnKeyDown, sanitizeDigits } from "@/utils/formValidation"
 import { PhoneCodeSelect } from "./PhoneCodeSelect";
 import { maxDigits, phonePlaceholder } from "./phone";
 import { OTHER_CITY, districtsFor } from "@/content/indiaDistricts";
-import { sendMemberOtp, verifyMemberOtp } from "@/services/memberService";
 
 export type FieldErrors = Record<string, string>;
 
@@ -542,19 +541,25 @@ export function FileUpload({
 // OTP verification block
 // ============================================================================
 
-export function OtpVerifier({
+export function OtpVerifier<V extends { success: boolean; message?: string }>({
   target,
   displayTarget,
   verified,
+  onSend,
+  onVerify,
   onVerified,
   hasError,
 }: {
-  /** Identifier sent to the OTP API (mobile number or email). */
+  /** What is being verified (e.g. the mobile number); a change resets the block. */
   target: string;
   /** Human readable target. */
   displayTarget: string;
   verified: boolean;
-  onVerified: () => void;
+  /** Asks the server to send the code. */
+  onSend: () => Promise<{ success: boolean; message?: string; devHint?: string; retryAfterSeconds?: number }>;
+  /** Asks the server to check the code. */
+  onVerify: (code: string) => Promise<V>;
+  onVerified: (result: V) => void;
   hasError?: boolean;
 }) {
   const [sent, setSent] = useState(false);
@@ -562,6 +567,7 @@ export function OtpVerifier({
   const [timer, setTimer] = useState(0);
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (timer <= 0) return;
@@ -573,46 +579,42 @@ export function OtpVerifier({
   useEffect(() => {
     setSent(false);
     setCode("");
+    setError(null);
   }, [target]);
 
   const send = async () => {
+    if (sending) return;
     setSending(true);
+    setError(null);
     try {
-      const res = await sendMemberOtp(target);
-      toast.success(
-        res?.devHint ? `OTP sent (dev OTP: ${res.devHint})` : `OTP sent to ${displayTarget}`,
-      );
-    } catch {
-      // Backend not reachable — temporary validation mode
-      toast.info("OTP sent! (Use 123456 for temporary validation)", {
-        duration: 8000,
-      });
-    } finally {
+      const res = await onSend();
       setSent(true);
-      setTimer(45);
+      setTimer(30);
+      toast.success(res?.devHint ? `OTP sent. ${res.devHint}` : `OTP sent to ${displayTarget}`);
+    } catch (err: any) {
+      // The code was not sent, so do not show the code box.
+      const wait = Number(err?.data?.retryAfterSeconds);
+      if (wait > 0) setTimer(wait);
+      setError(err?.message || "Could not send the OTP. Please try again.");
+    } finally {
       setSending(false);
     }
   };
 
   const verify = async () => {
-    if (code.length !== 6) return;
+    if (code.length !== 6 || verifying) return;
     setVerifying(true);
+    setError(null);
     try {
-      let ok = code === "123456";
-      if (!ok) {
-        try {
-          const res = await verifyMemberOtp(target, code);
-          ok = Boolean(res?.success);
-        } catch {
-          ok = false;
-        }
-      }
-      if (ok) {
-        onVerified();
+      const res = await onVerify(code);
+      if (res?.success) {
+        onVerified(res);
         toast.success("Mobile number verified.");
       } else {
-        toast.error("Invalid code. Please check and try again.");
+        setError(res?.message || "Incorrect code. Please check and try again.");
       }
+    } catch (err: any) {
+      setError(err?.message || "Incorrect code. Please check and try again.");
     } finally {
       setVerifying(false);
     }
@@ -680,6 +682,7 @@ export function OtpVerifier({
           </button>
         </div>
       )}
+      {error && <p className="text-xs font-medium text-red-600">{error}</p>}
     </div>
   );
 }

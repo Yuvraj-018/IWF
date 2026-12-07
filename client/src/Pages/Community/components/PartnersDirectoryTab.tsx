@@ -50,7 +50,7 @@ export function PartnersDirectoryTab({
           category: (s.category || "Strategic Partner") as any,
           focusArea: s.bio || "Community Development",
           location: s.location || "Pan India",
-          sinceYear: 2024,
+          sinceYear: undefined,
           description: s.bio || "",
           badge: s.role || "Partner",
         }));
@@ -96,7 +96,7 @@ export function PartnersDirectoryTab({
     if (sortBy === "name_asc") {
       result.sort((a, b) => a.name.localeCompare(b.name));
     } else {
-      result.sort((a, b) => b.sinceYear - a.sinceYear);
+      result.sort((a, b) => (b.sinceYear ?? 0) - (a.sinceYear ?? 0));
     }
 
     return result;

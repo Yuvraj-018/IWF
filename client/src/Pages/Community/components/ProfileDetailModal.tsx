@@ -111,7 +111,9 @@ export function ProfileDetailModal({ profile, onClose }: ProfileDetailModalProps
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
                   {profile.data.type}
                 </span>
-                <span className="text-xs text-slate-500">Supporting Since {profile.data.sinceYear}</span>
+                {profile.data.sinceYear && (
+                  <span className="text-xs text-slate-500">Supporting Since {profile.data.sinceYear}</span>
+                )}
               </div>
 
               <p className="text-slate-600 leading-relaxed pt-1">
@@ -123,7 +125,7 @@ export function ProfileDetailModal({ profile, onClose }: ProfileDetailModalProps
                   Supported Causes & Programs
                 </p>
                 <div className="flex flex-wrap gap-1.5">
-                  {profile.data.causes.map((c, i) => (
+                  {(profile.data.causes || []).map((c, i) => (
                     <span key={i} className="px-2 py-0.5 rounded-md bg-white text-xs font-medium text-slate-700 border border-slate-200">
                       {c}
                     </span>
@@ -140,7 +142,9 @@ export function ProfileDetailModal({ profile, onClose }: ProfileDetailModalProps
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
                   {profile.data.category}
                 </span>
-                <span className="text-xs text-slate-500">Partner Since {profile.data.sinceYear}</span>
+                {profile.data.sinceYear && (
+                  <span className="text-xs text-slate-500">Partner Since {profile.data.sinceYear}</span>
+                )}
               </div>
 
               <p className="text-slate-600 leading-relaxed pt-1">

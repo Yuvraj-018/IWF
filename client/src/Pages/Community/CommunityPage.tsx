@@ -106,7 +106,7 @@ export default function CommunityPage({ initialTab = "overview" }: CommunityPage
       taglineTop: "Together",
       taglineMid: "We Build",
       taglineBot: "Brighter Futures",
-      verticalWords: ["120+ MEMBERS", "8 CATEGORIES", "12+ DISTRICTS", "COMMUNITY"],
+      verticalWords: ["MEMBERS", "MEMBERSHIP CARDS", "ACROSS DISTRICTS", "COMMUNITY"],
     },
     donors: {
       badge: "ISLAH COMMUNITY",
@@ -121,7 +121,7 @@ export default function CommunityPage({ initialTab = "overview" }: CommunityPage
       taglineTop: "Generosity",
       taglineMid: "Grows",
       taglineBot: "Opportunity",
-      verticalWords: ["80+ SUPPORTERS", "CSR PARTNERS", "INDIVIDUALS", "ACROSS INDIA"],
+      verticalWords: ["SUPPORTERS", "CSR PARTNERS", "INDIVIDUALS", "ACROSS INDIA"],
     },
     partners: {
       badge: "ISLAH COMMUNITY",
@@ -136,7 +136,7 @@ export default function CommunityPage({ initialTab = "overview" }: CommunityPage
       taglineTop: "Stronger",
       taglineMid: "Partnerships",
       taglineBot: "Brighter Futures",
-      verticalWords: ["40+ PARTNERS", "CROSS-SECTOR", "CSR & CORP", "COLLABORATION"],
+      verticalWords: ["PARTNERS", "CROSS-SECTOR", "CSR & CORP", "COLLABORATION"],
     },
     volunteers: {
       badge: "ISLAH COMMUNITY",

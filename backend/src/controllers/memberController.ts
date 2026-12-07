@@ -12,7 +12,14 @@ import { calculateMembershipExpiry, calculateMembershipRenewalExpiry } from "../
 import { Donation } from "../models/Donation.js";
 import { Application } from "../models/Application.js";
 import { sendMembershipCardEmail } from "../services/emailService.js";
-import { generateAndSendOtp, verifyOtp } from "../services/otpService.js";
+import { sendOtp, verifyOtp } from "../services/otpService.js";
+import {
+  MEMBER_SESSION_MINUTES,
+  phoneDigits,
+  readMemberSession,
+  signMemberSession,
+  signPhoneProof,
+} from "../utils/memberSession.js";
 import { invalidateCache } from "../middlewares/cache.js";
 import { syncToCommunityDirectory } from "../services/directorySyncService.js";
 import { projectMember, maskPhone, maskEmail } from "../utils/piiFilter.js";
@@ -244,19 +251,56 @@ export async function registerMember(req: Request, res: Response): Promise<void>
   }
 }
 
+/** Finds a member by membership ID, registered mobile (last 10 digits) or email. */
+async function findMemberByIdentifier(identifier: string) {
+  const clean = String(identifier || "").trim();
+  if (!clean) return null;
+  const digits = clean.replace(/\D/g, "");
+  const or: any[] = [
+    { memberNo: { $regex: new RegExp(`^${escapeRegex(clean)}$`, "i") } },
+    { email: { $regex: new RegExp(`^${escapeRegex(clean)}$`, "i") } },
+  ];
+  // Only a value made of digits (with optional +, spaces, dashes) is treated as a mobile number.
+  if (!clean.includes("@") && digits.length >= 10 && digits.length === clean.replace(/[\s+()-]/g, "").length) {
+    or.push({ phone: { $regex: `${escapeRegex(digits.slice(-10))}$` } });
+  }
+  return Member.findOne({ $or: or }).sort({ validTill: -1 });
+}
+
+/**
+ * The status portal shows personal details, so it needs either a member session (issued after OTP)
+ * or a signed-in staff account. Returns the member to show, or sends the error response.
+ */
+async function resolvePortalMember(req: Request, res: Response, identifier: string) {
+  if ((req as any).adminUser) return { member: await findMemberByIdentifier(identifier), staff: true };
+  const session = readMemberSession(req);
+  if (!session) {
+    res.status(401).json({
+      success: false,
+      code: "OTP_REQUIRED",
+      message: "Please verify with the OTP sent to your registered mobile number.",
+    });
+    return null;
+  }
+  const member = await Member.findById(session.memberId);
+  if (!member) {
+    res.status(401).json({ success: false, code: "OTP_REQUIRED", message: "Your session has ended. Please verify again." });
+    return null;
+  }
+  return { member, staff: false };
+}
+
+const maskMobile = (countryCode: string | undefined, phone: string | undefined) => {
+  const d = String(phone || "").replace(/\D/g, "");
+  if (d.length < 4) return "";
+  return `${countryCode || "+91"} ${"•".repeat(Math.max(d.length - 4, 2))}${d.slice(-4)}`;
+};
+
 export async function checkMemberStatus(req: Request, res: Response): Promise<void> {
   try {
-    const rawMemberNo = String(req.params.memberNo || "");
-    const clean = rawMemberNo.trim();
-    const cleanDigits = clean.replace(/[\s+-]/g, "");
-
-    const member = await Member.findOne({
-      $or: [
-        { memberNo: { $regex: new RegExp(`^${escapeRegex(clean)}$`, "i") } },
-        { phone: { $regex: cleanDigits.length >= 8 ? escapeRegex(cleanDigits.slice(-10)) : `^${escapeRegex(clean)}$`, $options: "i" } },
-        { email: { $regex: new RegExp(`^${escapeRegex(clean)}$`, "i") } },
-      ],
-    });
+    const access = await resolvePortalMember(req, res, String(req.params.memberNo || ""));
+    if (!access) return;
+    const { member } = access;
 
     if (!member) {
       res.status(404).json({ success: false, message: "Membership ID or Phone not found" });
@@ -296,7 +340,8 @@ export async function checkMemberStatus(req: Request, res: Response): Promise<vo
 }
 
 /**
- * Unified Supporter & Member Profile Hub (No OTP Required)
+ * Unified Supporter & Member Profile Hub.
+ * Members reach it with the session token issued after OTP; staff with their admin login.
  * Gathers complete membership, donation history, and verification tokens.
  */
 export async function getMemberProfile(req: Request, res: Response): Promise<void> {
@@ -310,18 +355,16 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
     const clean = rawIdentifier.trim();
     const cleanDigits = clean.replace(/[\s+-]/g, "");
 
-    // 1. Find Member by memberNo, phone, or email
-    const member = await Member.findOne({
-      $or: [
-        { memberNo: { $regex: new RegExp(`^${escapeRegex(clean)}$`, "i") } },
-        { email: { $regex: new RegExp(`^${escapeRegex(clean)}$`, "i") } },
-        { phone: { $regex: cleanDigits.length >= 8 ? escapeRegex(cleanDigits.slice(-10)) : `^${escapeRegex(clean)}$`, $options: "i" } },
-        { receiptNo: { $regex: new RegExp(`^${escapeRegex(clean)}$`, "i") } },
-      ],
-    });
+    // 1. The member comes from the OTP session; staff may look up anyone (also donors without membership).
+    const access = await resolvePortalMember(req, res, clean);
+    if (!access) return;
+    const member =
+      access.member ||
+      (access.staff ? await Member.findOne({ receiptNo: { $regex: new RegExp(`^${escapeRegex(clean)}$`, "i") } }) : null);
 
-    const candidateEmail = member?.email || (clean.includes("@") ? clean.toLowerCase() : "");
-    const candidatePhone = member?.phone || (cleanDigits.length >= 8 ? cleanDigits.slice(-10) : "");
+    const candidateEmail = member?.email || (access.staff && clean.includes("@") ? clean.toLowerCase() : "");
+    const candidatePhone =
+      phoneDigits(member?.phone) || (access.staff && cleanDigits.length >= 8 ? cleanDigits.slice(-10) : "");
 
     // 2. Fetch all linked donations
     const donationFilters: any[] = [];
@@ -580,34 +623,68 @@ export async function toggleMemberVisibility(req: Request, res: Response): Promi
 }
 
 /**
- * Send OTP for Member Status lookup or Renewal (Console output in Dev mode)
+ * Sends an OTP for the membership status portal.
+ *   { identifier }                      membership ID, mobile or email → code to the member's registered mobile (and email)
+ *   { purpose: "verify_phone", phone }   needs X-Member-Token → code to a new mobile the member wants to use
  */
 export async function sendMemberOtp(req: Request, res: Response): Promise<void> {
   try {
-    const { identifier } = req.body;
-    if (!identifier || !identifier.trim()) {
-      res.status(400).json({ success: false, message: "Membership ID or phone number is required" });
+    const { identifier, purpose, phone, countryCode } = req.body || {};
+
+    if (purpose === "verify_phone") {
+      const session = readMemberSession(req);
+      if (!session) {
+        res.status(401).json({ success: false, code: "OTP_REQUIRED", message: "Please verify your membership first." });
+        return;
+      }
+      const digits = phoneDigits(phone);
+      if (digits.length !== 10) {
+        res.status(400).json({ success: false, message: "Enter a valid 10-digit mobile number." });
+        return;
+      }
+      const result = await sendOtp({
+        purpose: "verify_phone",
+        subject: `${session.memberId}:${digits}`,
+        memberId: session.memberId,
+        phone: digits,
+        countryCode: countryCode || "+91",
+      });
+      res.status(result.status).json({ ...result, maskedPhone: maskMobile(countryCode, digits) });
       return;
     }
 
-    const cleanId = identifier.trim();
+    if (!identifier || !String(identifier).trim()) {
+      res.status(400).json({ success: false, message: "Enter your membership ID, mobile number or email." });
+      return;
+    }
+    const member = await findMemberByIdentifier(String(identifier));
+    if (!member) {
+      res.status(404).json({
+        success: false,
+        message: "No membership found for this ID, mobile number or email. Please check and try again.",
+      });
+      return;
+    }
+    if (!member.phone && !member.email) {
+      res.status(422).json({
+        success: false,
+        message: "This membership has no mobile number or email on record. Please contact ISLAH to update it.",
+      });
+      return;
+    }
 
-    // Look up member to find associated email for dual delivery
-    const member = await Member.findOne({
-      $or: [
-        { memberNo: { $regex: new RegExp(`^${escapeRegex(cleanId)}$`, "i") } },
-        { phone: cleanId },
-        { email: cleanId.toLowerCase() },
-      ],
+    const result = await sendOtp({
+      purpose: "member_lookup",
+      subject: member._id.toString(),
+      memberId: member._id as any,
+      phone: member.phone,
+      countryCode: member.countryCode,
+      email: member.email,
     });
-
-    const result = await generateAndSendOtp(cleanId, member?.email);
-
-    res.json({
-      success: true,
-      message: result.message,
-      devHint: result.devHint,
-      maskedPhone: member?.phone ? `${member.phone.slice(0, 2)}******${member.phone.slice(-2)}` : cleanId,
+    res.status(result.status).json({
+      ...result,
+      maskedPhone: maskMobile(member.countryCode, member.phone),
+      maskedEmail: member.email ? maskEmail(member.email) : undefined,
     });
   } catch (error) {
     console.error("sendMemberOtp error:", error);
@@ -616,25 +693,54 @@ export async function sendMemberOtp(req: Request, res: Response): Promise<void> 
 }
 
 /**
- * Verify OTP entered by user
+ * Checks the OTP.
+ *   { identifier, code }                      → { token } member session for the status portal
+ *   { purpose: "verify_phone", phone, code }  → { phoneProof } for changing the mobile at renewal
  */
 export async function verifyMemberOtp(req: Request, res: Response): Promise<void> {
   try {
-    const { identifier, code } = req.body;
-    if (!identifier || !code) {
-      res.status(400).json({ success: false, message: "Identifier and OTP code are required" });
+    const { identifier, code, purpose, phone } = req.body || {};
+    if (!code) {
+      res.status(400).json({ success: false, message: "Enter the 6-digit code." });
       return;
     }
 
-    const verification = verifyOtp(identifier, code);
-    if (!verification.success) {
-      res.status(400).json(verification);
+    if (purpose === "verify_phone") {
+      const session = readMemberSession(req);
+      if (!session) {
+        res.status(401).json({ success: false, code: "OTP_REQUIRED", message: "Please verify your membership first." });
+        return;
+      }
+      const digits = phoneDigits(phone);
+      const result = await verifyOtp("verify_phone", `${session.memberId}:${digits}`, String(code));
+      if (!result.success) {
+        res.status(400).json(result);
+        return;
+      }
+      res.json({ success: true, message: "Mobile number verified", phoneProof: signPhoneProof(session.memberId, digits) });
       return;
     }
 
+    if (!identifier) {
+      res.status(400).json({ success: false, message: "Enter your membership ID, mobile number or email." });
+      return;
+    }
+    const member = await findMemberByIdentifier(String(identifier));
+    if (!member) {
+      res.status(404).json({ success: false, message: "No membership found for this ID, mobile number or email." });
+      return;
+    }
+    const result = await verifyOtp("member_lookup", member._id.toString(), String(code));
+    if (!result.success) {
+      res.status(400).json(result);
+      return;
+    }
     res.json({
       success: true,
-      message: "OTP verified successfully",
+      message: "Verified",
+      token: signMemberSession(member._id.toString(), member.memberNo),
+      expiresInMinutes: MEMBER_SESSION_MINUTES,
+      memberNo: member.memberNo,
     });
   } catch (error) {
     console.error("verifyMemberOtp error:", error);

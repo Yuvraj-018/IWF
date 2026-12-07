@@ -35,6 +35,10 @@ export interface IDonation extends Document {
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
   razorpaySignature?: string;
+  /** Set once the linked patient's raisedAmount has been credited, so retries never credit twice. */
+  patientCreditedAt?: Date;
+  /** Set once the receipt email has been sent, so retries never send it twice. */
+  receiptEmailSentAt?: Date;
   websiteConsent?: string;
   isPublicConsent?: boolean;
   recurringPledge?: boolean;
@@ -86,6 +90,8 @@ const DonationSchema = new Schema<IDonation>(
     razorpayOrderId: { type: String },
     razorpayPaymentId: { type: String },
     razorpaySignature: { type: String },
+    patientCreditedAt: { type: Date },
+    receiptEmailSentAt: { type: Date },
     websiteConsent: { type: String },
     isPublicConsent: { type: Boolean, default: false },
     recurringPledge: { type: Boolean },
@@ -118,7 +124,16 @@ DonationSchema.pre("save", function () {
 // High-speed indexes for payments, tax exemptions, and webhook lookups
 DonationSchema.index({ paymentStatus: 1, createdAt: -1 });
 DonationSchema.index({ razorpayOrderId: 1 });
-DonationSchema.index({ razorpayPaymentId: 1 });
+// One donation per Razorpay payment: the verify call, its retries and the webhook can all arrive at
+// once on a slow connection, and this index makes the second insert fail instead of double-counting.
+DonationSchema.index(
+  { razorpayPaymentId: 1 },
+  {
+    name: "razorpayPaymentId_unique",
+    unique: true,
+    partialFilterExpression: { razorpayPaymentId: { $type: "string" } },
+  }
+);
 DonationSchema.index({ email: 1 });
 DonationSchema.index({ phone: 1 });
 DonationSchema.index({ workAreaId: 1, createdAt: -1 });

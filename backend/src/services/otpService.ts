@@ -1,137 +1,186 @@
 import crypto from "crypto";
+import mongoose from "mongoose";
+import { Otp } from "../models/Otp.js";
 import { sendOtpEmail } from "./emailService.js";
+import { isSmsConfigured, sendOtpSms } from "./smsService.js";
 
-interface OtpRecord {
-  code: string;
-  expiresAt: number;
-  identifier: string;
-  attempts: number;
-}
-
-// In-memory OTP storage (Identifier -> OtpRecord)
-const otpStore = new Map<string, OtpRecord>();
-
-// Maximum incorrect verification attempts allowed before invalidating OTP
+const OTP_TTL_MS = 10 * 60 * 1000;
+const RESEND_COOLDOWN_MS = 30 * 1000;
+const MAX_SENDS_PER_HOUR = 5;
 const MAX_VERIFICATION_ATTEMPTS = 5;
 
 /**
- * Test mode accepts the fixed code 123456 (and 000000). It is always on outside
- * production; in production it stays on only while OTP_TEST_MODE=true, i.e. until
- * real SMS / email delivery credentials are configured. Set OTP_TEST_MODE=false
- * (or remove it) once codes are actually delivered.
+ * Test mode accepts the fixed code 123456 and prints codes to the console. It only applies while
+ * APITxT is not configured: outside production always, in production only with OTP_TEST_MODE=true.
+ * Setting APITXT_AUTH_KEY turns it off everywhere, so a live site never accepts the fixed code.
  */
 export const OTP_TEST_CODE = "123456";
 export function isOtpTestMode(): boolean {
+  if (isSmsConfigured()) return false;
   return process.env.NODE_ENV !== "production" || process.env.OTP_TEST_MODE === "true";
 }
-if (process.env.NODE_ENV === "production" && process.env.OTP_TEST_MODE === "true") {
-  console.warn("⚠️  OTP_TEST_MODE is ON in production: the fixed code 123456 is accepted. Turn it off once OTP delivery is live.");
+if (process.env.NODE_ENV === "production" && !isSmsConfigured() && process.env.OTP_TEST_MODE === "true") {
+  console.warn("⚠️  OTP_TEST_MODE is ON in production and APITXT_AUTH_KEY is not set: the fixed code 123456 is accepted.");
 }
 
-/**
- * Generate 6-digit OTP, store with 10-min TTL, and print to console / dispatch via email.
- */
-export async function generateAndSendOtp(
-  identifier: string,
-  associatedEmail?: string
-): Promise<{ success: boolean; message: string; devHint?: string }> {
-  const cleanId = identifier.trim().toLowerCase();
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
+function hashCode(key: string, code: string): string {
+  const secret = process.env.OTP_SECRET || process.env.JWT_SECRET || "islah-otp";
+  return crypto.createHmac("sha256", secret).update(`${key}:${code}`).digest("hex");
+}
 
-  otpStore.set(cleanId, {
-    code,
-    expiresAt,
-    identifier: cleanId,
-    attempts: 0,
-  });
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+}
 
-  if (process.env.NODE_ENV !== "production") {
-    console.log("\n=======================================================");
-    console.log("🔐 [ISLAH ZERO-COST OTP CONSOLE]");
-    console.log(`📱 Identifier: ${identifier}`);
-    console.log(`👉 OTP CODE:   ${code}`);
-    console.log(`⏳ Validity:   10 Minutes`);
-    console.log(`🛡️ Max Tries:  ${MAX_VERIFICATION_ATTEMPTS} attempts before lockout`);
-    console.log("=======================================================\n");
+export interface SendOtpInput {
+  purpose: "member_lookup" | "verify_phone";
+  /** What the code is for: a member id, or member id + new phone. */
+  subject: string;
+  memberId?: mongoose.Types.ObjectId | string;
+  phone?: string;
+  countryCode?: string;
+  email?: string;
+}
+
+export interface SendOtpResult {
+  success: boolean;
+  status: number;
+  message: string;
+  channels: Array<"sms" | "email" | "console">;
+  retryAfterSeconds?: number;
+  devHint?: string;
+}
+
+/** Creates a fresh code for the key, stores its hash and delivers it by SMS (APITxT) and/or email. */
+export async function sendOtp(input: SendOtpInput): Promise<SendOtpResult> {
+  const key = `${input.purpose}:${input.subject}`;
+  const now = new Date();
+  const existing = await Otp.findOne({ key });
+
+  if (existing) {
+    const sinceLast = now.getTime() - existing.lastSentAt.getTime();
+    if (sinceLast < RESEND_COOLDOWN_MS) {
+      const wait = Math.ceil((RESEND_COOLDOWN_MS - sinceLast) / 1000);
+      return {
+        success: false,
+        status: 429,
+        message: `Please wait ${wait} seconds before requesting another code.`,
+        channels: [],
+        retryAfterSeconds: wait,
+      };
+    }
+    const inWindow = now.getTime() - existing.windowStartedAt.getTime() < 60 * 60 * 1000;
+    if (inWindow && existing.sendCount >= MAX_SENDS_PER_HOUR) {
+      return {
+        success: false,
+        status: 429,
+        message: "Too many codes requested. Please try again in an hour.",
+        channels: [],
+      };
+    }
   }
 
-  // If associated email is available, also dispatch via email
-  const targetEmail = associatedEmail || (cleanId.includes("@") ? cleanId : null);
-  if (targetEmail) {
-    sendOtpEmail(targetEmail, code).catch((err) =>
-      console.warn("Could not send OTP email:", err)
-    );
+  const code = crypto.randomInt(100000, 1000000).toString();
+  const inWindow = existing && now.getTime() - existing.windowStartedAt.getTime() < 60 * 60 * 1000;
+  await Otp.findOneAndUpdate(
+    { key },
+    {
+      $set: {
+        key,
+        purpose: input.purpose,
+        codeHash: hashCode(key, code),
+        memberId: input.memberId,
+        attempts: 0,
+        expiresAt: new Date(now.getTime() + OTP_TTL_MS),
+        lastSentAt: now,
+        sendCount: inWindow ? existing!.sendCount + 1 : 1,
+        windowStartedAt: inWindow ? existing!.windowStartedAt : now,
+      },
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+
+  const channels: SendOtpResult["channels"] = [];
+  if (input.phone && isSmsConfigured()) {
+    const sms = await sendOtpSms(input.countryCode, input.phone, code);
+    if (sms.ok) channels.push("sms");
+  }
+  if (input.email) {
+    const sent = await sendOtpEmail(input.email, code).catch(() => false);
+    if (sent) channels.push("email");
+  }
+
+  const testMode = isOtpTestMode();
+  if (testMode) {
+    console.log(`\n🔐 [OTP test mode] ${key} → ${code} (or ${OTP_TEST_CODE}), valid 10 minutes\n`);
+    channels.push("console");
+  }
+
+  if (channels.length === 0) {
+    // Nothing was delivered: drop the code so the person can retry at once.
+    await Otp.deleteOne({ key });
+    return {
+      success: false,
+      status: 502,
+      message: "We could not send the verification code right now. Please try again in a minute.",
+      channels,
+    };
   }
 
   return {
     success: true,
-    message: `Verification code sent to ${identifier.slice(0, 3)}****${identifier.slice(-3)}`,
-    devHint: isOtpTestMode() ? `Test mode — use ${OTP_TEST_CODE}` : undefined,
+    status: 200,
+    message: "Verification code sent.",
+    channels,
+    devHint: testMode ? `Test mode: use ${OTP_TEST_CODE}` : undefined,
   };
 }
 
-/**
- * Timing-safe string equality comparison
- */
-function timingSafeCompare(a: string, b: string): boolean {
-  try {
-    const bufA = Buffer.from(a, "utf8");
-    const bufB = Buffer.from(b, "utf8");
-    if (bufA.length !== bufB.length) return false;
-    return crypto.timingSafeEqual(bufA, bufB);
-  } catch {
-    return a === b;
-  }
+export interface VerifyOtpResult {
+  success: boolean;
+  message: string;
 }
 
-/**
- * Verify OTP entered by user with brute-force attempt lockout.
- */
-export function verifyOtp(
-  identifier: string,
-  inputCode: string
-): { success: boolean; message: string } {
-  const cleanId = identifier.trim().toLowerCase();
-  const cleanCode = inputCode.trim();
+/** Checks a code; each code works once and allows a limited number of wrong tries. */
+export async function verifyOtp(purpose: SendOtpInput["purpose"], subject: string, inputCode: string): Promise<VerifyOtpResult> {
+  const key = `${purpose}:${subject}`;
+  const code = String(inputCode || "").trim();
+  if (!/^\d{6}$/.test(code)) return { success: false, message: "Enter the 6-digit code." };
 
-  // Test-mode bypass (see isOtpTestMode) until real OTP delivery is configured.
-  if (isOtpTestMode() && (cleanCode === OTP_TEST_CODE || cleanCode === "000000")) {
-    return { success: true, message: "OTP verified successfully (test mode)" };
+  if (isOtpTestMode() && code === OTP_TEST_CODE) {
+    await Otp.deleteOne({ key });
+    return { success: true, message: "Verified (test mode)" };
   }
 
-  const record = otpStore.get(cleanId);
+  // Count the attempt atomically so parallel guesses cannot exceed the limit.
+  const record = await Otp.findOneAndUpdate(
+    { key, expiresAt: { $gt: new Date() }, attempts: { $lt: MAX_VERIFICATION_ATTEMPTS } },
+    { $inc: { attempts: 1 } },
+    { new: true }
+  );
   if (!record) {
-    return { success: false, message: "No active OTP found. Please request a new code." };
+    const stale = await Otp.findOne({ key });
+    if (stale && stale.attempts >= MAX_VERIFICATION_ATTEMPTS) {
+      return { success: false, message: "Too many wrong codes. Please request a new code." };
+    }
+    return { success: false, message: "This code has expired. Please request a new code." };
   }
 
-  // 2. Expiration check
-  if (Date.now() > record.expiresAt) {
-    otpStore.delete(cleanId);
-    return { success: false, message: "OTP has expired. Please request a new code." };
-  }
-
-  // 3. Brute-force lockout check
-  record.attempts += 1;
-  if (record.attempts > MAX_VERIFICATION_ATTEMPTS) {
-    otpStore.delete(cleanId);
-    return {
-      success: false,
-      message: "Too many failed attempts. For your security, this OTP has been invalidated. Please request a new code.",
-    };
-  }
-
-  // 4. Timing-safe comparison
-  const isMatch = timingSafeCompare(record.code, cleanCode);
-  if (!isMatch) {
+  if (!safeEqual(record.codeHash, hashCode(key, code))) {
     const remaining = MAX_VERIFICATION_ATTEMPTS - record.attempts;
     return {
       success: false,
-      message: `Invalid OTP code. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`,
+      message:
+        remaining > 0
+          ? `Incorrect code. ${remaining} attempt${remaining === 1 ? "" : "s"} left.`
+          : "Too many wrong codes. Please request a new code.",
     };
   }
 
-  // Valid: Clear record to prevent replay attacks
-  otpStore.delete(cleanId);
-  return { success: true, message: "OTP verified successfully" };
+  // Single use: only the request that deletes the record succeeds.
+  const used = await Otp.deleteOne({ _id: record._id, codeHash: record.codeHash });
+  if (used.deletedCount !== 1) return { success: false, message: "This code was already used. Please request a new code." };
+  return { success: true, message: "Verified" };
 }

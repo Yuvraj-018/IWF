@@ -1,4 +1,5 @@
 import { apiRequest } from "./apiClient";
+import { getMemberSession } from "./memberService";
 
 export interface CreateOrderParams {
   amount: number;
@@ -95,13 +96,32 @@ export async function createPaymentOrder(
   });
 }
 
+/**
+ * Confirms a captured payment with the server. The money has already moved at this point, so a dropped
+ * connection or a busy server must not lose it: network errors, 5xx and 409 ("still processing") are
+ * retried. The server records each payment ID once, so a retry never counts the payment twice.
+ */
 export async function verifyPayment(
   params: VerifyPaymentParams
 ): Promise<VerifyPaymentResponse> {
-  return apiRequest<VerifyPaymentResponse>("/verify-payment", {
-    method: "POST",
-    body: JSON.stringify(params),
-  });
+  const delays = [1500, 3000, 6000];
+  // A renewal by a member signed in with OTP may also update their contact details.
+  const session = getMemberSession();
+  const headers: Record<string, string> = session ? { "X-Member-Token": session.token } : {};
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await apiRequest<VerifyPaymentResponse>("/verify-payment", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(params),
+      });
+    } catch (err: any) {
+      const status: number | undefined = err?.statusCode;
+      const retryable = status === undefined || status === 0 || status >= 500 || status === 409 || status === 429;
+      if (!retryable || attempt >= delays.length) throw err;
+      await new Promise((r) => setTimeout(r, delays[attempt]));
+    }
+  }
 }
 
 export async function getDonationReceipt(receiptNo: string) {

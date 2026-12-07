@@ -28,6 +28,7 @@ import {
   calculateMembershipRenewalExpiry,
 } from "../utils/dateUtils.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
+import { phoneDigits, readMemberSession, readPhoneProof } from "../utils/memberSession.js";
 import {
   MEMBERSHIP_ANNUAL_FEES,
   expectedMembershipFee,
@@ -37,6 +38,91 @@ import {
 
 const findMemberByNo = (memberNo: string) =>
   Member.findOne({ memberNo: { $regex: new RegExp(`^${escapeRegex(String(memberNo).trim())}$`, "i") } });
+
+/** True when a Mongo insert failed because this Razorpay payment is already recorded. */
+const isDuplicatePaymentError = (e: any) =>
+  e?.code === 11000 && Boolean(e?.keyPattern?.razorpayPaymentId || String(e?.message || "").includes("razorpayPaymentId"));
+
+/** Adds a donation to its patient's raised total exactly once, however many times the payment is processed. */
+async function creditPatientOnce(donation: { _id: any; patientSlug?: string; amount: number }) {
+  if (!donation.patientSlug) return;
+  const first = await Donation.updateOne(
+    { _id: donation._id, patientCreditedAt: { $exists: false } },
+    { $set: { patientCreditedAt: new Date() } }
+  );
+  if (first.modifiedCount === 1) {
+    await Patient.findOneAndUpdate(
+      { slug: donation.patientSlug },
+      { $inc: { raisedAmount: Number(donation.amount), donorsCount: 1 } }
+    );
+  }
+}
+
+/** Posts the ledger credit for a payment once; skips the counter when the entry already exists. */
+async function postPaymentLedgerOnce(paymentId: string, entry: Record<string, any>) {
+  const idempotencyKey = `rzp_pay_${paymentId}`;
+  if (await LedgerEntry.exists({ idempotencyKey })) return;
+  const now = new Date();
+  const ledgerEntryNo = await getNextTransactionNo();
+  try {
+    await LedgerEntry.findOneAndUpdate(
+      { idempotencyKey },
+      {
+        $setOnInsert: {
+          entryNo: ledgerEntryNo,
+          effectiveDate: now,
+          postedAt: now,
+          fy: getCurrentFinancialYear(),
+          month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
+          direction: "credit",
+          type: "donation",
+          paymentMethod: "Razorpay / Online",
+          idempotencyKey,
+          ...entry,
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+  } catch (e: any) {
+    // A concurrent call posted the same entry first.
+    if (e?.code !== 11000) throw e;
+  }
+}
+
+/**
+ * Lets only one request at a time apply a membership payment. A slow site makes people click again or
+ * refresh, and two parallel verifies would otherwise create two members or extend validity twice.
+ */
+async function claimMembershipPayment(paymentId: string): Promise<boolean> {
+  try {
+    await PaymentEvent.create({
+      provider: "razorpay",
+      eventId: `member_verify_${paymentId}`,
+      eventType: "membership.verify",
+      payload: { paymentId },
+      status: "received",
+      receivedAt: new Date(),
+    });
+    return true;
+  } catch (e: any) {
+    if (e?.code !== 11000) throw e;
+    // A lock left behind by a request that was cut off (serverless timeout) is taken over after a minute.
+    const stale = await PaymentEvent.findOneAndUpdate(
+      {
+        eventId: `member_verify_${paymentId}`,
+        status: "received",
+        receivedAt: { $lt: new Date(Date.now() - 60_000) },
+      },
+      { $set: { receivedAt: new Date() } }
+    );
+    return Boolean(stale);
+  }
+}
+
+const releaseMembershipClaim = (paymentId: string) =>
+  PaymentEvent.deleteOne({ eventId: `member_verify_${paymentId}`, status: "received" }).catch(() => undefined);
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function createOrderController(req: Request, res: Response): Promise<void> {
   try {
@@ -100,6 +186,8 @@ export async function createOrderController(req: Request, res: Response): Promis
 }
 
 export async function verifyPaymentController(req: Request, res: Response): Promise<void> {
+  // Set while this request holds the membership lock for its payment, so a failure releases it for a retry.
+  let heldMemberClaim: string | null = null;
   try {
     const {
       razorpay_order_id,
@@ -154,72 +242,82 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
 
     // Handle Donation persistence upon verified payment
     if (donationData) {
-      // Razorpay's webhook may already have recorded this payment, or the browser may be retrying:
-      // complete that record instead of creating a second one.
-      const existingDonation = await Donation.findOne({ transactionId: razorpay_payment_id });
-      const firstFormSubmission = !existingDonation || !existingDonation.metadata?.source;
-      createdReceiptNo = existingDonation?.receiptNo || (await getNextReceiptNumber());
-      createdDonationRef =
-        existingDonation?.donationNo && existingDonation.donationNo.startsWith("ISLAH-DON")
-          ? existingDonation.donationNo
-          : await getNextDonationReference();
-      const createdCertificateNo =
-        existingDonation?.certificateNo || createdReceiptNo.replace(/RCPT|REC/i, "CERT");
+      // Razorpay's webhook may already have recorded this payment, or the browser may be retrying
+      // (slow network, double click, refresh): complete that record instead of creating a second one.
       // Structured answers from the Donation & Community Support Form (recognition, programme, etc.)
       const formMeta: Record<string, any> =
         donationData.metadata && typeof donationData.metadata === "object" && !Array.isArray(donationData.metadata)
           ? donationData.metadata
           : {};
       const isPublicConsent = donationData.websiteConsent === "Yes" || Boolean(donationData.isPublicConsent);
+      let existingDonation: any = null;
+      let donation: any = null;
+      let createdCertificateNo = "";
 
-      const donationFields = {
-        receiptNo: createdReceiptNo,
-        certificateNo: createdCertificateNo,
-        donationNo: createdDonationRef,
-        donorName: (donationData.donorName || "Anonymous Donor").trim(),
-        donorType: donationData.donorType || "Individual",
-        email: (donationData.email || "").trim().toLowerCase(),
-        phone: (donationData.phone || "").trim(),
-        countryCode: donationData.countryCode || "+91",
-        address: donationData.address || (donationData.city ? `${donationData.city}, ${donationData.state || ""}`.trim() : "Online Supporter"),
-        city: donationData.city || "Not Specified",
-        state: donationData.state || "Not Specified",
-        pincode: donationData.pincode || "000000",
-        financialType: donationData.financialType || "General Donation",
-        frequency: donationData.frequency || "One Time",
-        amount: Number(donationData.amount),
-        taxExemption: Boolean(donationData.taxExemption),
-        pan: donationData.pan ? donationData.pan.toUpperCase() : undefined,
-        panFileUrl: donationData.panFileUrl,
-        donorPhotoUrl: donationData.donorPhotoUrl,
-        patientSlug: donationData.patientSlug,
-        paymentMode: "Online",
-        paymentStatus: "Success",
-        transactionId: razorpay_payment_id,
-        razorpayOrderId: razorpay_order_id,
-        razorpayPaymentId: razorpay_payment_id,
-        razorpaySignature: razorpay_signature,
-        websiteConsent: donationData.websiteConsent,
-        isPublicConsent,
-        recurringPledge: donationData.recurringPledge,
-        pledgeMonths: donationData.pledgeMonths,
-        reminder: donationData.reminder || "None",
-        workAreaId: donationData.workAreaId,
-        notes: `Razorpay Order: ${razorpay_order_id}`,
-        metadata: formMeta,
-      };
-      const donation = existingDonation ?? new Donation(donationFields);
-      if (existingDonation) existingDonation.set(donationFields);
+      // A second attempt only runs when a parallel request inserted this payment between our read and write.
+      for (let attempt = 0; attempt < 2 && !savedEntity; attempt++) {
+        existingDonation = await Donation.findOne({
+          $or: [{ razorpayPaymentId: razorpay_payment_id }, { transactionId: razorpay_payment_id }],
+        });
+        createdReceiptNo = existingDonation?.receiptNo || (await getNextReceiptNumber());
+        createdDonationRef =
+          existingDonation?.donationNo && existingDonation.donationNo.startsWith("ISLAH-DON")
+            ? existingDonation.donationNo
+            : await getNextDonationReference();
+        createdCertificateNo =
+          existingDonation?.certificateNo || createdReceiptNo!.replace(/RCPT|REC/i, "CERT");
 
-      savedEntity = await donation.save();
+        const donationFields = {
+          receiptNo: createdReceiptNo,
+          certificateNo: createdCertificateNo,
+          donationNo: createdDonationRef,
+          donorName: (donationData.donorName || "Anonymous Donor").trim(),
+          donorType: donationData.donorType || "Individual",
+          email: (donationData.email || "").trim().toLowerCase(),
+          phone: (donationData.phone || "").trim(),
+          countryCode: donationData.countryCode || "+91",
+          address: donationData.address || (donationData.city ? `${donationData.city}, ${donationData.state || ""}`.trim() : "Online Supporter"),
+          city: donationData.city || "Not Specified",
+          state: donationData.state || "Not Specified",
+          pincode: donationData.pincode || "000000",
+          financialType: donationData.financialType || "General Donation",
+          frequency: donationData.frequency || "One Time",
+          amount: Number(donationData.amount),
+          taxExemption: Boolean(donationData.taxExemption),
+          pan: donationData.pan ? donationData.pan.toUpperCase() : undefined,
+          panFileUrl: donationData.panFileUrl,
+          donorPhotoUrl: donationData.donorPhotoUrl,
+          patientSlug: donationData.patientSlug,
+          paymentMode: "Online",
+          paymentStatus: "Success",
+          transactionId: razorpay_payment_id,
+          razorpayOrderId: razorpay_order_id,
+          razorpayPaymentId: razorpay_payment_id,
+          razorpaySignature: razorpay_signature,
+          websiteConsent: donationData.websiteConsent,
+          isPublicConsent,
+          recurringPledge: donationData.recurringPledge,
+          pledgeMonths: donationData.pledgeMonths,
+          reminder: donationData.reminder || "None",
+          workAreaId: donationData.workAreaId,
+          notes: `Razorpay Order: ${razorpay_order_id}`,
+          metadata: formMeta,
+        };
+        donation = existingDonation ?? new Donation(donationFields);
+        if (existingDonation) existingDonation.set(donationFields);
 
-      // If tied to a patient, increment raised funds (the webhook already did this for its own record)
-      if (donationData.patientSlug && !existingDonation) {
-        await Patient.findOneAndUpdate(
-          { slug: donationData.patientSlug },
-          { $inc: { raisedAmount: Number(donationData.amount), donorsCount: 1 } }
-        );
+        try {
+          savedEntity = await donation.save();
+        } catch (e: any) {
+          if (attempt === 0 && !existingDonation && isDuplicatePaymentError(e)) continue;
+          throw e;
+        }
       }
+      const firstFormSubmission = !existingDonation || !existingDonation.metadata?.source;
+      createdReceiptNo = createdReceiptNo!;
+
+      // If tied to a patient, credit the raised funds once (the webhook may have done it already).
+      await creditPatientOnce(savedEntity);
 
       // Add Receipt to Document Verification Centre
       await Verification.findOneAndUpdate(
@@ -263,37 +361,17 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
         { upsert: true, new: true, setDefaultsOnInsert: true }
       );
 
-      // Automatically post to append-only LedgerEntry
+      // Automatically post to append-only LedgerEntry (once per payment)
       try {
-        const fy = getCurrentFinancialYear();
-        const now = new Date();
-        const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-        const ledgerEntryNo = await getNextTransactionNo();
-        const amountInPaise = Math.round(Number(donationData.amount) * 100);
-        await LedgerEntry.findOneAndUpdate(
-          { idempotencyKey: `rzp_pay_${razorpay_payment_id}` },
-          {
-            $setOnInsert: {
-              entryNo: ledgerEntryNo,
-              effectiveDate: now,
-              postedAt: now,
-              fy,
-              month,
-              direction: "credit",
-              amountPaise: amountInPaise,
-              type: "donation",
-              head: donationData.financialType || "General Donation",
-              sourceType: "donation",
-              sourceId: savedEntity._id,
-              workAreaId: donationData.workAreaId || "HLT",
-              fundType: donationData.fundType || "general",
-              paymentMethod: "Razorpay / Online",
-              idempotencyKey: `rzp_pay_${razorpay_payment_id}`,
-              createdBy: "payment_verification",
-            },
-          },
-          { upsert: true, new: true, setDefaultsOnInsert: true }
-        );
+        await postPaymentLedgerOnce(razorpay_payment_id, {
+          amountPaise: Math.round(Number(donationData.amount) * 100),
+          head: donationData.financialType || "General Donation",
+          sourceType: "donation",
+          sourceId: savedEntity._id,
+          workAreaId: donationData.workAreaId || "HLT",
+          fundType: donationData.fundType || "general",
+          createdBy: "payment_verification",
+        });
       } catch (ledgerErr) {
         console.warn("Ledger entry recording warning:", ledgerErr);
       }
@@ -314,7 +392,15 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
       }).catch((e) => console.warn("Donor directory sync warning:", e));
 
       // Dispatch 80G Donation Receipt email with PDF Attachment
-      if (donation.email && firstFormSubmission) {
+      // Retries reach this point too, so claim the "email sent" flag atomically before sending.
+      const emailClaim =
+        donation.email && firstFormSubmission
+          ? await Donation.updateOne(
+              { _id: savedEntity._id, receiptEmailSentAt: { $exists: false } },
+              { $set: { receiptEmailSentAt: new Date() } }
+            )
+          : null;
+      if (emailClaim?.modifiedCount === 1) {
         sendReceiptEmail(donation.email, {
           donorName: donation.donorName,
           donorType: donation.donorType,
@@ -376,6 +462,31 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
         return;
       }
 
+      if (!(await claimMembershipPayment(razorpay_payment_id))) {
+        // Another request (a double click or refresh) is applying this payment right now: wait for it.
+        for (let i = 0; i < 8; i++) {
+          await sleep(1000);
+          const applied = await Member.findOne({ transactionId: razorpay_payment_id });
+          if (applied) {
+            res.status(200).json({
+              success: true,
+              message: "Payment already verified",
+              payment_id: razorpay_payment_id,
+              order_id: razorpay_order_id,
+              receiptNo: applied.receiptNo,
+              entity: applied,
+            });
+            return;
+          }
+        }
+        res.status(409).json({
+          success: false,
+          message: `Your payment (${razorpay_payment_id}) is still being processed. Please wait a minute, then check your membership status.`,
+        });
+        return;
+      }
+      heldMemberClaim = razorpay_payment_id;
+
       const catKey = tier as MemberCategory;
       const CATEGORY_CODE_MAP: Record<string, string> = {
         Blue: "BL",
@@ -396,6 +507,8 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
         const existing = await findMemberByNo(memberData.memberNo);
 
         if (!existing) {
+          await releaseMembershipClaim(razorpay_payment_id);
+          heldMemberClaim = null;
           res.status(404).json({
             success: false,
             message: `Membership ID not found. Your payment (${razorpay_payment_id}) is safe — please contact ISLAH to apply it.`,
@@ -409,12 +522,20 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
           // "Change plan & renew" pays the new tier's price, so the card moves to that tier.
           existing.category = catKey;
           existing.annualFee = MEMBERSHIP_ANNUAL_FEES[tier];
-          // Contact details confirmed in the renewal form (a changed mobile is OTP-checked there).
-          if (typeof memberData.name === "string" && memberData.name.trim().length >= 2) existing.name = memberData.name.trim();
-          if (typeof memberData.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(memberData.email.trim()))
-            existing.email = memberData.email.trim().toLowerCase();
-          if (typeof memberData.phone === "string" && /^[0-9+]{8,15}$/.test(memberData.phone.replace(/[\s-]/g, "")))
-            existing.phone = memberData.phone.replace(/[\s-]/g, "");
+          // Contact details confirmed in the renewal form. Anyone may pay a renewal for a membership ID,
+          // but only the member signed in by OTP may change its details, and a new mobile needs its own OTP.
+          const session = readMemberSession(req);
+          const isOwner = session?.memberId === existing._id.toString();
+          if (isOwner) {
+            if (typeof memberData.name === "string" && memberData.name.trim().length >= 2) existing.name = memberData.name.trim();
+            if (typeof memberData.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(memberData.email.trim()))
+              existing.email = memberData.email.trim().toLowerCase();
+            const newPhone = phoneDigits(typeof memberData.phone === "string" ? memberData.phone : "");
+            if (newPhone.length === 10 && newPhone !== phoneDigits(existing.phone)) {
+              const proof = readPhoneProof(memberData.phoneProof);
+              if (proof && proof.memberId === existing._id.toString() && proof.phone === newPhone) existing.phone = newPhone;
+            }
+          }
 
           existing.validTill = newValidTill;
           existing.status = "Active";
@@ -586,6 +707,14 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
       }
     }
 
+    if (heldMemberClaim) {
+      await PaymentEvent.updateOne(
+        { eventId: `member_verify_${heldMemberClaim}` },
+        { status: "processed", processedAt: new Date() }
+      );
+      heldMemberClaim = null;
+    }
+
     res.status(200).json({
       success: true,
       message: "Payment verified successfully",
@@ -596,6 +725,7 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
       entity: savedEntity,
     });
   } catch (error: any) {
+    if (heldMemberClaim) await releaseMembershipClaim(heldMemberClaim);
     console.error("verifyPaymentController error:", error);
     res.status(500).json({
       success: false,
@@ -642,14 +772,19 @@ export async function handleWebhookController(req: Request, res: Response): Prom
         return;
       }
       if (!existingEvent) {
-        await PaymentEvent.create({
-          provider: "razorpay",
-          eventId,
-          eventType: event || "unknown",
-          payload: bodyJson,
-          status: "received",
-          receivedAt: new Date(),
-        });
+        try {
+          await PaymentEvent.create({
+            provider: "razorpay",
+            eventId,
+            eventType: event || "unknown",
+            payload: bodyJson,
+            status: "received",
+            receivedAt: new Date(),
+          });
+        } catch (e: any) {
+          // Razorpay delivered the same event twice at once; the donation insert below is still guarded.
+          if (e?.code !== 11000) throw e;
+        }
       }
     }
 
@@ -658,7 +793,9 @@ export async function handleWebhookController(req: Request, res: Response): Prom
       const payment = payload?.payment?.entity;
       if (payment) {
         const paymentId = payment.id;
-        let donation = await Donation.findOne({ transactionId: paymentId });
+        let donation = await Donation.findOne({
+          $or: [{ razorpayPaymentId: paymentId }, { transactionId: paymentId }],
+        });
         const notes = payment.notes || {};
         // Membership fees are recorded by the membership flow, never as donations.
         const isMembershipPayment =
@@ -710,56 +847,52 @@ export async function handleWebhookController(req: Request, res: Response): Prom
             notes: `Webhook Captured. Order ID: ${payment.order_id}`,
           });
 
-          await donation.save();
-
-          if (notes.patientSlug) {
-            await Patient.findOneAndUpdate(
-              { slug: notes.patientSlug },
-              { $inc: { raisedAmount: amountInRupees, donorsCount: 1 } }
-            );
+          try {
+            await donation.save();
+          } catch (e: any) {
+            // The browser's verify call recorded this payment a moment earlier: nothing more to do.
+            if (isDuplicatePaymentError(e)) donation = null;
+            else throw e;
           }
 
-          await Verification.create({
-            documentNo: receiptNo,
-            documentType: "donation_receipt",
-            title: `80G Donation Receipt - ${notes.financialType || "General"}`,
-            issuedTo: notes.donorName || "Supporter",
-            issueDate: new Date(),
-            status: "Verified",
-            details: {
-              receiptNo,
-              amount: amountInRupees,
-              transactionId: paymentId,
-              orderId: payment.order_id,
-            },
-          });
+          if (donation) {
+            await creditPatientOnce(donation);
 
-          // Post to immutable LedgerEntry
-          try {
-            const fy = getCurrentFinancialYear();
-            const now = new Date();
-            const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-            const ledgerEntryNo = await getNextTransactionNo();
-            await LedgerEntry.create({
-              entryNo: ledgerEntryNo,
-              effectiveDate: now,
-              postedAt: now,
-              fy,
-              month,
-              direction: "credit",
-              amountPaise: amountInPaise,
-              type: "donation",
-              head: notes.financialType || "General Donation",
-              sourceType: "donation",
-              sourceId: donation._id,
-              workAreaId: notes.workAreaId || "HLT",
-              fundType: notes.fundType || "general",
-              paymentMethod: "Razorpay / Online",
-              idempotencyKey: `rzp_pay_${paymentId}`,
-              createdBy: "razorpay_webhook",
-            });
-          } catch (ledgerErr) {
-            console.warn("Ledger entry recording warning from webhook:", ledgerErr);
+            await Verification.findOneAndUpdate(
+              { documentNo: receiptNo },
+              {
+                $setOnInsert: {
+                  documentNo: receiptNo,
+                  documentType: "donation_receipt",
+                  title: `80G Donation Receipt - ${notes.financialType || "General"}`,
+                  issuedTo: notes.donorName || "Supporter",
+                  issueDate: new Date(),
+                  status: "Verified",
+                  details: {
+                    receiptNo,
+                    amount: amountInRupees,
+                    transactionId: paymentId,
+                    orderId: payment.order_id,
+                  },
+                },
+              },
+              { upsert: true, new: true, setDefaultsOnInsert: true }
+            );
+
+            // Post to immutable LedgerEntry (shares the verify path's idempotency key)
+            try {
+              await postPaymentLedgerOnce(paymentId, {
+                amountPaise: amountInPaise,
+                head: notes.financialType || "General Donation",
+                sourceType: "donation",
+                sourceId: donation._id,
+                workAreaId: notes.workAreaId || "HLT",
+                fundType: notes.fundType || "general",
+                createdBy: "razorpay_webhook",
+              });
+            } catch (ledgerErr) {
+              console.warn("Ledger entry recording warning from webhook:", ledgerErr);
+            }
           }
         }
       }

@@ -46,8 +46,9 @@ export function DonorsDirectoryTab({
           name: s.name,
           tier: (s.category || "Recognised") as any,
           type: (s.role || "Individual Donor") as any,
-          causes: ["Community Support", "Education"],
-          sinceYear: 2024,
+          // Only what the record actually holds: the supported cause, no invented year.
+          causes: [s.category].filter(Boolean),
+          sinceYear: undefined,
           location: s.location || "Pan India",
           description: s.bio,
         }));
@@ -66,7 +67,7 @@ export function DonorsDirectoryTab({
 
   const years = useMemo(() => {
     const yrs = Array.from(
-      new Set(allDonors.map((d) => d.sinceYear.toString()))
+      new Set(allDonors.filter((d) => d.sinceYear).map((d) => String(d.sinceYear)))
     )
       .sort()
       .reverse();
@@ -82,7 +83,7 @@ export function DonorsDirectoryTab({
         (d) =>
           d.name.toLowerCase().includes(q) ||
           d.type.toLowerCase().includes(q) ||
-          d.causes.some((c) => c.toLowerCase().includes(q)) ||
+          (d.causes || []).some((c) => c.toLowerCase().includes(q)) ||
           d.location.toLowerCase().includes(q)
       );
     }
@@ -92,13 +93,13 @@ export function DonorsDirectoryTab({
     }
 
     if (selectedYear !== "All") {
-      result = result.filter((d) => d.sinceYear.toString() === selectedYear);
+      result = result.filter((d) => String(d.sinceYear ?? "") === selectedYear);
     }
 
     if (sortBy === "latest") {
-      result.sort((a, b) => b.sinceYear - a.sinceYear);
+      result.sort((a, b) => (b.sinceYear ?? 0) - (a.sinceYear ?? 0));
     } else if (sortBy === "oldest") {
-      result.sort((a, b) => a.sinceYear - b.sinceYear);
+      result.sort((a, b) => (a.sinceYear ?? 0) - (b.sinceYear ?? 0));
     } else if (sortBy === "name_asc") {
       result.sort((a, b) => a.name.localeCompare(b.name));
     }
@@ -346,14 +347,18 @@ export function DonorsDirectoryTab({
 
                       {/* Cause & Since */}
                       <div className="space-y-1 mt-2.5 text-xs text-slate-600">
-                        <div className="flex items-center gap-1.5">
-                          <Award className="w-3.5 h-3.5 text-[#1c558c] shrink-0" />
-                          <span className="truncate">{donor.causes.join(" | ")}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span>Since {donor.sinceYear}</span>
-                        </div>
+                        {donor.causes?.length > 0 && (
+                          <div className="flex items-center gap-1.5">
+                            <Award className="w-3.5 h-3.5 text-[#1c558c] shrink-0" />
+                            <span className="truncate">{donor.causes.join(" | ")}</span>
+                          </div>
+                        )}
+                        {donor.sinceYear && (
+                          <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span>Since {donor.sinceYear}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
 

@@ -58,7 +58,7 @@ export function createApp() {
       },
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allowedHeaders: ["Content-Type", "Authorization", "x-razorpay-signature"],
+      allowedHeaders: ["Content-Type", "Authorization", "x-razorpay-signature", "x-member-token"],
     })
   );
 

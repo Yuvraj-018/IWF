@@ -478,7 +478,20 @@ export function DonationForm({
   const org = isOrg(v);
 
   // ---------------------------------------------------------------- payment
+  // A ref, not state: a fast double click fires twice before the disabled button re-renders,
+  // which would open two checkouts and could charge the payer twice.
+  const payLockRef = useRef(false);
   const handlePay = async () => {
+    if (payLockRef.current) return;
+    payLockRef.current = true;
+    try {
+      await runHandlePay();
+    } finally {
+      payLockRef.current = false;
+    }
+  };
+
+  const runHandlePay = async () => {
     for (let s = 0; s < LAST; s++) {
       const e = validateStep(s, v, files);
       if (Object.keys(e).length) {

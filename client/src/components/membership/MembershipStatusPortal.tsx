@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -27,7 +27,16 @@ import {
   sanitizeName,
 } from "@/utils/formValidation";
 import { INDIAN_STATES } from "@/content/locations";
-import { checkMemberStatus, renewMember, fetchMemberProfile, type SupporterProfileData } from "@/services/memberService";
+import {
+  clearMemberSession,
+  fetchMemberProfile,
+  getMemberSession,
+  sendMemberOtp,
+  sendPhoneChangeOtp,
+  verifyMemberOtp,
+  verifyPhoneChangeOtp,
+  type SupporterProfileData,
+} from "@/services/memberService";
 import { downloadDonationReceiptPdf } from "@/components/documents/donationReceipt";
 import {
   EMAIL_RE,
@@ -40,7 +49,6 @@ import {
   formatLongMonth,
   parseValidTill,
   startOfMonth,
-  generateReceiptNo,
   isValidPhone,
   phoneError,
   normaliseTier,
@@ -89,38 +97,6 @@ type ContactFields = Pick<
   "name" | "countryCode" | "phone" | "email" | "address" | "district" | "state" | "pincode"
 >;
 
-const CODE_TO_TIER: Record<string, TierType> = {
-  MBL: "Blue",
-  MYL: "Yellow",
-  MGR: "Green",
-  MOR: "Orange",
-};
-
-
-/** Demo record used when the members API is not reachable. */
-function demoProfile(query: string): MemberProfile {
-  const q = query.trim().toUpperCase();
-  const code = q.match(/^ISLAH-(M[A-Z]{2})-/)?.[1];
-  const tier = (code && CODE_TO_TIER[code]) || "Yellow";
-  const isOrganisation = tier === "Orange";
-  return {
-    id: q.startsWith("ISLAH-") ? q : "ISLAH-MYL-2025-4819",
-    name: isOrganisation ? "Sunrise Education Trust" : "Mohammad Aftab Alam",
-    tier,
-    isOrganisation,
-    status: "Active",
-    joined: "Apr 2025",
-    validFrom: "Apr 2025",
-    validTill: "Mar 2026",
-    countryCode: "+91",
-    phone: /^\d{10}$/.test(query.trim()) ? query.trim() : "9876543210",
-    email: isOrganisation ? "contact@sunrisetrust.org" : "aftab.alam@example.com",
-    address: "Ward No. 12, Laheriasarai",
-    district: "Darbhanga",
-    state: "Bihar",
-    pincode: "846001",
-  };
-}
 
 // ============================================================================
 // Component
@@ -154,6 +130,16 @@ export function MembershipStatusPortal() {
   const [contact, setContact] = useState<ContactFields | null>(null);
   /** "<code><phone>" of a new mobile number confirmed by OTP during renewal. */
   const [newPhoneVerifiedFor, setNewPhoneVerifiedFor] = useState<string | null>(null);
+  /** Server-signed proof for that new number; without it the renewal keeps the old number. */
+  const [phoneProof, setPhoneProof] = useState<string | null>(null);
+
+  // OTP step of the lookup: details are shown only after the code sent to the registered mobile.
+  const [otpStep, setOtpStep] = useState<"enter" | "code">("enter");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpSentTo, setOtpSentTo] = useState<{ phone?: string; email?: string; hint?: string } | null>(null);
+  const [resendIn, setResendIn] = useState(0);
+  const [lookupError, setLookupError] = useState<string | null>(null);
   const [agree, setAgree] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -168,88 +154,128 @@ export function MembershipStatusPortal() {
   // Lookup
   // --------------------------------------------------------------------------
 
-  const fetchMember = async () => {
-    if (!queryValid) return;
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
+
+  /** Back to the first step, ending the member session. */
+  const backToLookup = (message?: string) => {
+    clearMemberSession();
+    setMember(null);
+    setSupporterData(null);
+    setOtpStep("enter");
+    setOtpCode("");
+    setOtpSentTo(null);
+    setLookupError(message || null);
+  };
+
+  /** Loads the signed-in member's records (the server picks the member from the OTP session). */
+  const fetchMember = async (identifier = query.trim(), silent = false) => {
     setLoading(true);
+    setLookupError(null);
     try {
-      let profile: MemberProfile | null = null;
-      let suppData: SupporterProfileData | null = null;
-
-      try {
-        const profileRes = await fetchMemberProfile(query.trim());
-        if (profileRes.success && profileRes.data) {
-          suppData = profileRes.data;
-          const m = suppData.member;
-          if (m) {
-            const tier = normaliseTier(String(m.category));
-            profile = {
-              id: m.memberNo,
-              name: m.name,
-              tier,
-              isOrganisation: tier === "Orange",
-              status: m.status || "Active",
-              joined: m.joined || m.validFrom || "Recently",
-              validFrom: m.validFrom || m.joined || "Active",
-              validTill: m.validTill || "Active",
-              countryCode: "+91",
-              phone: m.phone || "",
-              email: m.email || "",
-              address: m.address || "",
-              district: m.district || "",
-              state: m.state || "Bihar",
-              pincode: m.pincode || "",
-            };
-          }
-        }
-      } catch (e) {
-        console.warn("Supporter profile fetch error:", e);
+      const profileRes = await fetchMemberProfile(identifier || getMemberSession()?.memberNo || "me");
+      const suppData = profileRes.success ? profileRes.data : null;
+      const m = suppData?.member;
+      if (!m) {
+        backToLookup("No membership was found for this ID, mobile number or email.");
+        return;
       }
-
-      if (!profile) {
-        try {
-          const res = await checkMemberStatus(query.trim());
-          if (res?.member) {
-            const m = res.member as typeof res.member &
-              Partial<MemberProfile> & { phone?: string; address?: string; pincode?: string };
-            const tier = normaliseTier(String(m.category));
-            profile = {
-              ...demoProfile(query),
-              id: m.id,
-              name: m.name,
-              tier,
-              isOrganisation: tier === "Orange",
-              status: m.status,
-              joined: m.joined,
-              validFrom: (() => { const src = m.validFrom || m.joined || ""; const d = new Date(src); return isNaN(d.getTime()) ? src : formatDisplayMonth(d); })(),
-              validTill: (() => { const d = expiryMonthDate(m.validTill); return d ? formatDisplayMonth(d) : m.validTill || ""; })(),
-              state: m.state,
-              district: m.district,
-              phone: m.phone || "",
-              email: m.email || "",
-              address: m.address || "",
-              pincode: m.pincode || "",
-            };
-          }
-        } catch {
-          /* Fallback demo */
-        }
-      }
-
-      const found = profile || demoProfile(query);
+      const tier = normaliseTier(String(m.category));
+      const toMonth = (src: string) => {
+        const d = new Date(src);
+        return src && !isNaN(d.getTime()) ? formatDisplayMonth(d) : src;
+      };
+      const found: MemberProfile = {
+        id: m.memberNo,
+        name: m.name,
+        tier,
+        isOrganisation: tier === "Orange",
+        status: m.status || "Active",
+        joined: toMonth(m.joined || m.validFrom || ""),
+        validFrom: toMonth(m.validFrom || m.joined || ""),
+        validTill: (() => {
+          const d = expiryMonthDate(m.validTill);
+          return d ? formatDisplayMonth(d) : m.validTill || "";
+        })(),
+        countryCode: "+91",
+        phone: m.phone || "",
+        email: m.email || "",
+        address: m.address || "",
+        district: m.district || "",
+        state: m.state || "",
+        pincode: m.pincode || "",
+      };
       const till = parseValidTill(found.validTill);
       if (till && till.getTime() < new Date().setHours(0, 0, 0, 0)) found.status = "Expired";
       setMember(found);
       setSupporterData(suppData);
-      setStage("overview");
-      toast.success("Supporter & membership records loaded.");
+      // A silent refresh (after renewal) must not leave the "renewed" confirmation screen.
+      if (!silent) {
+        setStage("overview");
+        toast.success("Supporter & membership records loaded.");
+      }
+    } catch (err: any) {
+      if (err?.statusCode === 401) {
+        backToLookup("Your session has ended. Please verify with a new OTP.");
+      } else if (err?.statusCode === 404) {
+        backToLookup("No membership was found for this ID, mobile number or email.");
+      } else {
+        setLookupError(err?.message || "Could not load your membership. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
   };
 
+  // Still signed in from earlier in this tab (e.g. after a refresh): show the records directly.
+  useEffect(() => {
+    const session = getMemberSession();
+    if (session) fetchMember(session.memberNo, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const sendLookupOtp = async () => {
+    if (!queryValid || otpBusy || resendIn > 0) return;
+    setOtpBusy(true);
+    setLookupError(null);
+    try {
+      const res = await sendMemberOtp(query.trim());
+      setOtpSentTo({ phone: res.maskedPhone, email: res.maskedEmail, hint: res.devHint });
+      setOtpStep("code");
+      setOtpCode("");
+      setResendIn(30);
+    } catch (err: any) {
+      const wait = Number(err?.data?.retryAfterSeconds);
+      if (wait > 0) setResendIn(wait);
+      setLookupError(err?.message || "Could not send the OTP. Please try again.");
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  const verifyLookupOtp = async () => {
+    if (otpCode.length !== 6 || otpBusy) return;
+    setOtpBusy(true);
+    setLookupError(null);
+    try {
+      const res = await verifyMemberOtp(query.trim(), otpCode);
+      if (!res.success) {
+        setLookupError(res.message || "Incorrect code. Please try again.");
+        return;
+      }
+      await fetchMember(res.memberNo || query.trim());
+    } catch (err: any) {
+      setLookupError(err?.message || "Incorrect code. Please try again.");
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
   const resetLookup = () => {
-    setMember(null);
-    setSupporterData(null);
+    backToLookup();
     setQuery("");
     setStage("overview");
     setReceipt(null);
@@ -340,7 +366,20 @@ export function MembershipStatusPortal() {
     return e;
   };
 
+  // A ref, not state: a fast double click fires twice before the disabled button re-renders,
+  // which would open two checkouts and could charge the payer twice.
+  const payLockRef = useRef(false);
   const submitRenewal = async () => {
+    if (payLockRef.current) return;
+    payLockRef.current = true;
+    try {
+      await runSubmitRenewal();
+    } finally {
+      payLockRef.current = false;
+    }
+  };
+
+  const runSubmitRenewal = async () => {
     if (!member || !contact || !renewalDates) return;
     const e = validateRenewal();
     if (Object.keys(e).length) {
@@ -403,6 +442,7 @@ export function MembershipStatusPortal() {
           name: contact.name,
           email: contact.email,
           phone: contact.phone,
+          phoneProof: phoneChanged ? phoneProof : undefined,
         },
       }).catch((verifyErr: any) => {
         const base = verifyErr?.message || "We could not confirm your renewal.";
@@ -424,7 +464,8 @@ export function MembershipStatusPortal() {
       const validFrom = formatDisplayMonth(renewalDates.from);
       const validTill = formatDisplayMonth(renewalDates.till);
       const tierCfg = MEMBERSHIP_TIERS[targetTier];
-      const generatedReceiptNo = verifyData?.receiptNo || generateReceiptNo();
+      // The server issues the receipt number; the payment ID is the real reference if it is missing.
+      const generatedReceiptNo = verifyData?.receiptNo || verifyData?.entity?.receiptNo || paidId;
 
       setMember({
         ...member,
@@ -454,7 +495,7 @@ export function MembershipStatusPortal() {
 
       setStage("done");
       toast.success("Membership renewed and payment verified!");
-      fetchMember();
+      fetchMember(member.id, true);
       document
         .getElementById("membership-status")
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -474,45 +515,125 @@ export function MembershipStatusPortal() {
   // ==========================================================================
 
   if (!member) {
+    const sentTo = [otpSentTo?.phone, otpSentTo?.email].filter(Boolean).join(" and ");
     return (
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 max-w-2xl mx-auto shadow-xs">
-        <Field
-          name="lookup"
-          label="Supporter & Member Profile Access"
-          hint="Search with your Member ID (e.g. ISLAH-MYL-2025-4819), 10-digit mobile number, or registered email"
-        >
-          <div className="flex flex-col sm:flex-row gap-2.5">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        {otpStep === "enter" ? (
+          <Field
+            name="lookup"
+            label="Supporter & Member Profile Access"
+            hint="Enter your Member ID (e.g. ISLAH-MYL-2025-4819), 10-digit mobile number or registered email. We'll send a one-time code to your registered mobile number."
+          >
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value.trim());
+                    setLookupError(null);
+                  }}
+                  onKeyDown={(e) => e.key === "Enter" && sendLookupOtp()}
+                  placeholder="ISLAH-MYL-... or 9876543210 or email@domain.com"
+                  className={`${inputClass(false)} pl-9`}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={sendLookupOtp}
+                disabled={!queryValid || otpBusy || loading || resendIn > 0}
+                className="px-5 py-2.5 rounded-xl bg-[#071527] hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold transition shrink-0 flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+              >
+                {otpBusy || loading ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <span>{loading ? "Loading Profile…" : "Sending OTP…"}</span>
+                  </>
+                ) : resendIn > 0 ? (
+                  <span>Try again in {resendIn}s</span>
+                ) : (
+                  <>
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Send OTP</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </Field>
+        ) : (
+          <Field
+            name="lookupOtp"
+            label="Enter the verification code"
+            hint={
+              sentTo
+                ? `We sent a 6-digit code to ${sentTo}. It is valid for 10 minutes.`
+                : "We sent a 6-digit code to your registered mobile number. It is valid for 10 minutes."
+            }
+          >
+            <div className="flex flex-col sm:flex-row gap-2.5">
               <input
                 type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value.trim())}
-                onKeyDown={(e) => e.key === "Enter" && queryValid && fetchMember()}
-                placeholder="ISLAH-MYL-... or 9876543210 or email@domain.com"
-                className={`${inputClass(false)} pl-9`}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                value={otpCode}
+                onChange={(e) => {
+                  setOtpCode(sanitizeDigits(e.target.value, 6));
+                  setLookupError(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") verifyLookupOtp();
+                  else blockNonDigitsOnKeyDown(e);
+                }}
+                placeholder="••••••"
+                className={`${inputClass(false)} sm:!w-44 text-center font-mono tracking-[0.3em]`}
               />
+              <button
+                type="button"
+                onClick={verifyLookupOtp}
+                disabled={otpCode.length !== 6 || otpBusy || loading}
+                className="px-5 py-2.5 rounded-xl bg-[#071527] hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold transition shrink-0 flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+              >
+                {otpBusy || loading ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <span>{loading ? "Loading Profile…" : "Verifying…"}</span>
+                  </>
+                ) : (
+                  <>
+                    <User className="w-3.5 h-3.5" />
+                    <span>Verify &amp; View Profile</span>
+                  </>
+                )}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={fetchMember}
-              disabled={!queryValid || loading}
-              className="px-5 py-2.5 rounded-xl bg-[#071527] hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold transition shrink-0 flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-            >
-              {loading ? (
-                <>
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  <span>Loading Profile…</span>
-                </>
-              ) : (
-                <>
-                  <User className="w-3.5 h-3.5" />
-                  <span>View Member Profile</span>
-                </>
-              )}
-            </button>
-          </div>
-        </Field>
+            {otpSentTo?.hint && <p className="mt-2 text-xs text-amber-700">{otpSentTo.hint}</p>}
+            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
+              <button
+                type="button"
+                onClick={sendLookupOtp}
+                disabled={otpBusy || resendIn > 0}
+                className="font-semibold text-[#1c558c] hover:underline disabled:text-slate-400 disabled:no-underline cursor-pointer"
+              >
+                {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
+              </button>
+              <span className="text-slate-300">|</span>
+              <button
+                type="button"
+                onClick={() => backToLookup()}
+                className="font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                Use a different ID or number
+              </button>
+            </div>
+          </Field>
+        )}
+        {lookupError && (
+          <p role="alert" className="mt-3 text-xs font-medium text-red-600">
+            {lookupError}
+          </p>
+        )}
       </div>
     );
   }
@@ -1104,7 +1225,10 @@ export function MembershipStatusPortal() {
                           target={contact.phone}
                           displayTarget={`${contact.countryCode} ${contact.phone}`}
                           verified={newPhoneVerified}
-                          onVerified={() => {
+                          onSend={() => sendPhoneChangeOtp(contact.phone, contact.countryCode)}
+                          onVerify={(code) => verifyPhoneChangeOtp(contact.phone, code)}
+                          onVerified={(res) => {
+                            setPhoneProof(res.phoneProof || null);
                             setNewPhoneVerifiedFor(`${contact.countryCode}${contact.phone}`);
                             setErrors(({ newPhoneOtp: _n, ...rest }) => rest);
                           }}

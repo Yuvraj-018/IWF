@@ -73,6 +73,48 @@ export interface OtpResponse {
   message: string;
   devHint?: string;
   maskedPhone?: string;
+  maskedEmail?: string;
+  channels?: Array<"sms" | "email" | "console">;
+  retryAfterSeconds?: number;
+}
+
+// ── Member session ───────────────────────────────────────────────────────────
+// The status portal shows personal details only after an OTP to the member's registered mobile.
+// The server then issues a short-lived token, kept for this browser tab only.
+const MEMBER_SESSION_KEY = "islah_member_session";
+
+interface MemberSession {
+  token: string;
+  memberNo: string;
+  expiresAt: number;
+}
+
+export function getMemberSession(): MemberSession | null {
+  try {
+    const raw = sessionStorage.getItem(MEMBER_SESSION_KEY);
+    if (!raw) return null;
+    const session = JSON.parse(raw) as MemberSession;
+    if (!session?.token || Date.now() > session.expiresAt) {
+      sessionStorage.removeItem(MEMBER_SESSION_KEY);
+      return null;
+    }
+    return session;
+  } catch {
+    return null;
+  }
+}
+
+export function clearMemberSession() {
+  try {
+    sessionStorage.removeItem(MEMBER_SESSION_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function memberHeaders(): Record<string, string> {
+  const session = getMemberSession();
+  return session ? { "X-Member-Token": session.token } : {};
 }
 
 export interface RenewMemberPayload {
@@ -124,7 +166,8 @@ export async function checkMemberStatus(
   memberNo: string
 ): Promise<MemberStatusResponse> {
   return apiRequest<MemberStatusResponse>(
-    `/members/status/${encodeURIComponent(memberNo)}`
+    `/members/status/${encodeURIComponent(memberNo)}`,
+    { headers: memberHeaders() }
   );
 }
 
@@ -197,7 +240,8 @@ export async function fetchMemberProfile(
   identifier: string
 ): Promise<SupporterProfileResponse> {
   return apiRequest<SupporterProfileResponse>(
-    `/members/profile/${encodeURIComponent(identifier)}`
+    `/members/profile/${encodeURIComponent(identifier)}`,
+    { headers: memberHeaders() }
   );
 }
 
@@ -217,6 +261,7 @@ export async function listMembers(params?: {
   return apiRequest<ListMembersResponse>(`/members${qs ? `?${qs}` : ""}`);
 }
 
+/** Sends an OTP to the registered mobile (and email) of the membership matching this ID, mobile or email. */
 export async function sendMemberOtp(identifier: string): Promise<OtpResponse> {
   return apiRequest<OtpResponse>("/members/send-otp", {
     method: "POST",
@@ -224,13 +269,55 @@ export async function sendMemberOtp(identifier: string): Promise<OtpResponse> {
   });
 }
 
+/** Checks the OTP and, when correct, starts the member session used by the status portal. */
 export async function verifyMemberOtp(
   identifier: string,
   code: string
-): Promise<{ success: boolean; message: string }> {
-  return apiRequest<{ success: boolean; message: string }>("/members/verify-otp", {
+): Promise<{ success: boolean; message: string; memberNo?: string }> {
+  const res = await apiRequest<{
+    success: boolean;
+    message: string;
+    token?: string;
+    memberNo?: string;
+    expiresInMinutes?: number;
+  }>("/members/verify-otp", {
     method: "POST",
     body: JSON.stringify({ identifier, code }),
+  });
+  if (res.success && res.token) {
+    const session: MemberSession = {
+      token: res.token,
+      memberNo: res.memberNo || "",
+      // Expire a minute early so the portal never sends a token the server has just rejected.
+      expiresAt: Date.now() + Math.max((res.expiresInMinutes || 30) - 1, 1) * 60_000,
+    };
+    try {
+      sessionStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(session));
+    } catch {
+      /* storage unavailable: the session lasts until reload */
+    }
+  }
+  return { success: res.success, message: res.message, memberNo: res.memberNo };
+}
+
+/** Sends an OTP to a new mobile number the signed-in member wants to use. */
+export async function sendPhoneChangeOtp(phone: string, countryCode = "+91"): Promise<OtpResponse> {
+  return apiRequest<OtpResponse>("/members/send-otp", {
+    method: "POST",
+    headers: memberHeaders(),
+    body: JSON.stringify({ purpose: "verify_phone", phone, countryCode }),
+  });
+}
+
+/** Checks the new-mobile OTP; the returned proof lets the renewal save that number. */
+export async function verifyPhoneChangeOtp(
+  phone: string,
+  code: string
+): Promise<{ success: boolean; message: string; phoneProof?: string }> {
+  return apiRequest("/members/verify-otp", {
+    method: "POST",
+    headers: memberHeaders(),
+    body: JSON.stringify({ purpose: "verify_phone", phone, code }),
   });
 }
 

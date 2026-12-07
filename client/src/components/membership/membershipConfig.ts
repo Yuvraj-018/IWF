@@ -343,17 +343,6 @@ export function expiryMonthDate(raw?: string | Date | null): Date | null {
   return new Date(ist.getUTCFullYear(), ist.getUTCMonth() + 1, 0);
 }
 
-export function generateMemberId(tier: TierType): string {
-  const year = new Date().getFullYear();
-  const suffix = Math.floor(1000 + Math.random() * 9000);
-  return `ISLAH-${MEMBERSHIP_TIERS[tier].code}-${year}-${suffix}`;
-}
-
-export function generateReceiptNo(): string {
-  const year = new Date().getFullYear();
-  return `RCP-MEM-${year}-${Math.floor(10000 + Math.random() * 90000)}`;
-}
-
 /** Map API / legacy category names onto the card tiers. */
 export function normaliseTier(category: string | undefined): TierType {
   const c = (category || "").toLowerCase();

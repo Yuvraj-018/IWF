@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -45,8 +45,6 @@ import {
   formatDisplayDate,
   formatDisplayMonth,
   formatLongMonth,
-  generateMemberId,
-  generateReceiptNo,
   isValidPhone,
   phoneError,
   type FormMode,
@@ -482,7 +480,20 @@ export function MembershipApplicationForm({
   // Submission
   // --------------------------------------------------------------------------
 
+  // A ref, not state: a fast double click fires twice before the disabled button re-renders,
+  // which would open two checkouts and could charge the payer twice.
+  const payLockRef = useRef(false);
   const handleSubmit = async () => {
+    if (payLockRef.current) return;
+    payLockRef.current = true;
+    try {
+      await runHandleSubmit();
+    } finally {
+      payLockRef.current = false;
+    }
+  };
+
+  const runHandleSubmit = async () => {
     const e = validate(3);
     if (Object.keys(e).length) {
       setErrors(e);
@@ -694,8 +705,14 @@ export function MembershipApplicationForm({
 
       // ── Step 5: Render Result with Verified Official Member ID & Receipt ──
       const savedMember = verifyData.entity;
-      const verifiedMemberNo = savedMember?.memberNo || generateMemberId(effectiveTier);
-      const verifiedReceiptNo = verifyData.receiptNo || savedMember?.receiptNo || generateReceiptNo();
+      // Only IDs issued by the server are shown; a made-up number would not match ISLAH's records.
+      if (!savedMember?.memberNo) {
+        throw new Error(
+          `Payment received but your membership ID was not returned. Please contact ISLAH with payment ID ${paidId}; do not pay again.`,
+        );
+      }
+      const verifiedMemberNo: string = savedMember.memberNo;
+      const verifiedReceiptNo: string = verifyData.receiptNo || savedMember.receiptNo || paidId;
       const validFromDate = savedMember?.validFrom ? new Date(savedMember.validFrom) : from;
       const validTillDate = expiryMonthDate(savedMember?.validTill) ?? till;
 

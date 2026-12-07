@@ -17,15 +17,17 @@ import {
   Handshake,
   Sprout,
 } from "lucide-react";
-import ayeshaKhanImg from "@/assets/community/ayesha-khan.jpg";
-import rahulSharmaImg from "@/assets/community/rahul-sharma.jpg";
-import nehaVermaImg from "@/assets/community/neha-verma.jpg";
 import landscapeVillageImg from "@/assets/community/landscape-village.jpg";
-import { ProfileDetailModal } from "./ProfileDetailModal";
-import { MEMBERS_DATA, DONORS_DATA, PARTNERS_DATA, VOLUNTEERS_DATA } from "../communityData";
 import type { CommunityTab } from "./CommunitySelectiveBar";
 import type { RoleType } from "@/components/forms/RoleFormModal";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
+import { useCommunityCounts } from "../useCommunityCounts";
+
+/** A stat pill shows a real count, or just its label while there is none yet. */
+function StatCount({ value }: { value: number | null }) {
+  if (!value) return null;
+  return <span className="text-sm font-extrabold text-[#0B2238]">{value}</span>;
+}
 
 interface CommunityOverviewTabProps {
   onSwitchTab: (tab: CommunityTab) => void;
@@ -37,409 +39,11 @@ export function CommunityOverviewTab({
   onOpenRoleModal,
 }: CommunityOverviewTabProps) {
   const { communityDirectory } = useSiteSettings();
-  const [selectedProfile, setSelectedProfile] = useState<any>(null);
+  const counts = useCommunityCounts();
   const [exploreFilter, setExploreFilter] = useState<"all" | "members" | "donors" | "partners" | "volunteers">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(0);
   const PAGE_SIZE = 8;
-
-  // Rich community profiles: 6 Members, 6 Donors, 6 Partners, 6 Volunteers (Total 24)
-  const cards = [
-    // 1. Members: Ayesha Khan
-    {
-      id: "ayesha",
-      type: "member" as const,
-      badgeText: "Member",
-      badgeBg: "bg-[#e6f0fa] text-[#0f3b68] border border-[#cbe0f5]",
-      BadgeIcon: ShieldCheck,
-      name: "Ayesha Khan",
-      title: "Individual Member",
-      location: "Darbhanga, Bihar",
-      image: ayeshaKhanImg,
-      profileData: {
-        type: "member" as const,
-        data: MEMBERS_DATA[0],
-      },
-    },
-    // 2. Donors: Rahul Sharma
-    {
-      id: "rahul",
-      type: "donor" as const,
-      badgeText: "Donor",
-      badgeBg: "bg-[#fef3d6] text-[#b45309] border border-[#fde68a]",
-      BadgeIcon: Heart,
-      name: "Rahul Sharma",
-      title: "Individual Donor",
-      location: "New Delhi, Delhi",
-      image: rahulSharmaImg,
-      profileData: {
-        type: "donor" as const,
-        data: DONORS_DATA[1],
-      },
-    },
-    // 3. Partners: Tata Consultancy Services
-    {
-      id: "tcs",
-      type: "partner" as const,
-      badgeText: "Partner",
-      badgeBg: "bg-[#e1f0fa] text-[#1d6fad] border border-[#bae0fd]",
-      BadgeIcon: Building2,
-      name: "Tata Consultancy Services",
-      title: "Corporate Partner",
-      location: "Pan India",
-      isLogo: true,
-      logoType: "tata",
-      profileData: {
-        type: "partner" as const,
-        data: PARTNERS_DATA[0],
-      },
-    },
-    // 4. Volunteers: Neha Verma
-    {
-      id: "neha",
-      type: "volunteer" as const,
-      badgeText: "Volunteer",
-      badgeBg: "bg-[#f0ebf8] text-[#6c529e] border border-[#e2d5f5]",
-      BadgeIcon: GraduationCap,
-      name: "Neha Verma",
-      title: "Education Volunteer",
-      location: "Lucknow, Uttar Pradesh",
-      image: nehaVermaImg,
-      profileData: {
-        type: "volunteer" as const,
-        data: VOLUNTEERS_DATA[1],
-      },
-    },
-    // 5. Member: Dr. Tariq Anwar
-    {
-      id: "tariq",
-      type: "member" as const,
-      badgeText: "Member",
-      badgeBg: "bg-[#e6f0fa] text-[#0f3b68] border border-[#cbe0f5]",
-      BadgeIcon: ShieldCheck,
-      name: "Dr. Tariq Anwar",
-      title: "Executive Member",
-      location: "Darbhanga, Bihar",
-      initials: "TA",
-      profileData: {
-        type: "member" as const,
-        data: MEMBERS_DATA[9],
-      },
-    },
-    // 6. Partner: Reliance Foundation
-    {
-      id: "reliance",
-      type: "partner" as const,
-      badgeText: "Partner",
-      badgeBg: "bg-[#e1f0fa] text-[#1d6fad] border border-[#bae0fd]",
-      BadgeIcon: Building2,
-      name: "Reliance Foundation",
-      title: "Development Partner",
-      location: "Maharashtra / Bihar",
-      isLogo: true,
-      logoType: "rf",
-      profileData: {
-        type: "partner" as const,
-        data: PARTNERS_DATA[2],
-      },
-    },
-    // 7. Donor: Azim Premji Philanthropic Initiatives
-    {
-      id: "azim-premji",
-      type: "donor" as const,
-      badgeText: "Donor",
-      badgeBg: "bg-[#fef3d6] text-[#b45309] border border-[#fde68a]",
-      BadgeIcon: Heart,
-      name: "Azim Premji Philanthropy",
-      title: "Platinum Foundation Donor",
-      location: "Pan India",
-      isLogo: true,
-      logoType: "appi",
-      profileData: {
-        type: "donor" as const,
-        data: DONORS_DATA[8],
-      },
-    },
-    // 8. Volunteer: Dr. Ayesha Rahman
-    {
-      id: "ayesha-rahman",
-      type: "volunteer" as const,
-      badgeText: "Volunteer",
-      badgeBg: "bg-[#f0ebf8] text-[#6c529e] border border-[#e2d5f5]",
-      BadgeIcon: GraduationCap,
-      name: "Dr. Ayesha Rahman",
-      title: "Education Mentor",
-      location: "Delhi NCR",
-      initials: "AR",
-      profileData: {
-        type: "volunteer" as const,
-        data: VOLUNTEERS_DATA[0],
-      },
-    },
-    // 9. Member: Fatima Bano
-    {
-      id: "fatima",
-      type: "member" as const,
-      badgeText: "Member",
-      badgeBg: "bg-[#e6f0fa] text-[#0f3b68] border border-[#cbe0f5]",
-      BadgeIcon: ShieldCheck,
-      name: "Fatima Bano",
-      title: "Patron Member",
-      location: "Patna, Bihar",
-      initials: "FB",
-      profileData: {
-        type: "member" as const,
-        data: MEMBERS_DATA[8],
-      },
-    },
-    // 10. Partner: HDFC Bank
-    {
-      id: "hdfc",
-      type: "partner" as const,
-      badgeText: "Partner",
-      badgeBg: "bg-[#e1f0fa] text-[#1d6fad] border border-[#bae0fd]",
-      BadgeIcon: Building2,
-      name: "HDFC Bank Parivartan",
-      title: "Financial Inclusion Partner",
-      location: "Pan India",
-      isLogo: true,
-      logoType: "hdfc",
-      profileData: {
-        type: "partner" as const,
-        data: PARTNERS_DATA[1],
-      },
-    },
-    // 11. Donor: Faisal Ahmed
-    {
-      id: "faisal",
-      type: "donor" as const,
-      badgeText: "Donor",
-      badgeBg: "bg-[#fef3d6] text-[#b45309] border border-[#fde68a]",
-      BadgeIcon: Heart,
-      name: "Faisal Ahmed",
-      title: "Individual Patron",
-      location: "New Delhi, Delhi",
-      initials: "FA",
-      profileData: {
-        type: "donor" as const,
-        data: DONORS_DATA[7],
-      },
-    },
-    // 12. Volunteer: Vikram Das
-    {
-      id: "vikram",
-      type: "volunteer" as const,
-      badgeText: "Volunteer",
-      badgeBg: "bg-[#f0ebf8] text-[#6c529e] border border-[#e2d5f5]",
-      BadgeIcon: GraduationCap,
-      name: "Vikram Das",
-      title: "Agronomist & Mentor",
-      location: "Darbhanga, Bihar",
-      initials: "VD",
-      profileData: {
-        type: "volunteer" as const,
-        data: VOLUNTEERS_DATA[5],
-      },
-    },
-    // 13. Member: Imran Ansari
-    {
-      id: "imran",
-      type: "member" as const,
-      badgeText: "Member",
-      badgeBg: "bg-[#e6f0fa] text-[#0f3b68] border border-[#cbe0f5]",
-      BadgeIcon: ShieldCheck,
-      name: "Imran Ansari",
-      title: "Community Member",
-      location: "Patna, Bihar",
-      initials: "IA",
-      profileData: {
-        type: "member" as const,
-        data: MEMBERS_DATA[3],
-      },
-    },
-    // 14. Partner: Cipla Foundation
-    {
-      id: "cipla-partner",
-      type: "partner" as const,
-      badgeText: "Partner",
-      badgeBg: "bg-[#e1f0fa] text-[#1d6fad] border border-[#bae0fd]",
-      BadgeIcon: Building2,
-      name: "Cipla Foundation",
-      title: "Healthcare Partner",
-      location: "Maharashtra",
-      isLogo: true,
-      logoType: "cipla",
-      profileData: {
-        type: "partner" as const,
-        data: PARTNERS_DATA[4],
-      },
-    },
-    // 15. Donor: Cipla Foundation
-    {
-      id: "cipla-donor",
-      type: "donor" as const,
-      badgeText: "Donor",
-      badgeBg: "bg-[#fef3d6] text-[#b45309] border border-[#fde68a]",
-      BadgeIcon: Heart,
-      name: "Cipla Foundation",
-      title: "Healthcare Donor",
-      location: "Maharashtra",
-      isLogo: true,
-      logoType: "cipla",
-      profileData: {
-        type: "donor" as const,
-        data: DONORS_DATA[5],
-      },
-    },
-    // 16. Volunteer: Meera Singh
-    {
-      id: "meera",
-      type: "volunteer" as const,
-      badgeText: "Volunteer",
-      badgeBg: "bg-[#f0ebf8] text-[#6c529e] border border-[#e2d5f5]",
-      BadgeIcon: GraduationCap,
-      name: "Meera Singh",
-      title: "Healthcare Awareness Mentor",
-      location: "Uttar Pradesh",
-      initials: "MS",
-      profileData: {
-        type: "volunteer" as const,
-        data: VOLUNTEERS_DATA[2],
-      },
-    },
-    // 17. Member: Sneha Gupta
-    {
-      id: "sneha",
-      type: "member" as const,
-      badgeText: "Member",
-      badgeBg: "bg-[#e6f0fa] text-[#0f3b68] border border-[#cbe0f5]",
-      BadgeIcon: ShieldCheck,
-      name: "Sneha Gupta",
-      title: "Contributing Member",
-      location: "Gurugram, Haryana",
-      initials: "SG",
-      profileData: {
-        type: "member" as const,
-        data: MEMBERS_DATA[4],
-      },
-    },
-    // 18. Partner: ITC Limited
-    {
-      id: "itc-partner",
-      type: "partner" as const,
-      badgeText: "Partner",
-      badgeBg: "bg-[#e1f0fa] text-[#1d6fad] border border-[#bae0fd]",
-      BadgeIcon: Building2,
-      name: "ITC Limited",
-      title: "Corporate Partner",
-      location: "West Bengal / Bihar",
-      isLogo: true,
-      logoType: "itc",
-      profileData: {
-        type: "partner" as const,
-        data: PARTNERS_DATA[3],
-      },
-    },
-    // 19. Donor: State Bank of India
-    {
-      id: "sbi-donor",
-      type: "donor" as const,
-      badgeText: "Donor",
-      badgeBg: "bg-[#fef3d6] text-[#b45309] border border-[#fde68a]",
-      BadgeIcon: Heart,
-      name: "State Bank of India",
-      title: "Corporate Donor",
-      location: "Pan India",
-      isLogo: true,
-      logoType: "sbi",
-      profileData: {
-        type: "donor" as const,
-        data: DONORS_DATA[3],
-      },
-    },
-    // 20. Volunteer: Arif Khan
-    {
-      id: "arif",
-      type: "volunteer" as const,
-      badgeText: "Volunteer",
-      badgeBg: "bg-[#f0ebf8] text-[#6c529e] border border-[#e2d5f5]",
-      BadgeIcon: GraduationCap,
-      name: "Arif Khan",
-      title: "Employability Mentor",
-      location: "Patna, Bihar",
-      initials: "AK",
-      profileData: {
-        type: "volunteer" as const,
-        data: VOLUNTEERS_DATA[3],
-      },
-    },
-    // 21. Member: Md. Saifullah
-    {
-      id: "saifullah",
-      type: "member" as const,
-      badgeText: "Member",
-      badgeBg: "bg-[#e6f0fa] text-[#0f3b68] border border-[#cbe0f5]",
-      BadgeIcon: ShieldCheck,
-      name: "Md. Saifullah",
-      title: "Patron Member",
-      location: "Azamgarh, UP",
-      initials: "MS",
-      profileData: {
-        type: "member" as const,
-        data: MEMBERS_DATA[5],
-      },
-    },
-    // 22. Partner: SBI Foundation
-    {
-      id: "sbi-partner",
-      type: "partner" as const,
-      badgeText: "Partner",
-      badgeBg: "bg-[#e1f0fa] text-[#1d6fad] border border-[#bae0fd]",
-      BadgeIcon: Building2,
-      name: "SBI Foundation",
-      title: "CSR Partner",
-      location: "Pan India",
-      isLogo: true,
-      logoType: "sbi",
-      profileData: {
-        type: "partner" as const,
-        data: PARTNERS_DATA[5],
-      },
-    },
-    // 23. Donor: Reliance Foundation
-    {
-      id: "reliance-donor",
-      type: "donor" as const,
-      badgeText: "Donor",
-      badgeBg: "bg-[#fef3d6] text-[#b45309] border border-[#fde68a]",
-      BadgeIcon: Heart,
-      name: "Reliance Foundation",
-      title: "Gold Corporate Donor",
-      location: "Maharashtra / Bihar",
-      isLogo: true,
-      logoType: "rf",
-      profileData: {
-        type: "donor" as const,
-        data: DONORS_DATA[1],
-      },
-    },
-    // 24. Volunteer: Sana Parveen
-    {
-      id: "sana",
-      type: "volunteer" as const,
-      badgeText: "Volunteer",
-      badgeBg: "bg-[#f0ebf8] text-[#6c529e] border border-[#e2d5f5]",
-      BadgeIcon: GraduationCap,
-      name: "Sana Parveen",
-      title: "Legal Literacy Volunteer",
-      location: "Patna, Bihar",
-      initials: "SP",
-      profileData: {
-        type: "volunteer" as const,
-        data: VOLUNTEERS_DATA[6],
-      },
-    },
-  ];
 
   const dynamicCards = (communityDirectory || [])
     .filter((d: any) => d.isPublicConsent !== false)
@@ -481,12 +85,8 @@ export function CommunityOverviewTab({
       };
     });
 
-  const allCards = dynamicCards.length > 0
-    ? [
-        ...dynamicCards,
-        ...cards.filter((c) => !dynamicCards.some((dc: any) => dc.name.toLowerCase() === c.name.toLowerCase())),
-      ]
-    : cards;
+  // Only real people and organisations from the community directory (managed in the CMS).
+  const allCards = dynamicCards;
 
   const filteredCards = allCards.filter((c) => {
     if (exploreFilter === "members" && c.type !== "member") return false;
@@ -595,7 +195,7 @@ export function CommunityOverviewTab({
                     <Users className="w-3.5 h-3.5 text-[#0f3b68]" />
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-sm font-extrabold text-[#0B2238]">120+</span>
+                    <StatCount value={counts.members} />
                     <span className="text-xs text-slate-500 font-medium">Active Members</span>
                   </div>
                 </div>
@@ -639,7 +239,7 @@ export function CommunityOverviewTab({
                     <Heart className="w-3.5 h-3.5 text-[#d97706]" />
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-sm font-extrabold text-[#0B2238]">80+</span>
+                    <StatCount value={counts.donors} />
                     <span className="text-xs text-slate-500 font-medium">Supporters</span>
                   </div>
                 </div>
@@ -683,7 +283,7 @@ export function CommunityOverviewTab({
                     <Building2 className="w-3.5 h-3.5 text-[#2563eb]" />
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-sm font-extrabold text-[#0B2238]">40+</span>
+                    <StatCount value={counts.partners} />
                     <span className="text-xs text-slate-500 font-medium">Partners</span>
                   </div>
                 </div>
@@ -727,7 +327,7 @@ export function CommunityOverviewTab({
                     <GraduationCap className="w-3.5 h-3.5 text-[#7c3aed]" />
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-sm font-extrabold text-[#0B2238]">15+</span>
+                    <StatCount value={counts.volunteers} />
                     <span className="text-xs text-slate-500 font-medium">Active Contributors</span>
                   </div>
                 </div>
@@ -973,16 +573,6 @@ export function CommunityOverviewTab({
                         </div>
                       )}
                     </div>
-
-                    <div className="pt-2 mt-2 border-t border-slate-100">
-                      <button
-                        onClick={() => setSelectedProfile(card.profileData)}
-                        className="w-full py-1.5 px-3 rounded-md border border-slate-200 bg-slate-50/70 hover:border-[#071527] hover:bg-[#071527] hover:text-white text-xs font-semibold text-[#0B2238] transition flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <span>View Profile</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                    </div>
                   </div>
                 );
               })}
@@ -1215,7 +805,6 @@ export function CommunityOverviewTab({
       </section>
 
       {/* Modals */}
-      <ProfileDetailModal profile={selectedProfile} onClose={() => setSelectedProfile(null)} />
     </div>
   );
 }
