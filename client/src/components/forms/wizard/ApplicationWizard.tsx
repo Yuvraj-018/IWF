@@ -90,7 +90,13 @@ export type FieldDef = BaseField &
     | { type: "chips"; options: Options; columns?: 2 | 3 }
     | { type: "cards"; options: { id: string; title: string; desc: string }[] }
     | { type: "checkbox"; text: React.ReactNode }
-    | { type: "file"; accept: string; imageOnly?: boolean }
+    | {
+        type: "file";
+        accept: string;
+        imageOnly?: boolean;
+        /** Not an application document (e.g. a logo): never used as the main attachment. */
+        notPrimaryDocument?: boolean;
+      }
     | { type: "sectors" }
   );
 
@@ -432,7 +438,12 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
       );
 
       const core = config.toPayload(v);
-      const primaryDoc = Object.values(uploaded)[0];
+      const notPrimary = new Set(
+        allFields(config)
+          .filter((f) => f.type === "file" && f.notPrimaryDocument)
+          .map((f) => f.key),
+      );
+      const primaryDoc = Object.entries(uploaded).find(([key]) => !notPrimary.has(key))?.[1];
       const res = await submitApplication({
         type: config.applicationType,
         ...core,
@@ -610,6 +621,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
             options={opts}
             placeholder={f.placeholder || "Select an option"}
             hasError={has}
+            allowClear={!isRequired(f, v)}
           />
         );
         break;

@@ -11,6 +11,8 @@ export interface DonationValues {
   patientSlug: string;
   /** Name of the chosen patient, kept so review, receipt and card can show it. */
   patientName: string;
+  /** Healthcare only: give to a programme or to one specific patient (one or the other). */
+  supportTarget: "programme" | "patient";
   amountPreset: string;
   amount: string;
   purposeDetails: string;

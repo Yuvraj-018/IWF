@@ -97,12 +97,15 @@ export function SelectInput({
   options,
   placeholder,
   hasError,
+  allowClear,
 }: {
   value: string;
   onChange: (v: string) => void;
   options: string[];
   placeholder?: string;
   hasError?: boolean;
+  /** Optional fields: the placeholder stays selectable so an answer can be removed again. */
+  allowClear?: boolean;
 }) {
   return (
     <select
@@ -111,7 +114,7 @@ export function SelectInput({
       className={inputClass(hasError)}
     >
       {placeholder !== undefined && (
-        <option value="" disabled>
+        <option value="" disabled={!allowClear}>
           {placeholder}
         </option>
       )}

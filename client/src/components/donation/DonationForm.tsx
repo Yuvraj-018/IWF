@@ -13,6 +13,7 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  Search,
   ShieldCheck,
 } from "lucide-react";
 import {
@@ -90,6 +91,7 @@ const INITIAL: DonationValues = {
   programme: "",
   patientSlug: "",
   patientName: "",
+  supportTarget: "programme",
   amountPreset: "5000",
   amount: "5000",
   purposeDetails: "",
@@ -177,6 +179,9 @@ function purposeLabel(v: DonationValues) {
 // Validation
 // ============================================================================
 
+const TARGET_PROGRAMME = "A programme";
+const TARGET_PATIENT = "A specific patient";
+
 function validateStep(step: number, v: DonationValues, files: Files): FieldErrors {
   const e: FieldErrors = {};
   const need = (key: string, ok: boolean, msg: string) => {
@@ -185,6 +190,12 @@ function validateStep(step: number, v: DonationValues, files: Files): FieldError
 
   if (step === 0) {
     need("supportArea", Boolean(v.supportArea), "Please select a support area.");
+    if (v.supportArea === HEALTHCARE_AREA && v.supportTarget === "patient")
+      need(
+        "patientSlug",
+        Boolean(v.patientSlug),
+        "Search for and choose a patient, or choose “A programme” instead.",
+      );
     const amount = Number(v.amount);
     if (!v.amount || !amount) e.amount = "Please enter your donation amount.";
     else if (amount < MIN_DONATION)
@@ -310,6 +321,12 @@ export function DonationForm({
   );
   const selectedPatient = patients.find((p) => p.slug === v.patientSlug);
 
+  // A patient link or a restored draft with a patient opens the "specific patient" choice.
+  useEffect(() => {
+    if (v.patientSlug && v.supportTarget !== "patient")
+      setValues((prev) => ({ ...prev, supportTarget: "patient" }));
+  }, [v.patientSlug, v.supportTarget]);
+
   // A link may carry only the patient's slug: fill in the name once the list arrives.
   useEffect(() => {
     if (selectedPatient && v.patientName !== selectedPatient.name)
@@ -417,7 +434,13 @@ export function DonationForm({
   /** Choosing a new area clears the programme and patient picked under the old one. */
   const setSupportArea = (area: string) => {
     if (area === v.supportArea) return;
-    patch({ supportArea: area, programme: "", patientSlug: "", patientName: "" });
+    patch({
+      supportArea: area,
+      programme: "",
+      patientSlug: "",
+      patientName: "",
+      supportTarget: "programme",
+    });
   };
 
   /** A programme other than CLES cannot carry a patient choice. */
@@ -466,9 +489,15 @@ export function DonationForm({
   const amount = Number(v.amount) || 0;
   const tier = donorTierFor(amount);
   const isSectorArea = SECTOR_AREAS.includes(v.supportArea);
-  const patientRemaining = selectedPatient
-    ? Math.max((selectedPatient.neededAmount || 0) - (selectedPatient.raisedAmount || 0), 0)
-    : 0;
+  /** Healthcare: a programme OR one specific patient, never both. */
+  const setSupportTarget = (target: "programme" | "patient") => {
+    if (target === v.supportTarget) return;
+    patch(
+      target === "patient"
+        ? { supportTarget: "patient", programme: "" }
+        : { supportTarget: "programme", programme: "", patientSlug: "", patientName: "" },
+    );
+  };
 
   const choosePatient = (p: Patient | null) => {
     if (!p) return patch({ patientSlug: "", patientName: "" });
@@ -775,87 +804,73 @@ export function DonationForm({
                 const programmes = programmesForArea(area);
                 if (!programmes.length) return null;
                 const isHealthcare = area === HEALTHCARE_AREA;
+                const patientMode = isHealthcare && v.supportTarget === "patient";
                 return (
                   <div className="space-y-3">
-                    <label className="block">
-                      <span className="block text-[13px] font-semibold text-slate-700 mb-1.5">
-                        Programme <span className="font-normal text-slate-500">(Optional)</span>
-                      </span>
-                      <select
-                        value={v.programme}
-                        onChange={(e) => setProgramme(e.target.value)}
-                        className={inputClass(false)}
-                      >
-                        <option value="">Any programme (ISLAH decides)</option>
-                        {programmes.map((p) => (
-                          <option key={p} value={p}>
-                            {p}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
                     {isHealthcare && (
                       <div>
                         <span className="block text-[13px] font-semibold text-slate-700 mb-1.5">
-                          Support a specific patient{" "}
-                          <span className="font-normal text-slate-500">(Optional)</span>
+                          Direct your contribution to
                         </span>
+                        <RadioPills
+                          options={[TARGET_PROGRAMME, TARGET_PATIENT]}
+                          value={patientMode ? TARGET_PATIENT : TARGET_PROGRAMME}
+                          onChange={(x) =>
+                            setSupportTarget(x === TARGET_PATIENT ? "patient" : "programme")
+                          }
+                        />
+                      </div>
+                    )}
+                    {!patientMode && (
+                      <label className="block">
+                        <span className="block text-[13px] font-semibold text-slate-700 mb-1.5">
+                          Programme <span className="font-normal text-slate-500">(Optional)</span>
+                        </span>
+                        <select
+                          value={v.programme}
+                          onChange={(e) => setProgramme(e.target.value)}
+                          className={inputClass(false)}
+                        >
+                          <option value="">Any programme (ISLAH decides)</option>
+                          {programmes.map((p) => (
+                            <option key={p} value={p}>
+                              {p}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    {patientMode && (
+                      <Field
+                        name="patientSlug"
+                        label="Patient"
+                        required
+                        error={err("patientSlug")}
+                        hint={`Your contribution goes to this patient's verified treatment under ${PATIENT_PROGRAMME}.`}
+                      >
                         <PatientPicker
                           patients={patients}
                           loading={patientsLoading}
                           value={v.patientSlug}
                           onChange={choosePatient}
+                          hasError={Boolean(err("patientSlug"))}
                         />
-                        <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
-                          Choosing a patient directs your contribution to their verified treatment
-                          under {PATIENT_PROGRAMME}.
-                        </p>
-                      </div>
+                      </Field>
                     )}
-                    {isHealthcare && selectedPatient && (
-                      <div className="rounded-lg border border-slate-200 bg-white p-3 text-[13px] text-slate-700 leading-relaxed space-y-1.5">
-                        <p>
-                          Your contribution will be directed to{" "}
-                          <strong className="font-semibold text-[#071527]">
-                            {selectedPatient.name}
-                          </strong>
-                          's treatment. If their verified need is already fully met, ISLAH will
-                          use it for other patients under the same programme, in line with its{" "}
-                          <Link
-                            to="/donation-policy"
-                            target="_blank"
-                            className="text-brand-orange font-semibold underline underline-offset-2"
-                          >
-                            Donation Policy
-                          </Link>
-                          .
-                        </p>
-                        {patientRemaining >= MIN_DONATION && (
-                          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span>
-                              Still needed:{" "}
-                              <strong className="font-semibold text-[#071527]">
-                                {fmtINR(patientRemaining)}
-                              </strong>
-                            </span>
-                            {patientRemaining <= MAX_ONLINE_DONATION &&
-                              amount !== patientRemaining && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    patch({
-                                      amount: String(patientRemaining),
-                                      amountPreset: "Other",
-                                    })
-                                  }
-                                  className="text-xs font-semibold text-brand-orange hover:text-orange-700 underline underline-offset-2"
-                                >
-                                  Donate the remaining amount
-                                </button>
-                              )}
-                          </p>
-                        )}
-                      </div>
+                    {patientMode && selectedPatient && (
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        If {selectedPatient.name}'s verified need is already met, ISLAH will use
+                        your contribution for other patients under the same programme, in line
+                        with its{" "}
+                        <Link
+                          to="/donation-policy"
+                          target="_blank"
+                          className="text-brand-orange font-semibold underline underline-offset-2"
+                        >
+                          Donation Policy
+                        </Link>
+                        .
+                      </p>
                     )}
                   </div>
                 );
@@ -1800,123 +1815,135 @@ function PatientPicker({
   loading,
   value,
   onChange,
+  hasError,
 }: {
   patients: Patient[];
   loading: boolean;
   value: string;
   onChange: (p: Patient | null) => void;
+  hasError?: boolean;
 }) {
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const selected = patients.find((p) => p.slug === value);
   const q = query.trim().toLowerCase();
-  const shown = q
+  const matches = q
     ? patients.filter((p) =>
         [p.name, p.disease, p.hospital].some((t) => (t || "").toLowerCase().includes(q)),
       )
     : patients;
+  const MAX_SHOWN = 6;
+  const shown = matches.slice(0, MAX_SHOWN);
+  const detail = (p: Patient) => [p.disease, p.hospital].filter(Boolean).join(" · ");
+  const pick = (p: Patient) => {
+    onChange(p);
+    setQuery("");
+    setOpen(false);
+  };
 
-  const radio = (active: boolean) => (
-    <span
-      className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-        active ? "border-brand-orange bg-brand-orange" : "border-slate-300"
-      }`}
-    >
-      {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-    </span>
-  );
-  const row = (active: boolean) =>
-    `w-full flex items-center gap-3 px-3 py-2.5 text-left transition ${
-      active ? "bg-orange-50/60" : "bg-white hover:bg-slate-50"
-    }`;
-
-  return (
-    <div className="rounded-lg border border-slate-200 overflow-hidden">
-      {patients.length > 4 && (
-        <div className="p-2 border-b border-slate-200 bg-slate-50/70">
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name, condition or hospital"
-            className={inputClass(false)}
-          />
-        </div>
-      )}
-      <div role="radiogroup" className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+  if (selected) {
+    return (
+      <div className="flex items-center gap-3 rounded-lg border border-slate-300 bg-white px-3 py-2">
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-[#071527] truncate">{selected.name}</span>
+            {selected.urgent && (
+              <span className="px-1.5 py-px rounded bg-red-50 border border-red-200 text-red-700 text-[10px] font-semibold shrink-0">
+                Urgent
+              </span>
+            )}
+          </span>
+          {detail(selected) && (
+            <span className="block text-xs text-slate-600 truncate">{detail(selected)}</span>
+          )}
+        </span>
         <button
           type="button"
-          role="radio"
-          aria-checked={!value}
-          onClick={() => onChange(null)}
-          className={row(!value)}
+          onClick={() => {
+            onChange(null);
+            setOpen(true);
+          }}
+          className="text-xs font-semibold text-brand-orange hover:text-orange-700 underline underline-offset-2 shrink-0"
         >
-          {radio(!value)}
-          <span className="text-[13px] sm:text-sm font-semibold text-[#071527]">
-            Any patient — where the need is greatest
-          </span>
+          Change
         </button>
-        {loading && <p className="px-3 py-3 text-xs text-slate-500">Loading patient appeals…</p>}
-        {!loading && !patients.length && (
-          <p className="px-3 py-3 text-xs text-slate-500">
-            There are no open patient appeals right now.
-          </p>
-        )}
-        {!loading && patients.length > 0 && !shown.length && (
-          <p className="px-3 py-3 text-xs text-slate-500">No patient matches “{query}”.</p>
-        )}
-        {shown.map((p) => {
-          const active = value === p.slug;
-          const needed = p.neededAmount || 0;
-          const raised = Math.min(p.raisedAmount || 0, needed || Infinity);
-          const pct = needed ? Math.round((raised / needed) * 100) : 0;
-          const remaining = Math.max(needed - raised, 0);
-          return (
-            <button
-              key={p.slug}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => onChange(p)}
-              className={row(active)}
-            >
-              {radio(active)}
-              {p.image ? (
-                <img
-                  src={p.image}
-                  alt=""
-                  className="w-10 h-10 rounded-lg object-cover shrink-0 border border-slate-200"
-                />
-              ) : (
-                <span className="w-10 h-10 rounded-lg bg-rose-50 shrink-0" />
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2">
-                  <span className="text-[13px] sm:text-sm font-semibold text-[#071527] truncate">
-                    {p.name}
-                  </span>
-                  {p.urgent && (
-                    <span className="px-1.5 py-px rounded bg-red-50 border border-red-200 text-red-700 text-[10px] font-semibold shrink-0">
-                      Urgent
-                    </span>
-                  )}
-                </span>
-                <span className="block text-xs text-slate-600 truncate">
-                  {[p.disease, p.hospital].filter(Boolean).join(" · ")}
-                </span>
-                {needed > 0 && (
-                  <span className="mt-1 flex items-center gap-2">
-                    <span className="h-1 flex-1 max-w-40 rounded-full bg-slate-200 overflow-hidden">
-                      <span className="block h-full bg-emerald-500" style={{ width: `${pct}%` }} />
-                    </span>
-                    <span className="text-[11px] text-slate-600 shrink-0">
-                      {remaining > 0 ? `${fmtINR(remaining)} still needed` : "Fully funded"}
-                    </span>
-                  </span>
-                )}
-              </span>
-            </button>
-          );
-        })}
       </div>
+    );
+  }
+
+  return (
+    <div className="relative">
+      <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+      <input
+        type="search"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls="patient-options"
+        aria-autocomplete="list"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 120)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setOpen(false);
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (shown[0]) pick(shown[0]);
+          }
+        }}
+        placeholder={
+          loading ? "Loading patient appeals…" : "Search by patient name, condition or hospital"
+        }
+        className={`${inputClass(hasError)} ps-9`}
+      />
+      {open && (
+        <ul
+          id="patient-options"
+          role="listbox"
+          className="absolute z-20 mt-1 w-full max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg divide-y divide-slate-100"
+        >
+          {loading ? (
+            <li className="px-3 py-2 text-xs text-slate-500">Loading patient appeals…</li>
+          ) : !patients.length ? (
+            <li className="px-3 py-2 text-xs text-slate-500">
+              There are no open patient appeals right now.
+            </li>
+          ) : !shown.length ? (
+            <li className="px-3 py-2 text-xs text-slate-500">No patient matches “{query}”.</li>
+          ) : (
+            shown.map((p) => (
+              <li key={p.slug} role="option" aria-selected={false}>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => pick(p)}
+                  className="w-full text-start px-3 py-2 hover:bg-slate-50 transition"
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-[#071527] truncate">{p.name}</span>
+                    {p.urgent && (
+                      <span className="px-1.5 py-px rounded bg-red-50 border border-red-200 text-red-700 text-[10px] font-semibold shrink-0">
+                        Urgent
+                      </span>
+                    )}
+                  </span>
+                  {detail(p) && (
+                    <span className="block text-xs text-slate-600 truncate">{detail(p)}</span>
+                  )}
+                </button>
+              </li>
+            ))
+          )}
+          {!loading && matches.length > MAX_SHOWN && (
+            <li className="px-3 py-1.5 text-[11px] text-slate-500">
+              Showing {MAX_SHOWN} of {matches.length}. Type to narrow the list.
+            </li>
+          )}
+        </ul>
+      )}
     </div>
   );
 }

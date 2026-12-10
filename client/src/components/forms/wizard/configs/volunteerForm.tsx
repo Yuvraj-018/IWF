@@ -39,18 +39,21 @@ export const volunteerFormConfig: WizardConfig = {
         locationSection(),
         {
           title: "Education & professional background",
+          desc: "Optional. It helps us suggest roles that suit you.",
           fields: [
             {
               key: "qualification",
               type: "select",
               options: QUALIFICATIONS,
               label: "Highest Educational Qualification",
+              optional: true,
               placeholder: "Select qualification",
             },
             {
               key: "occupation",
               type: "select",
               label: "Current Occupation",
+              optional: true,
               placeholder: "Select occupation",
               options: [
                 "Student",

@@ -146,6 +146,29 @@ export const partnerFormConfig: WizardConfig = {
               optional: true,
               hint: "Where applicable.",
             },
+            {
+              key: "orgLogo",
+              type: "file",
+              accept: "image/png,image/jpeg,image/webp",
+              imageOnly: true,
+              notPrimaryDocument: true,
+              label: "Organisation Logo",
+              optional: true,
+              hint: "PNG, JPG or WebP, up to 5 MB. A transparent PNG works best.",
+            },
+            {
+              key: "logoPermission",
+              type: "checkbox",
+              label: "Logo use permission",
+              span: 2,
+              text: (
+                <span className="text-slate-600">
+                  (Optional) We permit ISLAH Welfare Foundation to display our name and logo on its
+                  website, reports and publicity material to acknowledge this partnership. We can
+                  withdraw this permission at any time by writing to ISLAH.
+                </span>
+              ),
+            },
           ],
         },
         { ...locationSection({ title: "Address", visibleIf: (v) => Boolean(v.partnerType) }) },
