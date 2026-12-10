@@ -12,6 +12,20 @@ export interface Announcement {
 
 const blank = (): Announcement => ({ text: "", link: "", startsAt: "", endsAt: "", active: true, priority: 0 });
 
+/**
+ * The messages the website shows while no announcements have been saved.
+ * Keep in sync with DEFAULT_TICKER_ITEMS in client/src/components/layout/SiteLayout.tsx.
+ */
+export const DEFAULT_ANNOUNCEMENTS: Pick<Announcement, "text" | "link">[] = [
+  { text: "Notification for change in Registration", link: "/about/legal-status" },
+  { text: "ISLAH — Integrated Social, Livelihood, Advancement & Humanitarian Action", link: "/" },
+  { text: "Registered Office: Bathiya, Darbhanga, Bihar – 847423", link: "/about/legal-status" },
+  { text: "Delhi Administrative Office: B-144, Abul Fazal Enclave-II, Okhla, New Delhi - 110025, India", link: "/contact" },
+  { text: "Join our mission — volunteer, donate or partner with us", link: "/volunteer" },
+  { text: "Free Health Camp — Medical Relief & Consultations | June 25", link: "/news-and-events" },
+  { text: "Annual Scholarship Distribution — Education Support | July 15", link: "/news-and-events" },
+];
+
 /** ISO timestamp → value for a datetime-local input, in the browser's own timezone. */
 function toLocalInput(iso?: string): string {
   if (!iso) return "";
@@ -46,9 +60,18 @@ export default function AnnouncementsEditor({
   onSave: (items: Announcement[]) => void;
 }) {
   const [items, setItems] = useState<Announcement[]>([]);
+  // True while the list shows the website's built-in messages that have never been saved here.
+  const [usingDefaults, setUsingDefaults] = useState(false);
 
   useEffect(() => {
-    setItems((initial || []).map((a) => ({ ...blank(), ...a, startsAt: toLocalInput(a.startsAt), endsAt: toLocalInput(a.endsAt) })));
+    const saved = initial || [];
+    if (!saved.length) {
+      setItems(DEFAULT_ANNOUNCEMENTS.map((d) => ({ ...blank(), ...d })));
+      setUsingDefaults(true);
+      return;
+    }
+    setUsingDefaults(false);
+    setItems(saved.map((a) => ({ ...blank(), ...a, startsAt: toLocalInput(a.startsAt), endsAt: toLocalInput(a.endsAt) })));
   }, [initial]);
 
   const update = (i: number, patch: Partial<Announcement>) =>
@@ -88,7 +111,8 @@ export default function AnnouncementsEditor({
           <div>
             <h3 className="text-sm font-bold text-[#071527]">Website Announcements</h3>
             <p className="text-[11px] text-slate-500">
-              Shown in the scrolling bar at the top of every page. Leave empty to show the default messages.
+              Shown in the scrolling bar at the top of every page, in this order. Turn a message off or set dates to
+              hide it; if none is live, the bar is hidden. Delete every message and save to go back to the default list.
             </p>
           </div>
         </div>
@@ -101,7 +125,18 @@ export default function AnnouncementsEditor({
         </button>
       </div>
 
-      {items.length === 0 && <p className="text-xs text-slate-400 py-6 text-center">No announcements yet.</p>}
+      {usingDefaults && (
+        <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+          These are the default messages the website shows now. Edit, reorder or remove them, then press{" "}
+          <strong>Save Announcements</strong> to manage them from here.
+        </p>
+      )}
+
+      {items.length === 0 && (
+        <p className="text-xs text-slate-400 py-6 text-center">
+          No announcements. Saving an empty list brings back the default messages.
+        </p>
+      )}
 
       <div className="space-y-3">
         {items.map((a, i) => {
