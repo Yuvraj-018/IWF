@@ -47,6 +47,7 @@ import {
 import { api } from "../services/api";
 import DeltaBadge from "../components/common/DeltaBadge";
 import { financeApi } from "../services/financeApi";
+import PeriodFilter, { defaultPeriod, type Period } from "../components/common/PeriodFilter";
 
 export default function DashboardOverview() {
   const navigate = useNavigate();
@@ -57,27 +58,34 @@ export default function DashboardOverview() {
   const [financeData, setFinanceData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [initiatives, setInitiatives] = useState<any[]>([]);
+  // One period drives every figure and chart on this page that depends on dates.
+  const [period, setPeriod] = useState<Period>(() => defaultPeriod());
 
   useEffect(() => {
+    let alive = true;
     async function loadData() {
       setLoading(true);
       try {
         const [stats, fin, inits] = await Promise.all([
-          api.getDashboardStats({ force: true }),
-          financeApi.getFinancialDashboardOverview({}),
+          api.getDashboardStats({ force: true, from: period.from, to: period.to }),
+          financeApi.getFinancialDashboardOverview({ from: period.from, to: period.to, interval: period.interval }),
           api.listInitiatives().catch(() => null),
         ]);
+        if (!alive) return;
         if (inits?.success && Array.isArray(inits.data)) setInitiatives(inits.data);
         if (stats) setDbStats(stats);
         if (fin?.success && fin.data) setFinanceData(fin.data);
       } catch (e) {
         console.error("Dashboard overview load error:", e);
       } finally {
-        setLoading(false);
+        if (alive) setLoading(false);
       }
     }
     loadData();
-  }, []);
+    return () => {
+      alive = false;
+    };
+  }, [period.from, period.to, period.interval]);
 
   // Programme progress: average reported progress of active initiatives, per work area.
   const SECTOR_NAMES: Record<string, string> = {
@@ -102,42 +110,24 @@ export default function DashboardOverview() {
     };
   })();
 
-  // 1. Live 6-Month Donation Trends from DB
-  const donationOverviewData = financeData?.donationTrends?.data?.map((d: any) => ({
+  // 1. Donations and expenses per day / week / month of the selected period
+  const donationOverviewData = (financeData?.donationTrends?.data || []).map((d: any) => ({
     month: d.label,
     donations: d.total || 0,
-    expenses: 0,
-  })) || [
-    { month: "Jun", donations: 0, expenses: 0 },
-    { month: "Jul", donations: 0, expenses: 0 },
-    { month: "Aug", donations: 0, expenses: 0 },
-    { month: "Sep", donations: 0, expenses: 0 },
-    { month: "Oct", donations: 0, expenses: 0 },
-    { month: "Nov", donations: financeData?.kpis?.totalDonations?.amount || 0, expenses: 0 },
-  ];
+    expenses: d.expenses || 0,
+  }));
 
   // 2. Live Donations by Category from DB
   const rawCategories = financeData?.donationsByCategory?.categories || [];
-  const categoryData = rawCategories.length > 0
-    ? rawCategories.filter((c: any) => c.amount > 0)
-    : [
-        { name: "General Fund", percentage: 100, amount: 0, color: "#10b981" },
-      ];
-  const totalCategoryAmount = financeData?.donationsByCategory?.total ?? (financeData?.kpis?.totalDonations?.amount ?? (dbStats?.totalDonations ?? 0));
+  const categoryData = rawCategories.filter((c: any) => c.amount > 0);
+  const totalCategoryAmount = financeData?.donationsByCategory?.total ?? financeData?.kpis?.totalDonations?.amount ?? 0;
 
   // 3. Live Financial Trend from DB
-  const financialTrendData = financeData?.donationTrends?.data?.map((d: any) => ({
+  const financialTrendData = (financeData?.donationTrends?.data || []).map((d: any) => ({
     month: d.label,
     income: d.total || 0,
-    expenses: 0,
-  })) || [
-    { month: "Jun", income: 0, expenses: 0 },
-    { month: "Jul", income: 0, expenses: 0 },
-    { month: "Aug", income: 0, expenses: 0 },
-    { month: "Sep", income: 0, expenses: 0 },
-    { month: "Oct", income: 0, expenses: 0 },
-    { month: "Nov", income: financeData?.kpis?.totalDonations?.amount || 0, expenses: 0 },
-  ];
+    expenses: d.expenses || 0,
+  }));
 
   return (
     <div className="space-y-4 max-w-[1650px] mx-auto pb-12 font-sans select-none">
@@ -208,7 +198,7 @@ export default function DashboardOverview() {
           <div className="mt-3">
             <h3 className="text-xl font-black text-slate-900 tracking-tight">{financeData?.kpis?.totalDonations?.formatted || "₹ 0"}</h3>
             <div className="flex items-center justify-between mt-1">
-              <span className="text-[11px] text-slate-400">this FY vs previous</span>
+              <span className="text-[11px] text-slate-400">{period.label} vs previous</span>
               <DeltaBadge delta={financeData?.kpis?.totalDonationsDelta} size="sm" />
             </div>
           </div>
@@ -220,12 +210,14 @@ export default function DashboardOverview() {
             <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-200/50 flex items-center justify-center shrink-0">
               <Users className="w-4 h-4" />
             </div>
-            <span className="text-xs font-semibold text-slate-600">Active Members</span>
+            <span className="text-xs font-semibold text-slate-600">Members</span>
           </div>
           <div className="mt-3">
             <h3 className="text-xl font-black text-slate-900 tracking-tight">{Number(dbStats?.totalMembers || 0).toLocaleString("en-IN")}</h3>
             <div className="flex items-center justify-between mt-1">
-              <span className="text-[11px] text-slate-400">{Number(dbStats?.pendingMembership || 0)} pending approval</span>
+              <span className="text-[11px] text-slate-400">
+                {dbStats?.period ? `+${dbStats.period.members} in period · ` : ""}{Number(dbStats?.pendingMembership || 0)} pending
+              </span>
             </div>
           </div>
         </div>
@@ -241,7 +233,9 @@ export default function DashboardOverview() {
           <div className="mt-3">
             <h3 className="text-xl font-black text-slate-900 tracking-tight">{Number(dbStats?.pendingVolunteers || 0).toLocaleString("en-IN")}</h3>
             <div className="flex items-center justify-between mt-1">
-              <span className="text-[11px] text-slate-400">Volunteer applications not archived</span>
+              <span className="text-[11px] text-slate-400">
+                {dbStats?.period ? `+${dbStats.period.volunteers} applied in period` : "Volunteer applications not archived"}
+              </span>
             </div>
           </div>
         </div>
@@ -303,10 +297,7 @@ export default function DashboardOverview() {
         <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between pb-2">
             <h3 className="text-sm font-bold text-slate-900">Donation Overview</h3>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 text-xs text-slate-600 bg-slate-50 cursor-pointer">
-              <span>Last 6 Months</span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-            </div>
+            <PeriodFilter value={period} onChange={setPeriod} />
           </div>
 
           <div className="flex items-center gap-4 text-xs font-semibold text-slate-600 mb-2">
@@ -390,7 +381,7 @@ export default function DashboardOverview() {
 
           <div className="mt-3 bg-blue-50/70 border border-blue-200/60 rounded-md p-2 flex items-center gap-1.5 text-[11px] text-blue-800 font-medium">
             <Info className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-            <span className="truncate">Figures are for current financial year (2026-27)</span>
+            <span className="truncate">Figures cover {period.label.toLowerCase()} ({period.from} to {period.to})</span>
           </div>
         </div>
 
@@ -398,6 +389,9 @@ export default function DashboardOverview() {
         <div className="lg:col-span-3 bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs flex flex-col justify-between">
           <h3 className="text-sm font-bold text-slate-900 pb-2">Donations by Category</h3>
 
+          {categoryData.length === 0 ? (
+            <p className="text-xs text-slate-400 text-center my-auto py-8">No donations recorded in {period.label.toLowerCase()}.</p>
+          ) : (
           <div className="grid grid-cols-12 gap-2 items-center my-auto">
             {/* Donut Chart (6 cols) */}
             <div className="col-span-6 relative h-[140px] flex items-center justify-center">
@@ -438,6 +432,7 @@ export default function DashboardOverview() {
               ))}
             </div>
           </div>
+          )}
         </div>
 
         {/* Col 4: Quick Actions (2 cols on lg) */}
@@ -637,10 +632,7 @@ export default function DashboardOverview() {
         <div className="lg:col-span-3 bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between pb-2">
             <h3 className="text-sm font-bold text-slate-900">Financial Trend</h3>
-            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-slate-200 text-xs text-slate-600 bg-slate-50 cursor-pointer">
-              <span>This Year</span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-            </div>
+            <PeriodFilter value={period} onChange={setPeriod} />
           </div>
 
           <div className="flex items-center gap-3 text-xs font-semibold text-slate-600 mb-1">

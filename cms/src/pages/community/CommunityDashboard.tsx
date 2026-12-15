@@ -19,6 +19,7 @@ import {
   Search,
   UserPlus,
 } from "lucide-react";
+import PeriodFilter, { defaultPeriod, type Period } from "../../components/common/PeriodFilter";
 
 export default function CommunityDashboard() {
   const [dbStats, setDbStats] = useState<any>(null);
@@ -26,6 +27,20 @@ export default function CommunityDashboard() {
   const [applications, setApplications] = useState<any[]>([]);
   const [appCounts, setAppCounts] = useState({ volunteersAndMentors: 0, pendingVolunteers: 0, partners: 0 });
   const [loading, setLoading] = useState(true);
+  const [period, setPeriod] = useState<Period>(() => defaultPeriod("This month"));
+  const [periodCounts, setPeriodCounts] = useState<any>(null);
+
+  // "New in period" counts: one small request, re-run whenever the period changes.
+  useEffect(() => {
+    let alive = true;
+    api
+      .getDashboardStats({ force: true, from: period.from, to: period.to })
+      .then((s) => alive && setPeriodCounts(s?.period || null))
+      .catch(() => alive && setPeriodCounts(null));
+    return () => {
+      alive = false;
+    };
+  }, [period.from, period.to]);
 
   useEffect(() => {
     async function loadData() {
@@ -107,6 +122,28 @@ export default function CommunityDashboard() {
             <FileText className="w-4 h-4" />
             <span>Review Applications</span>
           </Link>
+        </div>
+      </div>
+
+      {/* New records in the chosen period */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-sm font-bold text-slate-900">New in this period</h3>
+          <PeriodFilter value={period} onChange={setPeriod} />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          {[
+            ["Members joined", periodCounts?.members],
+            ["Donations received", periodCounts?.donations],
+            ["Volunteer & mentor applications", periodCounts?.volunteers],
+            ["Partner & sponsor enquiries", periodCounts?.partners],
+            ["Contact enquiries", periodCounts?.contacts],
+          ].map(([label, value]) => (
+            <div key={label as string} className="rounded-xl bg-slate-50 border border-slate-100 p-3">
+              <p className="text-xl font-black text-slate-900">{value ?? "—"}</p>
+              <p className="text-[11px] text-slate-500 font-medium">{label}</p>
+            </div>
+          ))}
         </div>
       </div>
 

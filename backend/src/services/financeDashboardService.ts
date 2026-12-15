@@ -101,7 +101,7 @@ export class FinanceDashboardService {
     ] = await Promise.all([
       this.getKpis(startDate, endDate, prevStartDate, prevEndDate),
       // Never chart future periods: anchor at today when the range ends later (e.g. current FY).
-      this.getDonationTrends(new Date(Math.min(endDate.getTime(), Date.now())), interval),
+      this.getDonationTrends(startDate, new Date(Math.min(endDate.getTime(), Date.now())), interval),
       this.getDonationsByCategory(startDate, endDate),
       this.getRecentTransactions(10),
       this.getExpenseSummary(startDate, endDate),
@@ -328,8 +328,10 @@ export class FinanceDashboardService {
   /**
    * 2. Donation Trend (6 historical points + breakdown)
    */
-  private async getDonationTrends(referenceDate: Date, interval: "daily" | "weekly" | "monthly") {
-    const pointsCount = 6;
+  private async getDonationTrends(rangeStart: Date, referenceDate: Date, interval: "daily" | "weekly" | "monthly") {
+    // One point per day / week / month across the chosen range (ending today for ranges that run
+    // into the future), so changing the period filter changes the chart. Capped at 24 points.
+    const MAX_POINTS = 24;
     const trendPoints: Array<{
       label: string;
       start: Date;
@@ -342,37 +344,33 @@ export class FinanceDashboardService {
     }> = [];
 
     const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const blank = { total: 0, online: 0, offline: 0, corporate: 0, other: 0 };
+    const DAY = 24 * 60 * 60 * 1000;
+    const first = new Date(Math.min(rangeStart.getTime(), referenceDate.getTime()));
 
     if (interval === "monthly") {
-      // 6 monthly intervals ending at referenceDate month
-      const currentYear = referenceDate.getFullYear();
-      const currentMonth = referenceDate.getMonth();
-
-      for (let i = pointsCount - 1; i >= 0; i--) {
-        const d = new Date(currentYear, currentMonth - i, 1);
-        const start = new Date(d.getFullYear(), d.getMonth(), 1, 0, 0, 0, 0);
+      const spansYears = first.getFullYear() !== referenceDate.getFullYear();
+      let d = new Date(first.getFullYear(), first.getMonth(), 1);
+      while (d <= referenceDate) {
         const end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
-        const label = monthNames[d.getMonth()];
-        trendPoints.push({ label, start, end, total: 0, online: 0, offline: 0, corporate: 0, other: 0 });
-      }
-    } else if (interval === "weekly") {
-      // 6 weekly intervals
-      for (let i = pointsCount - 1; i >= 0; i--) {
-        const end = new Date(referenceDate.getTime() - i * 7 * 24 * 60 * 60 * 1000);
-        const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
-        const label = `W-${pointsCount - i}`;
-        trendPoints.push({ label, start, end, total: 0, online: 0, offline: 0, corporate: 0, other: 0 });
+        const label = spansYears ? `${monthNames[d.getMonth()]} ${String(d.getFullYear()).slice(2)}` : monthNames[d.getMonth()];
+        trendPoints.push({ label, start: new Date(d), end, ...blank });
+        d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
       }
     } else {
-      // 6 daily intervals
-      for (let i = pointsCount - 1; i >= 0; i--) {
-        const d = new Date(referenceDate.getTime() - i * 24 * 60 * 60 * 1000);
-        const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
-        const end = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
-        const label = `${d.getDate()} ${monthNames[d.getMonth()]}`;
-        trendPoints.push({ label, start, end, total: 0, online: 0, offline: 0, corporate: 0, other: 0 });
+      const step = interval === "weekly" ? 7 : 1;
+      let d = new Date(first.getFullYear(), first.getMonth(), first.getDate());
+      while (d <= referenceDate) {
+        const end = new Date(d.getTime() + step * DAY - 1);
+        trendPoints.push({ label: `${d.getDate()} ${monthNames[d.getMonth()]}`, start: new Date(d), end, ...blank });
+        d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + step);
       }
     }
+    if (!trendPoints.length) {
+      const d = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), 1);
+      trendPoints.push({ label: monthNames[d.getMonth()], start: d, end: referenceDate, ...blank });
+    }
+    if (trendPoints.length > MAX_POINTS) trendPoints.splice(0, trendPoints.length - MAX_POINTS);
 
     const onlineModesRegex = /online|razorpay|upi|card|netbanking/i;
 
@@ -396,13 +394,34 @@ export class FinanceDashboardService {
           },
         },
       ]);
+    // Approved or paid expenses in the same buckets, so income and spend can be charted together.
+    const expenseBuckets: Array<{ _id: Date | string; paise: number }> = await Expense.aggregate([
+      {
+        $match: {
+          $or: [{ status: "approved" }, { "payment.status": "paid" }],
+          date: { $gte: boundaries[0], $lt: boundaries[boundaries.length - 1] },
+        },
+      },
+      { $bucket: { groupBy: "$date", boundaries, default: "out", output: { paise: { $sum: "$amountPaise" } } } },
+    ]);
     const byStart = new Map(buckets.filter((b) => b._id instanceof Date).map((b) => [(b._id as Date).getTime(), b]));
+    const expenseByStart = new Map(
+      expenseBuckets.filter((b) => b._id instanceof Date).map((b) => [(b._id as Date).getTime(), Math.round(b.paise / 100)])
+    );
     const data = trendPoints.map((pt) => {
       const b = byStart.get(pt.start.getTime());
       const total = b?.total || 0;
       const online = b?.online || 0;
       const offline = b?.offline || 0;
-      return { label: pt.label, total, online, offline, corporate: b?.corporate || 0, other: Math.max(0, total - online - offline) };
+      return {
+        label: pt.label,
+        total,
+        online,
+        offline,
+        corporate: b?.corporate || 0,
+        other: Math.max(0, total - online - offline),
+        expenses: expenseByStart.get(pt.start.getTime()) || 0,
+      };
     });
 
     // Summary calculations across the 6 points

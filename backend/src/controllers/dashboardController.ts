@@ -23,8 +23,39 @@ import { AuditLog } from "../models/AuditLog.js";
  * connections, so one page view showed up as ~90 connections in Atlas. One request means
  * one instance and one small pool.
  */
-export async function getDashboardSummary(_req: RbacRequest, res: Response): Promise<void> {
+/** Optional ?from=YYYY-MM-DD&to=YYYY-MM-DD → counts of records created in that window. */
+function readPeriod(req: RbacRequest): { from: Date; to: Date } | null {
+  const from = new Date(String(req.query.from || ""));
+  const to = new Date(String(req.query.to || ""));
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to) return null;
+  to.setHours(23, 59, 59, 999);
+  return { from, to };
+}
+
+async function countCreatedInPeriod(period: { from: Date; to: Date }) {
+  const createdAt = { $gte: period.from, $lte: period.to };
+  const [members, donations, applications, volunteers, partners, news, contacts, programmeUpdates] = await Promise.all([
+    Member.countDocuments({ createdAt }),
+    Donation.countDocuments({ createdAt, paymentStatus: "Success" }),
+    Application.countDocuments({ createdAt }),
+    Application.countDocuments({ createdAt, type: { $in: ["volunteer", "mentor"] } }),
+    Application.countDocuments({ createdAt, type: { $in: ["partner", "sponsor"] } }),
+    NewsEvent.countDocuments({ createdAt }),
+    Contact.countDocuments({ createdAt }),
+    ProgrammeUpdate.countDocuments({ createdAt }),
+  ]);
+  return {
+    from: period.from.toISOString(),
+    to: period.to.toISOString(),
+    members, donations, applications, volunteers, partners, news, contacts, programmeUpdates,
+  };
+}
+
+export async function getDashboardSummary(req: RbacRequest, res: Response): Promise<void> {
   try {
+    const periodRange = readPeriod(req);
+    // Runs alongside the totals below, not after them.
+    const periodPromise = periodRange ? countCreatedInPeriod(periodRange) : Promise.resolve(null);
     const [
       totalMembers,
       totalDonations,
@@ -62,6 +93,7 @@ export async function getDashboardSummary(_req: RbacRequest, res: Response): Pro
       NewsEvent.find({ published: true, isUpcoming: true }).sort({ createdAt: -1 }).limit(4).lean(),
       SiteSetting.find({}).lean(),
     ]);
+    const period = await periodPromise;
 
     const settings: Record<string, unknown> = {};
     for (const s of settingDocs as any[]) settings[s.key] = s.data;
@@ -86,6 +118,7 @@ export async function getDashboardSummary(_req: RbacRequest, res: Response): Pro
         pendingVolunteers,
         pendingApplications: pendingApplications + pendingMembership,
         pendingPartners,
+        period,
       },
     });
   } catch (error) {

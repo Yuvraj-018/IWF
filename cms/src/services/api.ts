@@ -277,7 +277,7 @@ export const api = {
   },
 
   // ── Dashboard Overview Metrics (Cached: 60s) ──
-  async getDashboardStats(options?: CacheOptions): Promise<{
+  async getDashboardStats(options?: CacheOptions & { from?: string; to?: string }): Promise<{
     totalMembers: number;
     totalDonations: number;
     totalApplications: number;
@@ -294,8 +294,16 @@ export const api = {
     pendingMembership: number;
     pendingVolunteers: number;
     pendingPartners: number;
+    pendingApplications?: number;
+    /** Records created between options.from and options.to (only when both are given). */
+    period: null | {
+      from: string; to: string;
+      members: number; donations: number; applications: number; volunteers: number;
+      partners: number; news: number; contacts: number; programmeUpdates: number;
+    };
   }> {
-    const cacheKey = "dashboard_stats";
+    const range = options?.from && options?.to ? `?from=${options.from}&to=${options.to}` : "";
+    const cacheKey = `dashboard_stats${range}`;
     if (!options?.force) {
       const cached = apiCache.get<any>(cacheKey);
       if (cached) return cached;
@@ -304,7 +312,7 @@ export const api = {
     try {
       // One request for the whole overview. (It used to be ~15 parallel requests; on the
       // serverless backend each could start its own instance with its own Mongo connections.)
-      const json = await apiFetch("/admin/dashboard-summary");
+      const json = await apiFetch(`/admin/dashboard-summary${range}`);
       if (!json?.success || !json.data) {
         throw new Error(json?.message || "Dashboard data request failed.");
       }

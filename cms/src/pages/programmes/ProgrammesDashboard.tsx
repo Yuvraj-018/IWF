@@ -15,12 +15,20 @@ import { toast } from "sonner";
 import { api } from "../../services/api";
 import { financeApi } from "../../services/financeApi";
 
+import PeriodFilter, { defaultPeriod, type Period } from "../../components/common/PeriodFilter";
+
 export default function ProgrammesDashboard() {
   const navigate = useNavigate();
   const [dashboardStats, setDashboardStats] = useState<any>(null);
   const [financeData, setFinanceData] = useState<any>(null);
   const [budgetsData, setBudgetsData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const fyLabel = (() => {
+    const now = new Date();
+    const y = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+    return `FY ${y}-${String(y + 1).slice(2)} (current)`;
+  })();
+  const [period, setPeriod] = useState<Period>(() => defaultPeriod(fyLabel));
 
   // Derive programme sectors dynamically from registered budget lines in MongoDB
   const sectors = useMemo(() => {
@@ -39,8 +47,8 @@ export default function ProgrammesDashboard() {
       setLoading(true);
       try {
         const [statsRes, finRes, budRes] = await Promise.all([
-          api.getDashboardStats({ force: true }),
-          financeApi.getFinancialDashboardOverview({}),
+          api.getDashboardStats({ force: true, from: period.from, to: period.to }),
+          financeApi.getFinancialDashboardOverview({ from: period.from, to: period.to, interval: period.interval }),
           financeApi.getBudgets(),
         ]);
         if (statsRes) setDashboardStats(statsRes);
@@ -53,7 +61,7 @@ export default function ProgrammesDashboard() {
       }
     }
     loadData();
-  }, []);
+  }, [period.from, period.to, period.interval]);
 
   const totalAllocated = budgetsData?.totalAllocated || 0;
   const totalSpent = financeData?.monthlyFinancialSummary?.totalExpenses || 0;
@@ -83,6 +91,7 @@ export default function ProgrammesDashboard() {
 
         {/* Quick Top Actions */}
         <div className="flex items-center gap-2.5 self-stretch md:self-auto">
+          <PeriodFilter value={period} onChange={setPeriod} size="md" />
           <Link
             to="/programmes/initiatives"
             className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold transition shadow-xs cursor-pointer"
@@ -111,7 +120,9 @@ export default function ProgrammesDashboard() {
             </div>
           </div>
           <p className="text-2xl font-black text-[#071527]">8 Sectors</p>
-          <p className="text-[11px] text-emerald-600 font-semibold mt-1">● Active Foundation Charter</p>
+          <p className="text-[11px] text-slate-500 font-semibold mt-1">
+            {dashboardStats?.period ? `${dashboardStats.period.programmeUpdates} progress updates in period` : "EDU · HLT · WYE · SLE · SJL · AGR · ENV · HRR"}
+          </p>
         </div>
 
         {/* Metric 2: Total Program Budget */}
@@ -130,7 +141,7 @@ export default function ProgrammesDashboard() {
             </p>
           )}
           <p className="text-[11px] text-slate-400 mt-1">
-            Total Disbursed: ₹{totalSpent.toLocaleString("en-IN")}
+            Spent in {period.label.toLowerCase()}: ₹{totalSpent.toLocaleString("en-IN")}
           </p>
         </div>
 
