@@ -10,7 +10,7 @@ import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useMedia, fetchGalleryAlbums, type GalleryAlbum } from "@/services/mediaService";
 
 export function GalleryPage() {
-  const { galleryStats } = useSiteSettings();
+  const { galleryStats, liveCounts } = useSiteSettings();
   const { getMedia, mediaList } = useMedia("gallery");
   const [albums, setAlbums] = useState<GalleryAlbum[]>([]);
   const [selectedFilter, setSelectedFilter] = useState<string>("All Media");
@@ -41,12 +41,12 @@ export function GalleryPage() {
     });
   }, []);
 
+  // Photo and video counts come from the media library; districts is entered in the CMS.
   const dynamicStatsRibbon = [
-    { value: galleryStats?.fieldPhotos || "500+", label: "Field Photos", desc: "Verifiable project documentation" },
-    { value: galleryStats?.videoStories || "35+", label: "Video Stories", desc: "Grassroots testimonials & documentaries" },
-    { value: galleryStats?.districtsCovered || "15+", label: "Districts Covered", desc: "Field programs across Bihar & UP" },
-    { value: galleryStats?.realImpact || "100%", label: "Real Impact", desc: "Authentic on-site community moments" },
-  ];
+    { value: liveCounts.photos ? String(liveCounts.photos) : "", label: "Field Photos", desc: "Project documentation in our archive" },
+    { value: liveCounts.videos ? String(liveCounts.videos) : "", label: "Video Stories", desc: "Grassroots testimonials & documentaries" },
+    { value: galleryStats?.districtsCovered, label: "Districts Covered", desc: "Where our field programmes run" },
+  ].filter((s) => s.value);
 
   const displayItems = useMemo(() => {
     if (albums.length > 0) {
@@ -55,8 +55,8 @@ export function GalleryPage() {
         type: (alb.mediaType || "photo") as "photo" | "video",
         title: alb.albumTitle,
         category: alb.items[0]?.tags?.[0] || "Community Development",
-        location: alb.location || "Bihar, India",
-        date: alb.date || "2024",
+        location: alb.location || "",
+        date: alb.date || "",
         thumbnail: alb.coverUrl,
         image: alb.coverUrl,
         videoUrl: alb.videoUrl || alb.items.find((i) => i.videoUrl)?.videoUrl,
@@ -72,8 +72,8 @@ export function GalleryPage() {
         type: (m.mediaType || "photo") as "photo" | "video",
         title: m.title,
         category: m.tags?.[0] || "Community Development",
-        location: m.location || "Bihar, India",
-        date: m.date || "2024",
+        location: m.location || "",
+        date: m.date || "",
         thumbnail: m.thumbnailUrl || m.url,
         image: m.url,
         videoUrl: m.videoUrl,
@@ -82,11 +82,8 @@ export function GalleryPage() {
       }));
     }
 
-    return GALLERY_DATA.items.map((item) => ({
-      ...item,
-      count: 1,
-      items: [{ title: item.title, url: item.image || item.thumbnail, thumbnailUrl: item.thumbnail }],
-    }));
+    // Nothing uploaded yet: show an empty gallery rather than sample photos.
+    return [];
   }, [albums, mediaList]);
 
   const dynamicCategories = useMemo(() => {
@@ -201,7 +198,7 @@ export function GalleryPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
         {/* 2. Four Stats Ribbon */}
         <section aria-label="Visual Archive Metrics">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
             {dynamicStatsRibbon.map((stat, idx) => (
               <div
                 key={idx}

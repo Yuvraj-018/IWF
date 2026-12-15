@@ -34,13 +34,8 @@ import { BROCHURES } from "@/components/getInvolved/PageSections";
 
 export default function GetInvolvedPage() {
   const { settings } = useSiteSettings();
-  const counters = {
-    lives: "25,000+",
-    villages: "120+",
-    students: "18,500+",
-    volunteers: "5,800+",
-    ...((settings as { getinvolved_stats?: Record<string, string> }).getinvolved_stats ?? {}),
-  };
+  // Entered in the CMS (Website Pages → Get Involved); a figure left empty is not shown.
+  const counters: Record<string, string | undefined> = settings.getinvolved_stats ?? {};
   const [activeModal, setActiveModal] = useState<RoleType | null>(null);
 
   const scrollToWays = () => {
@@ -419,25 +414,31 @@ export default function GetInvolvedPage() {
                   </div>
                 </div>
 
-                {/* 4 Mini Counters */}
-                <div className="mt-6 pt-5 border-t border-white/15 grid grid-cols-4 gap-2 text-center">
-                  <div>
-                    <div className="text-base sm:text-lg font-black text-brand-orange">{counters.lives}</div>
-                    <div className="text-[9px] text-white/75 font-semibold uppercase">Lives</div>
-                  </div>
-                  <div>
-                    <div className="text-base sm:text-lg font-black text-brand-orange">{counters.villages}</div>
-                    <div className="text-[9px] text-white/75 font-semibold uppercase">Villages</div>
-                  </div>
-                  <div>
-                    <div className="text-base sm:text-lg font-black text-brand-orange">{counters.students}</div>
-                    <div className="text-[9px] text-white/75 font-semibold uppercase">Students</div>
-                  </div>
-                  <div>
-                    <div className="text-base sm:text-lg font-black text-brand-orange">{counters.volunteers}</div>
-                    <div className="text-[9px] text-white/75 font-semibold uppercase">Volunteers</div>
-                  </div>
-                </div>
+                {/* Mini counters: only the figures entered in the CMS */}
+                {(() => {
+                  const shown = (
+                    [
+                      ["lives", "Lives"],
+                      ["villages", "Villages"],
+                      ["students", "Students"],
+                      ["volunteers", "Volunteers"],
+                    ] as const
+                  ).filter(([k]) => counters[k]);
+                  if (!shown.length) return null;
+                  return (
+                    <div
+                      className="mt-6 pt-5 border-t border-white/15 grid gap-2 text-center"
+                      style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}
+                    >
+                      {shown.map(([k, label]) => (
+                        <div key={k}>
+                          <div className="text-base sm:text-lg font-black text-brand-orange">{counters[k]}</div>
+                          <div className="text-[9px] text-white/75 font-semibold uppercase">{label}</div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </div>

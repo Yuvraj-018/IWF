@@ -39,6 +39,7 @@ import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import causeMedImg from "@/assets/cause-medical.png";
 import overviewHero from "@/assets/overview-hero.jpg";
+import { useMedia } from "@/services/mediaService";
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 
@@ -290,6 +291,7 @@ function SectionTitle({
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function HealthcareLanding() {
+  const { getMedia } = useMedia(); // hero image replaceable in the CMS (Website Pages)
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900 antialiased">
       <NotificationTicker />
@@ -306,7 +308,7 @@ export default function HealthcareLanding() {
             { label: "What We Do", href: "/programs" },
             { label: "Healthcare & Well-Being" },
           ]}
-          images={[causeMedImg, overviewHero]}
+          images={[getMedia("programme-healthcare-hero", causeMedImg), overviewHero]}
         >
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <a

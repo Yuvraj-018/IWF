@@ -13,7 +13,7 @@ import { useMedia } from "@/services/mediaService";
 import { fetchNewsEvents, type NewsEventItem } from "@/services/newsService";
 
 export function MediaHubPage() {
-  const { mediaHubStats } = useSiteSettings();
+  const { mediaHubStats, liveCounts } = useSiteSettings();
   const { getMedia } = useMedia();
   const [activeStory, setActiveStory] = useState<SuccessStoryItem | null>(null);
   const [videoOpen, setVideoOpen] = useState(false);
@@ -26,12 +26,13 @@ export function MediaHubPage() {
     "Photo & Video Gallery": "media-section-gallery",
   };
 
+  // Field events and lives reached are entered in the CMS; news and photos are counted from the database.
   const statsRibbon = [
-    { value: mediaHubStats?.fieldEvents || "120+", label: "Field Events", desc: "Organized across 15+ rural districts" },
-    { value: mediaHubStats?.newsBulletins || "250+", label: "News & Bulletins", desc: "Verified dispatches & media coverage" },
-    { value: mediaHubStats?.livesReached || "50,000+", label: "Lives Reached", desc: "Direct beneficiary impact to date" },
-    { value: mediaHubStats?.visualStories || "500+", label: "Visual Stories", desc: "Archived field documentation" },
-  ];
+    { value: mediaHubStats?.fieldEvents, label: "Field Events", desc: "Organised by our field teams" },
+    { value: liveCounts.news ? String(liveCounts.news) : "", label: "News & Bulletins", desc: "Published dispatches & media coverage" },
+    { value: mediaHubStats?.livesReached, label: "Lives Reached", desc: "Direct beneficiary impact to date" },
+    { value: liveCounts.photos ? String(liveCounts.photos) : "", label: "Visual Stories", desc: "Photos in our field archive" },
+  ].filter((s) => s.value);
 
   // "Latest from our communities": newest published news from the backend.
   const [latestNews, setLatestNews] = useState<NewsEventItem[]>([]);
@@ -50,9 +51,8 @@ export function MediaHubPage() {
     };
   }, []);
 
-  const latestItems = latestNews.length
-    ? latestNews.map((n) => ({ title: n.title, category: n.category, desc: n.excerpt, image: n.image, news: n }))
-    : MEDIA_HUB_DATA.latestFromCommunities.map((i) => ({ ...i, news: undefined as NewsEventItem | undefined }));
+  // Only real published news; the section is hidden until there is some.
+  const latestItems = latestNews.map((n) => ({ title: n.title, category: n.category, desc: n.excerpt, image: n.image, news: n as NewsEventItem | undefined }));
 
   const handleOpenLatest = (item: (typeof latestItems)[number]) => {
     if (item.news) {
@@ -195,6 +195,7 @@ export function MediaHubPage() {
         </section>
 
         {/* 4. Latest From Our Communities */}
+        {latestItems.length > 0 && (
         <section aria-labelledby="latest-communities-heading">
           <div className="flex items-center gap-4 my-6">
             <div className="h-px bg-slate-300 flex-1" />
@@ -244,6 +245,7 @@ export function MediaHubPage() {
             ))}
           </div>
         </section>
+        )}
 
         {/* 5. Action Strip */}
         <ActionStrip />

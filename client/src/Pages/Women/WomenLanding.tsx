@@ -35,6 +35,7 @@ import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import causeWomenImg from "@/assets/cause-women.jpg";
 import sectorWomenImg from "@/assets/sector_women_1.png";
 import thematicWomenImg from "@/assets/thematic-women.jpg";
+import { useMedia } from "@/services/mediaService";
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 
@@ -227,6 +228,7 @@ const EXPECTED_IMPACTS = [
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function WomenLanding() {
+  const { getMedia } = useMedia(); // hero image replaceable in the CMS (Website Pages)
   return (
     <div className="min-h-screen bg-white font-sans text-foreground">
       <NotificationTicker />
@@ -243,7 +245,7 @@ export default function WomenLanding() {
             { label: "Our Programs", href: "/programs" },
             { label: "Women & Youth Empowerment" },
           ]}
-          images={[causeWomenImg, sectorWomenImg, thematicWomenImg]}
+          images={[getMedia("programme-women-hero", causeWomenImg), sectorWomenImg, thematicWomenImg]}
         >
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <a

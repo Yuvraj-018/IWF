@@ -28,13 +28,13 @@ export function OutcomesPage() {
   const [activeTheme, setActiveTheme] = useState<string | null>(null);
 
   const dynamicStatsRibbon = [
-    { value: impactStats?.livesTouched || "50,000+", label: "Lives Touched", desc: "Improving quality of life across rural communities" },
-    { value: impactStats?.villagesReached || "300+", label: "Villages Reached", desc: "Working in remote and underserved areas" },
-    { value: impactStats?.ongoingPrograms || "25+", label: "Ongoing Programs", desc: "Addressing key social development needs" },
-    { value: impactStats?.volunteersCount || "500+", label: "Community Volunteers", desc: "United in the mission of positive change" },
-    { value: impactStats?.partnersCount || "100+", label: "Partners & Supporters", desc: "Collaborating for greater impact" },
-    { value: impactStats?.yearsOfImpact || "10+", label: "Years of Impact", desc: "Dedicated to building sustainable communities" },
-  ];
+    { value: impactStats?.livesTouched, label: "Lives Touched", desc: "Improving quality of life across rural communities" },
+    { value: impactStats?.villagesReached, label: "Villages Reached", desc: "Working in remote and underserved areas" },
+    { value: impactStats?.ongoingPrograms, label: "Ongoing Programs", desc: "Addressing key social development needs" },
+    { value: impactStats?.volunteersCount, label: "Community Volunteers", desc: "United in the mission of positive change" },
+    { value: impactStats?.partnersCount, label: "Partners & Supporters", desc: "Collaborating for greater impact" },
+    { value: impactStats?.yearsOfImpact, label: "Years of Impact", desc: "Dedicated to building sustainable communities" },
+  ].filter((s) => s.value); // only figures entered in the CMS
 
   const sectorSlotKeys: Record<string, string> = {
     "Education & Child Development": "media-outcome-edu",
@@ -81,36 +81,36 @@ export function OutcomesPage() {
 
   const demographicList = [
     {
-      count: demographics?.childrenCount || "28,000+",
+      count: demographics?.childrenCount,
       label: "Children",
       desc: "Enrolled in schools and remedial learning centres",
     },
     {
-      count: demographics?.womenCount || "21,000+",
+      count: demographics?.womenCount,
       label: "Women",
       desc: "Empowered through SHGs and health education",
     },
     {
-      count: demographics?.youthCount || "15,000+",
+      count: demographics?.youthCount,
       label: "Youth",
       desc: "Trained in vocational and employment skills",
     },
     {
-      count: demographics?.seniorCitizensCount || "7,000+",
+      count: demographics?.seniorCitizensCount,
       label: "Senior Citizens",
       desc: "Provided free medical diagnostics and relief",
     },
-  ];
+  ].filter((d) => d.count);
 
   const beneficiaryQuote = outcomesSettings?.beneficiaryQuote || OUTCOMES_DATA.beneficiaryQuote;
 
   const communityMetrics = [
-    { value: impactStats?.villagesReached || "300+", label: "Villages Reached" },
-    { value: impactStats?.livesTouched || "50,000+", label: "Happy Beneficiaries" },
-    { value: impactStats?.volunteersCount || "500+", label: "Community Volunteers" },
-    { value: impactStats?.partnersCount || "100+", label: "Partners & Supporters" },
-    { value: impactStats?.yearsOfImpact || "10+", label: "Years of Transforming Lives" },
-  ];
+    { value: impactStats?.villagesReached, label: "Villages Reached" },
+    { value: impactStats?.livesTouched, label: "Happy Beneficiaries" },
+    { value: impactStats?.volunteersCount, label: "Community Volunteers" },
+    { value: impactStats?.partnersCount, label: "Partners & Supporters" },
+    { value: impactStats?.yearsOfImpact, label: "Years of Transforming Lives" },
+  ].filter((m) => m.value);
 
   const quoteText = outcomesSettings?.quoteText || OUTCOMES_DATA.quote.text;
   const quoteAuthor = outcomesSettings?.quoteAuthor || OUTCOMES_DATA.quote.author;

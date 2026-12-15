@@ -610,10 +610,11 @@ function StatCard({ stat, visible, lang, index }: { stat: ImpactStatCardItem; vi
   );
 }
 
-function parseStatNumber(val: string | undefined, fallback: number): number {
-  if (!val) return fallback;
+/** The figure typed in the CMS ("5,000+") as a number; null when nothing has been entered. */
+function parseStatNumber(val: string | undefined): number | null {
+  if (!val) return null;
   const num = parseInt(val.replace(/[^0-9]/g, ""), 10);
-  return isNaN(num) ? fallback : num;
+  return isNaN(num) ? null : num;
 }
 
 function ImpactStats({ lang }: LanguageProp) {
@@ -623,13 +624,13 @@ function ImpactStats({ lang }: LanguageProp) {
   const { homepageStats } = useSiteSettings();
 
   const dynamicStats = [
-    { icon: Users, value: parseStatNumber(homepageStats.livesTouched, 5000), suffix: "+", label: "Lives Touched", color: "#15803d" },
-    { icon: HeartPulse, value: parseStatNumber(homepageStats.healthCamps, 100), suffix: "+", label: "Health Camps", color: "#ea580c" },
-    { icon: BookOpen, value: parseStatNumber(homepageStats.studentsSupported, 2000), suffix: "+", label: "Students Supported", color: "#1D4ED8" },
-    { icon: MapPin, value: parseStatNumber(homepageStats.villagesReached, 50), suffix: "+", label: "Villages Reached", color: "#D97706" },
-    { icon: Activity, value: parseStatNumber(homepageStats.activePrograms, 12), suffix: "", label: "Active Programs", color: "#7C3AED" },
-    { icon: Award, value: parseStatNumber(homepageStats.yearsOfService, 8), suffix: "", label: "Years of Service", color: "#DB2777" },
-  ];
+    { icon: Users, value: parseStatNumber(homepageStats.livesTouched), suffix: "+", label: "Lives Touched", color: "#15803d" },
+    { icon: HeartPulse, value: parseStatNumber(homepageStats.healthCamps), suffix: "+", label: "Health Camps", color: "#ea580c" },
+    { icon: BookOpen, value: parseStatNumber(homepageStats.studentsSupported), suffix: "+", label: "Students Supported", color: "#1D4ED8" },
+    { icon: MapPin, value: parseStatNumber(homepageStats.villagesReached), suffix: "+", label: "Villages Reached", color: "#D97706" },
+    { icon: Activity, value: parseStatNumber(homepageStats.activePrograms), suffix: "", label: "Active Programs", color: "#7C3AED" },
+    { icon: Award, value: parseStatNumber(homepageStats.yearsOfService), suffix: "", label: "Years of Service", color: "#DB2777" },
+  ].filter((s): s is typeof s & { value: number } => s.value !== null); // figures not entered in the CMS are not shown
 
   useEffect(() => {
     const observer = new IntersectionObserver(

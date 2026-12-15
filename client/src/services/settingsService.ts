@@ -2,6 +2,16 @@ import { apiRequest } from "./apiClient";
 import { clientCache } from "./cacheService";
 
 export interface SiteSettingsData {
+  /** Counted by the backend from the database (news, photos...), never typed in. */
+  live_counts?: {
+    news?: number;
+    events?: number;
+    photos?: number;
+    videos?: number;
+    publications?: number;
+    stories?: number;
+    activeProgrammes?: number;
+  };
   impact_stats?: {
     livesTouched?: string;
     villagesReached?: string;

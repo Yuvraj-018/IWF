@@ -109,7 +109,7 @@ export function SuccessStoriesPage() {
           area,
           count: `${areaCounts[area]} ${areaCounts[area] === 1 ? "Story" : "Stories"}`,
         }))
-    : SUCCESS_STORIES_DATA.storiesByArea;
+    : []; // counted from published stories only
 
   return (
     <MediaLayout>

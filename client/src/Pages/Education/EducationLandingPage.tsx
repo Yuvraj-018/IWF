@@ -34,6 +34,7 @@ import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import causeEducationImg from "@/assets/cause-education.jpg";
 import sectorEducation1 from "@/assets/sector_education_1.png";
 import sectorEducation2 from "@/assets/sector_education_2.png";
+import { useMedia } from "@/services/mediaService";
 
 const STATS = [
   {
@@ -219,6 +220,7 @@ function SectionTitle({ label, title, subtitle }: { label: string; title: string
 }
 
 export default function EducationLandingPage() {
+  const { getMedia } = useMedia(); // hero image replaceable in the CMS (Website Pages)
   return (
     <div className="min-h-screen bg-white font-sans text-slate-800">
       <NotificationTicker />
@@ -235,7 +237,7 @@ export default function EducationLandingPage() {
             { label: "Our Programs", href: "/programs" },
             { label: "Education & Learning" },
           ]}
-          images={[causeEducationImg, sectorEducation1, sectorEducation2]}
+          images={[getMedia("programme-education-hero", causeEducationImg), sectorEducation1, sectorEducation2]}
         >
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <a

@@ -29,6 +29,7 @@ import {
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import heroImg from "@/assets/sector_agriculture_1.png";
+import { useMedia } from "@/services/mediaService";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
@@ -196,6 +197,7 @@ function SectionTitle({ label, title, subtitle }: { label: string; title: string
 }
 
 export default function AgricultureLanding() {
+  const { getMedia } = useMedia(); // hero image replaceable in the CMS (Website Pages)
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-800 antialiased">
       <NotificationTicker />
@@ -211,7 +213,7 @@ export default function AgricultureLanding() {
           { label: "Our Programs", href: "/programs" },
           { label: "Agriculture & Rural Livelihoods" },
         ]}
-        images={[heroImg]}
+        images={[getMedia("programme-agriculture-hero", heroImg)]}
       >
         <div className="flex flex-wrap items-center gap-3 pt-2">
           <Link to="/partner" className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 text-xs sm:text-sm uppercase tracking-wider cursor-pointer">

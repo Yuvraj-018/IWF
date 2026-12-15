@@ -12,31 +12,31 @@ export function AnnualReportsPage() {
 
   const dynamicStatsRibbon = [
     {
-      value: annualReportsData?.statsRibbon?.livesImpacted || impactStats?.livesTouched || "50,000+",
+      value: annualReportsData?.statsRibbon?.livesImpacted || impactStats?.livesTouched,
       label: "Lives Impacted",
       desc: "Through our community initiatives",
     },
     {
-      value: annualReportsData?.statsRibbon?.villagesCovered || impactStats?.villagesReached || "300+",
+      value: annualReportsData?.statsRibbon?.villagesCovered || impactStats?.villagesReached,
       label: "Villages Covered",
       desc: "In rural and underserved areas",
     },
     {
-      value: annualReportsData?.statsRibbon?.ongoingPrograms || impactStats?.ongoingPrograms || "25+",
+      value: annualReportsData?.statsRibbon?.ongoingPrograms || impactStats?.ongoingPrograms,
       label: "Ongoing Programs",
       desc: "Focused on sustainable development",
     },
     {
-      value: annualReportsData?.statsRibbon?.partnersSupporters || impactStats?.partnersCount || "100+",
+      value: annualReportsData?.statsRibbon?.partnersSupporters || impactStats?.partnersCount,
       label: "Partners & Supporters",
       desc: "Collaborating for greater impact",
     },
     {
-      value: annualReportsData?.statsRibbon?.yearsOfImpact || impactStats?.yearsOfImpact || "10+",
+      value: annualReportsData?.statsRibbon?.yearsOfImpact || impactStats?.yearsOfImpact,
       label: "Years of Impact",
       desc: "Working towards a better and brighter tomorrow",
     },
-  ];
+  ].filter((s) => s.value);
 
   const reportsList = annualReportsData?.reports?.length
     ? annualReportsData.reports.map((rep) => {
@@ -47,11 +47,7 @@ export function AnnualReportsPage() {
           pdfUrl: rep.pdfUrl || fallback?.pdfUrl || "/docs/islah_report.pdf",
         };
       })
-    : ANNUAL_REPORTS_DATA.reports.map((rep) => ({
-        ...rep,
-        id: `report-${rep.year}`,
-        cover: getMedia(`report-${rep.year}`, rep.cover),
-      }));
+    : []; // reports are managed in the CMS (Website Pages → Annual Reports)
 
   const highlightsTitle =
     annualReportsData?.sidebar?.highlightsTitle || ANNUAL_REPORTS_DATA.sidebar.highlightsTitle;

@@ -2,6 +2,36 @@ import { Request, Response } from "express";
 import { SiteSetting } from "../models/SiteSetting.js";
 import { invalidateCache } from "../middlewares/cache.js";
 import { logAudit } from "../services/auditService.js";
+import { NewsEvent } from "../models/NewsEvent.js";
+import { Media } from "../models/Media.js";
+import { Publication } from "../models/Publication.js";
+import { SuccessStory } from "../models/SuccessStory.js";
+import { ProgrammeInitiative } from "../models/ProgrammeInitiative.js";
+
+/**
+ * Website counters the database already knows (news published, photos, videos, stories...).
+ * Sent with the settings the website loads anyway, so these numbers are never typed in by hand.
+ * Counted at most once every 5 minutes per server instance.
+ */
+const LIVE_COUNTS_TTL_MS = 5 * 60 * 1000;
+let liveCountsCache: { at: number; data: Record<string, number> } | null = null;
+
+export async function getLiveCounts(): Promise<Record<string, number>> {
+  if (liveCountsCache && Date.now() - liveCountsCache.at < LIVE_COUNTS_TTL_MS) return liveCountsCache.data;
+  const [news, events, photos, videos, publications, stories, activeProgrammes] = await Promise.all([
+    NewsEvent.countDocuments({ published: true }),
+    NewsEvent.countDocuments({ published: true, category: "Events" }),
+    Media.countDocuments({ mediaType: "photo" }),
+    Media.countDocuments({ mediaType: "video" }),
+    // Same rule as the public publications list: hidden only when private or still pending.
+    Publication.countDocuments({ visibility: { $ne: "private" }, approvalStatus: { $ne: "pending" } }),
+    SuccessStory.countDocuments({}),
+    ProgrammeInitiative.countDocuments({ status: "Active", publicationStatus: "published" }),
+  ]);
+  const data = { news, events, photos, videos, publications, stories, activeProgrammes };
+  liveCountsCache = { at: Date.now(), data };
+  return data;
+}
 
 export async function getSettings(req: Request, res: Response): Promise<void> {
   try {
@@ -13,12 +43,16 @@ export async function getSettings(req: Request, res: Response): Promise<void> {
     if (key) query.key = key;
     if (category) query.category = category;
 
-    const settings = await SiteSetting.find(query);
+    const [settings, liveCounts] = await Promise.all([
+      SiteSetting.find(query).lean(),
+      key || category ? null : getLiveCounts().catch(() => null),
+    ]);
 
     const settingsMap: Record<string, any> = {};
     for (const item of settings) {
       settingsMap[item.key] = item.data;
     }
+    if (liveCounts) settingsMap.live_counts = liveCounts;
 
     res.json({
       success: true,

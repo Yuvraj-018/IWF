@@ -34,6 +34,7 @@ import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import entrepreneurImg from "@/assets/thematic-entrepreneur.jpg";
 import sectorSkillsImg from "@/assets/sector_skills_1.png";
 import sectorEntrepreneurImg from "@/assets/sector_entrepreneur_1.png";
+import { useMedia } from "@/services/mediaService";
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 
@@ -228,6 +229,7 @@ const EXPECTED_IMPACTS = [
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function SkillsLanding() {
+  const { getMedia } = useMedia(); // hero image replaceable in the CMS (Website Pages)
   return (
     <div className="min-h-screen bg-white font-sans text-foreground">
       <NotificationTicker />
@@ -244,7 +246,7 @@ export default function SkillsLanding() {
             { label: "Our Programs", href: "/programs" },
             { label: "Skills & Entrepreneurship" },
           ]}
-          images={[entrepreneurImg, sectorSkillsImg, sectorEntrepreneurImg]}
+          images={[getMedia("programme-skills-hero", entrepreneurImg), sectorSkillsImg, sectorEntrepreneurImg]}
         >
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <a
