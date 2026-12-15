@@ -195,31 +195,13 @@ function getMegaHref(menu: string, item: string) {
 }
 
 
-/**
- * Ticker messages shown while no announcements have been saved in the CMS.
- * Keep in sync with DEFAULT_ANNOUNCEMENTS in cms/src/pages/settings/AnnouncementsEditor.tsx.
- */
-const DEFAULT_TICKER_ITEMS = [
-  { text: "Notification for change in Registration", href: "/about/legal-status" },
-  { text: "ISLAH — Integrated Social, Livelihood, Advancement & Humanitarian Action", href: "/" },
-  { text: "Registered Office: Bathiya, Darbhanga, Bihar – 847423", href: "/about/legal-status" },
-  { text: "Delhi Administrative Office: B-144, Abul Fazal Enclave-II, Okhla, New Delhi - 110025, India", href: "/contact" },
-  { text: "Join our mission — volunteer, donate or partner with us", href: "/volunteer" },
-  { text: "Free Health Camp — Medical Relief & Consultations | June 25", href: "/news-and-events" },
-  { text: "Annual Scholarship Distribution — Education Support | July 15", href: "/news-and-events" },
-];
-
 export function NotificationTicker() {
-  const currentLang = useCurrentLanguage();
-  const localizedAddress = getLocalizedAddress(currentLang);
   const { settings } = useSiteSettings();
-  // Announcements managed in the CMS (Site Settings → Announcements). Only active items
-  // inside their start/end window are shown, in the order set in the CMS.
-  // - Nothing saved yet: the default messages below (the CMS editor starts from the same list).
-  // - Saved, but none live right now (all off or outside their dates): the bar is hidden.
+  // Only the announcements saved in the CMS (Announcement Bar): active items inside their start/end
+  // window, in the CMS order. With none live, the bar is hidden; there is no built-in fallback list.
   const now = Date.now();
   const saved = (settings.announcements?.items || []).filter((a) => a?.text?.trim());
-  const managed = saved
+  const items = saved
     .filter(
       (a) =>
         a.active !== false &&
@@ -228,10 +210,6 @@ export function NotificationTicker() {
     )
     .sort((x, y) => (y.priority || 0) - (x.priority || 0))
     .map((a) => ({ text: a.text.trim(), href: a.link?.trim() || "#" }));
-  const fallback = DEFAULT_TICKER_ITEMS.map((d) =>
-    d.href === "/contact" ? { ...d, text: `Delhi Administrative Office: ${localizedAddress}` } : d
-  );
-  const items = saved.length > 0 ? managed : fallback;
   if (!items.length) return null;
   const loopItems = [...items, ...items];
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Plus, Trash2, Save, Loader2, Megaphone, ArrowUp, ArrowDown } from "lucide-react";
+import { Plus, Trash2, Save, Loader2, Megaphone, ArrowUp, ArrowDown, CalendarPlus, Eye } from "lucide-react";
+import { api } from "../../services/api";
 
 export interface Announcement {
   text: string;
@@ -11,20 +12,6 @@ export interface Announcement {
 }
 
 const blank = (): Announcement => ({ text: "", link: "", startsAt: "", endsAt: "", active: true, priority: 0 });
-
-/**
- * The messages the website shows while no announcements have been saved.
- * Keep in sync with DEFAULT_TICKER_ITEMS in client/src/components/layout/SiteLayout.tsx.
- */
-export const DEFAULT_ANNOUNCEMENTS: Pick<Announcement, "text" | "link">[] = [
-  { text: "Notification for change in Registration", link: "/about/legal-status" },
-  { text: "ISLAH — Integrated Social, Livelihood, Advancement & Humanitarian Action", link: "/" },
-  { text: "Registered Office: Bathiya, Darbhanga, Bihar – 847423", link: "/about/legal-status" },
-  { text: "Delhi Administrative Office: B-144, Abul Fazal Enclave-II, Okhla, New Delhi - 110025, India", link: "/contact" },
-  { text: "Join our mission — volunteer, donate or partner with us", link: "/volunteer" },
-  { text: "Free Health Camp — Medical Relief & Consultations | June 25", link: "/news-and-events" },
-  { text: "Annual Scholarship Distribution — Education Support | July 15", link: "/news-and-events" },
-];
 
 /** ISO timestamp → value for a datetime-local input, in the browser's own timezone. */
 function toLocalInput(iso?: string): string {
@@ -60,19 +47,42 @@ export default function AnnouncementsEditor({
   onSave: (items: Announcement[]) => void;
 }) {
   const [items, setItems] = useState<Announcement[]>([]);
-  // True while the list shows the website's built-in messages that have never been saved here.
-  const [usingDefaults, setUsingDefaults] = useState(false);
+  const [events, setEvents] = useState<any[]>([]);
+  const [showEvents, setShowEvents] = useState(false);
 
   useEffect(() => {
     const saved = initial || [];
-    if (!saved.length) {
-      setItems(DEFAULT_ANNOUNCEMENTS.map((d) => ({ ...blank(), ...d })));
-      setUsingDefaults(true);
-      return;
-    }
-    setUsingDefaults(false);
     setItems(saved.map((a) => ({ ...blank(), ...a, startsAt: toLocalInput(a.startsAt), endsAt: toLocalInput(a.endsAt) })));
   }, [initial]);
+
+  // Published upcoming events, offered as one-click announcements.
+  useEffect(() => {
+    api
+      .getDashboardStats()
+      .then((s) => setEvents(Array.isArray(s?.upcomingEvents) ? s.upcomingEvents : []))
+      .catch(() => setEvents([]));
+  }, []);
+
+  const addEvent = (ev: any) => {
+    const when = new Date(ev.date);
+    const valid = !Number.isNaN(when.getTime());
+    const end = valid ? new Date(when.getFullYear(), when.getMonth(), when.getDate(), 23, 59) : null;
+    const dateText = valid ? when.toLocaleDateString("en-IN", { day: "numeric", month: "long" }) : ev.date;
+    setItems((l) => [
+      ...l,
+      {
+        ...blank(),
+        text: [ev.title, ev.location, dateText].filter(Boolean).join(" | "),
+        link: "/news-and-events",
+        // Drops off the bar by itself after the event day.
+        endsAt: end ? toLocalInput(end.toISOString()) : "",
+      },
+    ]);
+    setShowEvents(false);
+  };
+
+  // Exactly what the website bar shows right now (same rules as the site: active, in date, in order).
+  const liveNow = items.filter((a) => a.text.trim() && liveState(a).label === "Live");
 
   const update = (i: number, patch: Partial<Announcement>) =>
     setItems((list) => list.map((a, idx) => (idx === i ? { ...a, ...patch } : a)));
@@ -112,30 +122,70 @@ export default function AnnouncementsEditor({
             <h3 className="text-sm font-bold text-[#071527]">Website Announcements</h3>
             <p className="text-[11px] text-slate-500">
               Shown in the scrolling bar at the top of every page, in this order. Turn a message off or set dates to
-              hide it; if none is live, the bar is hidden. Delete every message and save to go back to the default list.
+              hide it. If none is live, the website hides the bar.
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setItems((l) => [...l, blank()])}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5" /> Add
-        </button>
+        <div className="flex gap-2 relative">
+          <button
+            type="button"
+            onClick={() => setShowEvents((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+          >
+            <CalendarPlus className="w-3.5 h-3.5" /> Add upcoming event
+          </button>
+          <button
+            type="button"
+            onClick={() => setItems((l) => [...l, blank()])}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add
+          </button>
+          {showEvents && (
+            <div className="absolute right-0 top-11 w-80 bg-white border border-slate-200 rounded-xl shadow-xl p-2 z-30">
+              {events.length === 0 ? (
+                <p className="text-[11px] text-slate-500 p-2">
+                  No published upcoming events. Add one in News &amp; Events first.
+                </p>
+              ) : (
+                events.map((ev) => (
+                  <button
+                    key={ev._id}
+                    type="button"
+                    onClick={() => addEvent(ev)}
+                    className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-orange-50 text-xs"
+                  >
+                    <span className="font-bold text-slate-800 block truncate">{ev.title}</span>
+                    <span className="text-[10px] text-slate-500">{[ev.date, ev.location].filter(Boolean).join(" · ")}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
-      {usingDefaults && (
-        <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-          These are the default messages the website shows now. Edit, reorder or remove them, then press{" "}
-          <strong>Save Announcements</strong> to manage them from here.
-        </p>
-      )}
+      {/* Live preview: the bar as the website shows it with the messages below */}
+      <div className="rounded-xl overflow-hidden border border-slate-200">
+        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <Eye className="w-3 h-3" /> Website bar preview {liveNow.length ? `· ${liveNow.length} live` : ""}
+        </div>
+        {liveNow.length ? (
+          <div className="bg-gradient-to-r from-[#0f1b2d] via-[#1c558c] to-[#2b88d8] text-white px-3 py-2 text-xs font-semibold italic whitespace-nowrap overflow-x-auto">
+            {liveNow.map((a, i) => (
+              <span key={i}>
+                {i > 0 && <span className="text-white/60 px-2 not-italic">◆</span>}
+                {a.text.trim()}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="px-3 py-2.5 text-[11px] text-slate-500">Nothing live: the website hides the bar.</p>
+        )}
+      </div>
 
       {items.length === 0 && (
-        <p className="text-xs text-slate-400 py-6 text-center">
-          No announcements. Saving an empty list brings back the default messages.
-        </p>
+        <p className="text-xs text-slate-400 py-6 text-center">No announcements yet. Add one, then save.</p>
       )}
 
       <div className="space-y-3">
