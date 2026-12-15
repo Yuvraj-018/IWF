@@ -140,7 +140,7 @@ export default function CommunicationsConsole() {
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold transition shadow-xs cursor-pointer"
         >
           <Send className="w-4 h-4" />
-          <span>Dispatch New Broadcast</span>
+          <span>Record New Broadcast</span>
         </button>
       </div>
 
@@ -163,7 +163,7 @@ export default function CommunicationsConsole() {
 
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500">Total Dispatched</span>
+            <span className="text-xs font-bold text-slate-500">Broadcasts Recorded</span>
             <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
               <Send className="w-4 h-4" />
             </div>
@@ -173,7 +173,7 @@ export default function CommunicationsConsole() {
           ) : (
             <p className="text-2xl font-black text-[#071527]">{campaigns.length} Broadcasts</p>
           )}
-          <p className="text-[11px] text-slate-400 mt-1">Delivered to donor network</p>
+          <p className="text-[11px] text-amber-600 mt-1">Saved only — no email/SMS sending is connected yet</p>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
@@ -243,9 +243,11 @@ export default function CommunicationsConsole() {
                     </td>
                     <td className="py-4 text-slate-500 font-mono text-[11px]">{c.dateSent}</td>
                     <td className="py-4 text-right">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                        <CheckCircle2 className="w-3 h-3" />
-                        {c.status}
+                      <span
+                        title="Recorded in the CMS. Nothing has been sent: no mail or SMS provider is connected."
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold"
+                      >
+                        Saved · not sent
                       </span>
                     </td>
                   </tr>
@@ -337,7 +339,7 @@ export default function CommunicationsConsole() {
                   className="px-4 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
-                  <span>Send Broadcast</span>
+                  <span>Save Broadcast</span>
                 </button>
               </div>
             </form>

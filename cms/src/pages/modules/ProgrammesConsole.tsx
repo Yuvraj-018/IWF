@@ -60,7 +60,10 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
   );
   const [initiatives, setInitiatives] = useState<InitiativeItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedSector, setSelectedSector] = useState<string>("all");
+  // A ?sector=EDU link (e.g. from a programme page in Website Pages) opens pre-filtered.
+  const [selectedSector, setSelectedSector] = useState<string>(
+    () => new URLSearchParams(location.search).get("sector")?.toUpperCase() || "all"
+  );
   const [search, setSearch] = useState<string>("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [patientCount, setPatientCount] = useState<number>(0);

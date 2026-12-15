@@ -480,7 +480,35 @@ export const SYSTEM_SLOTS: SystemSlot[] = [
     suggestedDimensions: "600x400 (3:2)",
     defaultTags: ["Outcomes", "Community"],
   },
+
+  // ── Programme landing pages (/programs/...) — hero image of each work area's page ──
+  ...[
+    ["education", "Education & Learning"],
+    ["healthcare", "Healthcare & Well-being"],
+    ["women", "Women & Youth Empowerment"],
+    ["skills", "Skills, Livelihoods & Entrepreneurship"],
+    ["social-justice", "Social Justice & Legal Empowerment"],
+    ["agriculture", "Agriculture & Rural Livelihoods"],
+    ["environment", "Environment & Sustainable Development"],
+    ["relief", "Humanitarian Relief & Rehabilitation"],
+  ].map(
+    ([id, name]): SystemSlot => ({
+      key: `programme-${id}-hero`,
+      section: "hero",
+      sectionTitle: "Programme Landing Pages",
+      slotLabel: `${name} hero`,
+      mediaType: "photo",
+      defaultDescription: `Hero image at the top of the ${name} page`,
+      suggestedDimensions: "1920x1080 (16:9 Landscape)",
+      defaultTags: ["Programmes", "Hero Banner"],
+    })
+  ),
 ];
+
+/** Media categories the backend accepts; slot sections without their own category are stored as "general". */
+export function slotCategory(section: SystemSlot["section"]): string {
+  return ["hero", "causes", "gallery", "reports", "people"].includes(section) ? section : "general";
+}
 
 export default function MediaManager() {
   const { can } = useAuth();
@@ -570,7 +598,7 @@ export default function MediaManager() {
     setFormData({
       key: slot.key,
       title: existing?.title || slot.defaultDescription,
-      category: slot.section,
+      category: slotCategory(slot.section),
       mediaType: existing?.mediaType || slot.mediaType,
       url: existing?.url || "",
       videoUrl: existing?.videoUrl || "",

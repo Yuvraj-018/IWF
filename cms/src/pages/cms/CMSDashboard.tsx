@@ -28,21 +28,10 @@ import {
   ShieldCheck,
   RefreshCw,
 } from "lucide-react";
-// Vector Sparkline
-function Sparkline({ color = "#0d9488" }: { color?: string }) {
-  return (
-    <svg className="w-16 h-7 overflow-visible" viewBox="0 0 60 20" fill="none">
-      <path
-        d="M 2 16 Q 16 6, 30 13 T 58 4"
-        fill="none"
-        stroke={color}
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
+import { SITE_PAGES } from "../../config/sitePages";
+import { getClientUrl } from "../../services/config";
+import { useSiteContentData } from "./SitePageEditor";
+import { pageCompleteness } from "./SitePages";
 const TONES: Record<string, string> = {
   emerald: "bg-emerald-50 text-emerald-600 border-emerald-200/50",
   blue: "bg-blue-50 text-blue-600 border-blue-200/50",
@@ -108,7 +97,8 @@ function describeAction(action: string): string {
 
 export default function CMSDashboard() {
   const navigate = useNavigate();
-  const [activeRange, setActiveRange] = useState("6M");
+  const siteContent = useSiteContentData();
+  const siteUrl = getClientUrl();
   const [dbStats, setDbStats] = useState<any>(null);
   const [summary, setSummary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -431,100 +421,52 @@ export default function CMSDashboard() {
           4. LOWER SECTION: PAGE MANAGEMENT + HOMEPAGE SECTIONS + ACTIVITY
           ═════════════════════════════════════════════════════════════ */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Col 1: Page Management (5 cols on lg) */}
-        <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200/90 p-4.5 shadow-2xs flex flex-col justify-between">
+        {/* Website pages: what each page has in the CMS (numbers filled, images uploaded) */}
+        <div className="lg:col-span-9 bg-white rounded-xl border border-slate-200/90 p-4.5 shadow-2xs flex flex-col">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-            <h3 className="text-sm font-bold text-slate-900">Website Navigation &amp; Pages</h3>
-            <Link to="/settings" className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-0.5">
-              <span>Settings</span>
+            <h3 className="text-sm font-bold text-slate-900">Website Pages</h3>
+            <Link to="/cms/pages" className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-0.5">
+              <span>All pages</span>
               <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
-
-          <div className="overflow-x-auto my-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  <th className="py-2.5">Page Title</th>
+                  <th className="py-2.5">Page</th>
                   <th className="py-2.5">Route</th>
-                  <th className="py-2.5">Status</th>
+                  <th className="py-2.5">Numbers set</th>
+                  <th className="py-2.5">Images uploaded</th>
                   <th className="py-2.5 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {[
-                  { title: "Homepage & Hero", path: "/", status: "Live" },
-                  { title: "About Foundation", path: "/about", status: "Live" },
-                  { title: "Programmes & Sectors", path: "/programmes", status: "Live" },
-                  { title: "Get Involved & Donate", path: "/donate", status: "Live" },
-                  { title: "Contact & Support", path: "/contact", status: "Live" },
-                ].map((pg, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50/70 transition">
-                    <td className="py-2.5 font-bold text-slate-800">{pg.title}</td>
-                    <td className="py-2.5 font-mono text-[11px] text-slate-500">{pg.path}</td>
-                    <td className="py-2.5">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        {pg.status}
-                      </span>
-                    </td>
-                    <td className="py-2.5 text-right">
-                      <div className="inline-flex items-center gap-1.5 text-slate-400">
-                        <a
-                          href={`http://localhost:3000${pg.path}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="hover:text-[#f97316] cursor-pointer p-1"
-                          title="Open Page"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </a>
-                        <Link
-                          to="/settings"
-                          className="hover:text-blue-600 cursor-pointer p-1"
-                          title="Manage Page Settings"
-                        >
-                          <Edit className="w-3.5 h-3.5" />
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {SITE_PAGES.filter((pg) => pg.stats?.length || pg.images?.length).map((pg) => {
+                  const c = pageCompleteness(pg, siteContent.settings, siteContent.media);
+                  return (
+                    <tr key={pg.id} className="hover:bg-slate-50/70 transition">
+                      <td className="py-2 font-bold text-slate-800">{pg.title}</td>
+                      <td className="py-2 font-mono text-[11px] text-slate-500">{pg.route}</td>
+                      <td className="py-2 text-slate-600">{c.fieldsTotal ? `${c.fieldsSet} / ${c.fieldsTotal}` : "—"}</td>
+                      <td className="py-2 text-slate-600">{c.imagesTotal ? `${c.imagesSet} / ${c.imagesTotal}` : "—"}</td>
+                      <td className="py-2 text-right">
+                        <div className="inline-flex items-center gap-1.5 text-slate-400">
+                          {siteUrl && (
+                            <a href={`${siteUrl}${pg.route}`} target="_blank" rel="noreferrer" className="hover:text-[#f97316] p-1" title="Open on website">
+                              <Eye className="w-3.5 h-3.5" />
+                            </a>
+                          )}
+                          <Link to={`/cms/pages/${pg.id}`} className="hover:text-blue-600 p-1" title="Edit page">
+                            <Edit className="w-3.5 h-3.5" />
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
-          </div>
-        </div>
-
-        {/* Col 2: Homepage Sections (4 cols on lg) */}
-        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200/90 p-4.5 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-            <h3 className="text-sm font-bold text-slate-900">Homepage Sections</h3>
-            <Link to="/settings" className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-0.5">
-              <span>Manage Sections</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-
-          <div className="space-y-2 my-auto">
-            {[
-              { name: "Hero Banner", thumb: "/hero_seedling.png" },
-              { name: "Our Mission", thumb: "/hero_seedling.png" },
-              { name: "Programmes", thumb: "/hero_seedling.png" },
-              { name: "Impact Statistics", thumb: "/hero_seedling.png" },
-              { name: "Latest News", thumb: "/hero_seedling.png" },
-            ].map((sec, idx) => (
-              <div key={idx} className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-md bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
-                    <img src={sec.thumb} alt={sec.name} className="w-full h-full object-cover" />
-                  </div>
-                  <span className="text-xs font-bold text-slate-800">{sec.name}</span>
-                </div>
-                <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span>Active</span>
-                </span>
-              </div>
-            ))}
           </div>
         </div>
 
@@ -547,7 +489,7 @@ export default function CMSDashboard() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold text-slate-800 leading-tight truncate">{item.title}</p>
-                    <p className="text-[11px] text-slate-600 truncate">{item.category} • {item.location || "Bihar"}</p>
+                    <p className="text-[11px] text-slate-600 truncate">{[item.category, item.location].filter(Boolean).join(" • ")}</p>
                     <p className="text-[10px] text-slate-400">{item.date ? new Date(item.date).toLocaleDateString("en-IN") : "Recent"}</p>
                   </div>
                 </div>

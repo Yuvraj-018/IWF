@@ -32,7 +32,9 @@ import { toast } from "sonner";
 import { getClientUrl } from "../services/config";
 import AnnouncementsEditor, { type Announcement } from "./settings/AnnouncementsEditor";
 
-const SETTINGS_TABS = ["organization", "announcements", "counters", "milestones", "compliance", "system"] as const;
+const SETTINGS_TABS = ["organization", "announcements", "compliance", "system"] as const;
+// Page counters moved to Website Pages; old links to these tabs open the matching page editor.
+const MOVED_TABS: Record<string, string> = { counters: "/cms/pages/home", milestones: "/cms/pages/outcomes" };
 type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export default function SiteSettingsManager() {
@@ -48,22 +50,28 @@ export default function SiteSettingsManager() {
   const navigate = useNavigate();
   const selectTab = (tab: SettingsTab) => navigate({ search: `?tab=${tab}` }, { replace: true });
   useEffect(() => {
+    const moved = MOVED_TABS[new URLSearchParams(location.search).get("tab") || ""];
+    if (moved) {
+      navigate(moved, { replace: true });
+      return;
+    }
     setActiveTab(tabFromUrl());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
   const [announcements, setAnnouncements] = useState<Partial<Announcement>[]>([]);
 
   // 1. Organization & Contact Info
+  // Filled from the saved setting; empty fields are ones nobody has entered yet.
   const [contactInfo, setContactInfo] = useState({
-    foundationName: "Islah Welfare Foundation",
-    tagline: "Together for a Better Tomorrow",
-    darbhangaOffice: "Islah Welfare Foundation, Near Tower Chowk, Darbhanga, Bihar - 846004",
-    delhiOffice: "New Delhi Liaison Office, India",
-    primaryPhone: "+91 94314 00000",
-    helplinePhone: "+91 94314 11111",
-    whatsappNumber: "+91 98118 61633",
-    primaryEmail: "info@iwfindia.org",
-    emergencyEmail: "emergency@iwfindia.org",
+    foundationName: "",
+    tagline: "",
+    darbhangaOffice: "",
+    delhiOffice: "",
+    primaryPhone: "",
+    helplinePhone: "",
+    whatsappNumber: "",
+    primaryEmail: "",
+    emergencyEmail: "",
   });
 
   const [socialLinks, setSocialLinks] = useState({
@@ -73,58 +81,6 @@ export default function SiteSettingsManager() {
     linkedin: "https://www.linkedin.com/in/islahindia/",
     youtube: "https://www.youtube.com/channel/UC5sty9L25QQwC89JwGmEIVw/",
     whatsapp: "https://wa.me/919811861633",
-  });
-
-  // 2. Homepage & Hero Counters
-  const [homepageStats, setHomepageStats] = useState({
-    livesTouched: "5,000+",
-    healthCamps: "100+",
-    studentsSupported: "2,000+",
-    villagesReached: "50+",
-    activePrograms: "12",
-    yearsOfService: "8",
-    heroBeneficiaries: "10,000+",
-  });
-
-  const [featuredCausesStats, setFeaturedCausesStats] = useState({
-    eduRaised: "1,65,240",
-    eduGoalPct: "75",
-    medRaised: "2,12,880",
-    medGoalPct: "48",
-    womenRaised: "1,48,720",
-    womenGoalPct: "60",
-  });
-
-  // 3. Impact & Sector Milestones
-  const [impactStats, setImpactStats] = useState({
-    livesTouched: "50,000+",
-    villagesReached: "300+",
-    districtsCovered: "15+",
-    ongoingPrograms: "25+",
-    volunteersCount: "500+",
-    partnersCount: "100+",
-    yearsOfImpact: "10+",
-    totalCumulativeImpact: "71,000+",
-  });
-
-  const [sectorStats, setSectorStats] = useState({
-    educationChildren: "8,000+",
-    educationSchools: "120+",
-    healthPeople: "6,000+",
-    healthCamps: "85+",
-    womenEmpowered: "4,000+",
-    selfHelpGroups: "200+",
-    youthTrained: "3,500+",
-    treesPlanted: "15,000+",
-    cleanWaterPoints: "80+",
-    reliefFamilies: "12,000+",
-  });
-
-  const [demographics, setDemographics] = useState({
-    childrenCount: "28,000+",
-    womenCount: "21,000+",
-    youthCount: "15,000+",
-    seniorCitizensCount: "7,000+",
   });
 
   // 4. Statutory Compliance & Reports
@@ -137,13 +93,7 @@ export default function SiteSettingsManager() {
       fileUrl: string;
       fileSize?: string;
     }>
-  >([
-    { id: "rep-1", title: "Annual Report 2023-24", year: "2023-24", status: "Verified", fileUrl: "/policies", fileSize: "2.4 MB" },
-    { id: "rep-2", title: "Audited Financial Statements", year: "2023-24", status: "Verified", fileUrl: "/policies", fileSize: "1.8 MB" },
-    { id: "rep-3", title: "Balance Sheet & Accounts", year: "2023-24", status: "Verified", fileUrl: "/policies", fileSize: "1.2 MB" },
-    { id: "rep-4", title: "12A & 80G Approval Order", year: "2021-26", status: "Active Order", fileUrl: "/policies", fileSize: "680 KB" },
-    { id: "rep-5", title: "CSR-1 Registration Certificate", year: "2022-Present", status: "Active Order", fileUrl: "/policies", fileSize: "540 KB" },
-  ]);
+  >([]);
 
   const [showAddReportModal, setShowAddReportModal] = useState(false);
   const [newReport, setNewReport] = useState({
@@ -163,11 +113,6 @@ export default function SiteSettingsManager() {
         if (res.success && res.data) {
           if (res.data.contact_info) setContactInfo((prev) => ({ ...prev, ...res.data.contact_info }));
           if (res.data.social_links) setSocialLinks((prev) => ({ ...prev, ...res.data.social_links }));
-          if (res.data.homepage_stats) setHomepageStats((prev) => ({ ...prev, ...res.data.homepage_stats }));
-          if (res.data.featured_causes_stats) setFeaturedCausesStats((prev) => ({ ...prev, ...res.data.featured_causes_stats }));
-          if (res.data.impact_stats) setImpactStats((prev) => ({ ...prev, ...res.data.impact_stats }));
-          if (res.data.sector_stats) setSectorStats((prev) => ({ ...prev, ...res.data.sector_stats }));
-          if (res.data.demographic_stats) setDemographics((prev) => ({ ...prev, ...res.data.demographic_stats }));
           if (res.data.statutory_reports?.reports) setStatutoryReports(res.data.statutory_reports.reports);
           if (Array.isArray(res.data.announcements?.items)) setAnnouncements(res.data.announcements.items);
         }
@@ -348,30 +293,6 @@ export default function SiteSettingsManager() {
         >
           <Megaphone className={`w-4 h-4 ${activeTab === "announcements" ? "text-[#f97316]" : "text-slate-400"}`} />
           <span>Announcements</span>
-        </button>
-
-        <button
-          onClick={() => selectTab("counters")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer ${
-            activeTab === "counters"
-              ? "bg-[#071527] text-white shadow-xs"
-              : "text-slate-600 hover:text-[#071527] hover:bg-slate-100"
-          }`}
-        >
-          <Sparkles className={`w-4 h-4 ${activeTab === "counters" ? "text-[#f97316]" : "text-slate-400"}`} />
-          <span>Live Website Counters</span>
-        </button>
-
-        <button
-          onClick={() => selectTab("milestones")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer ${
-            activeTab === "milestones"
-              ? "bg-[#071527] text-white shadow-xs"
-              : "text-slate-600 hover:text-[#071527] hover:bg-slate-100"
-          }`}
-        >
-          <TrendingUp className={`w-4 h-4 ${activeTab === "milestones" ? "text-[#f97316]" : "text-slate-400"}`} />
-          <span>Sector Milestones</span>
         </button>
 
         <button
@@ -621,408 +542,6 @@ export default function SiteSettingsManager() {
         />
       )}
 
-      {activeTab === "counters" && (
-        <div className="space-y-6 animate-in fade-in duration-200">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSaveSection("homepage_stats", homepageStats, "Homepage live counters updated!");
-            }}
-            className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-6"
-          >
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-center text-[#f97316]">
-                  <Sparkles className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-[#071527]">Homepage &amp; Hero Live Counters</h3>
-                  <p className="text-xs text-slate-500">Dynamic numbers shown across the public hero banner and quick stats ribbon</p>
-                </div>
-              </div>
-              <button
-                type="submit"
-                disabled={savingKey === "homepage_stats"}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white font-bold text-xs transition shadow-xs cursor-pointer disabled:opacity-50"
-              >
-                {savingKey === "homepage_stats" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                <span>Save Live Counters</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Lives Touched</label>
-                <input
-                  type="text"
-                  value={homepageStats.livesTouched}
-                  onChange={(e) => setHomepageStats({ ...homepageStats, livesTouched: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-bold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-                <span className="text-[10px] text-slate-400 mt-1 block">e.g. 5,000+</span>
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Health Camps Conducted</label>
-                <input
-                  type="text"
-                  value={homepageStats.healthCamps}
-                  onChange={(e) => setHomepageStats({ ...homepageStats, healthCamps: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-bold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-                <span className="text-[10px] text-slate-400 mt-1 block">e.g. 100+</span>
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Students Supported</label>
-                <input
-                  type="text"
-                  value={homepageStats.studentsSupported}
-                  onChange={(e) => setHomepageStats({ ...homepageStats, studentsSupported: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-bold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-                <span className="text-[10px] text-slate-400 mt-1 block">e.g. 2,000+</span>
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Villages Reached</label>
-                <input
-                  type="text"
-                  value={homepageStats.villagesReached}
-                  onChange={(e) => setHomepageStats({ ...homepageStats, villagesReached: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-bold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-                <span className="text-[10px] text-slate-400 mt-1 block">e.g. 50+</span>
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Active Programs</label>
-                <input
-                  type="text"
-                  value={homepageStats.activePrograms}
-                  onChange={(e) => setHomepageStats({ ...homepageStats, activePrograms: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-bold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-                <span className="text-[10px] text-slate-400 mt-1 block">e.g. 12</span>
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Years of Service</label>
-                <input
-                  type="text"
-                  value={homepageStats.yearsOfService}
-                  onChange={(e) => setHomepageStats({ ...homepageStats, yearsOfService: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-bold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-                <span className="text-[10px] text-slate-400 mt-1 block">e.g. 8</span>
-              </div>
-
-              <div className="col-span-2">
-                <label className="block text-slate-700 font-bold mb-1">Hero Beneficiaries Ribbon Metric</label>
-                <input
-                  type="text"
-                  value={homepageStats.heroBeneficiaries}
-                  onChange={(e) => setHomepageStats({ ...homepageStats, heroBeneficiaries: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-bold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-                <span className="text-[10px] text-slate-400 mt-1 block">Displayed on main hero banner callout (e.g. 10,000+)</span>
-              </div>
-            </div>
-          </form>
-
-          {/* Featured Causes Sub-Form */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSaveSection("featured_causes_stats", featuredCausesStats, "Featured causes metrics updated!");
-            }}
-            className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-6"
-          >
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
-                  <Award className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-[#071527]">Featured Causes Raised &amp; Goal Percentages</h3>
-                  <p className="text-xs text-slate-500">Live progress bars displayed on homepage featured cause cards</p>
-                </div>
-              </div>
-              <button
-                type="submit"
-                disabled={savingKey === "featured_causes_stats"}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#071527] hover:bg-[#0c2444] text-white font-bold text-xs transition shadow-xs cursor-pointer disabled:opacity-50"
-              >
-                {savingKey === "featured_causes_stats" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                <span>Save Cause Goals</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
-              {/* Cause 1: Education */}
-              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
-                <span className="text-xs font-bold text-[#071527] block">Primary Education Fund</span>
-                <div>
-                  <label className="block text-slate-600 font-semibold mb-1">Amount Raised (₹)</label>
-                  <input
-                    type="text"
-                    value={featuredCausesStats.eduRaised}
-                    onChange={(e) => setFeaturedCausesStats({ ...featuredCausesStats, eduRaised: e.target.value })}
-                    className="w-full p-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-mono font-bold focus:border-[#f97316] outline-hidden"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-600 font-semibold mb-1">Goal Percentage (%)</label>
-                  <input
-                    type="text"
-                    value={featuredCausesStats.eduGoalPct}
-                    onChange={(e) => setFeaturedCausesStats({ ...featuredCausesStats, eduGoalPct: e.target.value })}
-                    className="w-full p-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-mono font-bold focus:border-[#f97316] outline-hidden"
-                  />
-                </div>
-              </div>
-
-              {/* Cause 2: Medical */}
-              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
-                <span className="text-xs font-bold text-[#071527] block">Emergency Medical Aid</span>
-                <div>
-                  <label className="block text-slate-600 font-semibold mb-1">Amount Raised (₹)</label>
-                  <input
-                    type="text"
-                    value={featuredCausesStats.medRaised}
-                    onChange={(e) => setFeaturedCausesStats({ ...featuredCausesStats, medRaised: e.target.value })}
-                    className="w-full p-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-mono font-bold focus:border-[#f97316] outline-hidden"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-600 font-semibold mb-1">Goal Percentage (%)</label>
-                  <input
-                    type="text"
-                    value={featuredCausesStats.medGoalPct}
-                    onChange={(e) => setFeaturedCausesStats({ ...featuredCausesStats, medGoalPct: e.target.value })}
-                    className="w-full p-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-mono font-bold focus:border-[#f97316] outline-hidden"
-                  />
-                </div>
-              </div>
-
-              {/* Cause 3: Women */}
-              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
-                <span className="text-xs font-bold text-[#071527] block">Women Empowerment &amp; Skills</span>
-                <div>
-                  <label className="block text-slate-600 font-semibold mb-1">Amount Raised (₹)</label>
-                  <input
-                    type="text"
-                    value={featuredCausesStats.womenRaised}
-                    onChange={(e) => setFeaturedCausesStats({ ...featuredCausesStats, womenRaised: e.target.value })}
-                    className="w-full p-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-mono font-bold focus:border-[#f97316] outline-hidden"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-600 font-semibold mb-1">Goal Percentage (%)</label>
-                  <input
-                    type="text"
-                    value={featuredCausesStats.womenGoalPct}
-                    onChange={(e) => setFeaturedCausesStats({ ...featuredCausesStats, womenGoalPct: e.target.value })}
-                    className="w-full p-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-mono font-bold focus:border-[#f97316] outline-hidden"
-                  />
-                </div>
-              </div>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* ═════════════════════════════════════════════════════════════
-          5. TAB 3: SECTOR MILESTONES & GLOBAL IMPACT
-          ═════════════════════════════════════════════════════════════ */}
-      {activeTab === "milestones" && (
-        <div className="space-y-6 animate-in fade-in duration-200">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSaveSection("impact_stats", impactStats, "Global impact milestones updated!");
-            }}
-            className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-6"
-          >
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
-                  <TrendingUp className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-[#071527]">Global Impact Ribbon (Outcomes &amp; Annual Reports)</h3>
-                  <p className="text-xs text-slate-500">Summary statistics featured on outcomes page, reports, and brochures</p>
-                </div>
-              </div>
-              <button
-                type="submit"
-                disabled={savingKey === "impact_stats"}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white font-bold text-xs transition shadow-xs cursor-pointer disabled:opacity-50"
-              >
-                {savingKey === "impact_stats" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                <span>Save Impact Ribbon</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Cumulative Lives Touched</label>
-                <input
-                  type="text"
-                  value={impactStats.livesTouched}
-                  onChange={(e) => setImpactStats({ ...impactStats, livesTouched: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-bold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Villages Reached</label>
-                <input
-                  type="text"
-                  value={impactStats.villagesReached}
-                  onChange={(e) => setImpactStats({ ...impactStats, villagesReached: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-bold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Districts Covered</label>
-                <input
-                  type="text"
-                  value={impactStats.districtsCovered}
-                  onChange={(e) => setImpactStats({ ...impactStats, districtsCovered: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-bold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Years of Verified Impact</label>
-                <input
-                  type="text"
-                  value={impactStats.yearsOfImpact}
-                  onChange={(e) => setImpactStats({ ...impactStats, yearsOfImpact: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-bold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-            </div>
-          </form>
-
-          {/* Sector-Specific Milestones Sub-Form */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSaveSection("sector_stats", sectorStats, "Sector milestones saved!");
-            }}
-            className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-6"
-          >
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-center text-[#f97316]">
-                  <Award className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-[#071527]">8 Core Sectors - Operational Milestones</h3>
-                  <p className="text-xs text-slate-500">Field statistics across education, health, women empowerment, environment, and relief</p>
-                </div>
-              </div>
-              <button
-                type="submit"
-                disabled={savingKey === "sector_stats"}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#071527] hover:bg-[#0c2444] text-white font-bold text-xs transition shadow-xs cursor-pointer disabled:opacity-50"
-              >
-                {savingKey === "sector_stats" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                <span>Save Sector Milestones</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Education: Children Supported</label>
-                <input
-                  type="text"
-                  value={sectorStats.educationChildren}
-                  onChange={(e) => setSectorStats({ ...sectorStats, educationChildren: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-semibold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Education: Partner Schools</label>
-                <input
-                  type="text"
-                  value={sectorStats.educationSchools}
-                  onChange={(e) => setSectorStats({ ...sectorStats, educationSchools: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-semibold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Health: Patients Benefited</label>
-                <input
-                  type="text"
-                  value={sectorStats.healthPeople}
-                  onChange={(e) => setSectorStats({ ...sectorStats, healthPeople: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-semibold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Health: Camps Conducted</label>
-                <input
-                  type="text"
-                  value={sectorStats.healthCamps}
-                  onChange={(e) => setSectorStats({ ...sectorStats, healthCamps: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-semibold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Women Empowered</label>
-                <input
-                  type="text"
-                  value={sectorStats.womenEmpowered}
-                  onChange={(e) => setSectorStats({ ...sectorStats, womenEmpowered: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-semibold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Self-Help Groups Formed</label>
-                <input
-                  type="text"
-                  value={sectorStats.selfHelpGroups}
-                  onChange={(e) => setSectorStats({ ...sectorStats, selfHelpGroups: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-semibold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Trees Planted</label>
-                <input
-                  type="text"
-                  value={sectorStats.treesPlanted}
-                  onChange={(e) => setSectorStats({ ...sectorStats, treesPlanted: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-semibold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Clean Water Points</label>
-                <input
-                  type="text"
-                  value={sectorStats.cleanWaterPoints}
-                  onChange={(e) => setSectorStats({ ...sectorStats, cleanWaterPoints: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-semibold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* ═════════════════════════════════════════════════════════════
-          6. TAB 4: STATUTORY COMPLIANCE & 80G
-          ═════════════════════════════════════════════════════════════ */}
       {activeTab === "compliance" && (
         <div className="space-y-6 animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-6">

@@ -228,7 +228,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const pathname = location.pathname;
   const currentUrl = pathname + location.search;
   // Pages that belong to the Website & CMS group (other groups own their own prefixes).
-  const CMS_PATHS = ["/cms", "/news", "/media", "/publications", "/careers", "/leadership", "/stories", "/applications", "/members", "/settings"];
+  const CMS_PATHS = ["/cms", "/news", "/media", "/publications", "/careers", "/leadership", "/stories", "/applications", "/members", "/settings", "/patients"];
   const isCmsPath = CMS_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   // Auto-expand active category
@@ -287,23 +287,36 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       icon: MonitorSmartphone,
       prefix: "/cms",
       subItems: [
-        { label: "CMS Dashboard", path: "/cms", permission: "cms.dashboard:view" },
-        { label: "Homepage Management", path: "/settings?tab=counters", permission: "cms.settings:view" },
-        { label: "About Us Management", path: "/leadership", permission: "cms.settings:view" },
-        { label: "Programmes & Initiatives", path: "/programmes/initiatives", permission: "programme.initiative:view" },
-        { label: "Events & Notices", path: "/settings?tab=announcements", permission: "cms.settings:view" },
-        { label: "Media & News", path: "/news", permission: "cms.news:view" },
-        { label: "Outcomes & Impact", path: "/settings?tab=milestones", permission: "cms.settings:view" },
-        { label: "Success Stories", path: "/stories", permission: "cms.story:view" },
-        { label: "Gallery & Media Library", path: "/media", permission: "cms.media:view" },
-        { label: "ISLAH Community Display", path: "/members", permission: "community.directory:view" },
-        { label: "Careers Management", path: "/careers", permission: "cms.career:view" },
-        { label: "Contact & Offices", path: "/settings?tab=organization", permission: "cms.settings:view" },
-        { label: "Website Enquiries", path: "/applications", permission: "cms.contact:view" },
-        { label: "Governance & Transparency", path: "/publications", permission: "cms.publication:view" },
-        { label: "Compliance & 80G Records", path: "/settings?tab=compliance", permission: "cms.settings:view" },
-        { label: "Content Approvals", path: "/cms/approvals", permission: "cms.content:review" },
-        { label: "Website Settings", path: "/settings?tab=system", permission: "cms.settings:view" },
+        // Overview
+        { group: "Overview", label: "CMS Dashboard", path: "/cms", permission: "cms.dashboard:view" },
+        { group: "Overview", label: "All Website Pages", path: "/cms/pages", permission: "cms.settings:view" },
+        { group: "Overview", label: "Content Approvals", path: "/cms/approvals", permission: "cms.content:review" },
+        // One entry per website page: its numbers, images and content in one place.
+        { group: "Website Pages", label: "Home", path: "/cms/pages/home", permission: "cms.settings:view" },
+        { group: "Website Pages", label: "About & Leadership", path: "/cms/pages/about", permission: "cms.settings:view" },
+        { group: "Website Pages", label: "Programmes", path: "/cms/pages/programmes", permission: "cms.settings:view" },
+        { group: "Website Pages", label: "Get Involved", path: "/cms/pages/get-involved", permission: "cms.settings:view" },
+        { group: "Website Pages", label: "Media Hub", path: "/cms/pages/media-hub", permission: "cms.settings:view" },
+        { group: "Website Pages", label: "Gallery", path: "/cms/pages/gallery", permission: "cms.settings:view" },
+        { group: "Website Pages", label: "Outcomes & Impact", path: "/cms/pages/outcomes", permission: "cms.settings:view" },
+        { group: "Website Pages", label: "Annual Reports", path: "/cms/pages/annual-reports", permission: "cms.settings:view" },
+        { group: "Website Pages", label: "Contact", path: "/cms/pages/contact", permission: "cms.settings:view" },
+        // Content that appears on several pages, managed as lists.
+        { group: "Content Libraries", label: "News & Events", path: "/news", permission: "cms.news:view" },
+        { group: "Content Libraries", label: "Success Stories", path: "/stories", permission: "cms.story:view" },
+        { group: "Content Libraries", label: "Gallery & Media Library", path: "/media", permission: "cms.media:view" },
+        { group: "Content Libraries", label: "Publications & Governance", path: "/publications", permission: "cms.publication:view" },
+        { group: "Content Libraries", label: "Programmes & Initiatives", path: "/programmes/initiatives", permission: "programme.initiative:view" },
+        { group: "Content Libraries", label: "Patient Appeals", path: "/patients", permission: "cms.patient:view" },
+        { group: "Content Libraries", label: "Leadership Profiles", path: "/leadership", permission: "cms.settings:view" },
+        { group: "Content Libraries", label: "Careers", path: "/careers", permission: "cms.career:view" },
+        { group: "Content Libraries", label: "ISLAH Community Display", path: "/members", permission: "community.directory:view" },
+        { group: "Content Libraries", label: "Website Enquiries", path: "/applications", permission: "cms.contact:view" },
+        // Shown on every page.
+        { group: "Site-wide", label: "Announcement Bar", path: "/settings?tab=announcements", permission: "cms.settings:view" },
+        { group: "Site-wide", label: "Contact, Offices & Social", path: "/settings?tab=organization", permission: "cms.settings:view" },
+        { group: "Site-wide", label: "Compliance & 80G Records", path: "/settings?tab=compliance", permission: "cms.settings:view" },
+        { group: "Site-wide", label: "Website Settings", path: "/settings?tab=system", permission: "cms.settings:view" },
       ],
     },
     {
@@ -479,12 +492,20 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
             {isExpanded && isOpen && (
               <div className="mt-1 ml-4 pl-2 border-l border-[#13345e] space-y-0.5 py-1">
-                {sec.subItems.map((sub, idx) => {
+                {sec.subItems.map((sub: { label: string; path: string; group?: string }, idx: number) => {
                   // Settings entries differ only by ?tab=, so compare the full URL for those.
                   const isActive = sub.path.includes("?")
                     ? currentUrl === sub.path
                     : pathname === sub.path && !(pathname === "/settings" && location.search.includes("tab="));
+                  const prevGroup = idx > 0 ? (sec.subItems[idx - 1] as { group?: string }).group : undefined;
+                  const heading = sub.group && sub.group !== prevGroup ? sub.group : null;
                   return (
+                    <div key={idx}>
+                    {heading && (
+                      <p className={`px-3 pb-0.5 text-[9px] font-black uppercase tracking-widest text-slate-500 ${idx > 0 ? "pt-2.5" : "pt-0.5"}`}>
+                        {heading}
+                      </p>
+                    )}
                     <Link
                       key={idx}
                       to={sub.path}
@@ -502,6 +523,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                         </span>
                       )}
                     </Link>
+                    </div>
                   );
                 })}
               </div>

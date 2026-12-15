@@ -243,7 +243,10 @@ export async function createDonation(req: Request, res: Response): Promise<void>
         donationRef: donation.donationNo?.startsWith("ISLAH-DON") ? donation.donationNo : undefined,
         frequency: donation.frequency,
         purpose: typeof donation.metadata?.purpose === "string" ? donation.metadata.purpose : undefined,
-      }).catch((e) => console.warn("Donation receipt email dispatch failed:", e));
+      }).then((sent) => {
+        if (sent) return Donation.updateOne({ _id: donation._id }, { $set: { receiptEmailSentAt: new Date() } });
+      })
+        .catch((e) => console.warn("Donation receipt email dispatch failed:", e));
 
       // Admin Alert
       sendAdminInboundNotificationEmail(`New Donation: ₹${Number(amount).toLocaleString("en-IN")} from ${trimmedName}`, {
@@ -493,7 +496,7 @@ export async function resendReceiptEmail(req: Request, res: Response): Promise<v
       return;
     }
 
-    await sendReceiptEmail(donation.email, {
+    const sent = await sendReceiptEmail(donation.email, {
       donorName: donation.donorName,
       donorType: donation.donorType || "Individual",
       email: donation.email,
@@ -515,6 +518,7 @@ export async function resendReceiptEmail(req: Request, res: Response): Promise<v
       frequency: donation.frequency,
       purpose: typeof donation.metadata?.purpose === "string" ? donation.metadata.purpose : undefined,
     });
+    if (sent) await Donation.updateOne({ _id: donation._id }, { $set: { receiptEmailSentAt: new Date() } });
 
     res.json({
       success: true,
@@ -808,7 +812,10 @@ export async function reviewManualDonation(req: Request, res: Response): Promise
         createdAt: claimed.createdAt,
         certificateNo,
         frequency: claimed.frequency,
-      }).catch((e) => console.warn("Manual income receipt email error:", e));
+      }).then((sent) => {
+        if (sent) return Donation.updateOne({ _id: claimed._id }, { $set: { receiptEmailSentAt: new Date() } });
+      })
+        .catch((e) => console.warn("Manual income receipt email error:", e));
     }
 
     await logAudit({
@@ -857,14 +864,26 @@ export async function listReceipts(req: Request, res: Response): Promise<void> {
       filter.taxExemption = true;
     }
 
-    const [donations, total] = await Promise.all([
+    // Totals for the summary cards (all receipts, not just this search), only with the first page.
+    const issued: Record<string, any> = { receiptNo: { $exists: true, $ne: null }, approvalStatus: { $nin: ["submitted", "rejected"] } };
+    const summaryPromise =
+      page === 1
+        ? Promise.all([
+            Donation.countDocuments(issued),
+            Donation.countDocuments({ ...issued, taxExemption: true }),
+            Donation.countDocuments({ ...issued, receiptEmailSentAt: { $exists: true } }),
+          ]).then(([totalIssued, with80G, emailed]) => ({ totalIssued, with80G, emailed }))
+        : Promise.resolve(null);
+
+    const [donations, total, summary] = await Promise.all([
       Donation.find(filter)
-        .select("receiptNo certificateNo donorName email phone amount financialType taxExemption pan paymentMode paymentStatus createdAt")
+        .select("receiptNo certificateNo donorName email phone amount financialType taxExemption pan paymentMode paymentStatus createdAt receiptEmailSentAt")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .lean(),
       Donation.countDocuments(filter),
+      summaryPromise,
     ]);
 
     const formatted = donations.map((d) => ({
@@ -878,7 +897,8 @@ export async function listReceipts(req: Request, res: Response): Promise<void> {
       cause: d.financialType,
       taxExemption: d.taxExemption,
       pan: d.pan,
-      deliveryStatus: d.email && d.email.includes("@") && !d.email.includes("offline") ? "Sent" : "Queued",
+      // Only receipts whose email was actually sent (the send is recorded on the donation).
+      deliveryStatus: (d as any).receiptEmailSentAt ? "Sent" : "Not sent",
       verificationStatus: "Verified",
     }));
 
@@ -886,6 +906,7 @@ export async function listReceipts(req: Request, res: Response): Promise<void> {
       success: true,
       data: formatted,
       pagination: { total, page, limit, pages: Math.ceil(total / limit) || 1 },
+      summary,
     });
   } catch (error: any) {
     console.error("listReceipts error:", error);

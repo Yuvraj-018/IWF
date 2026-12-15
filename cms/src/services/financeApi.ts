@@ -195,7 +195,7 @@ export interface ReceiptItem {
   cause: string;
   taxExemption: boolean;
   pan?: string;
-  deliveryStatus: "Sent" | "Queued" | "Failed";
+  deliveryStatus: "Sent" | "Not sent";
   verificationStatus: "Verified" | "Pending";
 }
 
@@ -342,6 +342,8 @@ export const financeApi = {
     success: boolean;
     data: ReceiptItem[];
     pagination: { total: number; page: number; limit: number; pages: number };
+    /** Totals across all issued receipts; sent with page 1 only. */
+    summary?: { totalIssued: number; with80G: number; emailed: number } | null;
   }> {
     const query = new URLSearchParams();
     if (params.search) query.set("search", params.search);

@@ -30,6 +30,8 @@ import StoriesManager from "./pages/StoriesManager";
 // Dedicated Control Center Dashboards
 import CMSDashboard from "./pages/cms/CMSDashboard";
 import ContentApprovals from "./pages/cms/ContentApprovals";
+import SitePages from "./pages/cms/SitePages";
+import SitePageEditor from "./pages/cms/SitePageEditor";
 import CommunityDashboard from "./pages/community/CommunityDashboard";
 import ProgrammesDashboard from "./pages/programmes/ProgrammesDashboard";
 
@@ -128,6 +130,22 @@ export default function App() {
             element={
               <ProtectedRoute permission="cms.content:review" moduleName="Content Approvals">
                 <ContentApprovals />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/cms/pages"
+            element={
+              <ProtectedRoute permission="cms.settings:view" moduleName="Website Pages">
+                <SitePages />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/cms/pages/:pageId"
+            element={
+              <ProtectedRoute permission="cms.settings:view" moduleName="Website Pages">
+                <SitePageEditor />
               </ProtectedRoute>
             }
           />

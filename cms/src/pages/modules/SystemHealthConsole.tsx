@@ -261,7 +261,7 @@ export default function SystemHealthConsole({ subView }: { subView?: string }) {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-xl font-black text-[#071527]">
-              {formatUptime(healthData?.uptimeSeconds || 86400)}
+              {healthData?.uptimeSeconds ? formatUptime(healthData.uptimeSeconds) : "—"}
             </span>
             <span className="text-xs font-bold text-emerald-600">Active</span>
           </div>

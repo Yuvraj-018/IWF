@@ -1,0 +1,357 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { toast } from "sonner";
+import { ArrowLeft, ArrowRight, ExternalLink, Image as ImageIcon, Loader2, RefreshCw, Save, Trash2, Upload, Zap } from "lucide-react";
+import { api } from "../../services/api";
+import { getClientUrl } from "../../services/config";
+import { useAuth } from "../../context/AuthContext";
+import { findSitePage, type StatGroup } from "../../config/sitePages";
+import { SYSTEM_SLOTS, slotCategory } from "../MediaManager";
+
+/** Everything a page editor needs, loaded once: settings (incl. live counts), media and list counts. */
+export function useSiteContentData() {
+  const [settings, setSettings] = useState<Record<string, any>>({});
+  const [media, setMedia] = useState<Record<string, any>>({});
+  const [counts, setCounts] = useState<Record<string, any>>({});
+  const [loading, setLoading] = useState(true);
+
+  const load = async (force = false) => {
+    setLoading(true);
+    try {
+      const [s, m, stats] = await Promise.all([
+        api.getSettings({ force }),
+        api.listMedia(undefined, { force }),
+        api.getDashboardStats({ force }).catch(() => null),
+      ]);
+      if (s?.success && s.data) setSettings(s.data);
+      if (m?.success && Array.isArray(m.data)) {
+        setMedia(Object.fromEntries(m.data.map((item: any) => [item.key, item])));
+      }
+      if (stats) setCounts(stats);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load(false);
+  }, []);
+
+  return { settings, media, counts, loading, reload: () => load(true) };
+}
+
+function StatGroupEditor({
+  group,
+  saved,
+  canEdit,
+  onSaved,
+}: {
+  group: StatGroup;
+  saved: Record<string, any> | undefined;
+  canEdit: boolean;
+  onSaved: () => void;
+}) {
+  const initial = useMemo(
+    () => Object.fromEntries(group.fields.map((f) => [f.key, String(saved?.[f.key] ?? "")])),
+    [group, saved]
+  );
+  const [values, setValues] = useState<Record<string, string>>(initial);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => setValues(initial), [initial]);
+
+  const dirty = group.fields.some((f) => (values[f.key] ?? "") !== (initial[f.key] ?? ""));
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      // Other pages may show other fields of the same setting: keep them.
+      const cleaned = Object.fromEntries(group.fields.map((f) => [f.key, (values[f.key] || "").trim()]));
+      const res = await api.updateSetting(group.settingKey, { ...(saved || {}), ...cleaned });
+      if (res?.success) {
+        toast.success(`${group.title} saved. The website shows it within a few minutes.`);
+        onSaved();
+      } else {
+        toast.error(res?.message || "Could not save");
+      }
+    } catch (e: any) {
+      toast.error(e?.message || "Could not save");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-bold text-slate-900">{group.title}</h3>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={save}
+            disabled={!dirty || saving}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] disabled:opacity-40 text-white text-xs font-bold transition"
+          >
+            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+            Save
+          </button>
+        )}
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {group.fields.map((f) => (
+          <label key={f.key} className="block">
+            <span className="text-[11px] font-semibold text-slate-600">{f.label}</span>
+            <input
+              value={values[f.key] ?? ""}
+              disabled={!canEdit}
+              onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
+              placeholder="Not set — hidden on the website"
+              className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 text-xs text-slate-900 outline-none focus:border-[#f97316] disabled:bg-slate-50"
+            />
+          </label>
+        ))}
+      </div>
+      <p className="text-[10px] text-slate-400">Type the figure as it should read, e.g. 5,000+. Leave a field empty to hide it.</p>
+    </div>
+  );
+}
+
+function ImageSlot({
+  slotKey,
+  current,
+  canUpload,
+  canRemove,
+  onChanged,
+}: {
+  slotKey: string;
+  current: any;
+  canUpload: boolean;
+  canRemove: boolean;
+  onChanged: () => void;
+}) {
+  const slot = SYSTEM_SLOTS.find((s) => s.key === slotKey);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const preview = current?.thumbnailUrl || current?.url;
+
+  const upload = async (file: File) => {
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("key", slotKey);
+      fd.append("title", current?.title || slot?.defaultDescription || slotKey);
+      fd.append("category", slot ? slotCategory(slot.section) : "general");
+      fd.append("mediaType", slot?.mediaType === "video" ? "video" : "photo");
+      fd.append("altText", current?.altText || slot?.defaultDescription || "");
+      fd.append("file", file);
+      const res = await api.uploadMedia(fd);
+      if (res?.success) {
+        toast.success("Image replaced. The website shows it within a few minutes.");
+        onChanged();
+      } else {
+        toast.error(res?.message || "Upload failed");
+      }
+    } catch (e: any) {
+      toast.error(e?.message || "Upload failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!window.confirm("Remove this image? The website goes back to its built-in picture.")) return;
+    setBusy(true);
+    try {
+      const res = await api.deleteMedia(slotKey);
+      if (res?.success) {
+        toast.success("Image removed.");
+        onChanged();
+      } else toast.error(res?.message || "Could not remove");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col">
+      <div className="aspect-video bg-slate-100 flex items-center justify-center relative">
+        {preview ? (
+          <img src={preview} alt={current?.altText || slotKey} className="w-full h-full object-cover" />
+        ) : (
+          <div className="text-center px-3">
+            <ImageIcon className="w-6 h-6 text-slate-300 mx-auto" />
+            <p className="text-[10px] text-slate-500 mt-1">Using the website's built-in image</p>
+          </div>
+        )}
+        {busy && (
+          <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
+            <Loader2 className="w-5 h-5 animate-spin text-[#f97316]" />
+          </div>
+        )}
+      </div>
+      <div className="p-2.5 flex-1 flex flex-col gap-1.5">
+        <p className="text-xs font-bold text-slate-800 truncate">{slot?.slotLabel || slotKey}</p>
+        {slot?.suggestedDimensions && <p className="text-[10px] text-slate-400">{slot.suggestedDimensions}</p>}
+        <div className="flex gap-1.5 mt-auto">
+          {canUpload && (
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={busy}
+              className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold"
+            >
+              <Upload className="w-3 h-3" /> {preview ? "Replace" : "Upload"}
+            </button>
+          )}
+          {canRemove && preview && (
+            <button
+              type="button"
+              onClick={remove}
+              disabled={busy}
+              title="Remove and use the built-in image"
+              className="px-2 py-1.5 rounded-md border border-slate-200 text-slate-500 hover:text-rose-600 hover:border-rose-200"
+            >
+              <Trash2 className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) upload(f);
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+export default function SitePageEditor() {
+  const { pageId = "" } = useParams();
+  const page = findSitePage(pageId);
+  const { can } = useAuth();
+  const { settings, media, counts, loading, reload } = useSiteContentData();
+  const siteUrl = getClientUrl();
+
+  if (!page) {
+    return (
+      <div className="max-w-xl mx-auto py-16 text-center space-y-3">
+        <p className="text-sm text-slate-600">That page is not in the website page list.</p>
+        <Link to="/cms/pages" className="text-xs font-bold text-[#f97316]">Back to website pages</Link>
+      </div>
+    );
+  }
+
+  const live = settings.live_counts || {};
+
+  return (
+    <div className="max-w-[1400px] mx-auto pb-12 space-y-5">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div className="space-y-1">
+          <Link to="/cms/pages" className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-[#f97316]">
+            <ArrowLeft className="w-3 h-3" /> Website pages
+          </Link>
+          <h1 className="text-xl font-black text-slate-900">{page.title}</h1>
+          <p className="text-xs text-slate-500">
+            <span className="font-mono">{page.route}</span> · {page.summary}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={reload}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
+          </button>
+          {siteUrl && (
+            <a
+              href={`${siteUrl}${page.route}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"
+            >
+              Open on website <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          )}
+        </div>
+      </div>
+
+      {page.live?.length ? (
+        <section className="space-y-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">Counted automatically</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {page.live.map((l) => (
+              <div key={l.countKey} className="bg-emerald-50/60 border border-emerald-200/70 rounded-xl p-3">
+                <div className="flex items-center gap-1 text-[10px] font-bold text-emerald-700 uppercase tracking-wider">
+                  <Zap className="w-3 h-3" /> Live
+                </div>
+                <p className="text-xl font-black text-slate-900 mt-1">{live[l.countKey] ?? "—"}</p>
+                <p className="text-[11px] text-slate-600">{l.label}</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-[10px] text-slate-400">These come from the records in the CMS and update on the website by themselves.</p>
+        </section>
+      ) : null}
+
+      {page.stats?.length ? (
+        <section className="space-y-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">Numbers you enter</h2>
+          {page.stats.map((g) => (
+            <StatGroupEditor
+              key={g.settingKey}
+              group={g}
+              saved={settings[g.settingKey]}
+              canEdit={can("cms.settings:edit")}
+              onSaved={reload}
+            />
+          ))}
+        </section>
+      ) : null}
+
+      {page.images?.length ? (
+        <section className="space-y-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">Images</h2>
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+            {page.images.map((key) => (
+              <ImageSlot
+                key={key}
+                slotKey={key}
+                current={media[key]}
+                canUpload={can("cms.media:create")}
+                canRemove={can("cms.media:delete")}
+                onChanged={reload}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {page.lists?.length ? (
+        <section className="space-y-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">Content on this page</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {page.lists.map((l) => (
+              <Link
+                key={l.to + l.label}
+                to={l.to}
+                className="bg-white rounded-xl border border-slate-200 p-3.5 hover:border-[#f97316] transition flex items-center justify-between group"
+              >
+                <div>
+                  <p className="text-xs font-bold text-slate-800">{l.label}</p>
+                  {l.countKey && <p className="text-[11px] text-slate-500 mt-0.5">{counts[l.countKey] ?? "—"} records</p>}
+                </div>
+                <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-[#f97316]" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </div>
+  );
+}

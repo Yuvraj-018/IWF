@@ -44,6 +44,7 @@ export default function ReceiptsManager() {
   const [downloadingNo, setDownloadingNo] = useState<string | null>(null);
   const [resendingNo, setResendingNo] = useState<string | null>(null);
   const [copiedNo, setCopiedNo] = useState<string | null>(null);
+  const [summary, setSummary] = useState<{ totalIssued: number; with80G: number; emailed: number } | null>(null);
 
   const fetchReceipts = async () => {
     setLoading(true);
@@ -58,6 +59,7 @@ export default function ReceiptsManager() {
       if (res.success) {
         setReceipts(res.data);
         setPagination(res.pagination);
+        if (res.summary) setSummary(res.summary);
       }
     } catch (err: any) {
       console.error("Failed to fetch receipts:", err.message);
@@ -97,6 +99,7 @@ export default function ReceiptsManager() {
     try {
       const res = await financeApi.resendReceiptEmail(receiptNo);
       toast.success(res.message || "Receipt re-sent successfully");
+      fetchReceipts();
     } catch (err: any) {
       toast.error(err.message || "Failed to re-send receipt email");
     } finally {
@@ -135,30 +138,26 @@ export default function ReceiptsManager() {
         </div>
       </div>
 
-      {/* ── STATS SUMMARY STRIP ── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+      {/* ── STATS SUMMARY STRIP (counted from issued receipts) ── */}
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5">
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
-          <p className="text-xs text-slate-500 font-medium">Verified Receipts Issued</p>
-          <h3 className="text-xl font-black text-slate-900 mt-1">1,248</h3>
-          <p className="text-[10px] text-emerald-600 font-bold mt-0.5">Atomic sequential numbering</p>
+          <p className="text-xs text-slate-500 font-medium">Receipts Issued</p>
+          <h3 className="text-xl font-black text-slate-900 mt-1">{summary ? summary.totalIssued.toLocaleString("en-IN") : "—"}</h3>
+          <p className="text-[10px] text-slate-400 mt-0.5">Approved donations with a receipt number</p>
         </div>
 
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
-          <p className="text-xs text-slate-500 font-medium">80G Tax Deductible Certificates</p>
-          <h3 className="text-xl font-black text-emerald-700 mt-1">984</h3>
-          <p className="text-[10px] text-slate-400 mt-0.5">Valid PAN verified</p>
+          <p className="text-xs text-slate-500 font-medium">With 80G Tax Exemption</p>
+          <h3 className="text-xl font-black text-emerald-700 mt-1">{summary ? summary.with80G.toLocaleString("en-IN") : "—"}</h3>
+          <p className="text-[10px] text-slate-400 mt-0.5">Receipts marked tax-exempt</p>
         </div>
 
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
-          <p className="text-xs text-slate-500 font-medium">Email Delivery Success</p>
-          <h3 className="text-xl font-black text-blue-600 mt-1">96.4%</h3>
-          <p className="text-[10px] text-slate-400 mt-0.5">Direct PDF attachment</p>
-        </div>
-
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
-          <p className="text-xs text-slate-500 font-medium">Public Verification Status</p>
-          <h3 className="text-xl font-black text-teal-700 mt-1">100% Active</h3>
-          <p className="text-[10px] text-teal-800 font-medium mt-0.5">QR / Document checksum</p>
+          <p className="text-xs text-slate-500 font-medium">Receipt Emails Sent</p>
+          <h3 className="text-xl font-black text-blue-600 mt-1">
+            {summary ? `${summary.emailed.toLocaleString("en-IN")}${summary.totalIssued ? ` (${Math.round((summary.emailed / summary.totalIssued) * 100)}%)` : ""}` : "—"}
+          </h3>
+          <p className="text-[10px] text-slate-400 mt-0.5">Receipts whose PDF email was sent</p>
         </div>
       </div>
 
@@ -263,7 +262,7 @@ export default function ReceiptsManager() {
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           rcpt.deliveryStatus === "Sent"
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
-                            : "bg-blue-50 text-blue-700 border border-blue-200/60"
+                            : "bg-amber-50 text-amber-700 border border-amber-200/60"
                         }`}
                       >
                         {rcpt.deliveryStatus}
