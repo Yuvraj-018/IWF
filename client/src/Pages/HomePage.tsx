@@ -852,23 +852,25 @@ const PARTNER_TINTS = PARTNERS.map((p) => p.bg);
 
 function OurPartnersSection({ lang }: LanguageProp) {
   const { settings } = useSiteSettings();
-  // Partners managed in the CMS (community directory); bundled list until they load.
+  // Partners and their logos are managed in the CMS (Website Pages › Home › Our Partners).
   const cmsPartners = (
     settings as {
-      community_directory?: {
-        partners?: { name?: string; badge?: string; focusArea?: string; category?: string }[];
+      home_partners?: {
+        partners?: { name?: string; short?: string; type?: string; website?: string; logoUrl?: string }[];
       };
     }
-  ).community_directory?.partners;
-  const partners =
+  ).home_partners?.partners;
+  const partners: { name: string; short: string; type: string; bg: string; logoUrl?: string; website?: string }[] =
     cmsPartners && cmsPartners.length > 0
       ? cmsPartners
         .filter((p) => p.name)
         .map((p, i) => ({
           name: p.name as string,
-          short: p.badge || (p.name as string).split(/\s+/).map((w) => w[0]).join("").slice(0, 4),
-          type: p.focusArea || p.category || "",
+          short: p.short || (p.name as string).split(/\s+/).map((w) => w[0]).join("").slice(0, 4),
+          type: p.type || "",
           bg: PARTNER_TINTS[i % PARTNER_TINTS.length],
+          logoUrl: p.logoUrl || undefined,
+          website: p.website || undefined,
         }))
       : PARTNERS;
   const repeatedPartners = [...partners, ...partners];
@@ -895,9 +897,20 @@ function OurPartnersSection({ lang }: LanguageProp) {
               key={`${partner.short}-${index}`}
               className="bg-white rounded-xl border border-slate-200 shadow-xs hover:shadow-md p-3 px-4 flex items-center gap-3 shrink-0 min-w-[240px] max-w-[270px] hover:-translate-y-0.5 transition-all duration-300 group cursor-default"
             >
-              <div className={`w-10 h-10 rounded-lg border ${partner.bg} flex items-center justify-center font-black text-xs shrink-0 shadow-xs group-hover:scale-105 transition-transform`}>
-                {partner.short}
-              </div>
+              {partner.logoUrl ? (
+                <div className="w-16 h-11 rounded-lg border border-slate-100 bg-white flex items-center justify-center shrink-0 overflow-hidden group-hover:scale-105 transition-transform">
+                  <img
+                    src={partner.logoUrl}
+                    alt={`${partner.name} logo`}
+                    loading="lazy"
+                    className="max-w-full max-h-full object-contain p-1"
+                  />
+                </div>
+              ) : (
+                <div className={`w-10 h-10 rounded-lg border ${partner.bg} flex items-center justify-center font-black text-xs shrink-0 shadow-xs group-hover:scale-105 transition-transform`}>
+                  {partner.short}
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 <h4 className="font-semibold text-black text-xs leading-tight truncate group-hover:text-brand-orange transition-colors">
                   {partner.name}

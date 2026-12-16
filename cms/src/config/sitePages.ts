@@ -61,7 +61,7 @@ export interface SitePage {
   images?: string[];
   lists?: PageList[];
   /** A dedicated editor shown on this page (e.g. the Contact page's offices). */
-  editor?: "contactOffices";
+  editor?: "contactOffices" | "partners";
 }
 
 const IMPACT_FIELDS: StatField[] = [
@@ -95,6 +95,7 @@ export const SITE_PAGES: SitePage[] = [
     title: "Home",
     route: "/",
     group: "Main",
+    editor: "partners",
     summary: "Hero carousel, impact counters, programme pillars, gallery strip and latest news.",
     stats: [
       {

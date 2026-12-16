@@ -8,6 +8,7 @@ import { useAuth } from "../../context/AuthContext";
 import { findSitePage, type StatGroup } from "../../config/sitePages";
 import { SYSTEM_SLOTS, slotCategory } from "../MediaManager";
 import ContactOfficesEditor from "./ContactOfficesEditor";
+import PartnersEditor from "./PartnersEditor";
 
 /** Everything a page editor needs, loaded once: settings (incl. live counts), media and list counts. */
 export function useSiteContentData() {
@@ -319,6 +320,18 @@ export default function SitePageEditor() {
         <section className="space-y-2">
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">Page content</h2>
           <ContactOfficesEditor saved={settings.contact_offices} canEdit={can("cms.settings:edit")} onSaved={reload} />
+        </section>
+      )}
+
+      {page.editor === "partners" && (
+        <section className="space-y-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">Page content</h2>
+          <PartnersEditor
+            saved={settings.home_partners}
+            canEdit={can("cms.settings:edit")}
+            canUpload={can("cms.media:create")}
+            onSaved={reload}
+          />
         </section>
       )}
 
