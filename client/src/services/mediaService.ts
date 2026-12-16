@@ -36,6 +36,23 @@ export interface GalleryAlbum {
   items: MediaItem[];
 }
 
+/** One page of gallery albums (newest first) plus the total, for "Load more". */
+export async function fetchGalleryAlbumsPage(
+  page: number,
+  limit = 12
+): Promise<{ albums: GalleryAlbum[]; total: number }> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/media/albums?page=${page}&limit=${limit}`, { cache: "no-store" });
+    if (!res.ok) throw new Error("Albums fetch failed");
+    const json = await res.json();
+    const albums: GalleryAlbum[] = json.data || [];
+    return { albums, total: json.pagination?.total ?? albums.length };
+  } catch (err) {
+    console.warn("Could not fetch gallery albums from backend CMS:", err);
+    return { albums: [], total: 0 };
+  }
+}
+
 export async function fetchGalleryAlbums(): Promise<GalleryAlbum[]> {
   try {
     const res = await fetch(`${API_BASE_URL}/media/albums`, { cache: "no-store" });

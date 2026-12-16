@@ -7,7 +7,7 @@ import { MediaLayout } from "@/components/media/MediaLayout";
 import { GALLERY_DATA } from "@/content/mediaContent";
 import type { GalleryItem } from "@/content/mediaContent";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
-import { useMedia, fetchGalleryAlbums, type GalleryAlbum } from "@/services/mediaService";
+import { useMedia, fetchGalleryAlbumsPage, type GalleryAlbum } from "@/services/mediaService";
 
 export function GalleryPage() {
   const { galleryStats, liveCounts } = useSiteSettings();
@@ -33,13 +33,24 @@ export function GalleryPage() {
     desc?: string;
   } | null>(null);
 
+  // Albums load 12 at a time (newest first); "Load more" fetches the next page.
+  const [albumPage, setAlbumPage] = useState(1);
+  const [albumTotal, setAlbumTotal] = useState(0);
+  const [albumsLoading, setAlbumsLoading] = useState(false);
   useEffect(() => {
-    fetchGalleryAlbums().then((res) => {
-      if (res && res.length > 0) {
-        setAlbums(res);
-      }
+    let alive = true;
+    setAlbumsLoading(true);
+    fetchGalleryAlbumsPage(albumPage).then(({ albums: page, total }) => {
+      if (!alive) return;
+      setAlbums((prev) => (albumPage === 1 ? page : [...prev, ...page]));
+      setAlbumTotal(total);
+      setAlbumsLoading(false);
     });
-  }, []);
+    return () => {
+      alive = false;
+    };
+  }, [albumPage]);
+  const moreAlbums = albums.length < albumTotal;
 
   // Photo and video counts come from the media library; districts is entered in the CMS.
   const dynamicStatsRibbon = [
@@ -315,6 +326,21 @@ export function GalleryPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+          {moreAlbums && (
+            <div className="flex flex-col items-center gap-1 pt-6">
+              <button
+                type="button"
+                onClick={() => setAlbumPage((p) => p + 1)}
+                disabled={albumsLoading}
+                className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer disabled:opacity-60"
+              >
+                {albumsLoading ? "Loading…" : "Load more"}
+              </button>
+              <span className="text-[11px] text-slate-400">
+                Showing {albums.length} of {albumTotal} albums
+              </span>
             </div>
           )}
         </section>

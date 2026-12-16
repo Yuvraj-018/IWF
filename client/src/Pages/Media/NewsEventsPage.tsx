@@ -35,14 +35,29 @@ export function NewsEventsPage() {
   const [liveCounts, setLiveCounts] = useState<{ name: string; count: number }[] | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Paged from the server: category and search are filtered in the database, 9 stories at a time.
+  const PAGE_SIZE = 9;
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 350);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+  // A new filter starts again from page 1.
+  useEffect(() => {
+    setPage(1);
+  }, [selectedCategory, debouncedSearch]);
+
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
 
-    fetchNewsEvents()
+    fetchNewsEvents({ category: selectedCategory, search: debouncedSearch, page, limit: PAGE_SIZE })
       .then((res) => {
         if (isMounted && res.success) {
-          setLiveItems(res.data || []);
+          setLiveItems((prev) => (page === 1 ? res.data || [] : [...prev, ...(res.data || [])]));
+          setTotal(res.total ?? (res.data || []).length);
           setLiveUpcoming(res.upcomingEvents || []);
           if (res.categoryCounts && res.categoryCounts.length > 0) {
             setLiveCounts(res.categoryCounts);
@@ -59,7 +74,7 @@ export function NewsEventsPage() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [selectedCategory, debouncedSearch, page]);
 
   const itemsToDisplay = liveItems;
   const upcomingEvents = liveUpcoming;
@@ -74,17 +89,9 @@ export function NewsEventsPage() {
     return Object.entries(map).map(([name, count]) => ({ name, count }));
   }, [liveCounts, liveItems]);
 
-  const filteredItems = useMemo(() => {
-    return itemsToDisplay.filter((item) => {
-      const matchesCat =
-        selectedCategory === "All" || item.category === selectedCategory;
-      const matchesSearch =
-        item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.excerpt.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.category.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchesCat && matchesSearch;
-    });
-  }, [itemsToDisplay, selectedCategory, searchQuery]);
+  // Already filtered by the server for the chosen category and search.
+  const filteredItems = itemsToDisplay;
+  const hasMore = liveItems.length < total;
 
   const handleReadMore = (item: any) => {
     const story: SuccessStoryItem = {
@@ -188,7 +195,7 @@ export function NewsEventsPage() {
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Main News/Events/Press (8 cols) */}
             <div className="lg:col-span-8">
-              {loading && !liveItems ? (
+              {loading && liveItems.length === 0 ? (
                 <div className="bg-white rounded-2xl p-12 text-center border border-slate-200 flex flex-col items-center justify-center gap-2 text-slate-500">
                   <Loader2 className="w-6 h-6 animate-spin text-emerald-700" />
                   <p className="text-xs font-semibold">Loading verified dispatches from ISLAH database...</p>
@@ -268,6 +275,21 @@ export function NewsEventsPage() {
                       </div>
                     </div>
                   ))}
+                  {hasMore && (
+                    <div className="md:col-span-2 flex flex-col items-center gap-1 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setPage((p) => p + 1)}
+                        disabled={loading}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer disabled:opacity-60"
+                      >
+                        {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Load more
+                      </button>
+                      <span className="text-[11px] text-slate-400">
+                        Showing {liveItems.length} of {total}
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

@@ -61,55 +61,46 @@ export async function listMedia(req: Request, res: Response): Promise<void> {
  */
 export async function listAlbums(req: Request, res: Response): Promise<void> {
   try {
-    // Fetch all gallery items sorted
-    const allGalleryItems = await Media.find({ category: "gallery" }).sort({ order: 1, createdAt: -1 });
-
-    const albumMap = new Map<string, {
-      albumId: string;
-      albumTitle: string;
-      coverUrl: string;
-      mediaType: "photo" | "video";
-      videoUrl?: string;
-      date?: string;
-      location?: string;
-      count: number;
-      items: any[];
-    }>();
-
-    for (const item of allGalleryItems) {
-      const albumKey = item.albumId || item.key;
-      const title = item.albumTitle || item.title || "Gallery Event";
-
-      if (!albumMap.has(albumKey)) {
-        albumMap.set(albumKey, {
-          albumId: albumKey,
-          albumTitle: title,
-          coverUrl: item.thumbnailUrl || item.url,
-          mediaType: item.mediaType as any,
-          videoUrl: item.videoUrl,
-          date: item.date,
-          location: item.location,
-          count: 0,
-          items: [],
-        });
-      }
-
-      const album = albumMap.get(albumKey)!;
-      album.count += 1;
-      album.items.push(item);
-
-      // If this specific item is marked as cover, use its image as cover
-      if (item.isCover) {
-        album.coverUrl = item.thumbnailUrl || item.url;
-      }
-    }
-
-    const albums = Array.from(albumMap.values());
+    // Grouped in the database, so only the requested page of albums is read and sent.
+    // ?page=&limit= pages through albums (newest first); without them every album is returned.
+    const paging = readPagination(req, { defaultLimit: 12, maxLimit: 48 });
+    const itemFields = ["_id", "key", "title", "url", "thumbnailUrl", "videoUrl", "caption", "mediaType", "tags", "isCover"];
+    const grouped: any[] = [
+      { $match: { category: "gallery" } },
+      { $sort: { order: 1, createdAt: -1 } },
+      {
+        $group: {
+          _id: { $ifNull: ["$albumId", "$key"] },
+          albumTitle: { $first: { $ifNull: ["$albumTitle", { $ifNull: ["$title", "Gallery Event"] }] } },
+          first: { $first: "$$ROOT" },
+          cover: { $max: { $cond: ["$isCover", { $ifNull: ["$thumbnailUrl", "$url"] }, null] } },
+          newest: { $max: "$createdAt" },
+          count: { $sum: 1 },
+          items: { $push: Object.fromEntries(itemFields.map((k) => [k, "$" + k])) },
+        },
+      },
+      { $sort: { newest: -1, _id: 1 } },
+    ];
+    const rows = paging ? [{ $skip: paging.skip }, { $limit: paging.limit }] : [{ $match: {} }];
+    const [result] = await Media.aggregate([...grouped, { $facet: { rows, total: [{ $count: "n" }] } }]);
+    const total = result?.total?.[0]?.n || 0;
+    const albums = (result?.rows || []).map((g: any) => ({
+      albumId: g._id,
+      albumTitle: g.albumTitle,
+      coverUrl: g.cover || g.first.thumbnailUrl || g.first.url,
+      mediaType: g.first.mediaType,
+      videoUrl: g.first.videoUrl,
+      date: g.first.date,
+      location: g.first.location,
+      count: g.count,
+      items: g.items,
+    }));
 
     res.json({
       success: true,
       count: albums.length,
       data: albums,
+      ...(paging ? { pagination: paginationMeta(paging, total) } : {}),
     });
   } catch (error: any) {
     console.error("listAlbums error:", error);

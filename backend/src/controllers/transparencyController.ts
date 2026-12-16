@@ -172,12 +172,13 @@ export async function listSnapshots(req: Request, res: Response): Promise<void> 
   try {
     const paging = readPagination(req);
     if (!paging) {
-      const snapshots = await PublicSnapshot.find().sort({ createdAt: -1 });
+      // Bounded even when no page is asked for, so the list can't grow into one huge read.
+      const snapshots = await PublicSnapshot.find().sort({ createdAt: -1 }).limit(200).lean();
       res.json({ success: true, data: snapshots });
       return;
     }
     const [snapshots, total] = await Promise.all([
-      PublicSnapshot.find().sort({ createdAt: -1 }).skip(paging.skip).limit(paging.limit),
+      PublicSnapshot.find().sort({ createdAt: -1 }).skip(paging.skip).limit(paging.limit).lean(),
       PublicSnapshot.countDocuments(),
     ]);
     res.json({ success: true, data: snapshots, pagination: paginationMeta(paging, total) });

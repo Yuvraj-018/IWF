@@ -291,12 +291,15 @@ export async function listUpdates(req: RbacRequest, res: Response): Promise<void
     const status = String(req.query.status || "submitted");
     const filter: Record<string, unknown> = { ...scopeFilter(req) };
     if (status !== "all") filter.status = status;
-    const data = await ProgrammeUpdate.find(filter)
+    const paging = readPagination(req, { defaultLimit: 20, maxLimit: 100 });
+    const query = ProgrammeUpdate.find(filter)
       .sort({ createdAt: -1 })
-      .limit(100)
+      .skip(paging?.skip ?? 0)
+      .limit(paging?.limit ?? 100)
       .populate("initiativeId", "title code sectorCode")
       .lean();
-    res.json({ success: true, data });
+    const [data, total] = await Promise.all([query, paging ? ProgrammeUpdate.countDocuments(filter) : Promise.resolve(0)]);
+    res.json({ success: true, data, ...(paging ? { pagination: paginationMeta(paging, total) } : {}) });
   } catch (error) {
     console.error("listUpdates error:", error);
     res.status(500).json({ success: false, message: "Failed to load programme updates." });
