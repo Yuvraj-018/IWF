@@ -835,20 +835,14 @@ function CampaignsSection({ lang }: LanguageProp) {
 
 // ─── Our Partners & Collaborators ───────────────────────────────────────────
 
-const PARTNERS = [
-  { name: "Tata Consultancy Services", short: "TCS", type: "Technology & Skill Partner", bg: "bg-blue-50 text-blue-700 border-blue-200" },
-  { name: "HCL Foundation", short: "HCL", type: "CSR & Rural Empowerment", bg: "bg-indigo-50 text-indigo-700 border-indigo-200" },
-  { name: "Infosys Foundation", short: "Infosys", type: "Education & Health Support", bg: "bg-sky-50 text-sky-700 border-sky-200" },
-  { name: "Wipro Cares", short: "Wipro", type: "Community Sustainability", bg: "bg-purple-50 text-purple-700 border-purple-200" },
-  { name: "Tech Mahindra Foundation", short: "Tech M", type: "Vocational & Disability", bg: "bg-red-50 text-red-700 border-red-200" },
-  { name: "Reliance Foundation", short: "Reliance", type: "Healthcare & Nutrition", bg: "bg-blue-50 text-blue-700 border-blue-200" },
-  { name: "SBI Foundation", short: "SBI", type: "Financial Inclusion & Aid", bg: "bg-cyan-50 text-cyan-800 border-cyan-200" },
-  { name: "Azim Premji Foundation", short: "APF", type: "Primary Education Initiative", bg: "bg-rose-50 text-rose-700 border-rose-200" },
-  { name: "L&T Public Charitable Trust", short: "L&T", type: "Infrastructure & Water", bg: "bg-amber-50 text-amber-700 border-amber-200" },
-  { name: "Adani Foundation", short: "Adani", type: "Community Transformation", bg: "bg-violet-50 text-violet-700 border-violet-200" },
+const PARTNER_TINTS = [
+  "bg-blue-50 text-blue-700 border-blue-200",
+  "bg-indigo-50 text-indigo-700 border-indigo-200",
+  "bg-sky-50 text-sky-700 border-sky-200",
+  "bg-purple-50 text-purple-700 border-purple-200",
+  "bg-rose-50 text-rose-700 border-rose-200",
+  "bg-amber-50 text-amber-700 border-amber-200",
 ];
-
-const PARTNER_TINTS = PARTNERS.map((p) => p.bg);
 
 function OurPartnersSection({ lang }: LanguageProp) {
   const { settings } = useSiteSettings();
@@ -872,7 +866,8 @@ function OurPartnersSection({ lang }: LanguageProp) {
           logoUrl: p.logoUrl || undefined,
           website: p.website || undefined,
         }))
-      : PARTNERS;
+      : []; // only real partners saved in the CMS are shown
+  if (partners.length === 0) return null;
   const repeatedPartners = [...partners, ...partners];
 
   return (

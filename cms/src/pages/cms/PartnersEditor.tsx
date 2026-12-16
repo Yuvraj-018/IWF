@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, ImagePlus, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { api } from "../../services/api";
+import { getClientUrl } from "../../services/config";
+
+/** Logos bundled with the website ("/partners/x.svg") are previewed from the website itself. */
+const previewUrl = (url: string) => (url.startsWith("/") ? `${getClientUrl()}${url}` : url);
 
 /**
  * "Our Partners" logo strip on the Home page (setting "home_partners").
@@ -129,7 +133,7 @@ export default function PartnersEditor({
 
       {partners.length === 0 && (
         <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3">
-          No partners saved yet, so the Home page shows its built-in example list. Add your real partners here and it will
+          No partners saved yet, so the Home page hides the partners section. Add your partners here and it will
           show only those.
         </p>
       )}
@@ -139,7 +143,7 @@ export default function PartnersEditor({
           <div key={p.id} className="border border-slate-200 rounded-xl p-3 flex flex-col md:flex-row gap-3 md:items-center">
             <div className="w-24 h-14 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
               {p.logoUrl ? (
-                <img src={p.logoUrl} alt={`${p.name} logo`} className="max-w-full max-h-full object-contain p-1" />
+                <img src={previewUrl(p.logoUrl)} alt={`${p.name} logo`} className="max-w-full max-h-full object-contain p-1" />
               ) : (
                 <span className="text-xs font-black text-slate-500">{p.short || "Logo"}</span>
               )}
