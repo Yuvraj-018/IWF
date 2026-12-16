@@ -60,6 +60,8 @@ export interface SitePage {
   live?: LiveStat[];
   images?: string[];
   lists?: PageList[];
+  /** A dedicated editor shown on this page (e.g. the Contact page's offices). */
+  editor?: "contactOffices";
 }
 
 const IMPACT_FIELDS: StatField[] = [
@@ -238,10 +240,11 @@ export const SITE_PAGES: SitePage[] = [
     title: "Contact",
     route: "/contact",
     group: "Main",
-    summary: "Office addresses, phone numbers, email and social links shown across the site.",
+    summary: "Office cards, key contact people and the contact form. Main phone/email and social links are site-wide settings.",
+    editor: "contactOffices",
     lists: [
-      { label: "Contact details & offices", to: "/settings?tab=organization" },
-      { label: "Website enquiries", to: "/applications" },
+      { label: "Main phone, email & social links", to: "/settings?tab=organization" },
+      { label: "Messages sent from the contact form", to: "/applications" },
     ],
   },
   {

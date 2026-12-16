@@ -1,0 +1,82 @@
+{
+  "offices": [
+    {
+      "id": "office-01",
+      "badge": "REGISTERED OFFICE",
+      "city": "Darbhanga, Bihar",
+      "role": "Official registered address of ISLAH Welfare Foundation.",
+      "address": "Bathiya, Darbhanga, Bihar – 847423, India",
+      "inCharge": "Mr. Md. Azizullah",
+      "phone": "+91 9811861633",
+      "email": "info@iwfindia.org",
+      "timing": "Mon–Fri: 10:00 AM – 4:00 PM",
+      "mapUrl": "https://www.google.com/maps/place/26%C2%B009'43.0%22N+86%C2%B011'29.2%22E/@26.1619444,86.1888695,17z/data=!3m1!4b1!4m4!3m3!8m2!3d26.1619444!4d86.1914444?hl=en&entry=ttu&g_ep=EgoyMDI2MTAwNy4wIKXMDSoASAFQAw%3D%3D",
+      "color": "green"
+    },
+    {
+      "id": "office-02",
+      "badge": "ADMINISTRATIVE OFFICE",
+      "city": "New Delhi, Delhi",
+      "role": "Central office for day-to-day administration, coordination and organisational operations.",
+      "address": "B-144, Abul Fazal Enclave-II, Okhla, New Delhi, Delhi – 110025, India",
+      "inCharge": "Er. Nasera Firdausi",
+      "phone": "+91 9811861633",
+      "email": "info@iwfindia.org",
+      "timing": "Mon–Fri: 9:00 AM – 5:00 PM",
+      "mapUrl": "https://www.google.com/maps/place/28%C2%B032'55.5%22N+77%C2%B018'10.3%22E/@28.54875,77.3002862,17z/data=!3m1!4b1!4m4!3m3!8m2!3d28.54875!4d77.3028611?hl=en&entry=ttu&g_ep=EgoyMDI2MTAwNy4wIKXMDSoASAFQAw%3D%3D",
+      "color": "purple"
+    },
+    {
+      "id": "office-03",
+      "badge": "REGIONAL OFFICE – BIHAR",
+      "city": "Patna, Bihar",
+      "role": "Regional coordination and programme support for Bihar.",
+      "address": "Sector-B, New Azimabad Colony, Patna, Bihar – 800006, India",
+      "inCharge": "Mr. Md. Sharique",
+      "phone": "+91 9811861633",
+      "email": "info@iwfindia.org",
+      "timing": "Mon–Fri: 10:00 AM – 4:00 PM",
+      "mapUrl": "https://www.google.com/maps/place/25%C2%B036'35.4%22N+85%C2%B011'16.2%22E/@25.6098246,85.1852633,17z/data=!3m1!4b1!4m4!3m3!8m2!3d25.6098246!4d85.1878382?hl=en&entry=ttu&g_ep=EgoyMDI2MTAwNy4wIKXMDSoASAFQAw%3D%3D",
+      "color": "blue"
+    },
+    {
+      "id": "office-04",
+      "badge": "REGIONAL OFFICE – U.P.",
+      "city": "Meerut, Uttar Pradesh",
+      "role": "Regional coordination and programme support for Uttar Pradesh.",
+      "address": "Sisoli, Garh Road, Meerut, Uttar Pradesh – 250004, India",
+      "inCharge": "Mr. Md. Irshad Ali",
+      "phone": "+91 9811861633",
+      "email": "info@iwfindia.org",
+      "timing": "Mon–Fri: 10:00 AM – 4:00 PM",
+      "mapUrl": "https://www.google.com/maps/place/28%C2%B055'01.0%22N+77%C2%B048'13.3%22E/@28.9169316,77.8011315,17z/data=!3m1!4b1!4m4!3m3!8m2!3d28.9169316!4d77.8037064?hl=en&entry=ttu&g_ep=EgoyMDI2MTAwNy4wIKXMDSoASAFQAw%3D%3D",
+      "color": "amber"
+    }
+  ],
+  "persons": [
+    {
+      "id": "person-01",
+      "name": "Er. Nasera Firdausi",
+      "title": "Acting Chairman",
+      "phone": "+91 9811861633",
+      "email": "chairman@iwfindia.org",
+      "color": "blue"
+    },
+    {
+      "id": "person-02",
+      "name": "Er. Md. Ejazullah",
+      "title": "Secretary",
+      "phone": "+91 9811861633",
+      "email": "secretary@iwfindia.org",
+      "color": "green"
+    },
+    {
+      "id": "person-03",
+      "name": "Mr. Md. Azizullah",
+      "title": "Treasurer",
+      "phone": "+91 9811861633",
+      "email": "treasurer@iwfindia.org",
+      "color": "amber"
+    }
+  ]
+}

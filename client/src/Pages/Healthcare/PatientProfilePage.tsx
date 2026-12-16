@@ -1,3 +1,4 @@
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { toast } from "sonner";
 import { Link, useParams } from "@tanstack/react-router";
 import {
@@ -56,6 +57,7 @@ function conditionStyles(c: PatientCondition) {
 import { usePatient, usePatients } from "@/services/patientService";
 
 export default function PatientProfilePage() {
+  const { contactDetails } = useSiteSettings();
   const { patientSlug } = useParams({ from: "/patients/$patientSlug" });
   const { patient, loading } = usePatient(patientSlug);
   const { patients: allPatients } = usePatients(true);
@@ -278,7 +280,7 @@ export default function PatientProfilePage() {
                             {patient.familyBackground}
                           </p>
                           <p className="text-xs text-amber-800 font-bold mt-2">
-                            Emergency Contact Desk: +91 9811861633
+                            Emergency Contact Desk: {contactDetails.phone}
                           </p>
                         </div>
                       </div>
@@ -474,10 +476,10 @@ export default function PatientProfilePage() {
                     <p className="text-xs text-slate-500">Our team is here to help.</p>
                   </div>
                   <a
-                    href="tel:+919811861633"
+                    href={`tel:${contactDetails.phone.replace(/\s+/g, "")}`}
                     className="inline-flex items-center gap-1.5 shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-[#0b1f3b] hover:border-[#ea580c] hover:text-[#ea580c] transition"
                   >
-                    <Phone className="w-3.5 h-3.5" /> +91 9811861633
+                    <Phone className="w-3.5 h-3.5" /> {contactDetails.phone}
                   </a>
                 </div>
                 <div className="border-t border-slate-100 pt-4">

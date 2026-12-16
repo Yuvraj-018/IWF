@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { fetchSiteSettings, type SiteSettingsData } from "@/services/settingsService";
+import { CONTACT_DETAILS } from "@/content/siteContent";
 
 export const DEFAULT_SOCIAL_LINKS = {
   facebook: "https://www.facebook.com/islahindia/",
@@ -61,6 +62,13 @@ export function useSiteSettings() {
     demographics: settings.demographic_stats,
     sectorStats: settings.sector_stats,
     outcomesSettings: settings.outcomes_settings,
+    contactOffices: settings.contact_offices?.offices || [],
+    contactPersons: settings.contact_offices?.persons || [],
+    // Main phone/email from the CMS; the organisation's known details until they load.
+    contactDetails: {
+      phone: settings.contact_info?.primaryPhone?.trim() || CONTACT_DETAILS.phone,
+      email: settings.contact_info?.primaryEmail?.trim() || CONTACT_DETAILS.email,
+    },
   };
 }
 

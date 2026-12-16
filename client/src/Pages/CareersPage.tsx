@@ -39,7 +39,7 @@ import {
   type CareerOpening,
   type OpeningIcon,
 } from "@/content/careerOpenings";
-import { CONTACT_DETAILS } from "@/content/siteContent";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useScrollToHash } from "@/hooks/useScrollToHash";
 
 const OPENING_ICONS: Record<OpeningIcon, LucideIcon> = {
@@ -133,6 +133,7 @@ const STANDARD_DEPARTMENTS = ["Programmes", "Healthcare", "Education", "Operatio
 const STANDARD_EXPERIENCES = ["Fresher / Intern", "1–2 Years", "2–5 Years", "5+ Years"];
 
 export default function CareersPage() {
+  const { contactDetails, socialLinks } = useSiteSettings();
   useScrollToHash("career-form");
   // Built-in openings, used to resolve details when the API list doesn't include them.
   const localOpenings = useMemo(() => activeOpenings(), []);
@@ -167,9 +168,8 @@ export default function CareersPage() {
         setOpenings(res.data);
         setTotalPages(res.pagination?.pages || 1);
         setTotalRoles(res.pagination?.total || 0);
-        if (res.data.length > 0 && (!detailId || !res.data.some(o => o.id === detailId))) {
-          setDetailId(res.data[0].id);
-        }
+        // Details stay closed until a role is chosen; close them if that role is no longer listed.
+        setDetailId((cur) => (cur && res.data!.some((o) => o.id === cur) ? cur : null));
       }
       setLoading(false);
     });
@@ -187,9 +187,14 @@ export default function CareersPage() {
     setApplyFor(title);
     scrollToId("career-form");
   };
+  // Clicking the open role again closes its details.
   const viewDetails = (id: string) => {
+    if (detailId === id) {
+      setDetailId(null);
+      return;
+    }
     setDetailId(id);
-    scrollToId("job-details");
+    setTimeout(() => scrollToId("job-details"), 50); // after the details panel renders
   };
 
   return (
@@ -370,9 +375,14 @@ export default function CareersPage() {
                           <button
                             type="button"
                             onClick={() => viewDetails(o.id)}
-                            className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer"
+                            aria-expanded={selected}
+                            className={`px-3 py-2 rounded-lg border text-xs font-semibold transition cursor-pointer ${
+                              selected
+                                ? "border-brand-orange bg-orange-50 text-brand-orange"
+                                : "border-slate-300 bg-white hover:bg-slate-50 text-slate-700"
+                            }`}
                           >
-                            View Details
+                            {selected ? "Hide Details" : "View Details"}
                           </button>
                           <button
                             type="button"
@@ -534,6 +544,29 @@ export default function CareersPage() {
           className="py-10 sm:py-12 bg-white border-b border-slate-100 scroll-mt-20"
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            {/* Don't see a role: shown just above the form it opens */}
+            <div className="mb-8">
+            <div className="rounded-xl border border-slate-200 bg-orange-50/40 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
+              <span className="w-12 h-12 rounded-full bg-white border border-orange-200 text-brand-orange flex items-center justify-center shrink-0">
+                <Briefcase className="w-6 h-6" />
+              </span>
+              <div className="flex-1">
+                <h3 className="text-base sm:text-lg font-semibold text-[#071527]">
+                  Don't see a suitable role?
+                </h3>
+                <p className="text-sm text-slate-600 mt-0.5">
+                  Submit your CV and we'll reach out when a relevant opportunity becomes available.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => apply(GENERAL_APPLICATION)}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#071527] hover:bg-slate-800 text-white text-sm font-semibold transition shrink-0"
+              >
+                Submit Your CV
+              </button>
+            </div>
+            </div>
             <CenterTitle>Application Form</CenterTitle>
             <CareerApplicationForm
               positions={openings.map((o) => o.title)}
@@ -596,30 +629,9 @@ export default function CareersPage() {
           </div>
         </section>
 
-        {/* Don't see a role + contacts */}
+        {/* Careers contacts */}
         <section className="py-10 sm:py-12 bg-white">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-            <div className="rounded-xl border border-slate-200 bg-orange-50/40 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
-              <span className="w-12 h-12 rounded-full bg-white border border-orange-200 text-brand-orange flex items-center justify-center shrink-0">
-                <Briefcase className="w-6 h-6" />
-              </span>
-              <div className="flex-1">
-                <h3 className="text-base sm:text-lg font-semibold text-[#071527]">
-                  Don't see a suitable role?
-                </h3>
-                <p className="text-sm text-slate-600 mt-0.5">
-                  Submit your CV and we'll reach out when a relevant opportunity becomes available.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => apply(GENERAL_APPLICATION)}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#071527] hover:bg-slate-800 text-white text-sm font-semibold transition shrink-0"
-              >
-                Submit Your CV
-              </button>
-            </div>
-
             <div className="rounded-xl border border-slate-200 p-5 sm:p-6 grid sm:grid-cols-2 gap-5">
               <div>
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -627,16 +639,16 @@ export default function CareersPage() {
                 </h4>
                 <div className="flex flex-wrap gap-x-6 gap-y-2 mt-2.5 text-sm">
                   <a
-                    href={`mailto:${CONTACT_DETAILS.email}`}
+                    href={`mailto:${contactDetails.email}`}
                     className="inline-flex items-center gap-2 text-[#071527] hover:text-brand-orange"
                   >
-                    <Mail className="w-4 h-4 text-brand-orange" /> {CONTACT_DETAILS.email}
+                    <Mail className="w-4 h-4 text-brand-orange" /> {contactDetails.email}
                   </a>
                   <a
-                    href={`tel:${CONTACT_DETAILS.phone.replace(/\s/g, "")}`}
+                    href={`tel:${contactDetails.phone.replace(/\s/g, "")}`}
                     className="inline-flex items-center gap-2 text-[#071527] hover:text-brand-orange"
                   >
-                    <Phone className="w-4 h-4 text-brand-orange" /> {CONTACT_DETAILS.phone}
+                    <Phone className="w-4 h-4 text-brand-orange" /> {contactDetails.phone}
                   </a>
                 </div>
               </div>
@@ -648,7 +660,7 @@ export default function CareersPage() {
                   {SOCIALS.map((s) => (
                     <a
                       key={s.label}
-                      href={s.href}
+                      href={(socialLinks as Record<string, string | undefined>)[s.label.toLowerCase()] || s.href}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={s.label}

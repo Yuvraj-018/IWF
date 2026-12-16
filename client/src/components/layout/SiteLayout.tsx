@@ -34,7 +34,6 @@ import {
   X,
   Youtube,
 } from "lucide-react";
-import { CONTACT_DETAILS } from "@/content/siteContent";
 import type { RoleType } from "@/components/forms/RoleFormModal";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 
@@ -566,7 +565,11 @@ export function Header() {
 export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
   const currentLang = useCurrentLanguage();
   const localizedAddress = getLocalizedAddress(currentLang);
-  const { socialLinks } = useSiteSettings();
+  const { socialLinks, contactDetails, contactOffices } = useSiteSettings();
+  // Footer address: the administrative office saved in the CMS (Website Pages → Contact).
+  const footerAddress =
+    contactOffices.find((o) => /administrative/i.test(o.badge))?.address ||
+    "B-144, Abul Fazal Enclave-II, Okhla, New Delhi - 110025, India";
   const quickLinks = [
     ["Home", "/"],
     ["About Us", "/about"],
@@ -768,15 +771,15 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
             <div className="space-y-3 text-white text-sm notranslate" translate="no" dir="ltr">
               <div className="flex gap-2 items-start">
                 <MapPin className="w-4 h-4 mt-0.5 text-brand-orange shrink-0" />
-                <span className="notranslate" dir="ltr" translate="no">B-144, Abul Fazal Enclave-II, Okhla, New Delhi - 110025, India</span>
+                <span className="notranslate" dir="ltr" translate="no">{footerAddress}</span>
               </div>
               <div className="flex gap-2 items-center">
                 <Phone className="w-4 h-4 text-brand-orange shrink-0" />
-                <span className="notranslate" dir="ltr" translate="no">{CONTACT_DETAILS.phone}</span>
+                <span className="notranslate" dir="ltr" translate="no">{contactDetails.phone}</span>
               </div>
               <div className="flex gap-2 items-center">
                 <Mail className="w-4 h-4 text-brand-orange shrink-0" />
-                <span className="notranslate" dir="ltr" translate="no">{CONTACT_DETAILS.email}</span>
+                <span className="notranslate" dir="ltr" translate="no">{contactDetails.email}</span>
               </div>
               <div className="flex gap-2 items-center">
                 <Globe className="w-4 h-4 text-brand-orange shrink-0" />

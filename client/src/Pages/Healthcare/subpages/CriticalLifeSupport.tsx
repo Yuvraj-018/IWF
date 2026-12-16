@@ -1,3 +1,4 @@
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -513,6 +514,8 @@ function ImpactSection() {
 }
 
 function PolicySection() {
+  const { contactDetails, contactOffices } = useSiteSettings();
+  const registered = contactOffices.find((o) => /registered/i.test(o.badge));
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -616,7 +619,7 @@ function PolicySection() {
                   </p>
                 </div>
                 <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                  <span className="font-bold">Registered Office:</span> B-144, Abul Fazal Enclave-II, Okhla, New Delhi, Delhi-110025 • Email: info@iwfindia.org • Website: www.iwfindia.org
+                  <span className="font-bold">Registered Office:</span> {registered?.address || "Bathiya, Darbhanga, Bihar – 847423, India"} • Email: {contactDetails.email} • Website: www.iwfindia.org
                 </div>
               </div>
             )}

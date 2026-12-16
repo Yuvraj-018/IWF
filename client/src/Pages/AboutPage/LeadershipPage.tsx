@@ -330,7 +330,7 @@ function PhotoAvatar({
 }
 
 export default function LeadershipPage() {
-  const { leadershipData } = useSiteSettings();
+  const { leadershipData, contactDetails } = useSiteSettings();
   const [activeModal, setActiveModal] = useState<RoleType | null>(null);
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
 
@@ -1024,11 +1024,11 @@ export default function LeadershipPage() {
                 <span>Contact Us</span>
               </a>
               <a
-                href="mailto:info@iwfindia.org"
+                href={`mailto:${contactDetails.email}`}
                 className="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs px-4 py-2.5 rounded-xl shadow-sm transition"
               >
                 <Mail className="w-3.5 h-3.5" />
-                <span>info@iwfindia.org</span>
+                <span>{contactDetails.email}</span>
               </a>
             </div>
           </div>

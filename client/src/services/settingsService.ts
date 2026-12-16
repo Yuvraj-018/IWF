@@ -1,7 +1,31 @@
 import { apiRequest } from "./apiClient";
 import { clientCache } from "./cacheService";
 
+export interface ContactOffice {
+  id: string;
+  badge: string;
+  city: string;
+  role: string;
+  address: string;
+  inCharge: string;
+  phone: string;
+  email: string;
+  timing: string;
+  mapUrl: string;
+  color: string;
+}
+export interface ContactPersonItem {
+  id: string;
+  name: string;
+  title: string;
+  phone: string;
+  email: string;
+  color: string;
+}
+
 export interface SiteSettingsData {
+  /** Contact page offices and key contact people (CMS → Website Pages → Contact). */
+  contact_offices?: { offices?: ContactOffice[]; persons?: ContactPersonItem[] };
   /** Counted by the backend from the database (news, photos...), never typed in. */
   live_counts?: {
     news?: number;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { CheckCircle2, Loader2, Mail, MessageCircle, Phone, Send, X } from "lucide-react";
 import Turnstile from "@/components/common/Turnstile";
 import { PhoneCodeSelect } from "@/components/forms/PhoneCodeSelect";
@@ -30,6 +31,7 @@ function Err({ msg }: { msg?: string }) {
  * Desktop: a card above the button. Phones: a bottom sheet with a backdrop.
  */
 export function QuickMessageWidget() {
+  const { contactDetails } = useSiteSettings();
   const [open, setOpen] = useState(false);
   const [v, setV] = useState<Fields>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<keyof Fields | "form", string>>>({});
@@ -141,16 +143,16 @@ export function QuickMessageWidget() {
             <div className="px-4 py-3 overflow-y-auto flex-1">
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 mb-3">
                 <a
-                  href="tel:+919811861633"
+                  href={`tel:${contactDetails.phone.replace(/\s+/g, "")}`}
                   className="inline-flex items-center gap-1.5 hover:text-brand-orange"
                 >
-                  <Phone className="w-3.5 h-3.5 text-brand-orange" /> +91 9811861633
+                  <Phone className="w-3.5 h-3.5 text-brand-orange" /> {contactDetails.phone}
                 </a>
                 <a
-                  href="mailto:info@iwfindia.org"
+                  href={`mailto:${contactDetails.email}`}
                   className="inline-flex items-center gap-1.5 hover:text-brand-orange"
                 >
-                  <Mail className="w-3.5 h-3.5 text-brand-orange" /> info@iwfindia.org
+                  <Mail className="w-3.5 h-3.5 text-brand-orange" /> {contactDetails.email}
                 </a>
               </div>
 

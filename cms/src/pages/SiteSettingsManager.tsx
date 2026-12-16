@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../services/api";
 import {
   Building,
@@ -62,16 +62,10 @@ export default function SiteSettingsManager() {
 
   // 1. Organization & Contact Info
   // Filled from the saved setting; empty fields are ones nobody has entered yet.
+  // Only the fields the website reads (see client useContactDetails).
   const [contactInfo, setContactInfo] = useState({
-    foundationName: "",
-    tagline: "",
-    darbhangaOffice: "",
-    delhiOffice: "",
     primaryPhone: "",
-    helplinePhone: "",
-    whatsappNumber: "",
     primaryEmail: "",
-    emergencyEmail: "",
   });
 
   const [socialLinks, setSocialLinks] = useState({
@@ -111,7 +105,11 @@ export default function SiteSettingsManager() {
     api.getSettings({ force })
       .then((res) => {
         if (res.success && res.data) {
-          if (res.data.contact_info) setContactInfo((prev) => ({ ...prev, ...res.data.contact_info }));
+          if (res.data.contact_info)
+            setContactInfo({
+              primaryPhone: res.data.contact_info.primaryPhone || "",
+              primaryEmail: res.data.contact_info.primaryEmail || "",
+            });
           if (res.data.social_links) setSocialLinks((prev) => ({ ...prev, ...res.data.social_links }));
           if (res.data.statutory_reports?.reports) setStatutoryReports(res.data.statutory_reports.reports);
           if (Array.isArray(res.data.announcements?.items)) setAnnouncements(res.data.announcements.items);
@@ -338,8 +336,8 @@ export default function SiteSettingsManager() {
                   <Building className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[#071527]">Institutional Identity &amp; Helplines</h3>
-                  <p className="text-xs text-slate-500">Official registered foundation details and emergency contacts</p>
+                  <h3 className="text-sm font-bold text-[#071527]">Main Phone &amp; Email</h3>
+                  <p className="text-xs text-slate-500">The contact details shown across the website</p>
                 </div>
               </div>
               <button
@@ -353,48 +351,13 @@ export default function SiteSettingsManager() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Organization Legal Name</label>
-                <input
-                  type="text"
-                  value={contactInfo.foundationName}
-                  onChange={(e) => setContactInfo({ ...contactInfo, foundationName: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-semibold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
+              <p className="md:col-span-2 text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                Shown in the top bar, footer, chat widget and Careers page. Office addresses and key contact people
+                are edited on the <Link to="/cms/pages/contact" className="font-bold text-[#f97316] hover:underline">Contact page</Link>.
+              </p>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Official Tagline</label>
-                <input
-                  type="text"
-                  value={contactInfo.tagline}
-                  onChange={(e) => setContactInfo({ ...contactInfo, tagline: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-semibold focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block text-slate-700 font-bold mb-1">Registered Headquarters Address (Darbhanga)</label>
-                <input
-                  type="text"
-                  value={contactInfo.darbhangaOffice}
-                  onChange={(e) => setContactInfo({ ...contactInfo, darbhangaOffice: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-medium focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block text-slate-700 font-bold mb-1">National Liaison Office (New Delhi)</label>
-                <input
-                  type="text"
-                  value={contactInfo.delhiOffice}
-                  onChange={(e) => setContactInfo({ ...contactInfo, delhiOffice: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-medium focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Primary Reception Phone</label>
+                <label className="block text-slate-700 font-bold mb-1">Main phone number</label>
                 <input
                   type="text"
                   value={contactInfo.primaryPhone}
@@ -404,27 +367,7 @@ export default function SiteSettingsManager() {
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Helpline &amp; Support Phone</label>
-                <input
-                  type="text"
-                  value={contactInfo.helplinePhone}
-                  onChange={(e) => setContactInfo({ ...contactInfo, helplinePhone: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-medium focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">WhatsApp Emergency Helpline</label>
-                <input
-                  type="text"
-                  value={contactInfo.whatsappNumber}
-                  onChange={(e) => setContactInfo({ ...contactInfo, whatsappNumber: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-medium focus:bg-white focus:border-[#f97316] outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Primary Email Address</label>
+                <label className="block text-slate-700 font-bold mb-1">Main email address</label>
                 <input
                   type="email"
                   value={contactInfo.primaryEmail}

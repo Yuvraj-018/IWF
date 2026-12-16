@@ -11,6 +11,7 @@ import {
   Sprout, Handshake, ChevronRight, Home, ExternalLink
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { Footer, Header, NotificationTicker, RoleFormModal, UtilityBar } from "@/components/layout/SiteLayout";
 import type { RoleType } from "@/components/forms/RoleFormModal";
 import contactHandsImg from "@/assets/contact-hands-hero.jpg";
@@ -33,112 +34,29 @@ import { INDIAN_STATES } from "@/content/locations";
 
 // ─── Data from Contact Page Structure Specification ───────────────────────────
 
-const OFFICES = [
-  {
-    number: "01",
-    type: "REGISTERED OFFICE",
-    city: "Darbhanga, Bihar",
-    address: "Bathiya, Darbhanga, Bihar – 847423, India",
-    role: "Official registered address of ISLAH Welfare Foundation.",
-    inCharge: "Mr. Md. Azizullah",
-    phone: "+91 9811861633",
-    email: "info@iwfindia.org",
-    timing: "Mon–Fri: 10:00 AM – 4:00 PM",
-    badge: "REGISTERED OFFICE",
-    badgeCls: "bg-emerald-700 text-white",
-    iconBg: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    themeColor: "#15803d",
-    mapUrl:
-      "https://www.google.com/maps/place/26%C2%B009'43.0%22N+86%C2%B011'29.2%22E/@26.1619444,86.1888695,17z/data=!3m1!4b1!4m4!3m3!8m2!3d26.1619444!4d86.1914444?hl=en&entry=ttu&g_ep=EgoyMDI2MTAwNy4wIKXMDSoASAFQAw%3D%3D",
-  },
-  {
-    number: "02",
-    type: "ADMINISTRATIVE OFFICE",
-    city: "New Delhi, Delhi",
-    address: "B-144, Abul Fazal Enclave-II, Okhla, New Delhi, Delhi – 110025, India",
-    role: "Central office for day-to-day administration, coordination and organisational operations.",
-    inCharge: "Er. Nasera Firdausi",
-    phone: "+91 9811861633",
-    email: "info@iwfindia.org",
-    timing: "Mon–Fri: 9:00 AM – 5:00 PM",
-    badge: "ADMINISTRATIVE OFFICE",
-    badgeCls: "bg-purple-700 text-white",
-    iconBg: "bg-purple-50 text-purple-700 border-purple-200",
-    themeColor: "#7c3aed",
-    mapUrl:
-      "https://www.google.com/maps/place/28%C2%B032'55.5%22N+77%C2%B018'10.3%22E/@28.54875,77.3002862,17z/data=!3m1!4b1!4m4!3m3!8m2!3d28.54875!4d77.3028611?hl=en&entry=ttu&g_ep=EgoyMDI2MTAwNy4wIKXMDSoASAFQAw%3D%3D",
-  },
-  {
-    number: "03",
-    type: "REGIONAL OFFICE – BIHAR",
-    city: "Patna, Bihar",
-    address: "Sector-B, New Azimabad Colony, Patna, Bihar – 800006, India",
-    role: "Regional coordination and programme support for Bihar.",
-    inCharge: "Mr. Md. Sharique",
-    phone: "+91 9811861633",
-    email: "info@iwfindia.org",
-    timing: "Mon–Fri: 10:00 AM – 4:00 PM",
-    badge: "REGIONAL OFFICE – BIHAR",
-    badgeCls: "bg-blue-600 text-white",
-    iconBg: "bg-blue-50 text-blue-700 border-blue-200",
-    themeColor: "#1d4ed8",
-    mapUrl:
-      "https://www.google.com/maps/place/25%C2%B036'35.4%22N+85%C2%B011'16.2%22E/@25.6098246,85.1852633,17z/data=!3m1!4b1!4m4!3m3!8m2!3d25.6098246!4d85.1878382?hl=en&entry=ttu&g_ep=EgoyMDI2MTAwNy4wIKXMDSoASAFQAw%3D%3D",
-  },
-  {
-    number: "04",
-    type: "REGIONAL OFFICE – UTTAR PRADESH",
-    city: "Meerut, Uttar Pradesh",
-    address: "Sisoli, Garh Road, Meerut, Uttar Pradesh – 250004, India",
-    role: "Regional coordination and programme support for Uttar Pradesh.",
-    inCharge: "Mr. Md. Irshad Ali",
-    phone: "+91 9811861633",
-    email: "info@iwfindia.org",
-    timing: "Mon–Fri: 10:00 AM – 4:00 PM",
-    badge: "REGIONAL OFFICE – U.P.",
-    badgeCls: "bg-amber-600 text-white",
-    iconBg: "bg-amber-50 text-amber-700 border-amber-200",
-    themeColor: "#d97706",
-    mapUrl:
-      "https://www.google.com/maps/place/28%C2%B055'01.0%22N+77%C2%B048'13.3%22E/@28.9169316,77.8011315,17z/data=!3m1!4b1!4m4!3m3!8m2!3d28.9169316!4d77.8037064?hl=en&entry=ttu&g_ep=EgoyMDI2MTAwNy4wIKXMDSoASAFQAw%3D%3D",
-  },
-];
-
-const CONTACT_PERSONS = [
-  {
-    number: "01",
-    name: "Er. Nasera Firdausi",
-    title: "Acting Chairman",
-    initials: "NF",
-    color: "#2563eb",
-    bg: "bg-blue-50",
-    badgeCls: "bg-blue-100 text-blue-800 border-blue-200",
-    phone: "+91 9811861633",
-    email: "chairman@iwfindia.org",
-  },
-  {
-    number: "02",
-    name: "Er. Md. Ejazullah",
-    title: "Secretary",
-    initials: "ME",
-    color: "#16a34a",
-    bg: "bg-emerald-50",
-    badgeCls: "bg-emerald-100 text-emerald-800 border-emerald-200",
-    phone: "+91 9811861633",
-    email: "secretary@iwfindia.org",
-  },
-  {
-    number: "03",
-    name: "Mr. Md. Azizullah",
-    title: "Treasurer",
-    initials: "MA",
-    color: "#ea580c",
-    bg: "bg-amber-50",
-    badgeCls: "bg-amber-100 text-amber-800 border-amber-200",
-    phone: "+91 9811861633",
-    email: "treasurer@iwfindia.org",
-  },
-];
+// Offices and key contacts come from the CMS (Website Pages → Contact, setting "contact_offices").
+const OFFICE_THEME: Record<string, { badgeCls: string; avatarBg: string; hex: string; personBadge: string }> = {
+  green: { badgeCls: "bg-emerald-700 text-white", avatarBg: "bg-emerald-50", hex: "#16a34a", personBadge: "bg-emerald-100 text-emerald-800 border-emerald-200" },
+  purple: { badgeCls: "bg-purple-700 text-white", avatarBg: "bg-purple-50", hex: "#7c3aed", personBadge: "bg-purple-100 text-purple-800 border-purple-200" },
+  blue: { badgeCls: "bg-blue-600 text-white", avatarBg: "bg-blue-50", hex: "#2563eb", personBadge: "bg-blue-100 text-blue-800 border-blue-200" },
+  amber: { badgeCls: "bg-amber-600 text-white", avatarBg: "bg-amber-50", hex: "#ea580c", personBadge: "bg-amber-100 text-amber-800 border-amber-200" },
+  rose: { badgeCls: "bg-rose-600 text-white", avatarBg: "bg-rose-50", hex: "#e11d48", personBadge: "bg-rose-100 text-rose-800 border-rose-200" },
+  teal: { badgeCls: "bg-teal-600 text-white", avatarBg: "bg-teal-50", hex: "#0d9488", personBadge: "bg-teal-100 text-teal-800 border-teal-200" },
+};
+const themeOf = (c?: string) => OFFICE_THEME[c || ""] || OFFICE_THEME.blue;
+const initialsOf = (name: string) =>
+  name
+    .replace(/^(Mr|Mrs|Ms|Dr|Er|Prof)\.?\s+/i, "") // titles, not "Md." which is part of the name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+/** "Registered Office — Darbhanga" style label for the contact form's office list. */
+const officeOption = (o: { badge: string; city: string }) => {
+  const kind = o.badge.split("–")[0].split("-")[0].trim().toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+  return `${kind} — ${o.city.split(",")[0].trim()}`;
+};
 
 const ENQUIRY_TYPES = [
   "General Enquiry",
@@ -155,12 +73,6 @@ const ENQUIRY_TYPES = [
   "Other",
 ] as const;
 
-const REGIONAL_OFFICES_OPTIONS = [
-  "Registered Office — Darbhanga",
-  "Administrative Office — New Delhi",
-  "Regional Office — Patna",
-  "Regional Office — Meerut",
-];
 
 const VISUAL_SELECTOR_OPTIONS = [
   { label: "Partnership", icon: "🤝", value: "Partnership" },
@@ -242,6 +154,8 @@ function FieldError({ msg }: { msg?: string }) {
 // ─── Contact Form Component ───────────────────────────────────────────────────
 
 function ContactForm() {
+  const { contactOffices } = useSiteSettings();
+  const officeOptions = contactOffices.map(officeOption);
   const [submitted, setSubmitted] = useState(false);
   const [submissionReference, setSubmissionReference] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -573,7 +487,7 @@ function ContactForm() {
                     className={inputCls + " cursor-pointer bg-white"}
                   >
                     <option value="">Select an office</option>
-                    {REGIONAL_OFFICES_OPTIONS.map((office) => (
+                    {officeOptions.map((office) => (
                       <option key={office} value={office}>
                         {office}
                       </option>
@@ -702,6 +616,7 @@ function ContactForm() {
 // ─── Main Contact Page Component ──────────────────────────────────────────────
 
 export default function ContactPage() {
+  const { contactOffices: offices, contactPersons, contactDetails } = useSiteSettings();
   const [activeModal, setActiveModal] = useState<RoleType | null>(null);
 
   useEffect(() => {
@@ -749,7 +664,7 @@ export default function ContactPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-md">
             {/* Card 1: Call Us */}
             <a
-              href="tel:+919811861633"
+              href={`tel:${contactDetails.phone.replace(/\s+/g, "")}`}
               className="bg-slate-50 hover:bg-orange-50 border border-slate-200/80 hover:border-brand-orange/40 rounded-xl p-3 flex items-center gap-3 transition group"
             >
               <div className="w-9 h-9 rounded-full bg-brand-orange/10 text-brand-orange flex items-center justify-center shrink-0">
@@ -757,12 +672,12 @@ export default function ContactPage() {
               </div>
               <div>
                 <h4 className="text-xs font-bold text-slate-900 group-hover:text-brand-orange transition-colors">Call Us</h4>
-                <p className="text-[11px] text-slate-500 font-medium notranslate" dir="ltr" translate="no">+91 9811861633</p>
+                <p className="text-[11px] text-slate-500 font-medium notranslate" dir="ltr" translate="no">{contactDetails.phone}</p>
               </div>
             </a>
             {/* Card 2: Email Us */}
             <a
-              href="mailto:info@iwfindia.org"
+              href={`mailto:${contactDetails.email}`}
               className="bg-slate-50 hover:bg-sky-50 border border-slate-200/80 hover:border-sky-400/40 rounded-xl p-3 flex items-center gap-3 transition group"
             >
               <div className="w-9 h-9 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
@@ -770,7 +685,7 @@ export default function ContactPage() {
               </div>
               <div className="min-w-0">
                 <h4 className="text-xs font-bold text-slate-900 group-hover:text-sky-700 transition-colors">Email Us</h4>
-                <p className="text-[11px] text-slate-500 font-medium truncate" title="info@iwfindia.org">info@iwfindia.org</p>
+                <p className="text-[11px] text-slate-500 font-medium truncate" title={contactDetails.email}>{contactDetails.email}</p>
               </div>
             </a>
             {/* Card 3: Visit Us */}
@@ -829,6 +744,7 @@ export default function ContactPage() {
             </div>
 
         {/* ─── Section 2: Our Offices (Four Offices in Exact Order) ───────────── */}
+        {offices.length > 0 && (
         <section id="offices" className="py-10 sm:py-14 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-12">
@@ -847,9 +763,9 @@ export default function ContactPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-              {OFFICES.map((office) => (
+              {offices.map((office, idx) => (
                 <div
-                  key={office.number}
+                  key={office.id}
                   className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 flex flex-col justify-between hover:shadow-md hover:-translate-y-0.5 transition-all notranslate address-fixed"
                   translate="no"
                   dir="ltr"
@@ -858,10 +774,10 @@ export default function ContactPage() {
                     {/* Number Badge & Type */}
                     <div className="flex items-center justify-between gap-2 mb-3">
                       <span className="font-mono font-black text-xs px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 border border-slate-200">
-                        {office.number}
+                        {String(idx + 1).padStart(2, "0")}
                       </span>
                       <span
-                        className={`text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${office.badgeCls}`}
+                        className={`text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${themeOf(office.color).badgeCls}`}
                       >
                         {office.badge}
                       </span>
@@ -891,7 +807,7 @@ export default function ContactPage() {
 
                   {/* Contact Links, Timing & Directions Button */}
                   <div className="pt-3 border-t border-slate-100 space-y-2 text-xs">
-                    <div className="flex items-center gap-1.5">
+                    {office.phone && <div className="flex items-center gap-1.5">
                       <Phone className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                       <a
                         href={`tel:${office.phone.replace(/\s+/g, "")}`}
@@ -901,8 +817,8 @@ export default function ContactPage() {
                       >
                         {office.phone}
                       </a>
-                    </div>
-                    <div className="flex items-center gap-1.5">
+                    </div>}
+                    {office.email && <div className="flex items-center gap-1.5">
                       <Mail className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                       <a
                         href={`mailto:${office.email}`}
@@ -910,14 +826,14 @@ export default function ContactPage() {
                       >
                         {office.email}
                       </a>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-slate-500">
+                    </div>}
+                    {office.timing && <div className="flex items-center gap-1.5 text-slate-500">
                       <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span className="text-[11px]">{office.timing}</span>
-                    </div>
+                    </div>}
 
                     <a
-                      href={office.mapUrl}
+                      href={office.mapUrl || `https://www.google.com/maps/search/${encodeURIComponent(office.address)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="mt-2 w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-50 hover:bg-[#071527] text-slate-800 hover:text-white border border-slate-200 transition-all font-bold text-xs group"
@@ -931,8 +847,10 @@ export default function ContactPage() {
             </div>
           </div>
         </section>
+        )}
 
         {/* ─── Section 3: Key Contact Persons ─────────────────────────────────────── */}
+        {contactPersons.length > 0 && (
         <section className="py-10 sm:py-12 bg-slate-50 border-y border-slate-200/80">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <div className="text-center mb-8">
@@ -948,25 +866,25 @@ export default function ContactPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {CONTACT_PERSONS.map((person) => (
+              {contactPersons.map((person) => (
                 <div
-                  key={person.name}
+                  key={person.id}
                   className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 hover:shadow-md hover:-translate-y-0.5 transition-all text-center flex flex-col items-center justify-between"
                 >
                   <div className="w-full">
                     {/* Avatar Initials Circle */}
                     <div
-                      className={`w-14 h-14 rounded-full ${person.bg} border-2 flex items-center justify-center mx-auto mb-3 text-base font-bold`}
-                      style={{ color: person.color, borderColor: `${person.color}30` }}
+                      className={`w-14 h-14 rounded-full ${themeOf(person.color).avatarBg} border-2 flex items-center justify-center mx-auto mb-3 text-base font-bold`}
+                      style={{ color: themeOf(person.color).hex, borderColor: `${themeOf(person.color).hex}30` }}
                     >
-                      {person.initials}
+                      {initialsOf(person.name)}
                     </div>
 
                     <h3 className="font-extrabold text-slate-900 text-base">{person.name}</h3>
 
                     <div className="mt-1.5 mb-4">
                       <span
-                        className={`inline-block text-[11px] font-bold px-3 py-0.5 rounded-full border ${person.badgeCls}`}
+                        className={`inline-block text-[11px] font-bold px-3 py-0.5 rounded-full border ${themeOf(person.color).personBadge}`}
                       >
                         {person.title}
                       </span>
@@ -996,6 +914,7 @@ export default function ContactPage() {
             </div>
           </div>
         </section>
+        )}
 
         {/* ─── Section 4: Send Us a Message + Sidebar ─────────────────────────────── */}
         <section id="send-message" className="py-10 sm:py-14 bg-white">
@@ -1013,7 +932,7 @@ export default function ContactPage() {
                   </h4>
                   <div className="space-y-3">
                     <a
-                      href="tel:+919811861633"
+                      href={`tel:${contactDetails.phone.replace(/\s+/g, "")}`}
                       className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 transition group"
                     >
                       <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-700 flex items-center justify-center shrink-0 border border-sky-100">
@@ -1022,13 +941,13 @@ export default function ContactPage() {
                       <div>
                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">PHONE</p>
                         <p className="text-xs font-bold text-slate-800 group-hover:text-sky-700 transition-colors notranslate" dir="ltr" translate="no">
-                          +91 9811861633
+                          {contactDetails.phone}
                         </p>
                       </div>
                     </a>
 
                     <a
-                      href="mailto:info@iwfindia.org"
+                      href={`mailto:${contactDetails.email}`}
                       className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 transition group"
                     >
                       <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100">
@@ -1037,7 +956,7 @@ export default function ContactPage() {
                       <div>
                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">EMAIL</p>
                         <p className="text-xs font-bold text-slate-800 group-hover:text-emerald-700 transition-colors truncate">
-                          info@iwfindia.org
+                          {contactDetails.email}
                         </p>
                       </div>
                     </a>
