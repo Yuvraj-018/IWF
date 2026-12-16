@@ -110,6 +110,13 @@ export default function DashboardOverview() {
     };
   })();
 
+  // Items waiting for a staff decision, counted by the backend per queue.
+  const queue = {
+    membership: 0, volunteers: 0, partners: 0, content: 0, expenses: 0, total: 0,
+    ...(dbStats?.approvalQueue || {}),
+  } as Record<"membership" | "volunteers" | "partners" | "content" | "expenses" | "total", number>;
+  const net = Number(financeData?.monthlyFinancialSummary?.netBalance ?? 0);
+
   // 1. Donations and expenses per day / week / month of the selected period
   const donationOverviewData = (financeData?.donationTrends?.data || []).map((d: any) => ({
     month: d.label,
@@ -188,7 +195,7 @@ export default function DashboardOverview() {
           ═════════════════════════════════════════════════════════════ */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
         {/* Card 1: Total Donations */}
-        <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between">
+        <Link to="/finance/transactions" className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-md hover:border-[#f97316]/50 cursor-pointer transition flex flex-col justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-orange-50 text-[#f97316] border border-orange-200/50 flex items-center justify-center shrink-0">
               <Heart className="w-4 h-4 fill-[#f97316]" />
@@ -202,10 +209,10 @@ export default function DashboardOverview() {
               <DeltaBadge delta={financeData?.kpis?.totalDonationsDelta} size="sm" />
             </div>
           </div>
-        </div>
+        </Link>
 
         {/* Card 2: Active Members */}
-        <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between">
+        <Link to="/membership" className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-md hover:border-[#f97316]/50 cursor-pointer transition flex flex-col justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-200/50 flex items-center justify-center shrink-0">
               <Users className="w-4 h-4" />
@@ -216,32 +223,32 @@ export default function DashboardOverview() {
             <h3 className="text-xl font-black text-slate-900 tracking-tight">{Number(dbStats?.totalMembers || 0).toLocaleString("en-IN")}</h3>
             <div className="flex items-center justify-between mt-1">
               <span className="text-[11px] text-slate-400">
-                {dbStats?.period ? `+${dbStats.period.members} in period · ` : ""}{Number(dbStats?.pendingMembership || 0)} pending
+                {dbStats?.period ? `+${dbStats.period.members} in period · ` : ""}{Number(queue.membership)} pending
               </span>
             </div>
           </div>
-        </div>
+        </Link>
 
         {/* Card 3: Active Volunteers */}
-        <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between">
+        <Link to="/volunteers/applications" className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-md hover:border-[#f97316]/50 cursor-pointer transition flex flex-col justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 border border-purple-200/50 flex items-center justify-center shrink-0">
               <UserCheck className="w-4 h-4" />
             </div>
-            <span className="text-xs font-semibold text-slate-600">Volunteers on Record</span>
+            <span className="text-xs font-semibold text-slate-600">Volunteers &amp; Mentors</span>
           </div>
           <div className="mt-3">
-            <h3 className="text-xl font-black text-slate-900 tracking-tight">{Number(dbStats?.pendingVolunteers || 0).toLocaleString("en-IN")}</h3>
+            <h3 className="text-xl font-black text-slate-900 tracking-tight">{Number(dbStats?.volunteersOnRecord ?? dbStats?.pendingVolunteers ?? 0).toLocaleString("en-IN")}</h3>
             <div className="flex items-center justify-between mt-1">
               <span className="text-[11px] text-slate-400">
                 {dbStats?.period ? `+${dbStats.period.volunteers} applied in period` : "Volunteer applications not archived"}
               </span>
             </div>
           </div>
-        </div>
+        </Link>
 
         {/* Card 4: Ongoing Programmes */}
-        <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between">
+        <Link to="/programmes/initiatives" className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-md hover:border-[#f97316]/50 cursor-pointer transition flex flex-col justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-200/50 flex items-center justify-center shrink-0">
               <ClipboardList className="w-4 h-4" />
@@ -254,10 +261,10 @@ export default function DashboardOverview() {
               <span className="text-[11px] font-medium text-slate-400">{programmes.completed} completed</span>
             </div>
           </div>
-        </div>
+        </Link>
 
         {/* Card 5: Pending Approvals */}
-        <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between">
+        <a href="#pending-approvals" onClick={(e) => { e.preventDefault(); document.getElementById("pending-approvals")?.scrollIntoView({ behavior: "smooth", block: "center" }); }} className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-md hover:border-[#f97316]/50 cursor-pointer transition flex flex-col justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 border border-rose-200/50 flex items-center justify-center shrink-0">
               <FileText className="w-4 h-4" />
@@ -265,15 +272,17 @@ export default function DashboardOverview() {
             <span className="text-xs font-semibold text-slate-600">Pending Approvals</span>
           </div>
           <div className="mt-3">
-            <h3 className="text-xl font-black text-slate-900 tracking-tight">{dbStats?.pendingApplications ?? 0}</h3>
+            <h3 className="text-xl font-black text-slate-900 tracking-tight">{queue.total}</h3>
             <div className="flex items-center justify-between mt-1">
-              <span className="text-[11px] font-bold text-rose-600">Applications &amp; memberships pending</span>
+              <span className={`text-[11px] font-bold ${queue.total ? "text-rose-600" : "text-slate-400"}`}>
+                {queue.total ? "Waiting for review · see list below" : "Nothing waiting"}
+              </span>
             </div>
           </div>
-        </div>
+        </a>
 
         {/* Card 6: Recorded income less spend (spec: never call this "available funds") */}
-        <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between">
+        <Link to="/finance/reports" className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-md hover:border-[#f97316]/50 cursor-pointer transition flex flex-col justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-200/50 flex items-center justify-center shrink-0">
               <Landmark className="w-4 h-4" />
@@ -286,7 +295,7 @@ export default function DashboardOverview() {
               <span className="text-[11px] font-medium text-slate-500">Recorded this period · not a bank balance</span>
             </div>
           </div>
-        </div>
+        </Link>
       </div>
 
       {/* ═════════════════════════════════════════════════════════════
@@ -349,34 +358,34 @@ export default function DashboardOverview() {
 
           <div className="grid grid-cols-3 gap-2 text-center my-auto">
             {/* Total Income */}
-            <div className="p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-100 flex flex-col items-center justify-center">
+            <Link to="/finance/transactions" className="p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-100 flex flex-col items-center justify-center hover:ring-2 hover:ring-[#f97316]/30 transition">
               <div className="w-7 h-7 rounded-md bg-emerald-600 text-white flex items-center justify-center mb-1.5 shadow-2xs">
                 <Coins className="w-3.5 h-3.5" />
               </div>
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Total Income</span>
               <p className="text-xs font-black text-slate-900 mt-0.5">{financeData?.monthlyFinancialSummary?.formattedIncome || "₹ 0"}</p>
               <span className="mt-0.5"><DeltaBadge delta={financeData?.monthlyFinancialSummary?.incomeDelta} size="sm" /></span>
-            </div>
+            </Link>
 
             {/* Total Expenses */}
-            <div className="p-2.5 rounded-lg bg-rose-50/60 border border-rose-100 flex flex-col items-center justify-center">
+            <Link to="/finance/expenses" className="p-2.5 rounded-lg bg-rose-50/60 border border-rose-100 flex flex-col items-center justify-center hover:ring-2 hover:ring-[#f97316]/30 transition">
               <div className="w-7 h-7 rounded-md bg-rose-600 text-white flex items-center justify-center mb-1.5 shadow-2xs">
                 <Wallet className="w-3.5 h-3.5" />
               </div>
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Total Expenses</span>
               <p className="text-xs font-black text-slate-900 mt-0.5">{financeData?.monthlyFinancialSummary?.formattedExpenses || "₹ 0"}</p>
               <span className="mt-0.5"><DeltaBadge delta={financeData?.monthlyFinancialSummary?.expenseDelta} goodWhenUp={false} size="sm" /></span>
-            </div>
+            </Link>
 
             {/* Net Balance */}
-            <div className="p-2.5 rounded-lg bg-blue-50/60 border border-blue-100 flex flex-col items-center justify-center">
+            <Link to="/finance/reports" className="p-2.5 rounded-lg bg-blue-50/60 border border-blue-100 flex flex-col items-center justify-center hover:ring-2 hover:ring-[#f97316]/30 transition">
               <div className="w-7 h-7 rounded-md bg-blue-600 text-white flex items-center justify-center mb-1.5 shadow-2xs">
                 <Scale className="w-3.5 h-3.5" />
               </div>
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Net Balance</span>
               <p className="text-xs font-black text-slate-900 mt-0.5">{financeData?.monthlyFinancialSummary?.formattedNetBalance || (financeData?.kpis?.totalDonations?.formatted || (dbStats?.totalDonations != null ? "₹ " + Number(dbStats.totalDonations).toLocaleString("en-IN") : "₹ 0"))}</p>
-              <span className="text-[10px] font-bold text-blue-600 mt-0.5">Surplus</span>
-            </div>
+              <span className={`text-[10px] font-bold mt-0.5 ${net < 0 ? "text-rose-600" : "text-blue-600"}`}>{net < 0 ? "Deficit" : net > 0 ? "Surplus" : "Break-even"}</span>
+            </Link>
           </div>
 
           <div className="mt-3 bg-blue-50/70 border border-blue-200/60 rounded-md p-2 flex items-center gap-1.5 text-[11px] text-blue-800 font-medium">
@@ -387,7 +396,13 @@ export default function DashboardOverview() {
 
         {/* Col 3: Donations by Category (3 cols on lg) */}
         <div className="lg:col-span-3 bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs flex flex-col justify-between">
-          <h3 className="text-sm font-bold text-slate-900 pb-2">Donations by Category</h3>
+          <div className="flex items-center justify-between pb-2">
+            <h3 className="text-sm font-bold text-slate-900">Donations by Category</h3>
+            <Link to="/finance/transactions" className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-0.5">
+              <span>View All</span>
+              <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
 
           {categoryData.length === 0 ? (
             <p className="text-xs text-slate-400 text-center my-auto py-8">No donations recorded in {period.label.toLowerCase()}.</p>
@@ -520,7 +535,7 @@ export default function DashboardOverview() {
           ═════════════════════════════════════════════════════════════ */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Col 1: Pending Approvals (3 cols) */}
-        <div className="lg:col-span-3 bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs flex flex-col justify-between">
+        <div id="pending-approvals" className="lg:col-span-3 bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs flex flex-col justify-between scroll-mt-24">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
             <h3 className="text-sm font-bold text-slate-900">Pending Approvals</h3>
             <Link to="/applications" className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-0.5">
@@ -531,15 +546,15 @@ export default function DashboardOverview() {
 
           <div className="space-y-2.5 my-2">
             {/* Item 1: Membership Applications */}
-            <Link to="/applications" className="flex items-center justify-between p-2 rounded-md hover:bg-slate-50 transition">
+            <Link to="/membership/applications" className="flex items-center justify-between p-2 rounded-md hover:bg-slate-50 transition">
               <div className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center">
                   <Users className="w-3.5 h-3.5" />
                 </div>
                 <span className="text-xs font-semibold text-slate-700">Membership Applications</span>
               </div>
-              <span className="w-5 h-5 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center shadow-2xs">
-                8
+              <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center shadow-2xs ${queue.membership ? "bg-red-600 text-white" : "bg-slate-100 text-slate-400"}`}>
+                {queue.membership}
               </span>
             </Link>
 
@@ -551,8 +566,8 @@ export default function DashboardOverview() {
                 </div>
                 <span className="text-xs font-semibold text-slate-700">Volunteer Applications</span>
               </div>
-              <span className="w-5 h-5 rounded-full bg-orange-500 text-white text-[11px] font-bold flex items-center justify-center shadow-2xs">
-                5
+              <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center shadow-2xs ${queue.volunteers ? "bg-orange-500 text-white" : "bg-slate-100 text-slate-400"}`}>
+                {queue.volunteers}
               </span>
             </Link>
 
@@ -564,21 +579,21 @@ export default function DashboardOverview() {
                 </div>
                 <span className="text-xs font-semibold text-slate-700">Partner &amp; Sponsor Enquiries</span>
               </div>
-              <span className="w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center shadow-2xs">
-                4
+              <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center shadow-2xs ${queue.partners ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-400"}`}>
+                {queue.partners}
               </span>
             </Link>
 
             {/* Item 4: Content for Publication */}
-            <Link to="/news" className="flex items-center justify-between p-2 rounded-md hover:bg-slate-50 transition">
+            <Link to="/cms/approvals" className="flex items-center justify-between p-2 rounded-md hover:bg-slate-50 transition">
               <div className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center">
                   <FileText className="w-3.5 h-3.5" />
                 </div>
                 <span className="text-xs font-semibold text-slate-700">Content for Publication</span>
               </div>
-              <span className="w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center shadow-2xs">
-                6
+              <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center shadow-2xs ${queue.content ? "bg-amber-500 text-white" : "bg-slate-100 text-slate-400"}`}>
+                {queue.content}
               </span>
             </Link>
 
@@ -590,8 +605,8 @@ export default function DashboardOverview() {
                 </div>
                 <span className="text-xs font-semibold text-slate-700">Expense Approvals</span>
               </div>
-              <span className="w-5 h-5 rounded-full bg-purple-600 text-white text-[11px] font-bold flex items-center justify-center shadow-2xs">
-                3
+              <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center shadow-2xs ${queue.expenses ? "bg-purple-600 text-white" : "bg-slate-100 text-slate-400"}`}>
+                {queue.expenses}
               </span>
             </Link>
           </div>
@@ -601,7 +616,7 @@ export default function DashboardOverview() {
         <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
             <h3 className="text-sm font-bold text-slate-900">Programmes &amp; Impact</h3>
-            <Link to="/programmes" className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-0.5">
+            <Link to="/programmes/initiatives" className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-0.5">
               <span>View All</span>
               <ArrowRight className="w-3 h-3" />
             </Link>
@@ -612,7 +627,7 @@ export default function DashboardOverview() {
               <p className="text-xs text-slate-400 py-4">No active initiatives yet. Progress appears here once programme updates are approved.</p>
             ) : (
               programmes.bySector.map((sec) => (
-                <div key={sec.code} className="space-y-1">
+                <Link key={sec.code} to={`/programmes/initiatives?sector=${sec.code}`} className="block space-y-1 rounded-md p-1 -m-1 hover:bg-slate-50">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-slate-700">{sec.name}</span>
                     <span className="font-bold text-slate-900">
@@ -622,7 +637,7 @@ export default function DashboardOverview() {
                   <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                     <div className="bg-teal-600 h-full rounded-full" style={{ width: `${sec.avg}%` }} />
                   </div>
-                </div>
+                </Link>
               ))
             )}
           </div>
@@ -672,7 +687,7 @@ export default function DashboardOverview() {
         <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
             <h3 className="text-sm font-bold text-slate-900">Recent Activity</h3>
-            <Link to="/finance" className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-0.5">
+            <Link to="/finance/transactions" className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-0.5">
               <span>View All</span>
               <ArrowRight className="w-3 h-3" />
             </Link>
@@ -685,7 +700,11 @@ export default function DashboardOverview() {
               (financeData.recentActivity as any[]).slice(0, 5).map((act) => {
                 const Icon = act.icon === "heart" ? Heart : act.icon === "receipt" ? FileText : act.icon === "expense" ? Receipt : act.icon === "sync" ? Landmark : Wallet;
                 return (
-                  <div key={act.id} className="flex items-start gap-2.5">
+                  <Link
+                    key={act.id}
+                    to={act.icon === "receipt" ? "/finance/receipts" : act.icon === "expense" ? "/finance/expenses" : act.icon === "sync" ? "/finance/reconciliation" : "/finance/transactions"}
+                    className="flex items-start gap-2.5 rounded-md p-1 -m-1 hover:bg-slate-50"
+                  >
                     <div className="w-6 h-6 rounded-md bg-orange-50 text-[#f97316] flex items-center justify-center shrink-0 mt-0.5">
                       <Icon className="w-3 h-3" />
                     </div>
@@ -694,7 +713,7 @@ export default function DashboardOverview() {
                       <p className="text-[11px] text-slate-600 truncate">{act.subtitle}</p>
                       <p className="text-[10px] text-slate-400">{act.timeAgo}</p>
                     </div>
-                  </div>
+                  </Link>
                 );
               })
             )}
@@ -733,7 +752,7 @@ export default function DashboardOverview() {
               <tbody className="divide-y divide-slate-100">
                 {financeData?.recentTransactions && financeData.recentTransactions.length > 0 ? (
                   financeData.recentTransactions.slice(0, 6).map((tx: any) => (
-                    <tr key={tx.id || tx.receiptNo} className="hover:bg-slate-50/70 transition">
+                    <tr key={tx.id || tx.receiptNo} onClick={() => navigate("/finance/transactions")} className="hover:bg-slate-50/70 transition cursor-pointer">
                       <td className="py-2.5 text-slate-500 font-medium">{tx.date}</td>
                       <td className="py-2.5 font-bold text-slate-800">{tx.donorName}</td>
                       <td className="py-2.5 font-black text-slate-900 font-mono">{tx.formattedAmount || `₹${Number(tx.amount).toLocaleString('en-IN')}`}</td>

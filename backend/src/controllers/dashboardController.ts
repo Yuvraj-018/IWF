@@ -14,6 +14,27 @@ import { SiteSetting } from "../models/SiteSetting.js";
 import { ProgrammeInitiative } from "../models/ProgrammeInitiative.js";
 import { ProgrammeUpdate } from "../models/ProgrammeUpdate.js";
 import { AuditLog } from "../models/AuditLog.js";
+import { Expense } from "../models/Expense.js";
+
+/** Items waiting for a staff decision, per queue (what the dashboard's Pending Approvals lists). */
+async function countApprovalQueue() {
+  const waiting = { $in: ["Pending", "Under Review"] as Array<"Pending" | "Under Review"> };
+  const [membership, volunteers, partners, news, updates, documents, expenses, volunteersOnRecord] = await Promise.all([
+    Member.countDocuments({ status: "Pending" }),
+    Application.countDocuments({ type: { $in: ["volunteer", "mentor"] }, status: waiting }),
+    Application.countDocuments({ type: { $in: ["partner", "sponsor"] }, status: waiting }),
+    NewsEvent.countDocuments({ status: "submitted" }),
+    ProgrammeUpdate.countDocuments({ status: "submitted" }),
+    Publication.countDocuments({ approvalStatus: "pending" }),
+    Expense.countDocuments({ status: "submitted" }),
+    Application.countDocuments({ type: { $in: ["volunteer", "mentor"] }, status: { $ne: "Archived" } }),
+  ]);
+  const content = news + updates + documents;
+  return {
+    queue: { membership, volunteers, partners, content, expenses, total: membership + volunteers + partners + content + expenses },
+    volunteersOnRecord,
+  };
+}
 
 /**
  * Everything the CMS overview needs in ONE request.
@@ -56,6 +77,7 @@ export async function getDashboardSummary(req: RbacRequest, res: Response): Prom
     const periodRange = readPeriod(req);
     // Runs alongside the totals below, not after them.
     const periodPromise = periodRange ? countCreatedInPeriod(periodRange) : Promise.resolve(null);
+    const queuePromise = countApprovalQueue();
     const [
       totalMembers,
       totalDonations,
@@ -94,6 +116,7 @@ export async function getDashboardSummary(req: RbacRequest, res: Response): Prom
       SiteSetting.find({}).lean(),
     ]);
     const period = await periodPromise;
+    const { queue: approvalQueue, volunteersOnRecord } = await queuePromise;
 
     const settings: Record<string, unknown> = {};
     for (const s of settingDocs as any[]) settings[s.key] = s.data;
@@ -118,6 +141,8 @@ export async function getDashboardSummary(req: RbacRequest, res: Response): Prom
         pendingVolunteers,
         pendingApplications: pendingApplications + pendingMembership,
         pendingPartners,
+        approvalQueue,
+        volunteersOnRecord,
         period,
       },
     });
