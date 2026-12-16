@@ -313,6 +313,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         { group: "Content Libraries", label: "ISLAH Community Display", path: "/members", permission: "community.directory:view" },
         { group: "Content Libraries", label: "Website Enquiries", path: "/applications", permission: "cms.contact:view" },
         // Shown on every page.
+        { group: "Site-wide", label: "Organisation & Documents", path: "/cms/organisation", permission: "cms.settings:view" },
         { group: "Site-wide", label: "Announcement Bar", path: "/settings?tab=announcements", permission: "cms.settings:view" },
         { group: "Site-wide", label: "Contact, Offices & Social", path: "/settings?tab=organization", permission: "cms.settings:view" },
         { group: "Site-wide", label: "Compliance & 80G Records", path: "/settings?tab=compliance", permission: "cms.settings:view" },

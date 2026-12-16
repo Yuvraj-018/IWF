@@ -1,47 +1,25 @@
 import { Request, Response } from "express";
+import { getOrgProfile } from "../services/orgProfile.js";
 import { Verification } from "../models/Verification.js";
 import { Donation } from "../models/Donation.js";
 import { Member } from "../models/Member.js";
 import { escapeRegex, maskPan } from "../utils/escapeRegex.js";
 
-const STATUTORY_DOCS: Record<string, { type: string; title: string; issuedTo: string; details: any }> = {
-  "26/2015": {
-    type: "institutional_document",
-    title: "Indian Trust Act Registration Certificate",
-    issuedTo: "Islah Welfare Foundation (ISLAH)",
-    details: { regNo: "26/2015", date: "2015-05-18", jurisdiction: "Bihar / New Delhi" },
-  },
-  "AABTI2820H": {
-    type: "institutional_document",
-    title: "Permanent Account Number (PAN)",
-    issuedTo: "Islah Welfare Foundation",
-    details: { pan: "AABTI2820H", category: "Trust", jurisdiction: "Income Tax Department" },
-  },
-  "AABTI2820HE2026": {
-    type: "institutional_document",
-    title: "Income Tax Section 12A / 12AB Registration Order",
-    issuedTo: "Islah Welfare Foundation",
-    details: { orderNo: "AABTI2820HE2026", validFrom: "2026-04-01" },
-  },
-  "AABTI2820HF2026": {
-    type: "institutional_document",
-    title: "Income Tax Section 80G Approval Certificate",
-    issuedTo: "Islah Welfare Foundation",
-    details: { orderNo: "AABTI2820HF2026", validFrom: "2026-04-01" },
-  },
-  "CSR00010141": {
-    type: "institutional_document",
-    title: "Ministry of Corporate Affairs CSR-1 Registration",
-    issuedTo: "Islah Welfare Foundation",
-    details: { csrNo: "CSR00010141", ministry: "Ministry of Corporate Affairs, Govt. of India" },
-  },
-  "BR/2016/0101449": {
-    type: "institutional_document",
-    title: "NITI Aayog NGO Darpan Registration",
-    issuedTo: "Islah Welfare Foundation",
-    details: { darpanId: "BR/2016/0101449", portal: "NGO Darpan, Govt. of India" },
-  },
-};
+type StatutoryDoc = { type: string; title: string; issuedTo: string; details: any };
+
+/** Registration numbers that can be verified, built from the CMS organisation profile. */
+async function statutoryDocs(): Promise<Record<string, StatutoryDoc>> {
+  const org = await getOrgProfile();
+  const docs: Array<[string, StatutoryDoc]> = [
+    [org.regNo, { type: "institutional_document", title: "Indian Trust Act Registration Certificate", issuedTo: org.name, details: { regNo: org.regNo, date: org.regDate, authority: org.regAuthority } }],
+    [org.pan, { type: "institutional_document", title: "Permanent Account Number (PAN)", issuedTo: org.name, details: { pan: org.pan, category: "Trust", jurisdiction: "Income Tax Department" } }],
+    [org.reg12AB, { type: "institutional_document", title: "Income Tax Section 12A / 12AB Registration Order", issuedTo: org.name, details: { orderNo: org.reg12AB, validFrom: org.reg12ABFrom } }],
+    [org.approval80G, { type: "institutional_document", title: "Income Tax Section 80G Approval Certificate", issuedTo: org.name, details: { orderNo: org.approval80G, validFrom: org.approval80GFrom } }],
+    [org.csr1, { type: "institutional_document", title: "Ministry of Corporate Affairs CSR-1 Registration", issuedTo: org.name, details: { csrNo: org.csr1, ministry: "Ministry of Corporate Affairs, Govt. of India" } }],
+    [org.darpan, { type: "institutional_document", title: "NITI Aayog NGO Darpan Registration", issuedTo: org.name, details: { darpanId: org.darpan, portal: "NGO Darpan, Govt. of India" } }],
+  ];
+  return Object.fromEntries(docs.filter(([k]) => k && k.trim()));
+}
 
 export async function verifyDocument(req: Request, res: Response): Promise<void> {
   try {
@@ -161,7 +139,7 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
 
     // 4. Check known Statutory documents
     // Exact numbers only — partial input like "2" must not "verify" a registration.
-    const statutoryMatch = Object.entries(STATUTORY_DOCS).find(([key]) => key.toUpperCase() === cleanUpper);
+    const statutoryMatch = Object.entries(await statutoryDocs()).find(([key]) => key.toUpperCase() === cleanUpper);
 
     if (statutoryMatch) {
       const [matchedKey, meta] = statutoryMatch;

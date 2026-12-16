@@ -1,3 +1,4 @@
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { Link } from "@tanstack/react-router";
 import {
   Building2,
@@ -20,7 +21,6 @@ import {
   CheckPills,
   FinalCta,
   FormSection,
-  BROCHURES,
   HeroActions,
   IconCards,
   JourneySteps,
@@ -51,6 +51,8 @@ const SPONSOR_AREAS: Record<string, string> = {
 };
 
 export default function SponsorPage() {
+  // Document links and bank details come from the CMS (Organisation & Documents).
+  const { docUrl } = useSiteSettings();
   return (
     <div className="min-h-screen bg-white text-slate-800 flex flex-col font-sans">
       <NotificationTicker />
@@ -70,7 +72,7 @@ export default function SponsorPage() {
         >
           <HeroActions
             primary={{ label: "Sponsor a Programme", target: "sponsor-form" }}
-            brochure={{ label: "Programme Brochure (PDF)", href: BROCHURES.organisation }}
+            brochure={{ label: "Programme Brochure (PDF)", href: docUrl("foundation-brochure") }}
           />
         </SubpageHeroCarousel>
 

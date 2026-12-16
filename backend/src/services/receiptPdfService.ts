@@ -1,3 +1,4 @@
+import { getOrgProfile, shortPlace } from "./orgProfile.js";
 import PDFDocument from "pdfkit";
 
 export interface ReceiptPdfData {
@@ -52,6 +53,8 @@ function numberToWordsINR(amount: number): string {
  * Generates an official, A4-sized 80G Tax-Deductible Donation Receipt PDF as a Buffer.
  */
 export async function generateReceiptPdfBuffer(data: ReceiptPdfData): Promise<Buffer> {
+  // Legal and contact details from the CMS (Organisation & Documents).
+  const org = await getOrgProfile();
   return new Promise((resolve, reject) => {
     try {
       const doc = new PDFDocument({
@@ -98,14 +101,14 @@ export async function generateReceiptPdfBuffer(data: ReceiptPdfData): Promise<Bu
         .fillColor("#ffffff")
         .font("Helvetica-Bold")
         .fontSize(20)
-        .text("ISLAH WELFARE FOUNDATION", 45, 50, { align: "center" });
+        .text(org.name.toUpperCase(), 45, 50, { align: "center" });
 
       doc
         .font("Helvetica")
         .fontSize(8.5)
         .fillColor("#cbd5e1")
         .text(
-          "Registered Section 8 Non-Profit Organization | CIN: U85300DL2021NPL388832 | PAN: AABTI2820H",
+          `${org.constitution} | Reg. No: ${org.regNo} | PAN: ${org.pan}`,
           45,
           74,
           { align: "center" }
@@ -113,7 +116,7 @@ export async function generateReceiptPdfBuffer(data: ReceiptPdfData): Promise<Bu
 
       doc
         .text(
-          "Registered Office: B-144, Abul Fazal Enclave-II, Okhla, New Delhi-110025 | Head Office: Darbhanga, Bihar",
+          `Registered Office: ${org.registeredAddress} | Administrative Office: ${shortPlace(org.adminOffice)}`,
           45,
           86,
           { align: "center" }
@@ -123,7 +126,7 @@ export async function generateReceiptPdfBuffer(data: ReceiptPdfData): Promise<Bu
         .fillColor("#fed7aa")
         .font("Helvetica-Bold")
         .fontSize(8)
-        .text("Email: info@iwfindia.org  •  Website: www.iwfindia.org  •  Helpline: +91 92588 95224", 45, 98, {
+        .text(`Email: ${org.email}  •  Website: ${org.website}  •  Phone: ${org.phone}`, 45, 98, {
           align: "center",
         });
 
@@ -229,8 +232,8 @@ export async function generateReceiptPdfBuffer(data: ReceiptPdfData): Promise<Bu
         (data.taxExemption && data.pan
           ? "• Tax documentation was requested. It is issued only where ISLAH is eligible and legal requirements are met.\n"
           : "• No tax-deduction documentation was requested for this contribution.\n") +
-        "• Unique Registration Number (URN) / 80G Approval Order No: AABTI2820HF2026 issued by the Director of Income Tax (Exemptions).\n" +
-        "• Section 12A Registration Order No: AABTI2820HE2026.\n" +
+        `• Unique Registration Number (URN) / 80G Approval Order No: ${org.approval80G} issued by the Director of Income Tax (Exemptions).\n` +
+        `• Section 12A Registration Order No: ${org.reg12AB}.\n` +
         "• This is an electronically generated and digitally authenticated receipt. No physical signature is required for claiming deduction.\n" +
         (data.taxExemption && data.pan
           ? "• Where eligible, ISLAH reports this contribution with your PAN; the official donor certificate follows."

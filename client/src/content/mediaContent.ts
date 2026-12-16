@@ -1,3 +1,4 @@
+import { docUrl } from "@/content/siteDocuments";
 import outcomesHero from "@/assets/media/outcomes_hero.jpg";
 import successStoriesHero from "@/assets/media/success_stories_hero.jpg";
 import impactHero from "@/assets/media/impact_hero.jpg";
@@ -324,7 +325,9 @@ export const ANNUAL_REPORTS_DATA = {
       summary: "Comprehensive 50-page compendium of statutory disclosures, governance frameworks, and program evaluations.",
       cover: report2023_24,
       fileSize: "4.3 MB",
-      pdfUrl: "https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev/docs/islah_annual_report_latest.pdf",
+      get pdfUrl() {
+        return docUrl("annual-report-latest");
+      },
     },
     {
       year: "2022-23",
@@ -332,7 +335,9 @@ export const ANNUAL_REPORTS_DATA = {
       summary: "10-page institutional dossier detailing CSR collaboration menus, sector expansion, and corporate partnerships.",
       cover: report2022_23,
       fileSize: "2.1 MB",
-      pdfUrl: "https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev/docs/islah_foundation_brochure.pdf",
+      get pdfUrl() {
+        return docUrl("foundation-brochure");
+      },
     },
     {
       year: "2021-22",
@@ -340,7 +345,9 @@ export const ANNUAL_REPORTS_DATA = {
       summary: "Detailed strategic dossier covering Vision Academic City, rural tuition centres, and remedial learning benchmarks.",
       cover: report2021_22,
       fileSize: "3.4 MB",
-      pdfUrl: "https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev/docs/programs/education_and_learning_centres.pdf",
+      get pdfUrl() {
+        return docUrl("programme-education");
+      },
     },
     {
       year: "2020-21",
@@ -348,7 +355,9 @@ export const ANNUAL_REPORTS_DATA = {
       summary: "Full evaluation of mobile diagnostics, emergency relief, patient sponsorships, and preventive rural wellness camps.",
       cover: report2020_21,
       fileSize: "2.8 MB",
-      pdfUrl: "https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev/docs/programs/healthcare_and_emergency_relief.pdf",
+      get pdfUrl() {
+        return docUrl("programme-healthcare");
+      },
     },
     {
       year: "2019-20",
@@ -356,7 +365,9 @@ export const ANNUAL_REPORTS_DATA = {
       summary: "Self-help group stitching centres, youth vocational credentials, and micro-entrepreneurship progression.",
       cover: report2019_20,
       fileSize: "2.5 MB",
-      pdfUrl: "https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev/docs/programs/skills_livelihood_and_vocational_training.pdf",
+      get pdfUrl() {
+        return docUrl("programme-skills");
+      },
     },
     {
       year: "2018-19",
@@ -364,7 +375,9 @@ export const ANNUAL_REPORTS_DATA = {
       summary: "Field metrics on Kishori Utthan digital literacy, self-reliance workshops, and legal rights awareness.",
       cover: report2018_19,
       fileSize: "2.2 MB",
-      pdfUrl: "https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev/docs/programs/women_and_youth_empowerment.pdf",
+      get pdfUrl() {
+        return docUrl("programme-women");
+      },
     },
     {
       year: "2017-18",
@@ -372,7 +385,9 @@ export const ANNUAL_REPORTS_DATA = {
       summary: "Farmer training outcomes in soil conservation, water management, seed distribution, and organic farming.",
       cover: report2017_18,
       fileSize: "2.9 MB",
-      pdfUrl: "https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev/docs/programs/agriculture_and_sustainable_livelihoods.pdf",
+      get pdfUrl() {
+        return docUrl("programme-agriculture");
+      },
     },
     {
       year: "2016-17",
@@ -380,7 +395,9 @@ export const ANNUAL_REPORTS_DATA = {
       summary: "Original foundation blueprint covering the 8 core operational pillars and community empowerment roadmap.",
       cover: report2016_17,
       fileSize: "1.8 MB",
-      pdfUrl: "https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev/docs/list_of_focus_areas_what_we_do.pdf",
+      get pdfUrl() {
+        return docUrl("focus-areas");
+      },
     },
   ],
   sidebar: {

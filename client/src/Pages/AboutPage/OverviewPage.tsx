@@ -1,3 +1,4 @@
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useState } from "react";
 import {
   GraduationCap,
@@ -40,6 +41,8 @@ import slide1 from "@/assets/hero-carousel/hero-slide-1.jpg";
 import slide2 from "@/assets/hero-carousel/hero-slide-2.jpg";
 
 export default function OverviewPage() {
+  // Document links and bank details come from the CMS (Organisation & Documents).
+  const { docUrl } = useSiteSettings();
   const [activeModal, setActiveModal] = useState<RoleType | null>(null);
   const [activeTab, setActiveTab] = useState<"I" | "S" | "L" | "A" | "H">("I");
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
@@ -439,7 +442,7 @@ export default function OverviewPage() {
                 </p>
               </div>
               <a
-                href="https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev/docs/list_of_focus_areas_what_we_do.pdf"
+                href={docUrl("focus-areas")}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand-orange hover:bg-orange-600 text-white text-xs sm:text-sm font-bold shadow-md shadow-brand-orange/20 transition cursor-pointer shrink-0"

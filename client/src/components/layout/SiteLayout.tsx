@@ -246,7 +246,9 @@ export function UtilityBar({ lang = "en", setLang }: UtilityBarProps) {
 
 export function Header() {
   const currentLang = useCurrentLanguage();
-  const localizedAddress = getLocalizedAddress(currentLang);
+  void currentLang; // the address stays in English in every language
+  // Address under the logo: the administrative office saved in the CMS (Website Pages → Contact).
+  const localizedAddress = useSiteSettings().org.adminOffice;
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState<string | null>(null);
@@ -330,7 +332,7 @@ export function Header() {
                 Knowledge, Opportunity, A Better Future.
               </span>
               <span className="text-[10px] md:text-xs text-gray-500 font-medium mt-1.5 leading-none text-center md:text-left notranslate address-fixed" dir="ltr" translate="no">
-                B-144, Abul Fazal Enclave-II, Okhla, New Delhi - 110025, India
+                {localizedAddress}
               </span>
             </div>
           </a>
@@ -564,12 +566,11 @@ export function Header() {
 
 export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
   const currentLang = useCurrentLanguage();
-  const localizedAddress = getLocalizedAddress(currentLang);
-  const { socialLinks, contactDetails, contactOffices } = useSiteSettings();
+  const { socialLinks, contactDetails, org } = useSiteSettings();
   // Footer address: the administrative office saved in the CMS (Website Pages → Contact).
-  const footerAddress =
-    contactOffices.find((o) => /administrative/i.test(o.badge))?.address ||
-    "B-144, Abul Fazal Enclave-II, Okhla, New Delhi - 110025, India";
+  const footerAddress = org.adminOffice;
+  const localizedAddress = footerAddress;
+  void currentLang;
   const quickLinks = [
     ["Home", "/"],
     ["About Us", "/about"],

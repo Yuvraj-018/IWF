@@ -1,3 +1,4 @@
+import { clearOrgProfileCache } from "../services/orgProfile.js";
 import { Request, Response } from "express";
 import { SiteSetting } from "../models/SiteSetting.js";
 import { invalidateCache } from "../middlewares/cache.js";
@@ -95,6 +96,7 @@ export async function updateSetting(req: Request, res: Response): Promise<void> 
       { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
     );
 
+    clearOrgProfileCache();
     invalidateCache("settings");
     await logAudit({
       req,

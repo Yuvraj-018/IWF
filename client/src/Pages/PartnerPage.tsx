@@ -1,3 +1,4 @@
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import {
   BarChart3,
   BookOpen,
@@ -28,7 +29,6 @@ import {
   CheckPills,
   FinalCta,
   FormSection,
-  BROCHURES,
   HeroActions,
   IconCards,
   JourneySteps,
@@ -58,6 +58,8 @@ const COLLAB_AREAS: Record<string, string> = {
 };
 
 export default function PartnerPage() {
+  // Document links and bank details come from the CMS (Organisation & Documents).
+  const { docUrl } = useSiteSettings();
   return (
     <div className="min-h-screen bg-white text-slate-800 flex flex-col font-sans">
       <NotificationTicker />
@@ -77,7 +79,7 @@ export default function PartnerPage() {
         >
           <HeroActions
             primary={{ label: "Partner With ISLAH", target: "partner-form" }}
-            brochure={{ label: "Partnership Brochure (PDF)", href: BROCHURES.organisation }}
+            brochure={{ label: "Partnership Brochure (PDF)", href: docUrl("foundation-brochure") }}
           />
         </SubpageHeroCarousel>
 
@@ -226,7 +228,7 @@ export default function PartnerPage() {
               </p>
             </div>
             <a
-              href="https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev/docs/islah_foundation_brochure.pdf"
+              href={docUrl("foundation-brochure")}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand-orange hover:bg-orange-600 text-white text-xs sm:text-sm font-bold shadow-md shadow-brand-orange/20 transition cursor-pointer shrink-0"

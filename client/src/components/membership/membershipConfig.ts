@@ -1,3 +1,4 @@
+import { ORG } from "@/components/documents/orgDetails";
 import { Shield, Award, Sparkles, Building2 } from "lucide-react";
 export {
   AGE_GROUPS,
@@ -273,11 +274,11 @@ export const MAX_SPECIFIED_YEARS = 10;
 // ============================================================================
 
 export const FOUNDATION = {
-  name: "ISLAH Welfare Foundation",
-  address: "B-144, Abul Fazal Enclave, Okhla, Delhi-110025",
-  phone: "+91 9811861633",
-  email: "info@iwfindia.org",
-  website: "www.iwfindia.org",
+  get name() { return ORG.name; },
+  get address() { return ORG.adminOffice; },
+  get phone() { return ORG.phone; },
+  get email() { return ORG.email; },
+  get website() { return ORG.website; },
 };
 
 // ============================================================================

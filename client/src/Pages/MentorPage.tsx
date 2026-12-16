@@ -1,3 +1,4 @@
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import {
   BookOpen,
   Briefcase,
@@ -24,7 +25,6 @@ import {
   CheckPills,
   FinalCta,
   FormSection,
-  BROCHURES,
   HeroActions,
   IconCards,
   JourneySteps,
@@ -97,6 +97,8 @@ const MENTORSHIP_AREAS: { title: string; items: string[] }[] = [
 ];
 
 export default function MentorPage() {
+  // Document links and bank details come from the CMS (Organisation & Documents).
+  const { docUrl } = useSiteSettings();
   return (
     <div className="min-h-screen bg-white text-slate-800 flex flex-col font-sans">
       <NotificationTicker />
@@ -116,7 +118,7 @@ export default function MentorPage() {
         >
           <HeroActions
             primary={{ label: "Become a Mentor", target: "mentor-form" }}
-            brochure={{ label: "Mentorship Handbook (PDF)", href: BROCHURES.getInvolved }}
+            brochure={{ label: "Mentorship Handbook (PDF)", href: docUrl("volunteer-handbook") }}
           />
         </SubpageHeroCarousel>
 

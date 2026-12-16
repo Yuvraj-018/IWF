@@ -1,3 +1,4 @@
+import { ORG_DEFAULTS } from "@/components/documents/orgDetails";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { Languages, ChevronDown, Check } from "lucide-react";
@@ -45,8 +46,8 @@ export const FOUNDATION_ADDRESSES: Record<string, string> = {
 };
 
 export function getLocalizedAddress(_langCode?: string): string {
-  // Always keep canonical English address fixed irrespective of language selection
-  return "B-144, Abul Fazal Enclave-II, Okhla, New Delhi - 110025, India";
+  // Built-in administrative office; pages show the CMS value via useSiteSettings().org.adminOffice.
+  return ORG_DEFAULTS.adminOffice;
 }
 
 export function useCurrentLanguage(): string {

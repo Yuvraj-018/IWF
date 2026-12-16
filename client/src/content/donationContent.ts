@@ -1,3 +1,4 @@
+import { ORG } from "@/components/documents/orgDetails";
 import { CAMPAIGNS_DATA } from "@/content/campaigns";
 import { SECTOR_CATALOGUE, SECTOR_PROGRAMMES } from "@/content/sectorCatalogue";
 
@@ -413,14 +414,15 @@ export const DONATION_FAQS: { q: string; a: string }[] = [
 // Offline contribution details (official banking details)
 // ============================================================================
 
+/** Bank details for offline gifts: edited in the CMS (Organisation & Documents › Bank account). */
 export const OFFLINE_BANK_DETAILS = {
-  accountName: "Islah Welfare Foundation",
-  accountNo: "1004451030069725",
-  accountType: "Savings Account",
-  ifsc: "PUNBOMBGB06",
-  micr: "800811002",
-  bankName: "Bihar Gramin Bank",
-  branch: "Baghant, Manigachi, Darbhanga, Bihar - 847423",
-  chequePayableTo: "ISLAH WELFARE FOUNDATION",
-  chequeAddress: "B-144, Abul Fazal Enclave-II, Okhla, New Delhi - 110025",
-} as const;
+  get accountName() { return ORG.bankAccountName; },
+  get accountNo() { return ORG.bankAccountNo; },
+  get accountType() { return ORG.bankAccountType; },
+  get ifsc() { return ORG.bankIfsc; },
+  get micr() { return ORG.bankMicr; },
+  get bankName() { return ORG.bankName; },
+  get branch() { return ORG.bankBranch; },
+  get chequePayableTo() { return ORG.chequePayableTo; },
+  get chequeAddress() { return ORG.adminOffice; },
+};

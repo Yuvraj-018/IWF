@@ -1,3 +1,4 @@
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -13,7 +14,7 @@ import {
 } from "lucide-react";
 import { Footer, Header, NotificationTicker, UtilityBar } from "@/components/layout/SiteLayout";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
-import { BROCHURES, HeroActions } from "@/components/getInvolved/PageSections";
+import { HeroActions } from "@/components/getInvolved/PageSections";
 import { MembershipApplicationForm } from "@/components/membership/MembershipApplicationForm";
 import { MembershipStatusPortal } from "@/components/membership/MembershipStatusPortal";
 import {
@@ -23,6 +24,8 @@ import {
 } from "@/components/membership/membershipConfig";
 
 export default function MembershipPage() {
+  // Document links and bank details come from the CMS (Organisation & Documents).
+  const { docUrl } = useSiteSettings();
   // Applicant type & tier are shared between the tier cards and the application form
   const [formMode, setFormMode] = useState<FormMode>("individual");
   const [selectedTier, setSelectedTier] = useState<TierType>("Yellow");
@@ -65,7 +68,7 @@ export default function MembershipPage() {
         >
           <HeroActions
             primary={{ label: "Become a Member", target: "membership-form" }}
-            brochure={{ label: "Membership Handbook (PDF)", href: BROCHURES.getInvolved }}
+            brochure={{ label: "Membership Handbook (PDF)", href: docUrl("volunteer-handbook") }}
           />
         </SubpageHeroCarousel>
 

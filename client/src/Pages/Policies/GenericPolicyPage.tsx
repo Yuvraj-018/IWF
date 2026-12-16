@@ -1,3 +1,5 @@
+import type { OrgProfile } from "@/components/documents/orgDetails";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useState } from "react";
 import { Calendar, ChevronRight, FileText, Mail, Phone, Download } from "lucide-react";
 import {
@@ -38,9 +40,30 @@ function BodyLine({ text }: { text: string }) {
   return <p className="text-sm text-slate-700 leading-relaxed">{text}</p>;
 }
 
+/**
+ * Policy texts were written with the office address, email and website typed in. Swap those for the
+ * values saved in the CMS so a change of address or email reaches every policy at once.
+ */
+const ADDRESS_IN_POLICIES = /B[\s-]?144,?\s*Abul Fazal Enclave[\s-]?(?:II)?,?\s*Okhla,?\s*(?:New Delhi,?\s*)?Delhi[\s,-]*110025,?\s*India/g;
+function withLiveContact(text: string, org: OrgProfile): string {
+  return text
+    .replace(ADDRESS_IN_POLICIES, org.adminOffice)
+    .replace(/info@iwfindia\.org/g, org.email)
+    .replace(/www\.iwfindia\.org/g, org.website);
+}
+
 export default function GenericPolicyPage({ slug }: { slug: ExtendedPolicySlug }) {
   const [activeModal, setActiveModal] = useState<RoleType | null>(null);
-  const content = EXTENDED_POLICY_CONTENT[slug];
+  const { org, docUrl } = useSiteSettings();
+  const live = (t: string) => withLiveContact(t, org);
+  const raw = EXTENDED_POLICY_CONTENT[slug];
+  const content = raw && {
+    ...raw,
+    sections: raw.sections.map((sec) => ({
+      ...sec,
+      body: Array.isArray(sec.body) ? sec.body.map(live) : live(sec.body),
+    })),
+  };
 
   if (!content) {
     return null;
@@ -144,8 +167,8 @@ export default function GenericPolicyPage({ slug }: { slug: ExtendedPolicySlug }
                 <a
                   href={
                     slug === "medical-treatment-policy"
-                      ? "https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev/docs/fundraising_for_community_relief.pdf"
-                      : "https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev/docs/islah_annual_report_latest.pdf"
+                      ? docUrl("fundraising-guide")
+                      : docUrl("annual-report-latest")
                   }
                   target="_blank"
                   rel="noopener noreferrer"

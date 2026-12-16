@@ -26,6 +26,10 @@ export interface ContactPersonItem {
 export interface SiteSettingsData {
   /** Contact page offices and key contact people (CMS → Website Pages → Contact). */
   contact_offices?: { offices?: ContactOffice[]; persons?: ContactPersonItem[] };
+  /** Legal & registration details (CMS › Organisation & Documents). */
+  org_profile?: import("@/components/documents/orgDetails").SavedOrgProfile;
+  /** Downloadable files by key (CMS › Organisation & Documents). */
+  site_documents?: Record<string, { url?: string; title?: string }>;
   /** Counted by the backend from the database (news, photos...), never typed in. */
   live_counts?: {
     news?: number;

@@ -30,13 +30,17 @@ import type { RoleType } from "@/components/forms/RoleFormModal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
+import { formatOrgDate } from "@/components/documents/orgDetails";
 
 import aboutHero from "@/assets/about-hero.jpg";
 import slide1 from "@/assets/hero-carousel/hero-slide-1.jpg";
 import slide2 from "@/assets/hero-carousel/hero-slide-2.jpg";
 
 export default function LegalStatusPage() {
-  const { statutoryReports: liveReports } = useSiteSettings();
+  const { statutoryReports: liveReports, org } = useSiteSettings();
+  // Certificate files uploaded in the CMS (Organisation & Documents); no file → no "View" button.
+  const cert = (key: string) => org.certificates?.[key] || "";
+  const since = (date: string) => (date ? `Effective from ${formatOrgDate(date)}` : undefined);
   const [activeModal, setActiveModal] = useState<RoleType | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
@@ -50,57 +54,57 @@ export default function LegalStatusPage() {
   const statutoryRegistrations = [
     {
       title: "PAN",
-      code: "AABTI2820H",
+      code: org.pan,
       status: "Verified",
       action: "View Document",
-      href: "#",
+      href: cert("pan"),
       icon: CreditCard,
       color: "text-blue-600 bg-blue-50 border-blue-200",
     },
     {
       title: "12A/12AB",
-      code: "AABTI2820HE2026",
-      subtitle: "Effective from 01 April 2026",
+      code: org.registration12AB,
+      subtitle: since(org.registration12ABFrom),
       status: "Verified",
       action: "View Document",
-      href: "#",
+      href: cert("reg12AB"),
       icon: FileCheck,
       color: "text-indigo-600 bg-indigo-50 border-indigo-200",
     },
     {
       title: "80G Approval",
-      code: "AABTI2820HF2026",
-      subtitle: "Effective from 01 April 2026",
+      code: org.approval80G,
+      subtitle: since(org.approval80GFrom),
       status: "Verified",
       action: "View Document",
-      href: "#",
+      href: cert("approval80G"),
       icon: Award,
       color: "text-emerald-600 bg-emerald-50 border-emerald-200",
     },
     {
       title: "NGO DARPAN",
-      code: "BR/2016/0104660",
+      code: org.darpan,
       status: "Verified",
-      action: "Verify on NGO DARPAN",
-      href: "https://ngodarpan.gov.in",
+      action: cert("darpan") ? "View Document" : "Verify on NGO DARPAN",
+      href: cert("darpan") || "https://ngodarpan.gov.in",
       icon: Users,
       color: "text-sky-600 bg-sky-50 border-sky-200",
     },
     {
       title: "CSR1-Registration",
-      code: "CSR00012345",
+      code: org.csr1,
       status: "Verified",
       action: "View Details",
-      href: "#",
+      href: cert("csr1"),
       icon: HandshakeIcon,
       color: "text-amber-600 bg-amber-50 border-amber-200",
     },
     {
       title: "TAN",
-      code: "BPL12345E",
+      code: org.tan,
       status: "Verified",
       action: "View Document",
-      href: "#",
+      href: cert("tan"),
       icon: Briefcase,
       color: "text-purple-600 bg-purple-50 border-purple-200",
     },
@@ -125,6 +129,11 @@ export default function LegalStatusPage() {
       color: "text-slate-600 bg-slate-50 border-slate-200",
     },
   ];
+
+  // Identifiers emptied in the CMS are not shown; "View Document" needs an uploaded certificate.
+  const visibleRegistrations = statutoryRegistrations
+    .filter((r) => r.code && r.code.trim())
+    .map((r) => (r.href ? r : { ...r, action: "" }));
 
   const statutoryReports = [
     { name: "Annual Report", year: "2023-24", status: "Available" },
@@ -197,16 +206,13 @@ export default function LegalStatusPage() {
                 <div className="space-y-3 text-xs sm:text-sm">
                   {[
                     { label: "Public Identity", value: "ISLAH" },
-                    { label: "Registered Name", value: "Islah Welfare Foundation" },
-                    { label: "Legal Constitution", value: "Registered Trust" },
-                    { label: "Registration No.", value: "26/2015" },
-                    { label: "Date of Registration", value: "01/04/2015" },
-                    { label: "Registration Authority", value: "Sub Registrar, Darbhanga, Bihar" },
-                    {
-                      label: "Registered Office",
-                      value: "Bathiya, Darbhanga, Bihar-847423, India",
-                    },
-                  ].map((row) => (
+                    { label: "Registered Name", value: org.name },
+                    { label: "Legal Constitution", value: org.constitution },
+                    { label: "Registration No.", value: org.regNo },
+                    { label: "Date of Registration", value: formatOrgDate(org.regDate) },
+                    { label: "Registration Authority", value: org.regAuthority },
+                    { label: "Registered Office", value: org.registeredAddress },
+                  ].filter((row) => row.value).map((row) => (
                     <div
                       key={row.label}
                       className="grid grid-cols-12 gap-2 py-1.5 border-b border-slate-50 last:border-0 items-baseline"
@@ -308,7 +314,7 @@ export default function LegalStatusPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {statutoryRegistrations.map((item) => {
+              {visibleRegistrations.map((item) => {
                 const Icon = item.icon;
                 return (
                   <div

@@ -1,3 +1,4 @@
+import { currentOrgProfile, shortPlace } from "./orgProfile.js";
 import nodemailer from "nodemailer";
 import {
   generateAcknowledgementCardPdfBuffer,
@@ -99,6 +100,7 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
  * Responsive HTML Email Layout Wrapper matching ISLAH Welfare Foundation Branding
  */
 export function wrapEmailTemplate(title: string, preheaderText: string, bodyContent: string): string {
+  const org = currentOrgProfile(); // legal & contact details from the CMS
   return `
 <!DOCTYPE html>
 <html lang="en">
@@ -160,8 +162,8 @@ export function wrapEmailTemplate(title: string, preheaderText: string, bodyCont
               <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
                 <tr>
                   <td style="font-size: 11px; color: #64748b; line-height: 1.5; text-align: center;">
-                    <strong style="color: #071527;">ISLAH Welfare Foundation</strong> is a registered Section 8 non-profit organization (CIN: U85300DL2021NPL388832).<br>
-                    Exempted under <strong style="color: #059669;">Section 12A &amp; Section 80G</strong> of the Income Tax Act, 1961 (Order No: AABTI2820HF2026).
+                    <strong style="color: #071527;">${org.name}</strong> is a ${org.constitution.toLowerCase()} (Reg. No: ${org.regNo}, PAN: ${org.pan}).<br>
+                    Registered under <strong style="color: #059669;">Section 12A &amp; approved under Section 80G</strong> of the Income Tax Act, 1961 (12A: ${org.reg12AB}; 80G: ${org.approval80G}).
                   </td>
                 </tr>
               </table>
@@ -172,12 +174,12 @@ export function wrapEmailTemplate(title: string, preheaderText: string, bodyCont
           <tr>
             <td style="background-color: #071527; padding: 24px 32px; text-align: center; color: #94a3b8; font-size: 11px; line-height: 1.6;">
               <div style="color: #cbd5e1; font-weight: 600; margin-bottom: 6px;">
-                Head Office: Darbhanga, Bihar, India | Registered Office: Okhla, New Delhi-110025
+                Registered Office: ${org.registeredAddress} | Administrative Office: ${shortPlace(org.adminOffice)}
               </div>
               <div>
-                Helpline: <a href="tel:+919258895224" style="color: #f97316; text-decoration: none; font-weight: bold;">+91 92588 95224</a> &nbsp;•&nbsp; 
-                Email: <a href="mailto:info@iwfindia.org" style="color: #38bdf8; text-decoration: none;">info@iwfindia.org</a> &nbsp;•&nbsp; 
-                Web: <a href="https://www.iwfindia.org" style="color: #38bdf8; text-decoration: none;">www.iwfindia.org</a>
+                Phone: <a href="tel:${org.phone.replace(/\s+/g, "")}" style="color: #f97316; text-decoration: none; font-weight: bold;">${org.phone}</a> &nbsp;•&nbsp; 
+                Email: <a href="mailto:${org.email}" style="color: #38bdf8; text-decoration: none;">${org.email}</a> &nbsp;•&nbsp; 
+                Web: <a href="https://${org.website.replace(/^https?:\/\//, "")}" style="color: #38bdf8; text-decoration: none;">${org.website}</a>
               </div>
               <div style="margin-top: 12px; font-size: 10px; color: #64748b;">
                 © ${new Date().getFullYear()} ISLAH Welfare Foundation. All rights reserved. This is an official system-generated notification.

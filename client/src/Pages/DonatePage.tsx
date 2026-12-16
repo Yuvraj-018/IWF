@@ -1,3 +1,4 @@
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useMemo, useState } from "react";
 import { Link, useSearch } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -24,13 +25,10 @@ import { ORG } from "@/components/documents/orgDetails";
 import { useAllPatients } from "@/services/patientService";
 import {
   GATEWAY_FEE_DISCLAIMER,
-  OFFLINE_BANK_DETAILS,
   prefillFromSearch,
   type DonateSearch,
 } from "@/content/donationContent";
 
-const OFFICIAL_BANK_PDF =
-  "https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev/docs/official_banking_and_contact_details.pdf";
 
 function CopyRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   const [copied, setCopied] = useState(false);
@@ -69,6 +67,8 @@ function CopyRow({ label, value, mono }: { label: string; value: string; mono?: 
 }
 
 export default function DonatePage() {
+  // Document links and bank details come from the CMS (Organisation & Documents).
+  const { docUrl, org } = useSiteSettings();
   const search = useSearch({ strict: false }) as DonateSearch;
   const prefill = useMemo(() => prefillFromSearch(search), [search]);
   const { patients } = useAllPatients();
@@ -164,7 +164,7 @@ export default function DonatePage() {
             desc="Prefer a bank transfer, cheque or demand draft? Use ISLAH's official details below."
             action={
               <a
-                href={OFFICIAL_BANK_PDF}
+                href={docUrl("banking-details")}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition"
@@ -183,13 +183,13 @@ export default function DonatePage() {
                   Bank Transfer (Indian Nationals)
                 </h3>
               </div>
-              <CopyRow label="Account Name" value={OFFLINE_BANK_DETAILS.accountName} />
-              <CopyRow label="Account No." value={OFFLINE_BANK_DETAILS.accountNo} mono />
-              <CopyRow label="Account Type" value={OFFLINE_BANK_DETAILS.accountType} />
-              <CopyRow label="IFS Code" value={OFFLINE_BANK_DETAILS.ifsc} mono />
-              <CopyRow label="MICR Code" value={OFFLINE_BANK_DETAILS.micr} />
-              <CopyRow label="Bank" value={OFFLINE_BANK_DETAILS.bankName} />
-              <CopyRow label="Branch" value={OFFLINE_BANK_DETAILS.branch} />
+              <CopyRow label="Account Name" value={org.bankAccountName} />
+              <CopyRow label="Account No." value={org.bankAccountNo} mono />
+              <CopyRow label="Account Type" value={org.bankAccountType} />
+              <CopyRow label="IFS Code" value={org.bankIfsc} mono />
+              <CopyRow label="MICR Code" value={org.bankMicr} />
+              <CopyRow label="Bank" value={org.bankName} />
+              <CopyRow label="Branch" value={org.bankBranch} />
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-5">
@@ -205,13 +205,13 @@ export default function DonatePage() {
                 Make the cheque or draft payable to
               </p>
               <p className="mt-1.5 px-3 py-2 rounded-lg bg-emerald-50/70 border border-emerald-200 text-xs sm:text-sm font-semibold text-brand-green">
-                {OFFLINE_BANK_DETAILS.chequePayableTo}
+                {org.chequePayableTo}
               </p>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mt-3">
                 and send it to
               </p>
               <p className="mt-1.5 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs sm:text-sm text-[#071527] leading-relaxed">
-                {OFFLINE_BANK_DETAILS.chequeAddress}
+                {org.adminOffice}
               </p>
             </div>
 

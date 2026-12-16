@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { fetchSiteSettings, type SiteSettingsData } from "@/services/settingsService";
 import { CONTACT_DETAILS } from "@/content/siteContent";
+import { applyOrgProfile, buildOrg } from "@/components/documents/orgDetails";
+import { applySiteDocuments, DEFAULT_DOCUMENTS, type SiteDocumentKey } from "@/content/siteDocuments";
 
 export const DEFAULT_SOCIAL_LINKS = {
   facebook: "https://www.facebook.com/islahindia/",
@@ -23,6 +25,11 @@ export function useSiteSettings() {
     let mounted = true;
     fetchSiteSettings()
       .then((data) => {
+        if (data) {
+          // Shared by receipts/brochures generated outside React.
+          applyOrgProfile(data.org_profile, data.contact_info, data.contact_offices?.offices);
+          applySiteDocuments(data.site_documents);
+        }
         if (mounted && data) {
           setSettings((prev) => ({
             ...prev,
@@ -49,6 +56,10 @@ export function useSiteSettings() {
   return {
     settings,
     loading,
+    /** Legal & contact details (CMS › Organisation & Documents), with built-in values until loaded. */
+    org: buildOrg(settings.org_profile, settings.contact_info, settings.contact_offices?.offices),
+    /** URL of a downloadable document (CMS › Organisation & Documents). */
+    docUrl: (key: SiteDocumentKey): string => settings.site_documents?.[key]?.url || DEFAULT_DOCUMENTS[key],
     homepageStats: settings.homepage_stats || {},
     socialLinks: { ...DEFAULT_SOCIAL_LINKS, ...(settings.social_links || {}) },
     leadershipData: settings.leadership_data,
