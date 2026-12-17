@@ -1,3 +1,4 @@
+import ReorderButtons, { moveItem } from "../components/common/ReorderButtons";
 import { useState, useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import { api } from "../services/api";
@@ -866,6 +867,21 @@ export default function MembersManager() {
                       {item.category || item.type}
                     </span>
                     <div className="flex items-center gap-1">
+                      {can("membership.member:update") && (
+                        <ReorderButtons
+                          layout="grid"
+                          columns={4}
+                          size="xs"
+                          disabled={directorySaving}
+                          index={spotlight.findIndex((x) => x.id === item.id)}
+                          count={spotlight.length}
+                          onMove={(d) => {
+                            const from = spotlight.findIndex((x) => x.id === item.id);
+                            const next = moveItem(spotlight, from, d);
+                            if (next !== spotlight) void persistDirectory(next);
+                          }}
+                        />
+                      )}
                       {can("membership.member:update") && (
                         <button
                           onClick={() => handleOpenEditDirectory(item)}

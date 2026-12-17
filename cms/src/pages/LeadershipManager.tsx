@@ -1,3 +1,4 @@
+import ReorderButtons, { moveItem } from "../components/common/ReorderButtons";
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { api } from "../services/api";
@@ -165,6 +166,17 @@ export default function LeadershipManager() {
     } finally {
       setSaving(false);
     }
+  };
+
+  /** Moves a person within their group (Trustees, Executive…) and saves; the website shows this order. */
+  const moveLeader = (cat: LeadershipCategory, id: string, delta: number) => {
+    const list = data[cat];
+    const from = list.findIndex((m) => m.id === id);
+    if (from < 0) return;
+    const moved = moveItem(list, from, delta);
+    if (moved === list) return;
+    const reordered = moved.map((m, i) => ({ ...m, sno: i + 1 }));
+    void persistData({ ...data, [cat]: reordered });
   };
 
   const handleOpenAdd = (cat?: LeadershipCategory) => {
@@ -591,9 +603,19 @@ export default function LeadershipManager() {
 
               {/* Card Footer Actions */}
               <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-[10px] text-slate-400 font-mono">
-                  #{item.sno || item.id.slice(-4)}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] text-slate-400 font-mono">
+                    #{data[item.category].findIndex((m) => m.id === item.id) + 1}
+                  </span>
+                  <ReorderButtons
+                    layout="grid"
+                    columns={3}
+                    index={data[item.category].findIndex((m) => m.id === item.id)}
+                    count={data[item.category].length}
+                    disabled={saving}
+                    onMove={(d) => moveLeader(item.category, item.id, d)}
+                  />
+                </div>
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => handleOpenEdit(item.category, item)}
