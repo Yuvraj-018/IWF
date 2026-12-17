@@ -297,42 +297,64 @@ export default function PatientProfilePage() {
                     Case Progress Timeline
                   </h3>
 
-                  <div className="relative pl-6 space-y-5">
-                    <div className="absolute left-2.5 top-2 bottom-2 w-0.5 bg-slate-200" />
-                    {patient.updates.map((update, idx) => {
-                      const iconColor =
-                        idx === 0
-                          ? "bg-red-100 text-red-600 border-red-200"
-                          : idx === 1
-                            ? "bg-blue-100 text-blue-600 border-blue-200"
-                            : idx === 2
-                              ? "bg-emerald-100 text-emerald-600 border-emerald-200"
-                              : "bg-orange-100 text-[#ea580c] border-orange-200";
-
-                      return (
-                        <div key={idx} className="relative">
-                          <div
-                            className={`absolute -left-6 top-0.5 w-5 h-5 rounded-full border flex items-center justify-center text-[10px] ${iconColor}`}
-                          >
-                            ●
-                          </div>
-                          <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs">
-                            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                              <span className="font-bold text-slate-900 text-xs">
-                                {update.title}
-                              </span>
-                              <span className="text-[10px] text-slate-400 font-medium shrink-0">
-                                {formatDate(update.date)}
-                              </span>
+                  {(patient.updates || []).length === 0 ? (
+                    <p className="text-xs text-slate-500">
+                      Updates from the ISLAH field team will appear here as the treatment progresses.
+                    </p>
+                  ) : (
+                    <ol className="relative pl-7 space-y-4">
+                      <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-slate-200" aria-hidden />
+                      {(patient.updates || []).map((update, idx) => {
+                        const status = update.status || "done";
+                        const dot =
+                          status === "done"
+                            ? "bg-emerald-600 border-emerald-600 text-white"
+                            : status === "current"
+                              ? "bg-orange-500 border-orange-500 text-white ring-4 ring-orange-100"
+                              : "bg-white border-slate-300 text-slate-400";
+                        const stepLabel = status === "done" ? "Completed" : status === "current" ? "In progress" : "Upcoming";
+                        return (
+                          <li key={idx} className="relative">
+                            <span
+                              className={`absolute -left-7 top-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center text-[10px] font-black ${dot}`}
+                            >
+                              {status === "done" ? "✓" : idx + 1}
+                            </span>
+                            <div
+                              className={`p-3 rounded-xl border text-xs ${
+                                status === "upcoming"
+                                  ? "bg-white border-dashed border-slate-200 opacity-70"
+                                  : status === "current"
+                                    ? "bg-orange-50/60 border-orange-200"
+                                    : "bg-slate-50 border-slate-100"
+                              }`}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                <span className="font-bold text-slate-900 text-xs">{update.title}</span>
+                                <span className="flex items-center gap-2 shrink-0">
+                                  <span
+                                    className={`text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded ${
+                                      status === "done"
+                                        ? "bg-emerald-100 text-emerald-800"
+                                        : status === "current"
+                                          ? "bg-orange-100 text-orange-800"
+                                          : "bg-slate-100 text-slate-500"
+                                    }`}
+                                  >
+                                    {stepLabel}
+                                  </span>
+                                  {update.date && (
+                                    <span className="text-[10px] text-slate-400 font-medium">{formatDate(update.date)}</span>
+                                  )}
+                                </span>
+                              </div>
+                              {update.text && <p className="text-slate-600 leading-relaxed text-xs">{update.text}</p>}
                             </div>
-                            <p className="text-slate-600 leading-relaxed text-xs">
-                              {update.text}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
                 </div>
 
                 {/* TRANSPARENCY & VERIFICATION */}
@@ -389,13 +411,26 @@ export default function PatientProfilePage() {
                         </p>
                       </div>
                       <div className="space-y-2">
-                        {patient.documents.map((doc, idx) => (
+                        {(patient.documents || []).length === 0 && (
+                          <p className="text-xs text-slate-500">Documents checked by the field team will be listed here.</p>
+                        )}
+                        {(patient.documents || []).map((doc, idx) => (
                           <div
                             key={idx}
                             className="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-slate-200/80 text-xs"
                           >
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                            <span className="text-slate-700 font-medium">{doc.label}</span>
+                            <CheckCircle2 className={`w-4 h-4 shrink-0 ${doc.verified === false ? "text-slate-300" : "text-emerald-600"}`} />
+                            <span className="text-slate-700 font-medium flex-1">{doc.label}</span>
+                            {doc.fileUrl && doc.public && (
+                              <a
+                                href={doc.fileUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[11px] font-bold text-[#ea580c] hover:underline shrink-0"
+                              >
+                                View
+                              </a>
+                            )}
                           </div>
                         ))}
                       </div>

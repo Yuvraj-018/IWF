@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, ImagePlus, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { ImagePlus, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { api } from "../../services/api";
+import ReorderButtons, { moveItem } from "../../components/common/ReorderButtons";
 import { getClientUrl } from "../../services/config";
 
 /** Logos bundled with the website ("/partners/x.svg") are previewed from the website itself. */
@@ -48,14 +49,6 @@ export default function PartnersEditor({
 
   const update = (id: string, patch: Partial<Partner>) =>
     setPartners((list) => list.map((p) => (p.id === id ? { ...p, ...patch } : p)));
-  const move = (i: number, d: number) =>
-    setPartners((list) => {
-      const next = [...list];
-      const j = i + d;
-      if (j < 0 || j >= next.length) return list;
-      [next[i], next[j]] = [next[j], next[i]];
-      return next;
-    });
 
   const save = async (list = partners) => {
     const clean = list.filter((p) => p.name.trim());
@@ -119,16 +112,6 @@ export default function PartnersEditor({
             background works best). Partners without a logo show their short name.
           </p>
         </div>
-        {canEdit && (
-          <button
-            type="button"
-            onClick={() => save()}
-            disabled={saving}
-            className="px-4 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
-          >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save partners
-          </button>
-        )}
       </div>
 
       {partners.length === 0 && (
@@ -176,8 +159,7 @@ export default function PartnersEditor({
                     Remove logo
                   </button>
                 )}
-                <button type="button" title="Move up" onClick={() => move(i, -1)} className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"><ArrowUp className="w-3.5 h-3.5" /></button>
-                <button type="button" title="Move down" onClick={() => move(i, 1)} className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"><ArrowDown className="w-3.5 h-3.5" /></button>
+                <ReorderButtons index={i} count={partners.length} onMove={(d) => setPartners((l) => moveItem(l, i, d))} />
                 <button type="button" title="Remove partner" onClick={() => setPartners((l) => l.filter((x) => x.id !== p.id))} className="p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             )}
@@ -192,6 +174,18 @@ export default function PartnersEditor({
         >
           <Plus className="w-3.5 h-3.5" /> Add partner
         </button>
+      )}
+      {canEdit && (
+        <div className="flex justify-end pt-3 border-t border-slate-100">
+          <button
+            type="button"
+            onClick={() => save()}
+            disabled={saving}
+            className="px-5 py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save partners
+          </button>
+        </div>
       )}
     </div>
   );

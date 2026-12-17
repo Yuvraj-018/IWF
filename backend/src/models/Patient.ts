@@ -7,15 +7,30 @@ export interface ICostBreakdown {
 
 export interface IPatientDocument {
   label: string;
-  type: "admission" | "income" | "identity" | "medical" | "prescription";
+  type: "admission" | "income" | "identity" | "medical" | "prescription" | "other";
   verified: boolean;
+  /** Uploaded scan/PDF (optional; personal documents can stay private by leaving it empty). */
+  fileUrl?: string;
+  /** Show the file link on the public page (default off: only the label is shown). */
+  public?: boolean;
 }
 
 export interface IPatientUpdate {
   date: string;
   title: string;
   text: string;
-  type: "admission" | "surgery" | "treatment" | "progress" | "discharge" | "funding";
+  type:
+    | "registered"
+    | "verification"
+    | "funding"
+    | "admission"
+    | "surgery"
+    | "treatment"
+    | "progress"
+    | "discharge"
+    | "closed";
+  /** Where the case stands on this step: finished, happening now, or still ahead. */
+  status?: "done" | "current" | "upcoming";
 }
 
 export interface IDonationHistory {
@@ -97,6 +112,8 @@ const PatientSchema = new Schema<IPatient>(
         label: { type: String },
         type: { type: String },
         verified: { type: Boolean, default: true },
+        fileUrl: { type: String },
+        public: { type: Boolean, default: false },
       },
     ],
     updates: [
@@ -105,6 +122,7 @@ const PatientSchema = new Schema<IPatient>(
         title: { type: String },
         text: { type: String },
         type: { type: String },
+        status: { type: String, enum: ["done", "current", "upcoming"], default: "done" },
       },
     ],
     donationHistory: [

@@ -18,8 +18,11 @@ export type PatientCondition = "Critical" | "Serious" | "Stable" | "Recovering" 
 
 export type PatientDocument = {
   label: string;
-  type: "admission" | "income" | "identity" | "medical" | "prescription";
+  type: "admission" | "income" | "identity" | "medical" | "prescription" | "other";
   verified: boolean;
+  /** File uploaded in the CMS; shown only when `public` is ticked. */
+  fileUrl?: string;
+  public?: boolean;
 };
 
 export type DonationEntry = {
@@ -33,7 +36,18 @@ export type PatientUpdate = {
   date: string; // ISO date
   title: string;
   text: string;
-  type: "admission" | "surgery" | "treatment" | "progress" | "discharge" | "funding";
+  type:
+    | "registered"
+    | "verification"
+    | "funding"
+    | "admission"
+    | "surgery"
+    | "treatment"
+    | "progress"
+    | "discharge"
+    | "closed";
+  /** Done, happening now, or still ahead (upcoming steps are shown greyed). */
+  status?: "done" | "current" | "upcoming";
 };
 
 export type CostBreakdown = {

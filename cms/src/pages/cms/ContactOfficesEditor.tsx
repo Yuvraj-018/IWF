@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { ImagePlus, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { api } from "../../services/api";
+import ReorderButtons, { moveItem } from "../../components/common/ReorderButtons";
 
 /**
  * Offices and key contact people on the website's Contact page (setting "contact_offices").
@@ -27,6 +28,8 @@ export interface ContactPerson {
   phone: string;
   email: string;
   color: string;
+  /** Uploaded portrait; without one the website shows the person's initials. */
+  photoUrl?: string;
 }
 
 export const OFFICE_COLORS = ["green", "purple", "blue", "amber", "rose", "teal"] as const;
@@ -38,18 +41,11 @@ const newId = () => Math.random().toString(36).slice(2, 10);
 const blankOffice = (): Office => ({
   id: newId(), badge: "", city: "", role: "", address: "", inCharge: "", phone: "", email: "", timing: "", mapUrl: "", color: "blue",
 });
-const blankPerson = (): ContactPerson => ({ id: newId(), name: "", title: "", phone: "", email: "", color: "blue" });
+const blankPerson = (): ContactPerson => ({ id: newId(), name: "", title: "", phone: "", email: "", color: "blue", photoUrl: "" });
 
 const input =
   "w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-[#f97316] outline-hidden";
 
-function move<T>(list: T[], i: number, dir: -1 | 1): T[] {
-  const j = i + dir;
-  if (j < 0 || j >= list.length) return list;
-  const next = [...list];
-  [next[i], next[j]] = [next[j], next[i]];
-  return next;
-}
 
 function ColorPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
@@ -80,6 +76,38 @@ export default function ContactOfficesEditor({
   const [offices, setOffices] = useState<Office[]>([]);
   const [persons, setPersons] = useState<ContactPerson[]>([]);
   const [saving, setSaving] = useState(false);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const photoFor = useRef<string>("");
+
+  const uploadPhoto = async (file: File) => {
+    const id = photoFor.current;
+    const person = persons.find((p) => p.id === id);
+    if (!person) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Please choose a photo under 5 MB.");
+      return;
+    }
+    setUploadingId(id);
+    try {
+      const fd = new FormData();
+      fd.append("key", `contact-person-${id}`);
+      fd.append("title", `${person.name || "Contact person"} photo`);
+      fd.append("category", "people");
+      fd.append("mediaType", "photo");
+      fd.append("altText", person.name || "Contact person");
+      fd.append("file", file);
+      const res = await api.uploadMedia(fd);
+      const url = res?.data?.url;
+      if (!res?.success || !url) throw new Error(res?.message || "Upload failed");
+      setPersons((l) => l.map((p) => (p.id === id ? { ...p, photoUrl: url } : p)));
+      toast.success("Photo uploaded. Click Save to show it on the website.");
+    } catch (e: any) {
+      toast.error(e.message || "Upload failed");
+    } finally {
+      setUploadingId(null);
+    }
+  };
 
   useEffect(() => {
     setOffices((saved?.offices || []).map((o) => ({ ...blankOffice(), ...o })));
@@ -127,16 +155,6 @@ export default function ContactOfficesEditor({
             the same offices.
           </p>
         </div>
-        {canEdit && (
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving}
-            className="px-4 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-          >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save
-          </button>
-        )}
       </div>
 
       <fieldset disabled={!canEdit} className="space-y-3">
@@ -153,8 +171,7 @@ export default function ContactOfficesEditor({
               <span className="font-mono text-xs font-black px-2 py-0.5 rounded bg-slate-100">{String(i + 1).padStart(2, "0")}</span>
               <span className="text-xs font-bold text-slate-700 flex-1 truncate">{o.city || "New office"}</span>
               <ColorPicker value={o.color} onChange={(c) => setOffice(i, { color: c })} />
-              <button type="button" onClick={() => setOffices((l) => move(l, i, -1))} className="p-1 rounded hover:bg-slate-100 cursor-pointer" title="Move up"><ArrowUp className="w-3.5 h-3.5" /></button>
-              <button type="button" onClick={() => setOffices((l) => move(l, i, 1))} className="p-1 rounded hover:bg-slate-100 cursor-pointer" title="Move down"><ArrowDown className="w-3.5 h-3.5" /></button>
+              <ReorderButtons index={i} count={offices.length} onMove={(d) => setOffices((l) => moveItem(l, i, d))} />
               <button type="button" onClick={() => setOffices((l) => l.filter((_, idx) => idx !== i))} className="p-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer" title="Remove"><Trash2 className="w-3.5 h-3.5" /></button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -180,19 +197,70 @@ export default function ContactOfficesEditor({
           </button>
         </div>
         {persons.map((p, i) => (
-          <div key={p.id} className="rounded-xl border border-slate-200 p-3 grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 items-end">
+          <div key={p.id} className="rounded-xl border border-slate-200 p-3 grid grid-cols-1 md:grid-cols-[auto_1fr_1fr_1fr_1fr_auto] gap-2 items-end">
+            <div className="flex flex-col items-center gap-1">
+              <span className="text-[11px] font-semibold text-slate-600">Photo</span>
+              <div className="w-12 h-12 rounded-full border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center">
+                {p.photoUrl ? (
+                  <img src={p.photoUrl} alt={p.name} className="w-full h-full object-cover" />
+                ) : (
+                  <ImagePlus className="w-4 h-4 text-slate-300" />
+                )}
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={uploadingId === p.id}
+                  onClick={() => {
+                    photoFor.current = p.id;
+                    photoInput.current?.click();
+                  }}
+                  className="text-[10px] font-bold text-[#f97316] hover:underline cursor-pointer disabled:opacity-50"
+                >
+                  {uploadingId === p.id ? "Uploading…" : p.photoUrl ? "Replace" : "Upload"}
+                </button>
+                {p.photoUrl && (
+                  <button type="button" onClick={() => setPerson(i, { photoUrl: "" })} className="text-[10px] text-slate-400 hover:text-rose-600 cursor-pointer">
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
             {field("Name", <input className={input} value={p.name} onChange={(e) => setPerson(i, { name: e.target.value })} />)}
             {field("Title", <input className={input} value={p.title} onChange={(e) => setPerson(i, { title: e.target.value })} />)}
             {field("Phone", <input className={input} value={p.phone} onChange={(e) => setPerson(i, { phone: e.target.value })} />)}
             {field("Email", <input type="email" className={input} value={p.email} onChange={(e) => setPerson(i, { email: e.target.value })} />)}
             <div className="flex items-center gap-1.5 pb-1.5">
               <ColorPicker value={p.color} onChange={(c) => setPerson(i, { color: c })} />
-              <button type="button" onClick={() => setPersons((l) => move(l, i, -1))} className="p-1 rounded hover:bg-slate-100 cursor-pointer" title="Move up"><ArrowUp className="w-3.5 h-3.5" /></button>
+              <ReorderButtons index={i} count={persons.length} onMove={(d) => setPersons((l) => moveItem(l, i, d))} />
               <button type="button" onClick={() => setPersons((l) => l.filter((_, idx) => idx !== i))} className="p-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer" title="Remove"><Trash2 className="w-3.5 h-3.5" /></button>
             </div>
           </div>
         ))}
       </fieldset>
+      {canEdit && (
+        <div className="flex justify-end pt-3 border-t border-slate-100">
+          <button
+            type="button"
+            onClick={save}
+            disabled={saving}
+            className="px-5 py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save offices &amp; contacts
+          </button>
+        </div>
+      )}
+      <input
+        ref={photoInput}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void uploadPhoto(f);
+        }}
+      />
     </div>
   );
 }

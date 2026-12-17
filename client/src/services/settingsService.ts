@@ -21,6 +21,8 @@ export interface ContactPersonItem {
   phone: string;
   email: string;
   color: string;
+  /** Portrait uploaded in the CMS; initials are shown without one. */
+  photoUrl?: string;
 }
 
 export interface SiteSettingsData {

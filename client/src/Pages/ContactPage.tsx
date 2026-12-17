@@ -872,13 +872,23 @@ export default function ContactPage() {
                   className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 hover:shadow-md hover:-translate-y-0.5 transition-all text-center flex flex-col items-center justify-between"
                 >
                   <div className="w-full">
-                    {/* Avatar Initials Circle */}
-                    <div
-                      className={`w-14 h-14 rounded-full ${themeOf(person.color).avatarBg} border-2 flex items-center justify-center mx-auto mb-3 text-base font-bold`}
-                      style={{ color: themeOf(person.color).hex, borderColor: `${themeOf(person.color).hex}30` }}
-                    >
-                      {initialsOf(person.name)}
-                    </div>
+                    {/* Photo from the CMS, or initials when none is uploaded */}
+                    {person.photoUrl ? (
+                      <img
+                        src={person.photoUrl}
+                        alt={person.name}
+                        loading="lazy"
+                        className="w-20 h-20 rounded-full object-cover border-2 mx-auto mb-3 shadow-xs"
+                        style={{ borderColor: `${themeOf(person.color).hex}55` }}
+                      />
+                    ) : (
+                      <div
+                        className={`w-14 h-14 rounded-full ${themeOf(person.color).avatarBg} border-2 flex items-center justify-center mx-auto mb-3 text-base font-bold`}
+                        style={{ color: themeOf(person.color).hex, borderColor: `${themeOf(person.color).hex}30` }}
+                      >
+                        {initialsOf(person.name)}
+                      </div>
+                    )}
 
                     <h3 className="font-extrabold text-slate-900 text-base">{person.name}</h3>
 

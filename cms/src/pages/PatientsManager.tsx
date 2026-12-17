@@ -4,6 +4,7 @@ import Pagination from "../components/common/Pagination";
 import { getClientUrl } from "../services/config";
 import { Plus, HeartPulse, Loader2, X, Building2, AlertTriangle, RefreshCw, Upload, Link as LinkIcon, CheckCircle2, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import PatientCaseDetails, { type CaseDetails } from "./patients/PatientCaseDetails";
 
 const DEFAULT_PATIENT_FORM = {
   slug: "",
@@ -18,7 +19,20 @@ const DEFAULT_PATIENT_FORM = {
   neededAmount: 500000,
   raisedAmount: 50000,
   image: "",
-  familyBackground: "Father is an agricultural laborer with no steady income.",
+  familyBackground: "",
+  // Detailed case (see PatientCaseDetails)
+  diagnosis: "",
+  hospitalAddress: "",
+  ward: "",
+  donorsCount: 0,
+  status: "Active",
+  verificationId: "",
+  verifiedBy: "ISLAH Medical Board",
+  verificationDate: new Date().toISOString().split("T")[0],
+  story: [] as string[],
+  costBreakdown: [] as CaseDetails["costBreakdown"],
+  documents: [] as CaseDetails["documents"],
+  updates: [] as CaseDetails["updates"],
 };
 
 export default function PatientsManager() {
@@ -62,6 +76,22 @@ export default function PatientsManager() {
       raisedAmount: p.raisedAmount || 0,
       image: p.image || "",
       familyBackground: p.familyBackground || "",
+      diagnosis: p.diagnosis || "",
+      hospitalAddress: p.hospitalAddress || "",
+      ward: p.ward || "",
+      donorsCount: p.donorsCount || 0,
+      status: p.status || "Active",
+      verificationId: p.verificationId || "",
+      verifiedBy: p.verifiedBy || "",
+      verificationDate: p.verificationDate ? String(p.verificationDate).split("T")[0] : "",
+      story: Array.isArray(p.story) ? p.story : [],
+      costBreakdown: Array.isArray(p.costBreakdown) ? p.costBreakdown.map((c: any) => ({ label: c.label || "", amount: Number(c.amount) || 0 })) : [],
+      documents: Array.isArray(p.documents)
+        ? p.documents.map((d: any) => ({ label: d.label || "", type: d.type || "other", verified: d.verified !== false, fileUrl: d.fileUrl || "", public: !!d.public }))
+        : [],
+      updates: Array.isArray(p.updates)
+        ? p.updates.map((u: any) => ({ date: u.date ? String(u.date).split("T")[0] : "", title: u.title || "", text: u.text || "", type: u.type || "progress", status: u.status || "done" }))
+        : [],
     });
     setPhotoPreview(p.image || null);
     setModalOpen(true);
@@ -138,9 +168,9 @@ export default function PatientsManager() {
         const res = await api.createPatient({
           ...formData,
           slug: generatedSlug,
-          verificationId: `MED-VER-${Date.now().toString().slice(-6)}`,
-          verifiedBy: "ISLAH Medical Board",
-          verificationDate: new Date().toISOString().split("T")[0],
+          verificationId: formData.verificationId || `MED-VER-${Date.now().toString().slice(-6)}`,
+          verifiedBy: formData.verifiedBy || "ISLAH Medical Board",
+          verificationDate: formData.verificationDate || new Date().toISOString().split("T")[0],
         });
 
         if (res.success) {
@@ -292,7 +322,7 @@ export default function PatientsManager() {
       {/* New / Edit Patient Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-xl w-full shadow-2xl my-auto max-h-[calc(100vh-2rem)] sm:max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white border border-slate-200 rounded-3xl max-w-3xl w-full shadow-2xl my-auto max-h-[calc(100vh-2rem)] sm:max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Sticky Header */}
             <div className="flex items-center justify-between p-5 sm:p-6 pb-4 border-b border-slate-200 shrink-0">
               <h3 className="text-base font-extrabold text-[#071527] flex items-center gap-2">
@@ -391,6 +421,70 @@ export default function PatientsManager() {
                     value={formData.neededAmount}
                     onChange={(e) => setFormData({ ...formData, neededAmount: Number(e.target.value) })}
                     className="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 text-xs outline-none focus:border-orange-500"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Raised so far (₹)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={formData.raisedAmount}
+                      onChange={(e) => setFormData({ ...formData, raisedAmount: Number(e.target.value) })}
+                      className="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 text-xs outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Number of donors</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={formData.donorsCount}
+                      onChange={(e) => setFormData({ ...formData, donorsCount: Number(e.target.value) })}
+                      className="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 text-xs outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Admission date</label>
+                    <input
+                      type="date"
+                      value={formData.admissionDate}
+                      onChange={(e) => setFormData({ ...formData, admissionDate: e.target.value })}
+                      className="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 text-xs outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Appeal status</label>
+                    <select
+                      value={formData.status}
+                      onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                      className="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 text-xs outline-none"
+                    >
+                      <option value="Active">Active (raising funds)</option>
+                      <option value="Completed">Completed (goal met)</option>
+                      <option value="Closed">Closed</option>
+                    </select>
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2 text-slate-700 font-bold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.urgent}
+                    onChange={(e) => setFormData({ ...formData, urgent: e.target.checked })}
+                  />
+                  Mark as urgent (shown first, with an "Urgent" badge)
+                </label>
+
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Family background</label>
+                  <textarea
+                    rows={2}
+                    value={formData.familyBackground}
+                    onChange={(e) => setFormData({ ...formData, familyBackground: e.target.value })}
+                    placeholder="e.g. Father is a daily-wage labourer; family of five"
+                    className="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-slate-900 text-xs outline-none"
                   />
                 </div>
 
@@ -514,6 +608,12 @@ export default function PatientsManager() {
                     </div>
                   )}
                 </div>
+
+                <PatientCaseDetails
+                  value={formData}
+                  admissionDate={formData.admissionDate}
+                  onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+                />
               </div>
 
               {/* Sticky Submit Footer */}
