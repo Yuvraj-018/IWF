@@ -6,6 +6,7 @@ import {
   formatDocMonth,
   formatINR,
   loadPdfLogo,
+  loadSignatureDataUrl,
   safeFileName,
 } from "./docUtils";
 import {
@@ -166,6 +167,7 @@ export function renderDonationReceiptPdf(
   JsPDF: typeof jsPDF,
   info: DonationReceiptInfo,
   logo?: string,
+  signature?: string,
 ): jsPDF {
   const m = buildDonationReceiptModel(info, "Rs.");
   const pdf = new JsPDF({ unit: "mm", format: "a4" });
@@ -239,7 +241,7 @@ export function renderDonationReceiptPdf(
   pdf.text("Thank you for turning resources into possibilities.", PAGE.x0 + 2, y + 2);
   font(pdf, 9, "normal", C.text);
   pdf.text("Your support strengthens ISLAH's community initiatives.", PAGE.x0 + 2, y + 6.5);
-  y = drawSignatory(pdf, y + 12);
+  y = drawSignatory(pdf, y + 12, 9.5, signature);
 
   // Important
   y += 4;
@@ -277,11 +279,12 @@ export function renderDonationReceiptPdf(
 }
 
 async function makePdf(info: DonationReceiptInfo) {
-  const [{ jsPDF }, logo] = await Promise.all([
+  const [{ jsPDF }, logo, signature] = await Promise.all([
     import("jspdf"),
     loadPdfLogo().catch(() => undefined),
+    loadSignatureDataUrl().catch(() => undefined),
   ]);
-  return renderDonationReceiptPdf(jsPDF, info, logo);
+  return renderDonationReceiptPdf(jsPDF, info, logo, signature);
 }
 
 export function donationReceiptFileName(info: DonationReceiptInfo) {

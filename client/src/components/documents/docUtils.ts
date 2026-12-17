@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 import logoUrl from "@/assets/new logo.png";
+import signatureUrl from "@/assets/signature.png";
 
 /** Logo aspect ratio (width / height) of `new logo.png` (534 × 634). */
 export const LOGO_RATIO = 534 / 634;
+
+/** Authorised signatory's signature (transparent PNG, 327 × 225). */
+export const SIGNATURE_RATIO = 327 / 225;
 
 // ============================================================================
 // Text helpers
@@ -155,6 +159,51 @@ export function useLogoDataUrl() {
   }, []);
   return src;
 }
+
+// ============================================================================
+// Signature (as a data URL so exported files and PDFs are self-contained)
+// ============================================================================
+
+let signaturePromise: Promise<string> | null = null;
+
+export function loadSignatureDataUrl(): Promise<string> {
+  if (!signaturePromise) {
+    signaturePromise = fetch(signatureUrl)
+      .then((r) => r.blob())
+      .then(
+        (blob) =>
+          new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          }),
+      )
+      .catch((err) => {
+        signaturePromise = null;
+        throw err;
+      });
+  }
+  return signaturePromise;
+}
+
+export function useSignatureDataUrl() {
+  const [src, setSrc] = useState<string>(signatureUrl);
+  useEffect(() => {
+    let cancelled = false;
+    loadSignatureDataUrl()
+      .then((data) => !cancelled && setSrc(data))
+      .catch(() => {
+        /* keep URL fallback */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return src;
+}
+
+export { signatureUrl };
 
 // ============================================================================
 // Image export

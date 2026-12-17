@@ -9,6 +9,8 @@ import {
   safeFileName,
   svgToCanvas,
   useLogoDataUrl,
+  useSignatureDataUrl,
+  SIGNATURE_RATIO,
 } from "./docUtils";
 import { donorTierFor, type DonorTier } from "./donorTier";
 
@@ -105,6 +107,7 @@ export const DonationCertificateSvg = forwardRef<
   SVGSVGElement,
   { data: DonationCertificateData; logo: string }
 >(function DonationCertificateSvg({ data, logo }, ref) {
+  const signature = useSignatureDataUrl();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const tier = donorTierFor(data.amount);
   const p = PALETTE[tier.tier];
@@ -331,6 +334,14 @@ export const DonationCertificateSvg = forwardRef<
       </text>
 
       {/* Signatory */}
+      <image
+        href={signature}
+        x={1070 - (72 * SIGNATURE_RATIO) / 2}
+        y={732}
+        width={72 * SIGNATURE_RATIO}
+        height={72}
+        preserveAspectRatio="xMidYMid meet"
+      />
       <line x1="960" y1="806" x2="1180" y2="806" stroke={MUTED} strokeWidth="1" />
       <text
         x="1070"

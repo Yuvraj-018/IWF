@@ -1,5 +1,5 @@
 import type { jsPDF } from "jspdf";
-import { LOGO_RATIO } from "./docUtils";
+import { LOGO_RATIO, SIGNATURE_RATIO } from "./docUtils";
 
 /**
  * Small drawing kit for the A4 receipts (units: mm).
@@ -162,7 +162,22 @@ export function wrapped(
 }
 
 /** Right-aligned "Authorised Signatory / ISLAH Welfare Foundation" block. */
-export function drawSignatory(pdf: jsPDF, y: number, size = 9.5): number {
+export function drawSignatory(
+  pdf: jsPDF,
+  y: number,
+  size = 9.5,
+  signature?: string,
+): number {
+  if (signature) {
+    // Signature sits just above the line, centred on it.
+    const h = 10.5;
+    const w = h * SIGNATURE_RATIO;
+    try {
+      pdf.addImage(signature, "PNG", PAGE.x1 - 28 - w / 2, y - h - 0.3, w, h, "islah-sign", "FAST");
+    } catch {
+      /* never block the document */
+    }
+  }
   pdf.setDrawColor(...C.muted);
   pdf.setLineWidth(0.3);
   pdf.line(PAGE.x1 - 52, y, PAGE.x1 - 4, y);

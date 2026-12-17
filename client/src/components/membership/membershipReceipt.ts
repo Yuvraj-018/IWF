@@ -5,6 +5,7 @@ import {
   amountInWords,
   formatINR,
   loadPdfLogo,
+  loadSignatureDataUrl,
   safeFileName,
 } from "@/components/documents/docUtils";
 import {
@@ -51,6 +52,7 @@ export function renderMembershipReceiptPdf(
   JsPDF: typeof jsPDF,
   r: ReceiptData,
   logo?: string,
+  signature?: string,
 ): jsPDF {
   const pdf = new JsPDF({ unit: "mm", format: "a4" });
   const top = 12;
@@ -128,7 +130,7 @@ export function renderMembershipReceiptPdf(
   // Thanks + signatory
   font(pdf, 10, "bold", C.text);
   pdf.text("Thank you for supporting the mission of ISLAH Welfare Foundation.", PAGE.x0 + 2, y + 5);
-  y = drawSignatory(pdf, y + 30, 10);
+  y = drawSignatory(pdf, y + 30, 10, signature);
 
   // Important note
   y += 14;
@@ -170,11 +172,12 @@ export function renderMembershipReceiptPdf(
 }
 
 export async function downloadReceiptPdf(r: ReceiptData) {
-  const [{ jsPDF }, logo] = await Promise.all([
+  const [{ jsPDF }, logo, signature] = await Promise.all([
     import("jspdf"),
     loadPdfLogo().catch(() => undefined),
+    loadSignatureDataUrl().catch(() => undefined),
   ]);
-  renderMembershipReceiptPdf(jsPDF, r, logo).save(
+  renderMembershipReceiptPdf(jsPDF, r, logo, signature).save(
     `ISLAH-Membership-Receipt-${safeFileName(r.receiptNo)}.pdf`,
   );
 }

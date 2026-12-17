@@ -21,6 +21,8 @@ import {
   downloadBlob,
   svgToCanvas as svgToCanvasAt,
   useLogoDataUrl,
+  useSignatureDataUrl,
+  SIGNATURE_RATIO,
 } from "@/components/documents/docUtils";
 import { FOUNDATION, MEMBERSHIP_TIERS, expiryMonthDate, type TierType } from "./membershipConfig";
 
@@ -331,6 +333,7 @@ export const MemberCardFront = forwardRef<SVGSVGElement, { data: MemberCardData;
 
 export const MemberCardBack = forwardRef<SVGSVGElement, { data: MemberCardData; logo: string }>(
   function MemberCardBack({ data, logo }, ref) {
+    const signature = useSignatureDataUrl();
     const c = PALETTE[data.tier];
     const tier = MEMBERSHIP_TIERS[data.tier];
     const uid = `b${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -468,6 +471,14 @@ export const MemberCardBack = forwardRef<SVGSVGElement, { data: MemberCardData; 
           />
 
           {/* Signatory */}
+          <image
+            href={signature}
+            x={875 - (46 * SIGNATURE_RATIO) / 2}
+            y={383}
+            width={46 * SIGNATURE_RATIO}
+            height={46}
+            preserveAspectRatio="xMidYMid meet"
+          />
           <line x1={790} y1={430} x2={960} y2={430} stroke="#64748b" strokeWidth={1.5} />
           <text x={875} y={454} textAnchor="middle" fontSize={15} fill="#334155">
             Authorised Signatory

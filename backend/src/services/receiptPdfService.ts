@@ -1,5 +1,6 @@
 import { getOrgProfile, shortPlace } from "./orgProfile.js";
 import PDFDocument from "pdfkit";
+import { SIGNATURE_PNG, SIGNATURE_RATIO } from "../assets/signature.js";
 
 export interface ReceiptPdfData {
   receiptNo: string;
@@ -259,6 +260,12 @@ export async function generateReceiptPdfBuffer(data: ReceiptPdfData): Promise<Bu
       // Right: Authorized Signatory Stamp Box
       doc.rect(375, signY - 5, 175, 75).strokeColor(borderColor).stroke();
       doc.font("Helvetica-Bold").fontSize(8).fillColor(navy).text("FOR ISLAH WELFARE FOUNDATION", 385, signY + 3);
+      try {
+        const sigH = 32;
+        doc.image(SIGNATURE_PNG, 492, signY + 14, { width: sigH * SIGNATURE_RATIO, height: sigH });
+      } catch {
+        /* never block the receipt */
+      }
       doc.font("Helvetica-Oblique").fontSize(8).fillColor(emerald).text("Digitally Signed & Certified", 385, signY + 32);
       doc.font("Helvetica").fontSize(7.5).fillColor(slateLight).text("Authorized Signatory", 385, signY + 48);
       doc.text("Board of Trustees & Accounts Division", 385, signY + 58);
@@ -362,6 +369,22 @@ export async function generateAcknowledgementCardPdfBuffer(data: Acknowledgement
         );
 
       const footY = H - 150;
+
+      // Authorised signatory (right, above the footer row)
+      const signCx = W - 200;
+      try {
+        const sigH = 36;
+        const sigW = sigH * SIGNATURE_RATIO;
+        doc.image(SIGNATURE_PNG, signCx - sigW / 2, footY - 88, { width: sigW, height: sigH });
+      } catch {
+        /* never block the card */
+      }
+      doc.lineWidth(0.8).strokeColor(muted).moveTo(signCx - 80, footY - 50).lineTo(signCx + 80, footY - 50).stroke();
+      doc.font("Helvetica").fontSize(9).fillColor(muted)
+        .text("Authorised Signatory", signCx - 90, footY - 44, { width: 180, align: "center" });
+      doc.font("Helvetica-Bold").fontSize(9).fillColor(navy)
+        .text("ISLAH Welfare Foundation", signCx - 90, footY - 32, { width: 180, align: "center" });
+
       doc.font("Helvetica").fontSize(9).fillColor(muted);
       doc.text("Date of Donation", 110, footY);
       doc.text("Certificate No.", W / 2 - 90, footY, { width: 180, align: "center" });
