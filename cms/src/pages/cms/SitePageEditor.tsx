@@ -261,6 +261,85 @@ function ImageSlot({
   );
 }
 
+/** The page's top banner: small badge, heading and description (setting "page_headings", by page address). */
+function PageHeadingEditor({
+  route,
+  all,
+  canEdit,
+  onSaved,
+}: {
+  route: string;
+  all: Record<string, { badge?: string; title?: string; description?: string }> | undefined;
+  canEdit: boolean;
+  onSaved: () => void;
+}) {
+  const initial = useMemo(
+    () => ({ badge: all?.[route]?.badge || "", title: all?.[route]?.title || "", description: all?.[route]?.description || "" }),
+    [all, route]
+  );
+  const [v, setV] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => setV(initial), [initial]);
+  const dirty = v.badge !== initial.badge || v.title !== initial.title || v.description !== initial.description;
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const entry = { badge: v.badge.trim(), title: v.title.trim(), description: v.description.trim() };
+      const next = { ...(all || {}) };
+      if (entry.badge || entry.title || entry.description) next[route] = entry;
+      else delete next[route];
+      const res = await api.updateSetting("page_headings", next);
+      if (!res?.success) throw new Error(res?.message || "Could not save");
+      toast.success("Page heading saved. The website shows it within a few minutes.");
+      onSaved();
+    } catch (e: any) {
+      toast.error(e?.message || "Could not save");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const field = "mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 text-xs text-slate-900 outline-none focus:border-[#f97316] disabled:bg-slate-50";
+  return (
+    <section className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+      <div>
+        <h2 className="text-sm font-bold text-slate-900">Page heading</h2>
+        <p className="text-[11px] text-slate-500">
+          The banner at the top of this page. Leave a box empty to keep the text the page has now.
+        </p>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <label className="block">
+          <span className="text-[11px] font-semibold text-slate-600">Small label above the heading</span>
+          <input className={field} disabled={!canEdit} value={v.badge} onChange={(e) => setV({ ...v, badge: e.target.value })} placeholder="e.g. JOIN THE MOVEMENT" />
+        </label>
+        <label className="block md:col-span-2">
+          <span className="text-[11px] font-semibold text-slate-600">Heading</span>
+          <input className={field} disabled={!canEdit} value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} placeholder="Keep current heading" />
+        </label>
+        <label className="block md:col-span-3">
+          <span className="text-[11px] font-semibold text-slate-600">Description</span>
+          <textarea rows={3} className={field} disabled={!canEdit} value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} placeholder="Keep current description" />
+        </label>
+      </div>
+      {canEdit && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={save}
+            disabled={!dirty || saving}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] disabled:opacity-40 text-white text-xs font-bold transition"
+          >
+            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+            Save heading
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function SitePageEditor() {
   const { pageId = "" } = useParams();
   const page = findSitePage(pageId);
@@ -311,6 +390,15 @@ export default function SitePageEditor() {
           )}
         </div>
       </div>
+
+      {page.route !== "/" && (
+        <PageHeadingEditor
+          route={page.route.replace(/\/+$/, "")}
+          all={settings.page_headings}
+          canEdit={can("cms.settings:edit")}
+          onSaved={reload}
+        />
+      )}
 
       {page.live?.length ? (
         <section className="space-y-2">

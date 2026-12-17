@@ -7,6 +7,7 @@ import slide2 from "@/assets/hero-carousel/hero-slide-2.jpg";
 import slide3 from "@/assets/hero-carousel/hero-slide-3.jpg";
 import slide4 from "@/assets/hero-carousel/hero-slide-4.jpg";
 import aboutHero from "@/assets/about-hero.jpg";
+import { usePageHeading } from "@/hooks/usePageHeading";
 
 export interface BreadcrumbItem {
   label: string;
@@ -26,14 +27,19 @@ export interface SubpageHeroCarouselProps {
 const DEFAULT_SLIDES = [aboutHero, slide1, slide2, slide3, slide4];
 
 export default function SubpageHeroCarousel({
-  tag = "ABOUT ISLAH",
-  title,
-  subtitle,
+  tag: builtInTag = "ABOUT ISLAH",
+  title: builtInTitle,
+  subtitle: builtInSubtitle,
   breadcrumbs = [{ label: "About Us", href: "/about" }],
   images = DEFAULT_SLIDES,
   heightClass = HERO_MIN_H,
   children,
 }: SubpageHeroCarouselProps) {
+  // Text edited in the CMS for this page replaces the built-in text.
+  const heading = usePageHeading({ badge: builtInTag, title: builtInTitle, description: builtInSubtitle });
+  const tag = heading.badge;
+  const title = heading.title as string;
+  const subtitle = heading.description as string | undefined;
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPressed, setIsPressed] = useState(false);
   const SLIDE_DURATION = 5000;

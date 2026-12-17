@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { Home, ChevronRight } from "lucide-react";
 import defaultHeroImg from "@/assets/contact-hands-hero.jpg";
 import aboutHero from "@/assets/about-hero.jpg";
+import { usePageHeading } from "@/hooks/usePageHeading";
 import slide1 from "@/assets/hero-carousel/hero-slide-1.jpg";
 import slide2 from "@/assets/hero-carousel/hero-slide-2.jpg";
 import slide3 from "@/assets/hero-carousel/hero-slide-3.jpg";
@@ -43,9 +44,9 @@ export interface StandardPageHeroProps {
 }
 
 export function StandardPageHero({
-  badge,
-  title,
-  description,
+  badge: builtInBadge,
+  title: builtInTitle,
+  description: builtInDescription,
   breadcrumb = [],
   cards,
   children,
@@ -58,6 +59,11 @@ export function StandardPageHero({
   verticalWords = ["PEOPLE", "SUPPORT", "CHANGE", "TOGETHER"],
   waveFill = "#ffffff",
 }: StandardPageHeroProps) {
+  // Text edited in the CMS for this page replaces the built-in text.
+  const heading = usePageHeading({ badge: builtInBadge, title: builtInTitle, description: builtInDescription });
+  const badge = heading.badge;
+  const title = heading.title;
+  const description = heading.description;
   const resolvedImages =
     images && images.length > 0
       ? images

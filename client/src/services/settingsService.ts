@@ -30,6 +30,8 @@ export interface SiteSettingsData {
   contact_offices?: { offices?: ContactOffice[]; persons?: ContactPersonItem[] };
   /** Legal & registration details (CMS › Organisation & Documents). */
   org_profile?: import("@/components/documents/orgDetails").SavedOrgProfile;
+  /** Page banner text edited in the CMS, by page address (e.g. "/get-involved"). */
+  page_headings?: Record<string, { badge?: string; title?: string; description?: string }>;
   /** Policy pages edited in the CMS (Site-wide › Policies), by slug. */
   policies?: Record<
     string,
