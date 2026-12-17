@@ -30,6 +30,11 @@ export interface SiteSettingsData {
   contact_offices?: { offices?: ContactOffice[]; persons?: ContactPersonItem[] };
   /** Legal & registration details (CMS › Organisation & Documents). */
   org_profile?: import("@/components/documents/orgDetails").SavedOrgProfile;
+  /** Policy pages edited in the CMS (Site-wide › Policies), by slug. */
+  policies?: Record<
+    string,
+    { title?: string; subtitle?: string; effectiveDate?: string; pdfUrl?: string; sections?: { heading: string; body: string[] }[] }
+  >;
   /** Downloadable files by key (CMS › Organisation & Documents). */
   site_documents?: Record<string, { url?: string; title?: string }>;
   /** Counted by the backend from the database (news, photos...), never typed in. */

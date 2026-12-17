@@ -314,6 +314,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         { group: "Content Libraries", label: "Website Enquiries", path: "/applications", permission: "cms.contact:view" },
         // Shown on every page.
         { group: "Site-wide", label: "Impact Figures", path: "/cms/impact-figures", permission: "cms.settings:view" },
+        { group: "Site-wide", label: "Policies", path: "/cms/policies", permission: "cms.settings:view" },
         { group: "Site-wide", label: "Organisation & Documents", path: "/cms/organisation", permission: "cms.settings:view" },
         { group: "Site-wide", label: "Announcement Bar", path: "/settings?tab=announcements", permission: "cms.settings:view" },
         { group: "Site-wide", label: "Contact, Offices & Social", path: "/settings?tab=organization", permission: "cms.settings:view" },

@@ -54,9 +54,18 @@ function withLiveContact(text: string, org: OrgProfile): string {
 
 export default function GenericPolicyPage({ slug }: { slug: ExtendedPolicySlug }) {
   const [activeModal, setActiveModal] = useState<RoleType | null>(null);
-  const { org, docUrl } = useSiteSettings();
+  const { org, docUrl, settings } = useSiteSettings();
   const live = (t: string) => withLiveContact(t, org);
-  const raw = EXTENDED_POLICY_CONTENT[slug];
+  // Text saved in the CMS (Site-wide › Policies) replaces the built-in text of this policy.
+  const edited = settings.policies?.[slug];
+  const base = EXTENDED_POLICY_CONTENT[slug];
+  const raw = base && {
+    ...base,
+    title: edited?.title?.trim() || base.title,
+    subtitle: edited?.subtitle?.trim() || base.subtitle,
+    effectiveDate: edited?.effectiveDate?.trim() || base.effectiveDate,
+    sections: edited?.sections?.length ? edited.sections : base.sections,
+  };
   const content = raw && {
     ...raw,
     sections: raw.sections.map((sec) => ({
@@ -166,9 +175,8 @@ export default function GenericPolicyPage({ slug }: { slug: ExtendedPolicySlug }
                 </dl>
                 <a
                   href={
-                    slug === "medical-treatment-policy"
-                      ? docUrl("fundraising-guide")
-                      : docUrl("annual-report-latest")
+                    edited?.pdfUrl ||
+                    (slug === "medical-treatment-policy" ? docUrl("fundraising-guide") : docUrl("annual-report-latest"))
                   }
                   target="_blank"
                   rel="noopener noreferrer"
