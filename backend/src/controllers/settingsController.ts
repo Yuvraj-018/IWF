@@ -43,6 +43,9 @@ export async function getSettings(req: Request, res: Response): Promise<void> {
 
     if (key) query.key = key;
     if (category) query.category = category;
+    // Policy texts are large and only needed on policy pages: the full list leaves them out
+    // (each page asks for its own key; the CMS asks for ?category=policies).
+    if (!key && !category) query.category = { $ne: "policies" };
 
     const [settings, liveCounts] = await Promise.all([
       SiteSetting.find(query).lean(),

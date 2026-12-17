@@ -11,6 +11,7 @@ import {
   checkExistingMembership,
 } from "../controllers/memberController.js";
 import {
+  clearMemberPassword,
   memberPasswordLogin,
   myMemberAccount,
   setMemberPassword,
@@ -47,4 +48,5 @@ memberRouter.put("/me", updateMyMemberProfile);
 memberRouter.post("/me/password", setMemberPassword);
 
 // Protected Admin Member Visibility Management
+memberRouter.delete("/:id/password", authenticate, requirePermission("membership.member:edit"), clearMemberPassword);
 memberRouter.put("/:id/visibility", authenticate, requirePermission("membership.member:edit"), toggleMemberVisibility);

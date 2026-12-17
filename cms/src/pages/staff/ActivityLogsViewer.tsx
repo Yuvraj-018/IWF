@@ -39,7 +39,7 @@ export default function ActivityLogsViewer() {
   // Expanded row id for before/after view
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const canExport = can("system.audit:export");
+  const canExport = can("governance.audit_log:export");
 
   const loadLogs = async () => {
     setLoading(true);

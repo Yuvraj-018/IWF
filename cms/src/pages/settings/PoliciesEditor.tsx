@@ -8,8 +8,9 @@ import ReorderButtons, { moveItem } from "../../components/common/ReorderButtons
 import { EXTENDED_POLICY_CONTENT, type ExtendedPolicySlug } from "../../config/policyDefaults";
 
 /**
- * Site-wide › Policies: the text of every policy page, its effective date and official PDF
- * (setting "policies": { [slug]: SavedPolicy }). A policy never saved here shows its original text.
+ * Site-wide › Policies: the text of every policy page, its effective date and official PDF.
+ * Each policy is its own setting, "policy_<slug>" (category "policies"), so no single record grows
+ * large and visitors load only the policy they open. A policy never saved here shows its original text.
  */
 interface EditableSection {
   heading: string;
@@ -25,6 +26,10 @@ interface SavedPolicy {
 }
 
 const SLUGS = Object.keys(EXTENDED_POLICY_CONTENT) as ExtendedPolicySlug[];
+/** Setting key of a policy; keep in step with policySettingKey in the client. */
+const keyOf = (slug: string) => `policy_${slug.replace(/-/g, "_")}`;
+/** A saved policy counts only if it has content; Reset saves an empty record. */
+const hasContent = (p: any): p is SavedPolicy => Boolean(p && (p.title || p.sections?.length));
 const input =
   "w-full px-3 py-2 rounded-lg border border-slate-200 text-xs text-slate-900 outline-none focus:border-[#f97316] disabled:bg-slate-50";
 
@@ -66,8 +71,13 @@ export default function PoliciesEditor() {
 
   useEffect(() => {
     api
-      .getSettings({ force: true })
-      .then((res: any) => setSaved(res?.data?.policies || {}))
+      .getSettingsCategory("policies")
+      .then((all) => {
+        const bySlug: Record<string, SavedPolicy> = {};
+        for (const slug of SLUGS) if (hasContent(all[keyOf(slug)])) bySlug[slug] = all[keyOf(slug)];
+        setSaved(bySlug);
+      })
+      .catch((e) => toast.error(e?.message || "Could not load policies"))
       .finally(() => setLoading(false));
   }, []);
 
@@ -77,12 +87,18 @@ export default function PoliciesEditor() {
     setSections(toEditable(current));
   }, [current]);
 
-  const persist = async (next: Record<string, SavedPolicy>, message: string) => {
+  /** Saves one policy (an empty record = back to the original text). */
+  const persist = async (target: ExtendedPolicySlug, policy: SavedPolicy | null, message: string) => {
     setSaving(true);
     try {
-      const res = await api.updateSetting("policies", next);
+      const res = await api.updateSetting(keyOf(target), policy || {}, "policies");
       if (!res?.success) throw new Error(res?.message || "Could not save");
-      setSaved(next);
+      setSaved((prev) => {
+        const next = { ...prev };
+        if (policy) next[target] = policy;
+        else delete next[target];
+        return next;
+      });
       toast.success(message);
     } catch (e: any) {
       toast.error(e.message);
@@ -92,15 +108,11 @@ export default function PoliciesEditor() {
   };
 
   const save = () =>
-    persist(
-      { ...saved, [slug]: { ...meta, sections: fromEditable(sections) } },
-      `"${meta.title}" saved. The website shows it within a few minutes.`
-    );
+    persist(slug, { ...meta, sections: fromEditable(sections) }, `"${meta.title}" saved. The website shows it within a few minutes.`);
 
   const resetToOriginal = () => {
     if (!confirm("Go back to the original text of this policy? Your saved changes to it will be removed.")) return;
-    const { [slug]: _removed, ...rest } = saved;
-    void persist(rest, "Policy reset to its original text.");
+    void persist(slug, null, "Policy reset to its original text.");
   };
 
   const uploadPdf = async (file: File) => {

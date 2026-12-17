@@ -562,6 +562,8 @@ export async function listMembers(req: Request, res: Response): Promise<void> {
         certificateNo: m.certificateNo,
         consentDisplay: m.consentDisplay || "public",
         isPublicConsent: m.isPublicConsent !== false,
+        // Staff only: whether the member has set a password for My Account.
+        ...(isAdmin ? { hasLoginPassword: Boolean(m.passwordSetAt) } : {}),
       };
     });
 

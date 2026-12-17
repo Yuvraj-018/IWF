@@ -4,6 +4,8 @@ import { hashPassword, verifyPassword } from "../utils/authUtils.js";
 import { MEMBER_SESSION_MINUTES, readMemberSession, signMemberSession } from "../utils/memberSession.js";
 import { findMemberByIdentifier } from "./memberController.js";
 import { invalidateCache } from "../middlewares/cache.js";
+import { syncToCommunityDirectory } from "../services/directorySyncService.js";
+import { logAudit } from "../services/auditService.js";
 
 /**
  * Member account: sign in with membership ID (or mobile / email) and a password, set or change that
@@ -138,9 +140,17 @@ export async function updateMyMemberProfile(req: Request, res: Response): Promis
       }
       $set[key] = value;
     }
+    const current = await Member.findById(session.memberId);
+    if (!current) {
+      res.status(404).json({ success: false, message: "Membership not found." });
+      return;
+    }
     if (typeof body.isPublicConsent === "boolean") {
+      // Same rule as the staff toggle: hiding keeps the display choice; showing again undoes "private".
       $set.isPublicConsent = body.isPublicConsent;
-      $set.consentDisplay = body.isPublicConsent ? "public" : "private";
+      if (body.isPublicConsent && (current.consentDisplay === "private" || current.consentDisplay === "no")) {
+        $set.consentDisplay = "public";
+      }
     }
     if (!Object.keys($set).length) {
       res.status(400).json({ success: false, message: "Nothing to update." });
@@ -151,11 +161,60 @@ export async function updateMyMemberProfile(req: Request, res: Response): Promis
       res.status(404).json({ success: false, message: "Membership not found." });
       return;
     }
-    if ("isPublicConsent" in $set) invalidateCache("members");
+    // The members directory keeps its own card per member: bring it in line (visibility, place).
+    const displayName = updated.consentDisplay === "anonymous" ? "Anonymous Supporter" : updated.name;
+    await syncToCommunityDirectory({
+      id: `dir-mem-${updated.memberNo}`,
+      name: displayName,
+      role: `${updated.category} Member`,
+      type: "member",
+      location: `${updated.district}, ${updated.state}`,
+      avatar: updated.photoUrl || "",
+      category: `${updated.category} Card`,
+      bio: `ISLAH Community Member (${updated.category} Tier)`,
+      isPublicConsent: updated.isPublicConsent !== false,
+      memberNo: updated.memberNo,
+      receiptNo: updated.receiptNo,
+      certificateNo: updated.certificateNo,
+      email: updated.email,
+      phone: updated.phone,
+    });
+    invalidateCache("members");
+    invalidateCache("settings");
     res.json({ success: true, message: "Your details are updated." });
   } catch (error) {
     console.error("updateMyMemberProfile error:", error);
     res.status(500).json({ success: false, message: "Could not update your details." });
+  }
+}
+
+/**
+ * Staff: removes a member's password (e.g. they lost access to it, or on request). The member then
+ * signs in with OTP and can set a new one.
+ */
+export async function clearMemberPassword(req: Request, res: Response): Promise<void> {
+  try {
+    const id = String(req.params.id || "");
+    const member = await Member.findOne(/^[a-f0-9]{24}$/i.test(id) ? { $or: [{ memberNo: id }, { _id: id }] } : { memberNo: id });
+    if (!member) {
+      res.status(404).json({ success: false, message: "Member not found" });
+      return;
+    }
+    await Member.updateOne(
+      { _id: member._id },
+      { $unset: { passwordHash: 1, passwordSetAt: 1, loginLockedUntil: 1 }, $set: { failedLogins: 0 } }
+    );
+    await logAudit({
+      req,
+      action: "membership.member:edit",
+      resourceType: "member",
+      resourceId: member.memberNo,
+      reason: "Member login password cleared by staff",
+    });
+    res.json({ success: true, message: `Password cleared for ${member.memberNo}. They can sign in with OTP and set a new one.` });
+  } catch (error) {
+    console.error("clearMemberPassword error:", error);
+    res.status(500).json({ success: false, message: "Could not clear the password." });
   }
 }
 

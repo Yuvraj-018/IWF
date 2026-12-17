@@ -2,7 +2,7 @@ import mongoose, { Schema, Document } from "mongoose";
 
 export interface ISiteSetting extends Document {
   key: string; // e.g. "impact_stats", "contact_info"
-  category: "impact" | "contact" | "general";
+  category: "impact" | "contact" | "general" | "policies";
   data: Record<string, any>;
   updatedBy?: string;
   updatedAt: Date;
@@ -13,7 +13,7 @@ const SiteSettingSchema = new Schema<ISiteSetting>(
     key: { type: String, required: true, unique: true, index: true },
     category: {
       type: String,
-      enum: ["impact", "contact", "general"],
+      enum: ["impact", "contact", "general", "policies"],
       default: "general",
       index: true,
     },

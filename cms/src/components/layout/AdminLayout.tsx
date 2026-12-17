@@ -400,7 +400,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       icon: Shield,
       prefix: "/governance",
       subItems: [
-        { label: "Governance & Disclosures", path: "/governance", permission: "governance.document:view" },
+        { label: "Governance & Disclosures", path: "/governance", permission: "governance.report:view" },
         { label: "Audited Financial Reports", path: "/governance/financial-reports", permission: "finance.report:view" },
       ],
     },
@@ -410,8 +410,8 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       icon: MessageSquare,
       prefix: "/communications",
       subItems: [
-        { label: "Campaigns & Inquiries", path: "/communications", permission: "comms.email:view" },
-        { label: "Announcements & News", path: "/communications/announcements", permission: "comms.notice:view" },
+        { label: "Campaigns & Inquiries", path: "/communications", permission: "comms.broadcast:view" },
+        { label: "Announcements & News", path: "/communications/announcements", permission: "cms.news:view" },
       ],
     },
     {
@@ -423,7 +423,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         { label: "User Accounts", path: "/staff/accounts", permission: "system.staff:view" },
         { label: "Roles & Permissions", path: "/staff/roles", permission: "system.role:view" },
         { label: "Staff Directory", path: "/staff/directory", permission: "system.staff:view" },
-        { label: "Activity Logs", path: "/staff/logs", permission: "system.audit:view" },
+        { label: "Activity Logs", path: "/staff/logs", permission: "governance.audit_log:view" },
         { label: "Access Requests", path: "/staff/access-requests", permission: "system.staff:view" },
       ],
     },

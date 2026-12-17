@@ -914,7 +914,7 @@ export default function DonationOverview() {
               )}
 
               {/* Action 2: Issue Receipt */}
-              {can("finance.donation:receipt") && (
+              {can("finance.donation:view") && (
                 <button
                   onClick={() => setIsIssueReceiptOpen(true)}
                   className="flex flex-col items-center justify-center p-3.5 rounded-xl bg-[#eff6ff] hover:bg-[#dbeafe] text-blue-900 border border-blue-200/50 transition cursor-pointer group text-center space-y-2"
@@ -940,7 +940,7 @@ export default function DonationOverview() {
               )}
 
               {/* Action 4: Reconcile Payments */}
-              {can("finance.recon:view") && (
+              {can("finance.reconciliation:view") && (
                 <button
                   onClick={() => navigate("/finance/reconciliation")}
                   className="flex flex-col items-center justify-center p-3.5 rounded-xl bg-[#fffbeb] hover:bg-[#fef3c7] text-amber-900 border border-amber-200/50 transition cursor-pointer group text-center space-y-2"

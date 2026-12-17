@@ -778,7 +778,7 @@ export default function MembersManager() {
                   className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-orange-500 transition"
                 />
               </div>
-              {can("membership.member:create") && (
+              {can("cms.settings:edit") && (
                 <button
                   onClick={handleOpenAddDirectory}
                   className="flex items-center gap-1.5 px-3.5 py-1.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-bold transition shrink-0 cursor-pointer shadow-xs"
@@ -867,7 +867,7 @@ export default function MembersManager() {
                       {item.category || item.type}
                     </span>
                     <div className="flex items-center gap-1">
-                      {can("membership.member:update") && (
+                      {can("cms.settings:edit") && (
                         <ReorderButtons
                           layout="grid"
                           columns={4}
@@ -882,7 +882,7 @@ export default function MembersManager() {
                           }}
                         />
                       )}
-                      {can("membership.member:update") && (
+                      {can("cms.settings:edit") && (
                         <button
                           onClick={() => handleOpenEditDirectory(item)}
                           className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition cursor-pointer"
@@ -891,7 +891,7 @@ export default function MembersManager() {
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                       )}
-                      {can("membership.member:delete") && (
+                      {can("cms.settings:edit") && (
                         <button
                           onClick={() => handleDeleteDirectory(item.id)}
                           className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 transition cursor-pointer"
@@ -1037,20 +1037,45 @@ export default function MembersManager() {
                         </td>
                         <td className="p-3.5">
                           <button
-                            onClick={() => can("membership.member:update") && handleToggleLedgerConsent(m.memberNo || m.id)}
-                            disabled={!can("membership.member:update")}
+                            onClick={() => can("membership.member:edit") && handleToggleLedgerConsent(m.memberNo || m.id)}
+                            disabled={!can("membership.member:edit")}
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border transition ${
-                              can("membership.member:update") ? "cursor-pointer" : "cursor-not-allowed opacity-75"
+                              can("membership.member:edit") ? "cursor-pointer" : "cursor-not-allowed opacity-75"
                             } ${
                               m.isPublicConsent !== false
                                 ? "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
                                 : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
                             }`}
-                            title={can("membership.member:update") ? "Click to toggle live website visibility" : "Requires membership.member:update"}
+                            title={can("membership.member:edit") ? "Click to toggle live website visibility" : "Requires membership.member:edit"}
                           >
                             <span className={`w-1.5 h-1.5 rounded-full ${m.isPublicConsent !== false ? "bg-blue-500" : "bg-slate-400"}`}></span>
                             <span>{m.isPublicConsent !== false ? "Public on Web" : "Hidden"}</span>
                           </button>
+                          <div className="mt-1 text-[10px] text-slate-500">
+                            {m.hasLoginPassword ? (
+                              <>
+                                Login password set
+                                {can("membership.member:edit") && (
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      if (!confirm(`Remove the My Account password of ${m.name}? They will sign in with OTP and can set a new one.`)) return;
+                                      const res = await api.clearMemberPassword(m.memberNo || m.id);
+                                      if (res?.success) {
+                                        toast.success(res.message);
+                                        setMembers((list: any[]) => list.map((x) => (x === m ? { ...x, hasLoginPassword: false } : x)));
+                                      } else toast.error(res?.message || "Could not clear the password");
+                                    }}
+                                    className="ml-1 font-bold text-rose-600 hover:underline cursor-pointer"
+                                  >
+                                    Clear
+                                  </button>
+                                )}
+                              </>
+                            ) : (
+                              "No login password (OTP only)"
+                            )}
+                          </div>
                         </td>
                         <td className="p-3.5 text-slate-700">
                           {m.district}, {m.state}

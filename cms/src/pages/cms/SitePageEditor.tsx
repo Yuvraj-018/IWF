@@ -9,6 +9,8 @@ import { findSitePage, type StatGroup } from "../../config/sitePages";
 import { SYSTEM_SLOTS, slotCategory } from "../MediaManager";
 import ContactOfficesEditor from "./ContactOfficesEditor";
 import PartnersEditor from "./PartnersEditor";
+import AnnualReportsEditor from "./AnnualReportsEditor";
+import OutcomesEditor from "./OutcomesEditor";
 import { figureForField, pagesForFigure } from "../../config/impactFigures";
 import { Link2 } from "lucide-react";
 
@@ -439,6 +441,14 @@ export default function SitePageEditor() {
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">Page content</h2>
           <ContactOfficesEditor saved={settings.contact_offices} canEdit={can("cms.settings:edit")} onSaved={reload} />
         </section>
+      )}
+
+      {page.editor === "annualReports" && (
+        <AnnualReportsEditor saved={settings.annual_reports_data} canEdit={can("cms.settings:edit")} onSaved={reload} />
+      )}
+
+      {page.editor === "outcomes" && (
+        <OutcomesEditor saved={settings.outcomes_settings} canEdit={can("cms.settings:edit")} onSaved={reload} />
       )}
 
       {page.editor === "partners" && (

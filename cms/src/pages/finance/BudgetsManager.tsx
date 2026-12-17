@@ -168,7 +168,7 @@ export default function BudgetsManager() {
                     <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 font-mono font-bold text-[10px]">
                       {sec.code}
                     </span>
-                    {can("finance.budget:manage") && (
+                    {can("finance.budget:edit") && (
                       <button
                         onClick={() =>
                           setEditingSector({

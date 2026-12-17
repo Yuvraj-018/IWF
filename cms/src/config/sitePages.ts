@@ -61,7 +61,7 @@ export interface SitePage {
   images?: string[];
   lists?: PageList[];
   /** A dedicated editor shown on this page (e.g. the Contact page's offices). */
-  editor?: "contactOffices" | "partners";
+  editor?: "contactOffices" | "partners" | "annualReports" | "outcomes";
 }
 
 const IMPACT_FIELDS: StatField[] = [
@@ -400,6 +400,7 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "outcomes",
+    editor: "outcomes",
     title: "Outcomes & Impact",
     route: "/media/outcomes",
     group: "Media",
@@ -424,6 +425,7 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "annual-reports",
+    editor: "annualReports",
     title: "Annual Reports",
     route: "/media/annual-reports",
     group: "Media",

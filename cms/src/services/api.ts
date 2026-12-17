@@ -660,6 +660,16 @@ export const api = {
     return data;
   },
 
+  /** Removes a member's My Account password; they sign in with OTP and set a new one. */
+  async clearMemberPassword(memberId: string) {
+    const res = await fetch(`${API_BASE_URL}/members/${encodeURIComponent(memberId)}/password`, {
+      method: "DELETE",
+      headers: getHeaders(),
+    });
+    apiCache.invalidateTag("members");
+    return res.json();
+  },
+
   async toggleMemberVisibility(memberId: string) {
     const res = await fetch(`${API_BASE_URL}/members/${encodeURIComponent(memberId)}/visibility`, {
       method: "PUT",
@@ -722,11 +732,21 @@ export const api = {
     return data;
   },
 
-  async updateSetting(key: string, data: Record<string, any>) {
+  /** Settings of one category as a key → data map (e.g. "policies", which the full list leaves out). */
+  async getSettingsCategory(category: string): Promise<Record<string, any>> {
+    const res = await fetch(`${API_BASE_URL}/settings?category=${encodeURIComponent(category)}&t=${Date.now()}`, {
+      headers: getHeaders(),
+    });
+    const data = await res.json();
+    if (!res.ok || !data?.success) throw new Error(data?.message || "Could not load settings");
+    return data.all || {};
+  },
+
+  async updateSetting(key: string, data: Record<string, any>, category?: string) {
     const res = await fetch(`${API_BASE_URL}/settings/${key}`, {
       method: "PUT",
       headers: getHeaders(),
-      body: JSON.stringify({ data }),
+      body: JSON.stringify(category ? { data, category } : { data }),
     });
     const resData = await res.json();
     if (res.ok) {

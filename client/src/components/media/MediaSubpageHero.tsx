@@ -3,6 +3,7 @@ import { HERO_MIN_H, HERO_PADDING, HeroWave } from "@/components/common/HeroWave
 import { Link } from "@tanstack/react-router";
 import { Home, ChevronRight } from "lucide-react";
 import aboutHero from "@/assets/about-hero.jpg";
+import { usePageHeading } from "@/hooks/usePageHeading";
 import slide1 from "@/assets/hero-carousel/hero-slide-1.jpg";
 import slide2 from "@/assets/hero-carousel/hero-slide-2.jpg";
 import slide3 from "@/assets/hero-carousel/hero-slide-3.jpg";
@@ -31,9 +32,9 @@ export interface MediaSubpageHeroProps {
 const DEFAULT_SLIDES = [aboutHero, slide1, slide2, slide3, slide4];
 
 export function MediaSubpageHero({
-  badge,
-  title,
-  description,
+  badge: builtInBadge,
+  title: builtInTitle,
+  description: builtInDescription,
   subtext,
   breadcrumb = [],
   image,
@@ -44,6 +45,11 @@ export function MediaSubpageHero({
   heightClass = HERO_MIN_H,
   waveFill = "#f8fafc",
 }: MediaSubpageHeroProps) {
+  // Text edited in the CMS for this page replaces the built-in text.
+  const heading = usePageHeading({ badge: builtInBadge, title: builtInTitle, description: builtInDescription });
+  const badge = heading.badge;
+  const title = heading.title;
+  const description = heading.description;
   const resolvedImages =
     images && images.length > 0
       ? images

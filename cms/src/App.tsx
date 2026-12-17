@@ -413,7 +413,7 @@ export default function App() {
           <Route
             path="/governance"
             element={
-              <ProtectedRoute permission="governance.document:view" moduleName="Governance & Disclosures">
+              <ProtectedRoute permission="governance.report:view" moduleName="Governance & Disclosures">
                 <GovernanceModule />
               </ProtectedRoute>
             }
@@ -432,7 +432,7 @@ export default function App() {
           <Route
             path="/communications"
             element={
-              <ProtectedRoute permission="comms.email:view" moduleName="Communications Console">
+              <ProtectedRoute permission="comms.broadcast:view" moduleName="Communications Console">
                 <CommunicationsModule />
               </ProtectedRoute>
             }
@@ -440,7 +440,7 @@ export default function App() {
           <Route
             path="/communications/announcements"
             element={
-              <ProtectedRoute permission="comms.notice:view" moduleName="Announcements & News">
+              <ProtectedRoute permission="cms.news:view" moduleName="Announcements & News">
                 <NewsManager />
               </ProtectedRoute>
             }
@@ -494,7 +494,7 @@ export default function App() {
           <Route
             path="/staff/logs"
             element={
-              <ProtectedRoute permission="system.audit:view" moduleName="Activity Logs">
+              <ProtectedRoute permission="governance.audit_log:view" moduleName="Activity Logs">
                 <ActivityLogsViewer />
               </ProtectedRoute>
             }

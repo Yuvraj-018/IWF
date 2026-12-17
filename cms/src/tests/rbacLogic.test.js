@@ -79,7 +79,7 @@ test("Granular permissions evaluate accurately", () => {
 test("hasAny and hasAll logic works properly", () => {
   const editorPerms = ["cms.news:create", "cms.news:read"];
   assert.equal(evaluateAnyPermission(editorPerms, ["cms.news:create", "cms.media:create"]), true);
-  assert.equal(evaluateAnyPermission(editorPerms, ["finance.expense:create", "finance.budget:manage"]), false);
+  assert.equal(evaluateAnyPermission(editorPerms, ["finance.expense:create", "finance.budget:edit"]), false);
   assert.equal(evaluateAllPermissions(editorPerms, ["cms.news:create", "cms.news:read"]), true);
   assert.equal(evaluateAllPermissions(editorPerms, ["cms.news:create", "cms.news:publish"]), false);
 });

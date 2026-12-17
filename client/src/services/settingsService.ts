@@ -32,11 +32,6 @@ export interface SiteSettingsData {
   org_profile?: import("@/components/documents/orgDetails").SavedOrgProfile;
   /** Page banner text edited in the CMS, by page address (e.g. "/get-involved"). */
   page_headings?: Record<string, { badge?: string; title?: string; description?: string }>;
-  /** Policy pages edited in the CMS (Site-wide › Policies), by slug. */
-  policies?: Record<
-    string,
-    { title?: string; subtitle?: string; effectiveDate?: string; pdfUrl?: string; sections?: { heading: string; body: string[] }[] }
-  >;
   /** Downloadable files by key (CMS › Organisation & Documents). */
   site_documents?: Record<string, { url?: string; title?: string }>;
   /** Counted by the backend from the database (news, photos...), never typed in. */
@@ -334,3 +329,31 @@ export async function fetchSiteSettings(forceRefresh = false): Promise<SiteSetti
   return promise;
 }
 
+
+/** A policy page as edited in the CMS (Site-wide › Policies). */
+export interface EditedPolicy {
+  title?: string;
+  subtitle?: string;
+  effectiveDate?: string;
+  pdfUrl?: string;
+  sections?: { heading: string; body: string[] }[];
+}
+
+/** Setting key of a policy; keep in step with keyOf in cms/src/pages/settings/PoliciesEditor.tsx. */
+export const policySettingKey = (slug: string) => `policy_${slug.replace(/-/g, "_")}`;
+
+/**
+ * The CMS version of one policy, or null when it was never edited (or was reset).
+ * Policies are not in the main settings list, so each policy page asks for its own.
+ */
+export async function fetchEditedPolicy(slug: string): Promise<EditedPolicy | null> {
+  try {
+    const res = await apiRequest<{ success: boolean; data?: any }>(`/settings/${policySettingKey(slug)}`);
+    const d = res?.data;
+    // For a key with no record the API answers with an (empty) map instead of the data.
+    if (!res?.success || !d || typeof d !== "object" || !(d.title || d.sections?.length)) return null;
+    return d as EditedPolicy;
+  } catch {
+    return null;
+  }
+}

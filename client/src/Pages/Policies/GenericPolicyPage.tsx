@@ -1,6 +1,7 @@
 import type { OrgProfile } from "@/components/documents/orgDetails";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { fetchEditedPolicy, type EditedPolicy } from "@/services/settingsService";
 import { Calendar, ChevronRight, FileText, Mail, Phone, Download } from "lucide-react";
 import {
   Footer,
@@ -54,10 +55,19 @@ function withLiveContact(text: string, org: OrgProfile): string {
 
 export default function GenericPolicyPage({ slug }: { slug: ExtendedPolicySlug }) {
   const [activeModal, setActiveModal] = useState<RoleType | null>(null);
-  const { org, docUrl, settings } = useSiteSettings();
+  const { org, docUrl } = useSiteSettings();
+  // The CMS version of this policy (loaded after the page shows the built-in text).
+  const [edited, setEdited] = useState<EditedPolicy | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setEdited(null);
+    fetchEditedPolicy(slug).then((p) => alive && setEdited(p));
+    return () => {
+      alive = false;
+    };
+  }, [slug]);
   const live = (t: string) => withLiveContact(t, org);
   // Text saved in the CMS (Site-wide › Policies) replaces the built-in text of this policy.
-  const edited = settings.policies?.[slug];
   const base = EXTENDED_POLICY_CONTENT[slug];
   const raw = base && {
     ...base,
