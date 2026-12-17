@@ -83,6 +83,17 @@ export const otpRateLimiter = createRateLimiter({
  * Max 10 submissions per 15 minutes per IP. Many people share one IP (college / office / mobile
  * carrier NAT), and one retry after a failed attempt must not lock a person out.
  */
+export const memberLoginLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: "Too many sign-in attempts. Please wait 15 minutes, or sign in with an OTP instead.",
+  keyGenerator: (req) => {
+    const identifier = String(req.body?.identifier || "").trim().toLowerCase();
+    const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "unknown";
+    return identifier ? `mlogin_${identifier}` : `mlogin_ip_${ip}`;
+  },
+});
+
 export const formSubmissionLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 10,

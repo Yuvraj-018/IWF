@@ -400,6 +400,12 @@ export function Header() {
               <TranslateButton isFloating={true} />
             </div>
             <a
+              href="/my-account"
+              className="hidden sm:inline-flex text-white/85 hover:text-white font-semibold text-[11px] sm:text-xs md:text-sm px-2 py-1.5 rounded-md border border-white/25 hover:border-white/60 transition-colors shrink-0 whitespace-nowrap"
+            >
+              Member Login
+            </a>
+            <a
               href="/donate"
               className="bg-[#f97316] hover:bg-orange-600 text-white font-bold text-[11px] sm:text-xs md:text-sm px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-md shadow-md transition-all hover:scale-105 active:scale-95 uppercase tracking-wide shrink-0 whitespace-nowrap"
             >
@@ -549,7 +555,14 @@ export function Header() {
               );
             })}
           </nav>
-          <div className="p-4 border-t border-slate-100 shrink-0">
+          <div className="p-4 border-t border-slate-100 shrink-0 space-y-2">
+            <a
+              href="/my-account"
+              onClick={() => setMobileOpen(false)}
+              className="block text-center w-full border border-slate-300 text-[#071527] font-bold py-2.5 rounded transition-colors text-sm"
+            >
+              Member Login
+            </a>
             <a
               href="/donate"
               onClick={() => setMobileOpen(false)}
@@ -579,6 +592,7 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
     ["Media & News", "/media"],
     ["Contact Us", "/contact"],
     ["Donate Now", "/donate"],
+    ["Member Login", "/my-account"],
   ];
 
   const ourWorkLinks = [

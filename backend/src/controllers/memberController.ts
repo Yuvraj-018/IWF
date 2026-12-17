@@ -260,7 +260,7 @@ export async function registerMember(req: Request, res: Response): Promise<void>
 }
 
 /** Finds a member by membership ID, registered mobile (last 10 digits) or email. */
-async function findMemberByIdentifier(identifier: string) {
+export async function findMemberByIdentifier(identifier: string) {
   const clean = String(identifier || "").trim();
   if (!clean) return null;
   const digits = clean.replace(/\D/g, "");

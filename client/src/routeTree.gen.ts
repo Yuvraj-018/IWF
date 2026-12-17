@@ -36,6 +36,7 @@ import { Route as MembershipRouteImport } from './routes/membership'
 import { Route as MembershipPolicyRouteImport } from './routes/membership-policy'
 import { Route as MentorRouteImport } from './routes/mentor'
 import { Route as MentorshipPolicyRouteImport } from './routes/mentorship-policy'
+import { Route as MyAccountRouteImport } from './routes/my-account'
 import { Route as NewsAndEventsRouteImport } from './routes/news-and-events'
 import { Route as NewslettersRouteImport } from './routes/newsletters'
 import { Route as OutcomesRouteImport } from './routes/outcomes'
@@ -284,6 +285,11 @@ const MentorRoute = MentorRouteImport.update({
 const MentorshipPolicyRoute = MentorshipPolicyRouteImport.update({
   id: '/mentorship-policy',
   path: '/mentorship-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyAccountRoute = MyAccountRouteImport.update({
+  id: '/my-account',
+  path: '/my-account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewsAndEventsRoute = NewsAndEventsRouteImport.update({
@@ -952,6 +958,7 @@ export interface FileRoutesByFullPath {
   '/membership-policy': typeof MembershipPolicyRoute
   '/mentor': typeof MentorRoute
   '/mentorship-policy': typeof MentorshipPolicyRoute
+  '/my-account': typeof MyAccountRoute
   '/news-and-events': typeof NewsAndEventsRoute
   '/newsletters': typeof NewslettersRoute
   '/outcomes': typeof OutcomesRoute
@@ -1094,6 +1101,7 @@ export interface FileRoutesByTo {
   '/membership-policy': typeof MembershipPolicyRoute
   '/mentor': typeof MentorRoute
   '/mentorship-policy': typeof MentorshipPolicyRoute
+  '/my-account': typeof MyAccountRoute
   '/news-and-events': typeof NewsAndEventsRoute
   '/newsletters': typeof NewslettersRoute
   '/outcomes': typeof OutcomesRoute
@@ -1237,6 +1245,7 @@ export interface FileRoutesById {
   '/membership-policy': typeof MembershipPolicyRoute
   '/mentor': typeof MentorRoute
   '/mentorship-policy': typeof MentorshipPolicyRoute
+  '/my-account': typeof MyAccountRoute
   '/news-and-events': typeof NewsAndEventsRoute
   '/newsletters': typeof NewslettersRoute
   '/outcomes': typeof OutcomesRoute
@@ -1381,6 +1390,7 @@ export interface FileRouteTypes {
     | '/membership-policy'
     | '/mentor'
     | '/mentorship-policy'
+    | '/my-account'
     | '/news-and-events'
     | '/newsletters'
     | '/outcomes'
@@ -1523,6 +1533,7 @@ export interface FileRouteTypes {
     | '/membership-policy'
     | '/mentor'
     | '/mentorship-policy'
+    | '/my-account'
     | '/news-and-events'
     | '/newsletters'
     | '/outcomes'
@@ -1665,6 +1676,7 @@ export interface FileRouteTypes {
     | '/membership-policy'
     | '/mentor'
     | '/mentorship-policy'
+    | '/my-account'
     | '/news-and-events'
     | '/newsletters'
     | '/outcomes'
@@ -1808,6 +1820,7 @@ export interface RootRouteChildren {
   MembershipPolicyRoute: typeof MembershipPolicyRoute
   MentorRoute: typeof MentorRoute
   MentorshipPolicyRoute: typeof MentorshipPolicyRoute
+  MyAccountRoute: typeof MyAccountRoute
   NewsAndEventsRoute: typeof NewsAndEventsRoute
   NewslettersRoute: typeof NewslettersRoute
   OutcomesRoute: typeof OutcomesRoute
@@ -2112,6 +2125,13 @@ declare module '@tanstack/react-router' {
       path: '/mentorship-policy'
       fullPath: '/mentorship-policy'
       preLoaderRoute: typeof MentorshipPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-account': {
+      id: '/my-account'
+      path: '/my-account'
+      fullPath: '/my-account'
+      preLoaderRoute: typeof MyAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/news-and-events': {
@@ -2936,6 +2956,7 @@ const rootRouteChildren: RootRouteChildren = {
   MembershipPolicyRoute: MembershipPolicyRoute,
   MentorRoute: MentorRoute,
   MentorshipPolicyRoute: MentorshipPolicyRoute,
+  MyAccountRoute: MyAccountRoute,
   NewsAndEventsRoute: NewsAndEventsRoute,
   NewslettersRoute: NewslettersRoute,
   OutcomesRoute: OutcomesRoute,

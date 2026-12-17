@@ -5,17 +5,23 @@ import { signToken, verifyToken } from "./authUtils.js";
 export const MEMBER_SESSION_MINUTES = 30;
 
 /** Issued after a correct OTP; sent back by the portal in the X-Member-Token header. */
-export function signMemberSession(memberId: string, memberNo: string): string {
-  return signToken({ purpose: "member_session", memberId, memberNo }, MEMBER_SESSION_MINUTES / 60);
+export function signMemberSession(memberId: string, memberNo: string, via: "otp" | "password" = "otp"): string {
+  return signToken({ purpose: "member_session", memberId, memberNo, via }, MEMBER_SESSION_MINUTES / 60);
 }
 
-export function readMemberSession(req: Request): { memberId: string; memberNo: string } | null {
+export function readMemberSession(
+  req: Request
+): { memberId: string; memberNo: string; via: "otp" | "password" } | null {
   const raw = req.headers["x-member-token"];
   const token = Array.isArray(raw) ? raw[0] : raw;
   if (!token) return null;
   const { valid, payload } = verifyToken(token);
   if (!valid || payload?.purpose !== "member_session" || !payload.memberId) return null;
-  return { memberId: String(payload.memberId), memberNo: String(payload.memberNo || "") };
+  return {
+    memberId: String(payload.memberId),
+    memberNo: String(payload.memberNo || ""),
+    via: payload.via === "password" ? "password" : "otp",
+  };
 }
 
 /** Proof that a member confirmed a new mobile number by OTP; required to change it during renewal. */

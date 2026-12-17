@@ -28,6 +28,12 @@ export interface IMember extends Document {
   receiptNo?: string;
   certificateNo?: string;
   metadata?: Record<string, any>;
+  /** Member's own login password (scrypt "salt:hash"); never returned by queries unless asked for. */
+  passwordHash?: string;
+  passwordSetAt?: Date;
+  /** Wrong passwords in a row; the account pauses password login for a while after too many. */
+  failedLogins?: number;
+  loginLockedUntil?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -70,6 +76,10 @@ const MemberSchema = new Schema<IMember>(
     receiptNo: { type: String },
     certificateNo: { type: String },
     metadata: { type: Schema.Types.Mixed, default: {} },
+    passwordHash: { type: String, select: false },
+    passwordSetAt: { type: Date },
+    failedLogins: { type: Number, default: 0, select: false },
+    loginLockedUntil: { type: Date, select: false },
   },
   { timestamps: true }
 );

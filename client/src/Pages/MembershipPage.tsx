@@ -678,8 +678,8 @@ export default function MembershipPage() {
                 Check Membership Status & Renew
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-1.5">
-                No passwords needed — verify with an OTP to view your card, renew your plan
-                or switch to a different one.
+                Sign in with your membership ID and password, or with an OTP, to view your card,
+                renew, donate and see your history. Full account: <a href="/my-account" className="font-semibold text-brand-orange hover:underline">My Account</a>.
               </p>
             </div>
             <MembershipStatusPortal />

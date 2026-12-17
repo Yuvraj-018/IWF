@@ -10,7 +10,13 @@ import {
   toggleMemberVisibility,
   checkExistingMembership,
 } from "../controllers/memberController.js";
-import { membershipCheckLimiter, otpRateLimiter } from "../middlewares/rateLimiter.js";
+import {
+  memberPasswordLogin,
+  myMemberAccount,
+  setMemberPassword,
+  updateMyMemberProfile,
+} from "../controllers/memberAccountController.js";
+import { memberLoginLimiter, membershipCheckLimiter, otpRateLimiter } from "../middlewares/rateLimiter.js";
 import { cacheResponse } from "../middlewares/cache.js";
 import { authenticate, optionalAuthenticate, requirePermission } from "../middlewares/rbac.js";
 
@@ -33,6 +39,12 @@ memberRouter.post("/send-otp", otpRateLimiter, sendMemberOtp);
 // Membership form: stops an existing member from applying (and paying) for a second membership.
 memberRouter.post("/check-existing", membershipCheckLimiter, checkExistingMembership);
 memberRouter.post("/verify-otp", verifyMemberOtp);
+
+// Member account (X-Member-Token from OTP or password sign-in)
+memberRouter.post("/login", memberLoginLimiter, memberPasswordLogin);
+memberRouter.get("/me", myMemberAccount);
+memberRouter.put("/me", updateMyMemberProfile);
+memberRouter.post("/me/password", setMemberPassword);
 
 // Protected Admin Member Visibility Management
 memberRouter.put("/:id/visibility", authenticate, requirePermission("membership.member:edit"), toggleMemberVisibility);

@@ -31,6 +31,7 @@ import {
   clearMemberSession,
   fetchMemberProfile,
   getMemberSession,
+  memberPasswordLogin,
   sendMemberOtp,
   sendPhoneChangeOtp,
   verifyMemberOtp,
@@ -69,6 +70,7 @@ import {
 } from "@/components/forms/formFields";
 import { MemberCardViewer, formatCardValidity } from "./MemberCard";
 import { downloadReceiptPdf, type ReceiptData } from "./membershipReceipt";
+import { MemberAccountTab, MemberInvolvementTab, MemberQuickActions } from "./MemberAccountPanel";
 
 // ============================================================================
 // Types
@@ -121,7 +123,10 @@ export function MembershipStatusPortal() {
   const [loading, setLoading] = useState(false);
   const [member, setMember] = useState<MemberProfile | null>(null);
   const [supporterData, setSupporterData] = useState<SupporterProfileData | null>(null);
-  const [activeTab, setActiveTab] = useState<"card" | "donations" | "verifications">("card");
+  const [activeTab, setActiveTab] = useState<"card" | "donations" | "verifications" | "involvement" | "account">("card");
+  /** Sign-in method on the first screen: membership ID + password, or a one-time code. */
+  const [loginMode, setLoginMode] = useState<"password" | "otp">("password");
+  const [password, setPassword] = useState("");
 
   // Renewal
   const [stage, setStage] = useState<"overview" | "choose" | "form" | "done">("overview");
@@ -276,6 +281,25 @@ export function MembershipStatusPortal() {
       await fetchMember(res.memberNo || query.trim());
     } catch (err: any) {
       setLookupError(err?.message || "Incorrect code. Please try again.");
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  const passwordSignIn = async () => {
+    if (!query.trim() || !password || otpBusy) return;
+    setOtpBusy(true);
+    setLookupError(null);
+    try {
+      const res = await memberPasswordLogin(query.trim(), password);
+      if (!res.success) {
+        setLookupError(res.message || "Membership ID or password is incorrect.");
+        return;
+      }
+      setPassword("");
+      await fetchMember(res.memberNo || query.trim());
+    } catch (err: any) {
+      setLookupError(err?.message || "Membership ID or password is incorrect.");
     } finally {
       setOtpBusy(false);
     }
@@ -528,7 +552,80 @@ export function MembershipStatusPortal() {
     const sentTo = [otpSentTo?.phone, otpSentTo?.email].filter(Boolean).join(" and ");
     return (
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 max-w-2xl mx-auto shadow-xs">
-        {otpStep === "enter" ? (
+        <div className="flex gap-1 p-1 mb-5 rounded-xl bg-slate-100 w-fit" role="tablist" aria-label="Sign-in method">
+          {(
+            [
+              ["password", "Member ID & password"],
+              ["otp", "One-time code (OTP)"],
+            ] as const
+          ).map(([mode, label]) => (
+            <button
+              key={mode}
+              type="button"
+              role="tab"
+              aria-selected={loginMode === mode}
+              onClick={() => {
+                setLoginMode(mode);
+                setLookupError(null);
+              }}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                loginMode === mode ? "bg-white text-[#071527] shadow-xs" : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {loginMode === "password" ? (
+          <div className="space-y-3">
+            <Field name="loginId" label="Membership ID, mobile or email" hint="e.g. ISLAH-MYL-2025-4819">
+              <input
+                type="text"
+                autoComplete="username"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value.trim());
+                  setLookupError(null);
+                }}
+                className={inputClass(false)}
+              />
+            </Field>
+            <Field name="loginPassword" label="Password">
+              <input
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setLookupError(null);
+                }}
+                onKeyDown={(e) => e.key === "Enter" && passwordSignIn()}
+                className={inputClass(false)}
+              />
+            </Field>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginMode("otp");
+                  setLookupError(null);
+                }}
+                className="text-xs font-semibold text-[#1c558c] hover:underline cursor-pointer"
+              >
+                Forgot password or never set one? Sign in with OTP
+              </button>
+              <button
+                type="button"
+                onClick={passwordSignIn}
+                disabled={!query.trim() || !password || otpBusy || loading}
+                className="px-5 py-2.5 rounded-xl bg-[#071527] hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+              >
+                {otpBusy || loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <User className="w-3.5 h-3.5" />}
+                <span>{loading ? "Loading Profile…" : "Sign in"}</span>
+              </button>
+            </div>
+          </div>
+        ) : otpStep === "enter" ? (
           <Field
             name="lookup"
             label="Supporter & Member Profile Access"
@@ -684,6 +781,14 @@ export function MembershipStatusPortal() {
         </div>
       </div>
 
+      <MemberQuickActions
+        renewalOpen={member.renewalOpen}
+        onRenew={() => {
+          setActiveTab("card");
+          setStage("overview");
+        }}
+      />
+
       {/* Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none border-b border-slate-100">
         <button
@@ -734,7 +839,38 @@ export function MembershipStatusPortal() {
             </span>
           )}
         </button>
+
+        {(
+          [
+            ["involvement", "My Involvement", Award],
+            ["account", "My Details & Password", User],
+          ] as const
+        ).map(([tab, label, Icon]) => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => setActiveTab(tab)}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+              activeTab === tab ? "bg-[#071527] text-white shadow-xs" : "bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200"
+            }`}
+          >
+            <Icon className="w-3.5 h-3.5" />
+            <span>{label}</span>
+          </button>
+        ))}
       </div>
+
+      {activeTab === "involvement" && (
+        <div className="pt-2">
+          <MemberInvolvementTab applications={(supporterData?.applications || []) as any} />
+        </div>
+      )}
+
+      {activeTab === "account" && supporterData?.member && (
+        <div className="pt-2">
+          <MemberAccountTab member={supporterData.member as any} onUpdated={() => fetchMember(member.id, true)} />
+        </div>
+      )}
 
       {/* Tab 2: Past Donations & 80G Receipts */}
       {activeTab === "donations" && (

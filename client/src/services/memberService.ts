@@ -314,6 +314,69 @@ export async function verifyMemberOtp(
   return { success: res.success, message: res.message, memberNo: res.memberNo };
 }
 
+function startMemberSession(res: { token?: string; memberNo?: string; expiresInMinutes?: number }) {
+  if (!res.token) return;
+  const session: MemberSession = {
+    token: res.token,
+    memberNo: res.memberNo || "",
+    expiresAt: Date.now() + Math.max((res.expiresInMinutes || 30) - 1, 1) * 60_000,
+  };
+  try {
+    sessionStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(session));
+  } catch {
+    /* storage unavailable: the session lasts until reload */
+  }
+}
+
+/** Signs in with membership ID (or mobile / email) and the member's own password. */
+export async function memberPasswordLogin(
+  identifier: string,
+  password: string
+): Promise<{ success: boolean; message: string; memberNo?: string }> {
+  const res = await apiRequest<{ success: boolean; message: string; token?: string; memberNo?: string; expiresInMinutes?: number }>(
+    "/members/login",
+    { method: "POST", body: JSON.stringify({ identifier, password }) }
+  );
+  if (res.success) startMemberSession(res);
+  return { success: res.success, message: res.message, memberNo: res.memberNo };
+}
+
+export interface MemberAccountInfo {
+  memberNo: string;
+  hasPassword: boolean;
+  passwordSetAt: string | null;
+  signedInWith: "otp" | "password";
+}
+
+export async function getMemberAccount(): Promise<{ success: boolean; data?: MemberAccountInfo; message?: string }> {
+  return apiRequest("/members/me", { headers: memberHeaders() });
+}
+
+export async function setMemberPassword(password: string, currentPassword?: string) {
+  return apiRequest<{ success: boolean; message: string }>("/members/me/password", {
+    method: "POST",
+    headers: memberHeaders(),
+    body: JSON.stringify({ password, currentPassword }),
+  });
+}
+
+export interface MemberEditableDetails {
+  fatherName?: string;
+  address?: string;
+  pincode?: string;
+  district?: string;
+  state?: string;
+  isPublicConsent?: boolean;
+}
+
+export async function updateMyMemberDetails(details: MemberEditableDetails) {
+  return apiRequest<{ success: boolean; message: string }>("/members/me", {
+    method: "PUT",
+    headers: memberHeaders(),
+    body: JSON.stringify(details),
+  });
+}
+
 /** Sends an OTP to a new mobile number the signed-in member wants to use. */
 export async function sendPhoneChangeOtp(phone: string, countryCode = "+91"): Promise<OtpResponse> {
   return apiRequest<OtpResponse>("/members/send-otp", {
