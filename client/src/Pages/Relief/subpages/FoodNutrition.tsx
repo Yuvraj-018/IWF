@@ -1,3 +1,4 @@
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { NotificationTicker, UtilityBar, Header, Footer } from "@/components/layout/SiteLayout";
@@ -7,6 +8,7 @@ import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import heroImg from "@/assets/sector_relief_1.png";
 
 export default function FoodNutrition() {
+  const { figure } = useSiteSettings(); // linked to CMS › Impact Figures
   const FEATURE_ROWS = [
     {
       icon: Soup,
@@ -32,8 +34,8 @@ export default function FoodNutrition() {
   ];
 
   const STATS = [
-    { value: "50,000+", label: "Free Meals Served" },
-    { value: "8,750+", label: "Ration Kits Distributed" },
+    { value: figure("mealsServed", "50,000+"), label: "Free Meals Served" },
+    { value: figure("rationKits", "8,750+"), label: "Ration Kits Distributed" },
     { value: "100%", label: "Verified Needy Beneficiaries" },
     { value: "0", label: "Hunger Tolerance Policy" },
   ];

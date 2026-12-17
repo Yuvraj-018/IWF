@@ -7,6 +7,8 @@ const R2 = "https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev/docs";
 
 export const DEFAULT_DOCUMENTS = {
   "annual-report-latest": `${R2}/islah_annual_report_latest.pdf`,
+  // Until its own file is uploaded in the CMS, the compendium link opens the annual report as before.
+  "policies-compendium": `${R2}/islah_annual_report_latest.pdf`,
   "foundation-brochure": `${R2}/islah_foundation_brochure.pdf`,
   "focus-areas": `${R2}/list_of_focus_areas_what_we_do.pdf`,
   "volunteer-handbook": `${R2}/get_involved_and_volunteer_handbook.pdf`,

@@ -137,9 +137,10 @@ function SectionTitle({
 // ─── Sections ─────────────────────────────────────────────────────────────────
 
 function RedesignHeroSection() {
+  const { figure } = useSiteSettings(); // linked to CMS › Impact Figures
   const stats = [
-    { icon: HeartPulse, value: "624+", label: "Patients supported" },
-    { icon: Building2, value: "48+", label: "Partner hospitals" },
+    { icon: HeartPulse, value: figure("patientsSupported", "624+"), label: "Patients supported" },
+    { icon: Building2, value: figure("partnerHospitals", "48+"), label: "Partner hospitals" },
     { icon: IndianRupee, value: "₹1.85 Cr+", label: "Support provided" },
     { icon: ShieldCheck, value: "100%", label: "Verified cases" },
   ];

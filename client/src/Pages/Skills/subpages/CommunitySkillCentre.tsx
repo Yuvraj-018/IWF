@@ -1,3 +1,4 @@
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { NotificationTicker, UtilityBar, Header, Footer } from "@/components/layout/SiteLayout";
@@ -7,6 +8,7 @@ import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import heroImg from "@/assets/sector_skills_1.png";
 
 export default function CommunitySkillCentre() {
+  const { figure } = useSiteSettings(); // linked to CMS › Impact Figures
   const HIGHLIGHTS = [
     { icon: Smartphone, tag: "Digital Hub", title: "Community Computer Lab & Internet", desc: "15-terminal computer lab offering daily basic IT literacy, internet browsing, email, and online form filling." },
     { icon: Wrench, tag: "Vocational", title: "Appliance & Mobile Repair Clinic", desc: "Equipped test benches for training youth in smartphone troubleshooting, screen replacement, and circuit soldering." },
@@ -15,8 +17,8 @@ export default function CommunitySkillCentre() {
   ];
 
   const STATS = [
-    { value: "10+", label: "Rural Community Centres" },
-    { value: "4,000+", label: "Youth & Women Trained" },
+    { value: figure("skillCentres", "10+"), label: "Rural Community Centres" },
+    { value: figure("youthTrained", "4,000+"), label: "Youth & Women Trained" },
     { value: "100%", label: "Free Community Access" },
     { value: "365", label: "Days Open for Learning" },
   ];

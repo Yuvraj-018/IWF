@@ -3,6 +3,7 @@ import { fetchSiteSettings, type SiteSettingsData } from "@/services/settingsSer
 import { CONTACT_DETAILS } from "@/content/siteContent";
 import { applyOrgProfile, buildOrg } from "@/components/documents/orgDetails";
 import { applySiteDocuments, DEFAULT_DOCUMENTS, type SiteDocumentKey } from "@/content/siteDocuments";
+import { applyImpactFigures } from "@/content/impactFigures";
 
 export const DEFAULT_SOCIAL_LINKS = {
   facebook: "https://www.facebook.com/islahindia/",
@@ -33,7 +34,8 @@ export function useSiteSettings() {
         if (mounted && data) {
           setSettings((prev) => ({
             ...prev,
-            ...data,
+            // Linked figures: the master Impact Figures fill every page field of the same kind.
+            ...applyImpactFigures(data),
             social_links: {
               ...DEFAULT_SOCIAL_LINKS,
               ...(data.social_links || {}),
@@ -60,6 +62,11 @@ export function useSiteSettings() {
     org: buildOrg(settings.org_profile, settings.contact_info, settings.contact_offices?.offices),
     /** URL of a downloadable document (CMS › Organisation & Documents). */
     docUrl: (key: SiteDocumentKey): string => settings.site_documents?.[key]?.url || DEFAULT_DOCUMENTS[key],
+    /** A master impact figure (CMS › Impact Figures), or the fallback when none is saved. */
+    figure: (id: string, fallback = ""): string => {
+      const v = (settings as { impact_figures?: Record<string, string> }).impact_figures?.[id];
+      return v && String(v).trim() ? String(v).trim() : fallback;
+    },
     homepageStats: settings.homepage_stats || {},
     socialLinks: { ...DEFAULT_SOCIAL_LINKS, ...(settings.social_links || {}) },
     leadershipData: settings.leadership_data,

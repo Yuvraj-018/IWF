@@ -9,6 +9,8 @@ import { findSitePage, type StatGroup } from "../../config/sitePages";
 import { SYSTEM_SLOTS, slotCategory } from "../MediaManager";
 import ContactOfficesEditor from "./ContactOfficesEditor";
 import PartnersEditor from "./PartnersEditor";
+import { figureForField, pagesForFigure } from "../../config/impactFigures";
+import { Link2 } from "lucide-react";
 
 /** Everything a page editor needs, loaded once: settings (incl. live counts), media and list counts. */
 export function useSiteContentData() {
@@ -45,17 +47,28 @@ export function useSiteContentData() {
 function StatGroupEditor({
   group,
   saved,
+  master,
   canEdit,
   onSaved,
 }: {
   group: StatGroup;
   saved: Record<string, any> | undefined;
+  /** Master impact figures ("impact_figures"): linked fields read and save here. */
+  master: Record<string, any> | undefined;
   canEdit: boolean;
   onSaved: () => void;
 }) {
+  const linkOf = (key: string) => figureForField(group.settingKey, key);
   const initial = useMemo(
-    () => Object.fromEntries(group.fields.map((f) => [f.key, String(saved?.[f.key] ?? "")])),
-    [group, saved]
+    () =>
+      Object.fromEntries(
+        group.fields.map((f) => {
+          const fig = linkOf(f.key);
+          const own = String(saved?.[f.key] ?? "");
+          return [f.key, fig ? String(master?.[fig.id] ?? "") || own : own];
+        })
+      ),
+    [group, saved, master]
   );
   const [values, setValues] = useState<Record<string, string>>(initial);
   const [saving, setSaving] = useState(false);
@@ -68,6 +81,17 @@ function StatGroupEditor({
     try {
       // Other pages may show other fields of the same setting: keep them.
       const cleaned = Object.fromEntries(group.fields.map((f) => [f.key, (values[f.key] || "").trim()]));
+      // Linked figures go to the master record too, so every page shows the same number.
+      const masterPatch = Object.fromEntries(
+        group.fields.flatMap((f) => {
+          const fig = linkOf(f.key);
+          return fig ? [[fig.id, cleaned[f.key]]] : [];
+        })
+      );
+      if (Object.keys(masterPatch).length) {
+        const m = await api.updateSetting("impact_figures", { ...(master || {}), ...masterPatch });
+        if (!m?.success) throw new Error(m?.message || "Could not save the linked figures");
+      }
       const res = await api.updateSetting(group.settingKey, { ...(saved || {}), ...cleaned });
       if (res?.success) {
         toast.success(`${group.title} saved. The website shows it within a few minutes.`);
@@ -109,6 +133,11 @@ function StatGroupEditor({
               placeholder="Not set — hidden on the website"
               className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 text-xs text-slate-900 outline-none focus:border-[#f97316] disabled:bg-slate-50"
             />
+            {linkOf(f.key) && (
+              <span className="mt-1 flex items-center gap-1 text-[10px] text-sky-700">
+                <Link2 className="w-3 h-3" /> Linked: also on {pagesForFigure(linkOf(f.key)!).join(", ")}
+              </span>
+            )}
           </label>
         ))}
       </div>
@@ -309,6 +338,7 @@ export default function SitePageEditor() {
               key={g.settingKey}
               group={g}
               saved={settings[g.settingKey]}
+              master={settings.impact_figures}
               canEdit={can("cms.settings:edit")}
               onSaved={reload}
             />

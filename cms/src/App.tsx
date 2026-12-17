@@ -32,6 +32,7 @@ import CMSDashboard from "./pages/cms/CMSDashboard";
 import ContentApprovals from "./pages/cms/ContentApprovals";
 import SitePages from "./pages/cms/SitePages";
 import OrganisationProfile from "./pages/settings/OrganisationProfile";
+import ImpactFigures from "./pages/settings/ImpactFigures";
 import SitePageEditor from "./pages/cms/SitePageEditor";
 import CommunityDashboard from "./pages/community/CommunityDashboard";
 import ProgrammesDashboard from "./pages/programmes/ProgrammesDashboard";
@@ -131,6 +132,14 @@ export default function App() {
             element={
               <ProtectedRoute permission="cms.content:review" moduleName="Content Approvals">
                 <ContentApprovals />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/cms/impact-figures"
+            element={
+              <ProtectedRoute permission="cms.settings:view" moduleName="Impact Figures">
+                <ImpactFigures />
               </ProtectedRoute>
             }
           />

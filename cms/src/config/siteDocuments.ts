@@ -9,7 +9,8 @@ export interface SiteDocument {
 }
 
 export const SITE_DOCUMENTS: SiteDocument[] = [
-  { key: "annual-report-latest", title: "Latest annual report", usedOn: "Policies, Media Hub, About" },
+  { key: "annual-report-latest", title: "Latest annual report", usedOn: "Media Hub, About, policy pages" },
+  { key: "policies-compendium", title: "Statutory policies compendium", usedOn: "Policies (Download Complete Compendium)" },
   { key: "foundation-brochure", title: "Foundation brochure / profile", usedOn: "Partner, Get Involved, Media Hub" },
   { key: "focus-areas", title: "Focus areas — what we do", usedOn: "About › Overview, Media Hub" },
   { key: "volunteer-handbook", title: "Get involved & volunteer handbook", usedOn: "Volunteer, Get Involved" },
