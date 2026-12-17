@@ -29,8 +29,9 @@ variables. Otherwise server and browser render different HTML and you get hydrat
 | --- | --- | --- | --- |
 | Organisation details, bank details, certificates, downloadable PDFs | Site-wide › Organisation & Documents | `org_profile`, `site_documents` | `backend/src/services/orgProfile.ts`, `cms/src/pages/settings/OrganisationProfile.tsx`, `client/src/content/siteDocuments.ts` |
 | Impact figures: one value each, used on every page, plus MIS/finance view and CSV | Site-wide › Impact Figures | `impact_figures` | `client/src/content/impactFigures.ts` (the CMS copy in `cms/src/config/` must stay identical), `cms/src/pages/settings/ImpactFigures.tsx` |
-| Policy pages: text, effective date, PDF | Site-wide › Policies | `policies` | `cms/src/pages/settings/PoliciesEditor.tsx`, `client/src/Pages/Policies/GenericPolicyPage.tsx` |
+| Policy pages: text, effective date, PDF | Site-wide › Policies | `policy_<slug>` (one per policy, category `policies`, not in the main settings list) | `cms/src/pages/settings/PoliciesEditor.tsx`, `client/src/Pages/Policies/GenericPolicyPage.tsx` |
 | Page banner text (badge, heading, description) | Website Pages › page › Page heading | `page_headings` (keyed by page address) | `client/src/hooks/usePageHeading.ts`, used by `StandardPageHero` and `SubpageHeroCarousel` |
+| Annual reports list, Outcomes content | Website Pages › Annual Reports / Outcomes | `annual_reports_data`, `outcomes_settings` | `cms/src/pages/cms/AnnualReportsEditor.tsx`, `OutcomesEditor.tsx` |
 | Partner logos strip | Website Pages › Home | `home_partners` | `cms/src/pages/cms/PartnersEditor.tsx` |
 | Contact offices and key people (with photos) | Website Pages › Contact | `contact_offices` | `cms/src/pages/cms/ContactOfficesEditor.tsx` |
 | Patient cases: full editor, documents, start-to-close timeline | Patients | `Patient` model | `cms/src/pages/patients/PatientCaseDetails.tsx`, `client/src/Pages/Healthcare/PatientProfilePage.tsx` |
