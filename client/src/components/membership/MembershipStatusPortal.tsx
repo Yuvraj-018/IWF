@@ -13,6 +13,7 @@ import {
   Search,
   Receipt,
   Award,
+  X,
   ShieldCheck,
   Download,
   CreditCard,
@@ -39,6 +40,8 @@ import {
   type SupporterProfileData,
 } from "@/services/memberService";
 import { downloadDonationReceiptPdf } from "@/components/documents/donationReceipt";
+import { DonationCertificateViewer, type DonationCertificateData } from "@/components/documents/DonationCertificate";
+import { formatDocLongDate } from "@/components/documents/docUtils";
 import {
   EMAIL_RE,
   INDIVIDUAL_TIERS,
@@ -1008,6 +1011,24 @@ export function MembershipStatusPortal() {
                     <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
                     <span>Check Verification</span>
                   </a>
+                  {(() => {
+                    const gift = donations.find(
+                      (d: any) => v.documentNo && (d.receiptNo === v.documentNo || d.certificateNo === v.documentNo)
+                    );
+                    if (gift) return <CertificateButton donation={gift} label="Download certificate" />;
+                    if (v.documentType === "membership_certificate")
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("card")}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5 text-slate-500" />
+                          <span>Download card</span>
+                        </button>
+                      );
+                    return null;
+                  })()}
                 </div>
               ))}
             </div>
@@ -1603,11 +1624,66 @@ function DonationReceipts({ donations, person }: { donations: any[]; person: Rec
                 <Download className="w-3.5 h-3.5 text-slate-500" />
                 <span>Download Receipt (PDF)</span>
               </button>
+              <CertificateButton donation={d} />
             </div>
           </div>
         ))}
       </div>
     )}
+    </>
+  );
+}
+
+/** Donor certificate of appreciation for one successful donation, opened in a viewer with PDF/PNG/Share. */
+function CertificateButton({ donation, label = "Certificate" }: { donation: any; label?: string }) {
+  const [open, setOpen] = useState(false);
+  if (donation.paymentStatus && donation.paymentStatus !== "Success") return null;
+  const paidAt = new Date(donation.createdAt);
+  const data: DonationCertificateData = {
+    donorName: donation.donorName || "Supporter",
+    amount: Number(donation.amount),
+    cause: donation.financialType || "ISLAH Programmes",
+    date: formatDocLongDate(paidAt),
+    year: paidAt.getFullYear(),
+    certificateNo: donation.certificateNo || String(donation.receiptNo).replace(/RCPT|REC/i, "CERT"),
+  };
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer"
+      >
+        <Award className="w-3.5 h-3.5 text-brand-orange" />
+        <span>{label}</span>
+      </button>
+      {open && (
+        <div
+          className="fixed inset-0 z-[80] bg-slate-900/60 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Donation certificate"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-4 sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-[#071527]">Certificate of Appreciation</h3>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <DonationCertificateViewer data={data} />
+          </div>
+        </div>
+      )}
     </>
   );
 }
