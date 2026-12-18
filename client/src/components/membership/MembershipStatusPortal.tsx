@@ -580,8 +580,7 @@ export function MembershipStatusPortal() {
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 shadow-xs space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
-            <span className="text-[11px] text-slate-500 uppercase tracking-wide font-semibold">My Account</span>
-            <h3 className="text-lg sm:text-xl font-semibold text-[#071527]">{donorView.name}</h3>
+            <h3 className="text-xl sm:text-2xl font-bold text-[#071527]">{donorView.name}</h3>
             <p className="text-xs text-slate-500 mt-0.5">
               {gifts.length} donation{gifts.length === 1 ? "" : "s"}
             </p>
@@ -612,11 +611,30 @@ export function MembershipStatusPortal() {
     );
   }
 
+  // Signed in earlier on this device: show a loading state, not the login form, while the account loads.
+  if (!member && !donorView && loading && getMemberSession()) {
+    return (
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm max-w-md mx-auto px-6 py-14 flex flex-col items-center gap-3 text-slate-500">
+        <RefreshCw className="w-6 h-6 animate-spin text-[#1c558c]" />
+        <p className="text-sm font-medium">Loading your account…</p>
+      </div>
+    );
+  }
+
   if (!member) {
     const sentTo = [otpSentTo?.phone, otpSentTo?.email].filter(Boolean).join(" and ");
+    const primaryBtn =
+      "w-full h-12 rounded-xl bg-[#071527] hover:bg-[#0e2a4a] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer";
+    const fieldInput =
+      "w-full h-12 px-4 rounded-xl border border-slate-300 bg-white text-[15px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#1c558c] focus:ring-4 focus:ring-[#1c558c]/10 transition";
     return (
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 max-w-2xl mx-auto shadow-xs">
-        <div className="flex gap-1 p-1 mb-5 rounded-xl bg-slate-100 w-fit" role="tablist" aria-label="Sign-in method">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm max-w-md mx-auto p-6 sm:p-8">
+        <div className="text-center mb-6">
+          <h2 className="text-2xl font-bold text-[#071527]">Login</h2>
+          <p className="text-sm text-slate-500 mt-1.5">For members and donors of ISLAH</p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1 p-1 mb-6 rounded-xl bg-slate-100" role="tablist" aria-label="Sign-in method">
           {(
             [
               ["otp", "Mobile & OTP"],
@@ -632,17 +650,19 @@ export function MembershipStatusPortal() {
                 setLoginMode(mode);
                 setLookupError(null);
               }}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                loginMode === mode ? "bg-white text-[#071527] shadow-xs" : "text-slate-500 hover:text-slate-800"
+              className={`h-10 rounded-lg text-sm font-semibold transition cursor-pointer ${
+                loginMode === mode ? "bg-white text-[#071527] shadow-sm" : "text-slate-500 hover:text-slate-800"
               }`}
             >
               {label}
             </button>
           ))}
         </div>
+
         {loginMode === "password" ? (
-          <div className="space-y-3">
-            <Field name="loginId" label="Membership ID, mobile or email" hint="e.g. ISLAH-MYL-2025-4819">
+          <div className="space-y-4">
+            <label className="block">
+              <span className="block text-sm font-semibold text-slate-700 mb-1.5">Membership ID, mobile or email</span>
               <input
                 type="text"
                 autoComplete="username"
@@ -651,10 +671,12 @@ export function MembershipStatusPortal() {
                   setQuery(e.target.value.trim());
                   setLookupError(null);
                 }}
-                className={inputClass(false)}
+                placeholder="ISLAH-GR-2026-004"
+                className={fieldInput}
               />
-            </Field>
-            <Field name="loginPassword" label="Password">
+            </label>
+            <label className="block">
+              <span className="block text-sm font-semibold text-slate-700 mb-1.5">Password</span>
               <input
                 type="password"
                 autoComplete="current-password"
@@ -664,85 +686,64 @@ export function MembershipStatusPortal() {
                   setLookupError(null);
                 }}
                 onKeyDown={(e) => e.key === "Enter" && passwordSignIn()}
-                className={inputClass(false)}
+                className={fieldInput}
               />
-            </Field>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginMode("otp");
-                  setLookupError(null);
-                }}
-                className="text-xs font-semibold text-[#1c558c] hover:underline cursor-pointer"
-              >
-                Forgot password? Sign in with OTP
-              </button>
-              <button
-                type="button"
-                onClick={passwordSignIn}
-                disabled={!query.trim() || !password || otpBusy || loading}
-                className="px-5 py-2.5 rounded-xl bg-[#071527] hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-              >
-                {otpBusy || loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <User className="w-3.5 h-3.5" />}
-                <span>{loading ? "Loading Profile…" : "Sign in"}</span>
-              </button>
-            </div>
+            </label>
+            <button
+              type="button"
+              onClick={passwordSignIn}
+              disabled={!query.trim() || !password || otpBusy || loading}
+              className={primaryBtn}
+            >
+              {(otpBusy || loading) && <RefreshCw className="w-4 h-4 animate-spin" />}
+              <span>{loading ? "Signing in…" : "Sign in"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLoginMode("otp");
+                setLookupError(null);
+              }}
+              className="block mx-auto text-sm font-semibold text-[#1c558c] hover:underline cursor-pointer"
+            >
+              Forgot password? Sign in with OTP
+            </button>
           </div>
         ) : otpStep === "enter" ? (
-          <Field
-            name="lookup"
-            label="Mobile number"
-            hint="Your registered 10-digit mobile number. You can also use your membership ID or email."
-          >
-            <div className="flex flex-col sm:flex-row gap-2.5">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value.trim());
-                    setLookupError(null);
-                  }}
-                  onKeyDown={(e) => e.key === "Enter" && sendLookupOtp()}
-                  placeholder="9876543210"
-                  className={`${inputClass(false)} pl-9`}
-                />
-              </div>
-              <button
-                type="button"
-                onClick={sendLookupOtp}
-                disabled={!queryValid || otpBusy || loading || resendIn > 0}
-                className="px-5 py-2.5 rounded-xl bg-[#071527] hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold transition shrink-0 flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-              >
-                {otpBusy || loading ? (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>{loading ? "Loading Profile…" : "Sending OTP…"}</span>
-                  </>
-                ) : resendIn > 0 ? (
-                  <span>Try again in {resendIn}s</span>
-                ) : (
-                  <>
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>Send OTP</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </Field>
+          <div className="space-y-4">
+            <label className="block">
+              <span className="block text-sm font-semibold text-slate-700 mb-1.5">Mobile number</span>
+              <input
+                type="text"
+                inputMode="tel"
+                autoComplete="tel"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value.trim());
+                  setLookupError(null);
+                }}
+                onKeyDown={(e) => e.key === "Enter" && sendLookupOtp()}
+                placeholder="10-digit mobile number"
+                className={fieldInput}
+              />
+              <span className="block text-xs text-slate-500 mt-1.5">You can also use your membership ID or email.</span>
+            </label>
+            <button
+              type="button"
+              onClick={sendLookupOtp}
+              disabled={!queryValid || otpBusy || loading || resendIn > 0}
+              className={primaryBtn}
+            >
+              {(otpBusy || loading) && <RefreshCw className="w-4 h-4 animate-spin" />}
+              <span>
+                {loading ? "Signing in…" : otpBusy ? "Sending OTP…" : resendIn > 0 ? `Try again in ${resendIn}s` : "Send OTP"}
+              </span>
+            </button>
+          </div>
         ) : (
-          <Field
-            name="lookupOtp"
-            label="Enter the verification code"
-            hint={
-              sentTo
-                ? `We sent a 6-digit code to ${sentTo}. It is valid for 10 minutes.`
-                : "We sent a 6-digit code to your registered mobile number. It is valid for 10 minutes."
-            }
-          >
-            <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="space-y-4">
+            <label className="block">
+              <span className="block text-sm font-semibold text-slate-700 mb-1.5">Enter OTP</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -758,50 +759,44 @@ export function MembershipStatusPortal() {
                   else blockNonDigitsOnKeyDown(e);
                 }}
                 placeholder="••••••"
-                className={`${inputClass(false)} sm:!w-44 text-center font-mono tracking-[0.3em]`}
+                className={`${fieldInput} text-center font-mono text-lg tracking-[0.5em]`}
               />
-              <button
-                type="button"
-                onClick={verifyLookupOtp}
-                disabled={otpCode.length !== 6 || otpBusy || loading}
-                className="px-5 py-2.5 rounded-xl bg-[#071527] hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold transition shrink-0 flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-              >
-                {otpBusy || loading ? (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>{loading ? "Loading Profile…" : "Verifying…"}</span>
-                  </>
-                ) : (
-                  <>
-                    <User className="w-3.5 h-3.5" />
-                    <span>Sign in</span>
-                  </>
-                )}
-              </button>
-            </div>
-            {otpSentTo?.hint && <p className="mt-2 text-xs text-amber-700">{otpSentTo.hint}</p>}
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
+              <span className="block text-xs text-slate-500 mt-1.5">
+                {sentTo ? `Sent to ${sentTo}. Valid for 10 minutes.` : "Sent to your registered mobile. Valid for 10 minutes."}
+              </span>
+            </label>
+            {otpSentTo?.hint && <p className="text-xs text-amber-700">{otpSentTo.hint}</p>}
+            <button
+              type="button"
+              onClick={verifyLookupOtp}
+              disabled={otpCode.length !== 6 || otpBusy || loading}
+              className={primaryBtn}
+            >
+              {(otpBusy || loading) && <RefreshCw className="w-4 h-4 animate-spin" />}
+              <span>{loading ? "Signing in…" : otpBusy ? "Verifying…" : "Verify & sign in"}</span>
+            </button>
+            <div className="flex items-center justify-between text-sm">
               <button
                 type="button"
                 onClick={sendLookupOtp}
                 disabled={otpBusy || resendIn > 0}
                 className="font-semibold text-[#1c558c] hover:underline disabled:text-slate-400 disabled:no-underline cursor-pointer"
               >
-                {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
+                {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend OTP"}
               </button>
-              <span className="text-slate-300">|</span>
               <button
                 type="button"
                 onClick={() => backToLookup()}
                 className="font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
               >
-                Use a different ID or number
+                Change number
               </button>
             </div>
-          </Field>
+          </div>
         )}
+
         {lookupError && (
-          <p role="alert" className="mt-3 text-xs font-medium text-red-600">
+          <p role="alert" className="mt-4 text-sm font-medium text-red-600 text-center">
             {lookupError}
           </p>
         )}
@@ -815,34 +810,41 @@ export function MembershipStatusPortal() {
   const verifications = supporterData?.verifications || [];
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 shadow-xs space-y-6">
+    <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-8 shadow-sm space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
-        <div>
-          <span className="text-[11px] text-slate-500 uppercase tracking-wide font-semibold">
-            My Account
-          </span>
-          <h3 className="text-lg sm:text-xl font-semibold text-[#071527]">{member.name}</h3>
-          <p className="text-xs text-slate-500 mt-0.5 font-mono">{member.id}</p>
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-100">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="w-14 h-14 rounded-full bg-[#0b1f3b] text-white flex items-center justify-center text-lg font-bold shrink-0">
+            {member.name
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((w) => w[0]?.toUpperCase())
+              .join("")}
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xl sm:text-2xl font-bold text-[#071527] truncate">{member.name}</h3>
+            <div className="flex flex-wrap items-center gap-2 mt-1">
+              <span className="text-sm text-slate-500 font-mono">{member.id}</span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                  isActive
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : "bg-red-50 text-red-700 border-red-200"
+                }`}
+              >
+                {member.status}
+              </span>
+            </div>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span
-            className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${
-              isActive
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                : "bg-red-50 text-red-700 border-red-200"
-            }`}
-          >
-            {member.status}
-          </span>
-          <button
-            type="button"
-            onClick={resetLookup}
-            className="text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-50 px-2 py-1 rounded transition cursor-pointer"
-          >
-            Sign out
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={resetLookup}
+          className="text-sm font-semibold text-slate-600 hover:text-slate-900 border border-slate-200 hover:bg-slate-50 px-4 h-10 rounded-xl transition cursor-pointer"
+        >
+          Sign out
+        </button>
       </div>
 
       <MemberQuickActions
