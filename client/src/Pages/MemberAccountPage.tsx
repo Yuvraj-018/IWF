@@ -8,7 +8,7 @@ export default function MemberAccountPage() {
       <StandardPageHero
         badge="MEMBER LOGIN"
         title="My Account"
-        description="Sign in with your membership ID and password, or with a one-time code sent to your registered mobile. See your membership card, renew, donate, download receipts and view your history."
+        description="Sign in with your mobile number to see your membership, donations and certificates."
         breadcrumb={[{ label: "My Account" }]}
       />
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">

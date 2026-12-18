@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { apiRequest } from "./apiClient";
 
 export interface RegisterMemberPayload {
@@ -89,13 +90,14 @@ interface MemberSession {
   expiresAt: number;
 }
 
+/** Signed-in member on this device (kept for 30 days, until they sign out). */
 export function getMemberSession(): MemberSession | null {
   try {
-    const raw = sessionStorage.getItem(MEMBER_SESSION_KEY);
+    const raw = localStorage.getItem(MEMBER_SESSION_KEY);
     if (!raw) return null;
     const session = JSON.parse(raw) as MemberSession;
     if (!session?.token || Date.now() > session.expiresAt) {
-      sessionStorage.removeItem(MEMBER_SESSION_KEY);
+      localStorage.removeItem(MEMBER_SESSION_KEY);
       return null;
     }
     return session;
@@ -106,10 +108,33 @@ export function getMemberSession(): MemberSession | null {
 
 export function clearMemberSession() {
   try {
-    sessionStorage.removeItem(MEMBER_SESSION_KEY);
+    localStorage.removeItem(MEMBER_SESSION_KEY);
   } catch {
     /* storage unavailable */
   }
+  notifyMemberSession();
+}
+
+/** Tells the header (and other tabs via the storage event) that the member signed in or out. */
+export const MEMBER_SESSION_EVENT = "islah-member-session";
+function notifyMemberSession() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(MEMBER_SESSION_EVENT));
+}
+
+/** True while a member is signed in on this device; updates on sign-in and sign-out. */
+export function useMemberSignedIn(): boolean {
+  const [signedIn, setSignedIn] = useState(false); // false on the server and first render
+  useEffect(() => {
+    const check = () => setSignedIn(!!getMemberSession());
+    check();
+    window.addEventListener(MEMBER_SESSION_EVENT, check);
+    window.addEventListener("storage", check);
+    return () => {
+      window.removeEventListener(MEMBER_SESSION_EVENT, check);
+      window.removeEventListener("storage", check);
+    };
+  }, []);
+  return signedIn;
 }
 
 function memberHeaders(): Record<string, string> {
@@ -306,10 +331,11 @@ export async function verifyMemberOtp(
       expiresAt: Date.now() + Math.max((res.expiresInMinutes || 30) - 1, 1) * 60_000,
     };
     try {
-      sessionStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(session));
+      localStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(session));
     } catch {
-      /* storage unavailable: the session lasts until reload */
+      /* storage unavailable: the session lasts until the page is closed */
     }
+    notifyMemberSession();
   }
   return { success: res.success, message: res.message, memberNo: res.memberNo };
 }
@@ -322,10 +348,11 @@ function startMemberSession(res: { token?: string; memberNo?: string; expiresInM
     expiresAt: Date.now() + Math.max((res.expiresInMinutes || 30) - 1, 1) * 60_000,
   };
   try {
-    sessionStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(session));
+    localStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(session));
   } catch {
-    /* storage unavailable: the session lasts until reload */
+    /* storage unavailable: the session lasts until the page is closed */
   }
+  notifyMemberSession();
 }
 
 /** Signs in with membership ID (or mobile / email) and the member's own password. */

@@ -125,7 +125,7 @@ export function MembershipStatusPortal() {
   const [supporterData, setSupporterData] = useState<SupporterProfileData | null>(null);
   const [activeTab, setActiveTab] = useState<"card" | "donations" | "verifications" | "involvement" | "account">("card");
   /** Sign-in method on the first screen: membership ID + password, or a one-time code. */
-  const [loginMode, setLoginMode] = useState<"password" | "otp">("password");
+  const [loginMode, setLoginMode] = useState<"password" | "otp">("otp");
   const [password, setPassword] = useState("");
 
   // Renewal
@@ -555,8 +555,8 @@ export function MembershipStatusPortal() {
         <div className="flex gap-1 p-1 mb-5 rounded-xl bg-slate-100 w-fit" role="tablist" aria-label="Sign-in method">
           {(
             [
-              ["password", "Member ID & password"],
-              ["otp", "One-time code (OTP)"],
+              ["otp", "Mobile & OTP"],
+              ["password", "Password"],
             ] as const
           ).map(([mode, label]) => (
             <button
@@ -612,7 +612,7 @@ export function MembershipStatusPortal() {
                 }}
                 className="text-xs font-semibold text-[#1c558c] hover:underline cursor-pointer"
               >
-                Forgot password or never set one? Sign in with OTP
+                Forgot password? Sign in with OTP
               </button>
               <button
                 type="button"
@@ -628,8 +628,8 @@ export function MembershipStatusPortal() {
         ) : otpStep === "enter" ? (
           <Field
             name="lookup"
-            label="Supporter & Member Profile Access"
-            hint="Enter your Member ID (e.g. ISLAH-MYL-2025-4819), 10-digit mobile number or registered email. We'll send a one-time code to your registered mobile number."
+            label="Mobile number"
+            hint="Your registered 10-digit mobile number. You can also use your membership ID or email."
           >
             <div className="flex flex-col sm:flex-row gap-2.5">
               <div className="relative flex-1">
@@ -642,7 +642,7 @@ export function MembershipStatusPortal() {
                     setLookupError(null);
                   }}
                   onKeyDown={(e) => e.key === "Enter" && sendLookupOtp()}
-                  placeholder="ISLAH-MYL-... or 9876543210 or email@domain.com"
+                  placeholder="9876543210"
                   className={`${inputClass(false)} pl-9`}
                 />
               </div>
@@ -710,7 +710,7 @@ export function MembershipStatusPortal() {
                 ) : (
                   <>
                     <User className="w-3.5 h-3.5" />
-                    <span>Verify &amp; View Profile</span>
+                    <span>Sign in</span>
                   </>
                 )}
               </button>
@@ -756,7 +756,7 @@ export function MembershipStatusPortal() {
       <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
         <div>
           <span className="text-[11px] text-slate-500 uppercase tracking-wide font-semibold">
-            Supporter Hub &amp; Member Portal
+            My Account
           </span>
           <h3 className="text-lg sm:text-xl font-semibold text-[#071527]">{member.name}</h3>
           <p className="text-xs text-slate-500 mt-0.5 font-mono">{member.id}</p>

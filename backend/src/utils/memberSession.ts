@@ -1,8 +1,11 @@
 import type { Request } from "express";
 import { signToken, verifyToken } from "./authUtils.js";
 
-/** How long a member stays signed in to the status portal after entering their OTP. */
-export const MEMBER_SESSION_MINUTES = 30;
+/** How long a member stays signed in on their device after an OTP or password sign-in (30 days). */
+export const MEMBER_SESSION_MINUTES = 30 * 24 * 60;
+
+/** How long a confirmed new mobile number may be used to update a renewal. */
+const PHONE_PROOF_MINUTES = 30;
 
 /** Issued after a correct OTP; sent back by the portal in the X-Member-Token header. */
 export function signMemberSession(memberId: string, memberNo: string, via: "otp" | "password" = "otp"): string {
@@ -26,7 +29,7 @@ export function readMemberSession(
 
 /** Proof that a member confirmed a new mobile number by OTP; required to change it during renewal. */
 export function signPhoneProof(memberId: string, phone: string): string {
-  return signToken({ purpose: "phone_proof", memberId, phone }, MEMBER_SESSION_MINUTES / 60);
+  return signToken({ purpose: "phone_proof", memberId, phone }, PHONE_PROOF_MINUTES / 60);
 }
 
 export function readPhoneProof(token: unknown): { memberId: string; phone: string } | null {

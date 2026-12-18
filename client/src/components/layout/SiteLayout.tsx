@@ -1,3 +1,4 @@
+import { useMemberSignedIn } from "@/services/memberService";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { useRouterState } from "@tanstack/react-router";
@@ -246,6 +247,8 @@ export function UtilityBar({ lang = "en", setLang }: UtilityBarProps) {
 
 export function Header() {
   const currentLang = useCurrentLanguage();
+  const memberSignedIn = useMemberSignedIn();
+  const { socialLinks: menuSocial, contactDetails: menuContact } = useSiteSettings();
   void currentLang; // the address stays in English in every language
   // Address under the logo: the administrative office saved in the CMS (Website Pages → Contact).
   const localizedAddress = useSiteSettings().org.adminOffice;
@@ -403,7 +406,7 @@ export function Header() {
               href="/my-account"
               className="hidden sm:inline-flex text-white/85 hover:text-white font-semibold text-[11px] sm:text-xs md:text-sm px-2 py-1.5 rounded-md border border-white/25 hover:border-white/60 transition-colors shrink-0 whitespace-nowrap"
             >
-              Member Login
+              {memberSignedIn ? "My Account" : "Member Login"}
             </a>
             <a
               href="/donate"
@@ -498,7 +501,8 @@ export function Header() {
             <TranslateButton />
           </div>
 
-          <nav className="flex-1 py-2 overflow-y-auto" aria-label="Mobile navigation items">
+          <div className="flex-1 overflow-y-auto">
+          <nav className="py-2" aria-label="Mobile navigation items">
             {NAV_ITEMS.map((item) => {
               const hasMega = !!MEGA_DATA[item];
               const isExpanded = mobileExpanded === item;
@@ -555,13 +559,13 @@ export function Header() {
               );
             })}
           </nav>
-          <div className="p-4 border-t border-slate-100 shrink-0 space-y-2">
+          <div className="pl-4 pr-12 pt-3 pb-24 space-y-2">
             <a
               href="/my-account"
               onClick={() => setMobileOpen(false)}
               className="block text-center w-full border border-slate-300 text-[#071527] font-bold py-2.5 rounded transition-colors text-sm"
             >
-              Member Login
+              {memberSignedIn ? "My Account" : "Member Login"}
             </a>
             <a
               href="/donate"
@@ -570,6 +574,53 @@ export function Header() {
             >
               DONATE NOW
             </a>
+          </div>
+          </div>
+
+          {/* Social links, call and WhatsApp on the right edge (same style as the desktop sidebar) */}
+          <div className="absolute right-0 bottom-3 flex flex-col shadow-2xl rounded-l-xl overflow-hidden select-none">
+            {[
+              { Icon: Facebook, color: "bg-[#1877f2]", href: menuSocial.facebook, name: "Facebook" },
+              { Icon: Twitter, color: "bg-[#1da1f2]", href: menuSocial.twitter, name: "Twitter / X" },
+              { Icon: Instagram, color: "bg-gradient-to-tr from-[#f9cb2f] via-[#e5195f] to-[#8134af]", href: menuSocial.instagram, name: "Instagram" },
+              { Icon: Linkedin, color: "bg-[#0077b5]", href: menuSocial.linkedin, name: "LinkedIn" },
+              { Icon: Youtube, color: "bg-[#ff0000]", href: menuSocial.youtube, name: "YouTube" },
+            ]
+              .filter((x) => x.href)
+              .map(({ Icon, color, href, name }) => (
+                <a
+                  key={name}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={name}
+                  className={`${color} w-9 h-9 flex items-center justify-center text-white`}
+                >
+                  <Icon className="w-4 h-4" />
+                </a>
+              ))}
+            {menuSocial.whatsapp && (
+              <a
+                href={menuSocial.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhatsApp"
+                className="bg-[#25d366] w-9 h-9 flex items-center justify-center text-white"
+              >
+                <svg className="w-4 h-4 fill-white" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.455L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.37 9.864-9.799.002-2.63-1.023-5.101-2.885-6.965C16.59 2.012 14.12 1 11.48 1H11.43c-5.438 0-9.863 4.372-9.867 9.802-.001 1.73.457 3.41 1.32 4.91L1.87 20.89l5.35-1.4c1.55.932 3.125 1.42 4.675 1.42.01 0 .02 0 .03 0zm10.457-7.233c-.29-.145-1.716-.848-1.982-.946-.265-.098-.458-.147-.65.145-.192.291-.745.946-.913 1.137-.168.19-.336.213-.626.069-.29-.145-1.225-.452-2.333-1.443-.862-.77-1.443-1.721-1.61-2.011-.169-.29-.017-.447.127-.591.13-.13.29-.339.436-.508.145-.17.193-.29.29-.485.097-.193.048-.363-.024-.508-.072-.145-.65-1.573-.89-2.152-.234-.567-.473-.488-.65-.497-.168-.008-.36-.01-.553-.01-.193 0-.507.073-.77.362-.266.29-.988.966-.988 2.356 0 1.39 1.01 2.73 1.15 2.91.144.19 1.989 3.046 4.819 4.264.673.29 1.2.463 1.61.593.676.215 1.29.185 1.776.113.54-.08 1.716-.7 1.961-1.374.246-.675.246-1.253.173-1.373-.073-.12-.265-.193-.555-.338z" />
+                </svg>
+              </a>
+            )}
+            {menuContact.phone && (
+              <a
+                href={`tel:${menuContact.phone.replace(/\s+/g, "")}`}
+                aria-label="Call us"
+                className="bg-[#0b1f3b] w-10 h-10 flex items-center justify-center text-white"
+              >
+                <Phone className="w-4 h-4" />
+              </a>
+            )}
           </div>
         </div>
       )}
