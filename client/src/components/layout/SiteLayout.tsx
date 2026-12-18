@@ -406,7 +406,7 @@ export function Header() {
               href="/my-account"
               className="hidden sm:inline-flex text-white/85 hover:text-white font-semibold text-[11px] sm:text-xs md:text-sm px-2 py-1.5 rounded-md border border-white/25 hover:border-white/60 transition-colors shrink-0 whitespace-nowrap"
             >
-              {memberSignedIn ? "My Account" : "Member Login"}
+              {memberSignedIn ? "My Account" : "Login"}
             </a>
             <a
               href="/donate"
@@ -565,7 +565,7 @@ export function Header() {
               onClick={() => setMobileOpen(false)}
               className="block text-center w-full border border-slate-300 text-[#071527] font-bold py-2.5 rounded transition-colors text-sm"
             >
-              {memberSignedIn ? "My Account" : "Member Login"}
+              {memberSignedIn ? "My Account" : "Login"}
             </a>
             <a
               href="/donate"
@@ -643,7 +643,7 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
     ["Media & News", "/media"],
     ["Contact Us", "/contact"],
     ["Donate Now", "/donate"],
-    ["Member Login", "/my-account"],
+    ["Login", "/my-account"],
   ];
 
   const ourWorkLinks = [

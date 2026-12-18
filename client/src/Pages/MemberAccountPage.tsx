@@ -6,7 +6,7 @@ export default function MemberAccountPage() {
   return (
     <main className="bg-slate-50 min-h-screen">
       <StandardPageHero
-        badge="MEMBER LOGIN"
+        badge="LOGIN"
         title="My Account"
         description="Sign in with your mobile number to see your membership, donations and certificates."
         breadcrumb={[{ label: "My Account" }]}
