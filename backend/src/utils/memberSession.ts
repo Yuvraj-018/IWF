@@ -27,6 +27,26 @@ export function readMemberSession(
   };
 }
 
+/**
+ * Donor without membership, signed in by OTP on the mobile number or email they donated with.
+ * Same 30-day lifetime and header as the member session; it only unlocks donations made with that contact.
+ */
+export function signDonorSession(contact: { phone?: string; email?: string }): string {
+  return signToken(
+    { purpose: "donor_session", phone: contact.phone || "", email: contact.email || "" },
+    MEMBER_SESSION_MINUTES / 60
+  );
+}
+
+export function readDonorSession(req: Request): { phone: string; email: string } | null {
+  const raw = req.headers["x-member-token"];
+  const token = Array.isArray(raw) ? raw[0] : raw;
+  if (!token) return null;
+  const { valid, payload } = verifyToken(token);
+  if (!valid || payload?.purpose !== "donor_session" || (!payload.phone && !payload.email)) return null;
+  return { phone: String(payload.phone || ""), email: String(payload.email || "") };
+}
+
 /** Proof that a member confirmed a new mobile number by OTP; required to change it during renewal. */
 export function signPhoneProof(memberId: string, phone: string): string {
   return signToken({ purpose: "phone_proof", memberId, phone }, PHONE_PROOF_MINUTES / 60);

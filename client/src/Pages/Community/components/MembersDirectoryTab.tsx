@@ -407,22 +407,20 @@ export function MembersDirectoryTab({
               </p>
 
               <div className="space-y-2 pt-4">
-                <Link
-                  to="/membership"
-                  hash="membership-status"
+                <a
+                  href="/my-account?tab=card"
                   className="w-full py-2.5 px-4 rounded-xl bg-[#071527] hover:bg-[#122e54] text-white text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-center gap-1.5 shadow-xs"
                 >
                   <span>Check Membership Status</span>
                   <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-                <Link
-                  to="/membership"
-                  hash="membership-status"
+                </a>
+                <a
+                  href="/my-account?tab=card"
                   className="w-full py-2 px-4 rounded-xl bg-white hover:bg-orange-50 border border-brand-orange text-brand-orange text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-center gap-1.5"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Renew Membership</span>
-                </Link>
+                </a>
               </div>
             </div>
           </aside>

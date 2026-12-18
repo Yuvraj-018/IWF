@@ -2023,10 +2023,10 @@ export function MembershipApplicationForm({
             <p className="font-semibold">You are already an ISLAH member</p>
             <p className="mt-1 leading-relaxed">{existingMembership}</p>
             <a
-              href="#membership-status"
+              href="/my-account?tab=card"
               className="mt-2 inline-flex items-center gap-1 font-semibold text-[#071527] hover:underline"
             >
-              Check Membership Status <ArrowRight className="w-3.5 h-3.5" />
+              Sign in to renew <ArrowRight className="w-3.5 h-3.5" />
             </a>
           </div>
         )}

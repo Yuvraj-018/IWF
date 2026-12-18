@@ -647,22 +647,20 @@ export function CommunityOverviewTab({
 
             {/* Buttons */}
             <div className="flex flex-wrap items-center gap-3">
-              <Link
-                to="/membership"
-                hash="membership-status"
+              <a
+                href="/my-account?tab=card"
                 className="bg-[#071527] hover:bg-[#0e2a4a] text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition flex items-center gap-2"
               >
                 <span>Check Membership Status</span>
                 <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-              <Link
-                to="/membership"
-                hash="membership-status"
+              </a>
+              <a
+                href="/my-account?tab=card"
                 className="bg-white border-2 border-brand-orange text-brand-orange hover:bg-orange-50 font-bold text-xs px-5 py-2 rounded-xl transition flex items-center gap-2"
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 <span>Renew Membership</span>
-              </Link>
+              </a>
             </div>
           </div>
 

@@ -122,6 +122,8 @@ export function MembershipStatusPortal() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [member, setMember] = useState<MemberProfile | null>(null);
+  /** Signed in as a donor without membership: only donations and receipts are shown. */
+  const [donorView, setDonorView] = useState<ReceiptPerson | null>(null);
   const [supporterData, setSupporterData] = useState<SupporterProfileData | null>(null);
   const [activeTab, setActiveTab] = useState<"card" | "donations" | "verifications" | "involvement" | "account">("card");
   /** Sign-in method on the first screen: membership ID + password, or a one-time code. */
@@ -172,6 +174,7 @@ export function MembershipStatusPortal() {
   const backToLookup = (message?: string) => {
     clearMemberSession();
     setMember(null);
+    setDonorView(null);
     setSupporterData(null);
     setOtpStep("enter");
     setOtpCode("");
@@ -188,7 +191,22 @@ export function MembershipStatusPortal() {
       const suppData = profileRes.success ? profileRes.data : null;
       const m = suppData?.member;
       if (!m) {
-        backToLookup("No membership was found for this ID, mobile number or email.");
+        const gifts = (suppData?.donations || []) as any[];
+        if (gifts.length > 0) {
+          // A donor without membership: show their donations and receipts.
+          const latest = gifts[0];
+          setDonorView({
+            name: latest.donorName || "Supporter",
+            phone: latest.phone || "",
+            email: latest.email || "",
+            countryCode: "+91",
+            district: latest.city || "",
+            state: latest.state || "",
+          });
+          setSupporterData(suppData);
+          return;
+        }
+        backToLookup("No membership or donation was found for this mobile number or email.");
         return;
       }
       const tier = normaliseTier(String(m.category));
@@ -243,6 +261,14 @@ export function MembershipStatusPortal() {
   };
 
   // Still signed in from earlier in this tab (e.g. after a refresh): show the records directly.
+  // Links such as /my-account?tab=card (Renew / Check status buttons) open that tab.
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab === "card" || tab === "donations" || tab === "verifications" || tab === "involvement" || tab === "account") {
+      setActiveTab(tab);
+    }
+  }, []);
+
   useEffect(() => {
     const session = getMemberSession();
     if (session) fetchMember(session.memberNo, true);
@@ -547,6 +573,44 @@ export function MembershipStatusPortal() {
   // ==========================================================================
   // Render
   // ==========================================================================
+
+  if (!member && donorView) {
+    const gifts = (supporterData?.donations || []) as any[];
+    return (
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 shadow-xs space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <span className="text-[11px] text-slate-500 uppercase tracking-wide font-semibold">My Account</span>
+            <h3 className="text-lg sm:text-xl font-semibold text-[#071527]">{donorView.name}</h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {gifts.length} donation{gifts.length === 1 ? "" : "s"}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={resetLookup}
+            className="text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-50 px-2 py-1 rounded transition cursor-pointer"
+          >
+            Sign out
+          </button>
+        </div>
+        <div className="space-y-4">
+          <h4 className="text-sm font-bold text-[#071527] flex items-center gap-1.5">
+            <Receipt className="w-4 h-4" /> Donations &amp; Receipts
+          </h4>
+          <DonationReceipts donations={gifts} person={donorView} />
+        </div>
+        <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+          <a href="/donate" className="px-4 py-2 rounded-xl bg-[#f97316] hover:bg-orange-600 text-white text-xs font-bold">
+            Donate again
+          </a>
+          <a href="/membership" className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">
+            Become a member
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   if (!member) {
     const sentTo = [otpSentTo?.phone, otpSentTo?.email].filter(Boolean).join(" and ");
@@ -875,74 +939,7 @@ export function MembershipStatusPortal() {
       {/* Tab 2: Past Donations & 80G Receipts */}
       {activeTab === "donations" && (
         <div className="space-y-4 pt-2">
-          {donations.length === 0 ? (
-            <div className="p-12 text-center rounded-2xl bg-slate-50 border border-slate-200 text-slate-500 space-y-2">
-              <Receipt className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-sm font-bold text-slate-700">No linked donation receipts found</p>
-              <p className="text-xs text-slate-400">
-                Any future donations made with this phone ({member.phone}) or email ({member.email}) will automatically show here with 1-click receipts.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {donations.map((d: any) => (
-                <div
-                  key={d.receiptNo}
-                  className="p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm font-bold text-emerald-700">
-                        ₹{Number(d.amount).toLocaleString("en-IN")}
-                      </span>
-                      <span className="text-[11px] font-mono text-slate-500">#{d.receiptNo}</span>
-                      {d.is80GEligible && (
-                        <span className="px-2 py-0.2 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                          80G Tax Deductible
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs text-slate-700 font-semibold">{d.financialType || "General Donation"}</div>
-                    <div className="text-[11px] text-slate-400 flex items-center gap-2">
-                      <span>{new Date(d.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
-                      {d.certificateNo && <span>• Cert: #{d.certificateNo}</span>}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        downloadDonationReceiptPdf({
-                          receiptNo: d.receiptNo,
-                          paidAt: new Date(d.createdAt),
-                          donorName: d.donorName || member.name,
-                          donorType: d.donorType || "Individual",
-                          pan: d.taxExemption ? d.pan : undefined,
-                          address:
-                            d.address ||
-                            [d.city || member.district, d.state || member.state].filter(Boolean).join(", "),
-                          email: d.email || member.email || "-",
-                          phone: member.phone ? `${member.countryCode || "+91"} ${member.phone}` : "-",
-                          taxRequested: Boolean(d.taxExemption),
-                          amount: Number(d.amount),
-                          paymentMode: d.paymentMode || "Online",
-                          paymentStatus: d.paymentStatus === "Success" ? "Successful" : d.paymentStatus,
-                          transactionId: d.transactionId || "-",
-                          frequency: d.frequency || "One Time",
-                          purpose: d.financialType || "General Donation",
-                        }).catch(() => toast.error("Failed to generate PDF"))
-                      }
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Download Receipt (PDF)</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <DonationReceipts donations={donations} person={member} />
         </div>
       )}
 
@@ -1525,5 +1522,90 @@ export function MembershipStatusPortal() {
       </>
       )}
     </div>
+  );
+}
+
+/** Donations with one-click receipt PDFs; shared by the member and donor views of My Account. */
+interface ReceiptPerson {
+  name: string;
+  phone: string;
+  email: string;
+  countryCode?: string;
+  district?: string;
+  state?: string;
+}
+
+function DonationReceipts({ donations, person }: { donations: any[]; person: ReceiptPerson }) {
+  return (
+    <>
+    {donations.length === 0 ? (
+      <div className="p-12 text-center rounded-2xl bg-slate-50 border border-slate-200 text-slate-500 space-y-2">
+        <Receipt className="w-8 h-8 text-slate-300 mx-auto" />
+        <p className="text-sm font-bold text-slate-700">No linked donation receipts found</p>
+        <p className="text-xs text-slate-400">
+          Any future donations made with this phone ({person.phone}) or email ({person.email}) will automatically show here with 1-click receipts.
+        </p>
+      </div>
+    ) : (
+      <div className="space-y-3">
+        {donations.map((d: any) => (
+          <div
+            key={d.receiptNo}
+            className="p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
+          >
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-sm font-bold text-emerald-700">
+                  ₹{Number(d.amount).toLocaleString("en-IN")}
+                </span>
+                <span className="text-[11px] font-mono text-slate-500">#{d.receiptNo}</span>
+                {d.is80GEligible && (
+                  <span className="px-2 py-0.2 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                    80G Tax Deductible
+                  </span>
+                )}
+              </div>
+              <div className="text-xs text-slate-700 font-semibold">{d.financialType || "General Donation"}</div>
+              <div className="text-[11px] text-slate-400 flex items-center gap-2">
+                <span>{new Date(d.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
+                {d.certificateNo && <span>• Cert: #{d.certificateNo}</span>}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  downloadDonationReceiptPdf({
+                    receiptNo: d.receiptNo,
+                    paidAt: new Date(d.createdAt),
+                    donorName: d.donorName || person.name,
+                    donorType: d.donorType || "Individual",
+                    pan: d.taxExemption ? d.pan : undefined,
+                    address:
+                      d.address ||
+                      [d.city || person.district, d.state || person.state].filter(Boolean).join(", "),
+                    email: d.email || person.email || "-",
+                    phone: person.phone ? `${person.countryCode || "+91"} ${person.phone}` : "-",
+                    taxRequested: Boolean(d.taxExemption),
+                    amount: Number(d.amount),
+                    paymentMode: d.paymentMode || "Online",
+                    paymentStatus: d.paymentStatus === "Success" ? "Successful" : d.paymentStatus,
+                    transactionId: d.transactionId || "-",
+                    frequency: d.frequency || "One Time",
+                    purpose: d.financialType || "General Donation",
+                  }).catch(() => toast.error("Failed to generate PDF"))
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-500" />
+                <span>Download Receipt (PDF)</span>
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+    </>
   );
 }

@@ -24,8 +24,7 @@ import {
   phoneDigits,
   readMemberSession,
   signMemberSession,
-  signPhoneProof,
-} from "../utils/memberSession.js";
+  signPhoneProof, readDonorSession, signDonorSession } from "../utils/memberSession.js";
 import { invalidateCache } from "../middlewares/cache.js";
 import { syncToCommunityDirectory } from "../services/directorySyncService.js";
 import { projectMember, maskPhone, maskEmail } from "../utils/piiFilter.js";
@@ -276,6 +275,27 @@ export async function findMemberByIdentifier(identifier: string) {
 }
 
 /**
+ * A donor without membership, found by the mobile number or email they donated with.
+ * Returns the contact to send the OTP to (only the one they typed), or null.
+ */
+async function findDonorContact(identifier: string): Promise<{ phone?: string; email?: string; countryCode?: string } | null> {
+  const clean = String(identifier || "").trim();
+  if (!clean) return null;
+  if (clean.includes("@")) {
+    const email = clean.toLowerCase();
+    const found = await Donation.exists({ email: { $regex: new RegExp(`^${escapeRegex(email)}$`, "i") } });
+    return found ? { email } : null;
+  }
+  const digits = clean.replace(/\D/g, "");
+  if (digits.length < 10 || digits.length !== clean.replace(/[\s+()-]/g, "").length) return null;
+  const phone = digits.slice(-10);
+  const found = await Donation.exists({ phone: { $regex: `${escapeRegex(phone)}$` } });
+  return found ? { phone, countryCode: "+91" } : null;
+}
+
+const donorSubject = (c: { phone?: string; email?: string }) => (c.phone ? `phone:${c.phone}` : `email:${c.email}`);
+
+/**
  * The status portal shows personal details, so it needs either a member session (issued after OTP)
  * or a signed-in staff account. Returns the member to show, or sends the error response.
  */
@@ -283,6 +303,8 @@ async function resolvePortalMember(req: Request, res: Response, identifier: stri
   if ((req as any).adminUser) return { member: await findMemberByIdentifier(identifier), staff: true };
   const session = readMemberSession(req);
   if (!session) {
+    const donor = readDonorSession(req);
+    if (donor) return { member: null, staff: false, donor };
     res.status(401).json({
       success: false,
       code: "OTP_REQUIRED",
@@ -370,9 +392,13 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
       access.member ||
       (access.staff ? await Member.findOne({ receiptNo: { $regex: new RegExp(`^${escapeRegex(clean)}$`, "i") } }) : null);
 
-    const candidateEmail = member?.email || (access.staff && clean.includes("@") ? clean.toLowerCase() : "");
+    const donor = (access as { donor?: { phone: string; email: string } }).donor;
+    const candidateEmail =
+      member?.email || donor?.email || (access.staff && clean.includes("@") ? clean.toLowerCase() : "");
     const candidatePhone =
-      phoneDigits(member?.phone) || (access.staff && cleanDigits.length >= 8 ? cleanDigits.slice(-10) : "");
+      phoneDigits(member?.phone) ||
+      donor?.phone ||
+      (access.staff && cleanDigits.length >= 8 ? cleanDigits.slice(-10) : "");
 
     // 2. Fetch all linked donations
     const donationFilters: any[] = [];
@@ -452,6 +478,7 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
           donationNo: d.donationNo,
           donorType: d.donorType,
           email: d.email,
+          phone: d.phone,
           address: d.address,
           city: d.city,
           state: d.state,
@@ -698,9 +725,26 @@ export async function sendMemberOtp(req: Request, res: Response): Promise<void> 
     }
     const member = await findMemberByIdentifier(String(identifier));
     if (!member) {
-      res.status(404).json({
-        success: false,
-        message: "No membership found for this ID, mobile number or email. Please check and try again.",
+      // Not a member: a donor can still sign in with the mobile number or email they donated with.
+      const donor = await findDonorContact(String(identifier));
+      if (!donor) {
+        res.status(404).json({
+          success: false,
+          message: "No membership or donation found for this mobile number or email. Please check and try again.",
+        });
+        return;
+      }
+      const result = await sendOtp({
+        purpose: "donor_lookup",
+        subject: donorSubject(donor),
+        phone: donor.phone,
+        countryCode: donor.countryCode,
+        email: donor.email,
+      });
+      res.status(result.status).json({
+        ...result,
+        maskedPhone: donor.phone ? maskMobile(donor.countryCode, donor.phone) : undefined,
+        maskedEmail: donor.email ? maskEmail(donor.email) : undefined,
       });
       return;
     }
@@ -766,7 +810,24 @@ export async function verifyMemberOtp(req: Request, res: Response): Promise<void
     }
     const member = await findMemberByIdentifier(String(identifier));
     if (!member) {
-      res.status(404).json({ success: false, message: "No membership found for this ID, mobile number or email." });
+      const donor = await findDonorContact(String(identifier));
+      if (!donor) {
+        res.status(404).json({ success: false, message: "No membership or donation found for this mobile number or email." });
+        return;
+      }
+      const result = await verifyOtp("donor_lookup", donorSubject(donor), String(code));
+      if (!result.success) {
+        res.status(400).json(result);
+        return;
+      }
+      res.json({
+        success: true,
+        message: "Verified",
+        token: signDonorSession(donor),
+        expiresInMinutes: MEMBER_SESSION_MINUTES,
+        memberNo: "",
+        donor: true,
+      });
       return;
     }
     const result = await verifyOtp("member_lookup", member._id.toString(), String(code));

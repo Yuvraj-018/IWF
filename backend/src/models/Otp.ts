@@ -7,7 +7,7 @@ import mongoose, { Schema, Document } from "mongoose";
 export interface IOtp extends Document {
   /** `${purpose}:${subject}`, e.g. "member_lookup:<memberId>" — one active code per key. */
   key: string;
-  purpose: "member_lookup" | "verify_phone";
+  purpose: "member_lookup" | "verify_phone" | "donor_lookup";
   /** HMAC of the code; the plain code is never stored. */
   codeHash: string;
   memberId?: mongoose.Types.ObjectId;
@@ -24,7 +24,7 @@ export interface IOtp extends Document {
 const OtpSchema = new Schema<IOtp>(
   {
     key: { type: String, required: true, unique: true },
-    purpose: { type: String, enum: ["member_lookup", "verify_phone"], required: true },
+    purpose: { type: String, enum: ["member_lookup", "verify_phone", "donor_lookup"], required: true },
     codeHash: { type: String, required: true },
     memberId: { type: Schema.Types.ObjectId, ref: "Member" },
     attempts: { type: Number, default: 0 },

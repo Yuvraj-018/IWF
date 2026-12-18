@@ -16,7 +16,6 @@ import { Footer, Header, NotificationTicker, UtilityBar } from "@/components/lay
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import { HeroActions } from "@/components/getInvolved/PageSections";
 import { MembershipApplicationForm } from "@/components/membership/MembershipApplicationForm";
-import { MembershipStatusPortal } from "@/components/membership/MembershipStatusPortal";
 import {
   MEMBERSHIP_TIERS,
   type FormMode,
@@ -678,11 +677,23 @@ export default function MembershipPage() {
                 Check Membership Status & Renew
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-1.5">
-                Sign in with your membership ID and password, or with an OTP, to view your card,
-                renew, donate and see your history. Full account: <a href="/my-account" className="font-semibold text-brand-orange hover:underline">My Account</a>.
+                Sign in with your mobile number to see your membership card, certificate and status, and renew when it is due.
               </p>
             </div>
-            <MembershipStatusPortal />
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <a
+                href="/my-account?tab=card"
+                className="bg-[#071527] hover:bg-[#0e2a4a] text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition"
+              >
+                Check Membership Status
+              </a>
+              <a
+                href="/my-account?tab=card"
+                className="bg-white border-2 border-brand-orange text-brand-orange hover:bg-orange-50 font-bold text-xs px-5 py-2 rounded-xl transition"
+              >
+                Renew Membership
+              </a>
+            </div>
           </div>
         </section>
 
