@@ -10,17 +10,18 @@ const MAX_SENDS_PER_HOUR = 5;
 const MAX_VERIFICATION_ATTEMPTS = 5;
 
 /**
- * Test mode accepts the fixed code 123456 and prints codes to the console. It only applies while
- * APITxT is not configured: outside production always, in production only with OTP_TEST_MODE=true.
- * Setting APITXT_AUTH_KEY turns it off everywhere, so a live site never accepts the fixed code.
+ * Test mode depends only on OTP_TEST_MODE=true. While it is on, no SMS or email is sent: the code is
+ * printed to the server console and the fixed code 123456 is also accepted. When it is off, codes go
+ * out by SMS (APITxT, if APITXT_AUTH_KEY is set) and/or email.
  */
 export const OTP_TEST_CODE = "123456";
 export function isOtpTestMode(): boolean {
-  if (isSmsConfigured()) return false;
-  return process.env.NODE_ENV !== "production" || process.env.OTP_TEST_MODE === "true";
+  return String(process.env.OTP_TEST_MODE ?? "").trim().toLowerCase() === "true";
 }
-if (process.env.NODE_ENV === "production" && !isSmsConfigured() && process.env.OTP_TEST_MODE === "true") {
-  console.warn("⚠️  OTP_TEST_MODE is ON in production and APITXT_AUTH_KEY is not set: the fixed code 123456 is accepted.");
+if (isOtpTestMode()) {
+  console.warn(
+    `⚠️  OTP_TEST_MODE is ON${process.env.NODE_ENV === "production" ? " in production" : ""}: no OTP SMS or email is sent and the fixed code ${OTP_TEST_CODE} is accepted.`
+  );
 }
 
 function hashCode(key: string, code: string): string {
@@ -103,16 +104,16 @@ export async function sendOtp(input: SendOtpInput): Promise<SendOtpResult> {
   );
 
   const channels: SendOtpResult["channels"] = [];
-  if (input.phone && isSmsConfigured()) {
+  const testMode = isOtpTestMode();
+  if (!testMode && input.phone && isSmsConfigured()) {
     const sms = await sendOtpSms(input.countryCode, input.phone, code);
     if (sms.ok) channels.push("sms");
   }
-  if (input.email) {
+  if (!testMode && input.email) {
     const sent = await sendOtpEmail(input.email, code).catch(() => false);
     if (sent) channels.push("email");
   }
 
-  const testMode = isOtpTestMode();
   if (testMode) {
     console.log(`\n🔐 [OTP test mode] ${key} → ${code} (or ${OTP_TEST_CODE}), valid 10 minutes\n`);
     channels.push("console");
