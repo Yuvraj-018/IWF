@@ -26,6 +26,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { QuickMessageWidget } from "@/components/layout/QuickMessageWidget";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { Header, Footer, NotificationTicker, UtilityBar } from "@/components/layout/SiteLayout";
+import { startPageContent } from "@/lib/pageContent/pageContent";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -219,6 +220,9 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  // Page text and photos edited in the CMS.
+  useEffect(() => void startPageContent(), []);
 
   useEffect(() => {
     const initialLang = typeof document !== "undefined" ? getCookieLang() : "en";

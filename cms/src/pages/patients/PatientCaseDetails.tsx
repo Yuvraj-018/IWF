@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, ExternalLink, FileUp, ListPlus, Loader2, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, ExternalLink, ListPlus, Plus, Trash2 } from "lucide-react";
 import { api } from "../../services/api";
+import FilePickButtons from "../../components/common/FilePickButtons";
 import ReorderButtons, { moveItem } from "../../components/common/ReorderButtons";
 
 /**
@@ -100,8 +101,6 @@ export default function PatientCaseDetails({
   onChange: (patch: Partial<CaseDetails>) => void;
   admissionDate?: string;
 }) {
-  const fileInput = useRef<HTMLInputElement>(null);
-  const uploadIndex = useRef<number>(-1);
   const [uploading, setUploading] = useState<number | null>(null);
 
   const setDoc = (i: number, patch: Partial<CaseDocument>) =>
@@ -112,9 +111,7 @@ export default function PatientCaseDetails({
     onChange({ costBreakdown: value.costBreakdown.map((c, idx) => (idx === i ? { ...c, ...patch } : c)) });
   const costTotal = value.costBreakdown.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
 
-  const uploadDocument = async (file: File) => {
-    const i = uploadIndex.current;
-    if (i < 0) return;
+  const uploadDocument = async (i: number, file: File) => {
     if (file.size > 10 * 1024 * 1024) {
       toast.error("Please choose a file under 10 MB.");
       return;
@@ -135,18 +132,6 @@ export default function PatientCaseDetails({
 
   return (
     <div className="space-y-5">
-      <input
-        ref={fileInput}
-        type="file"
-        accept="application/pdf,image/png,image/jpeg,image/webp"
-        className="hidden"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          e.target.value = "";
-          if (f) void uploadDocument(f);
-        }}
-      />
-
       {/* Medical & hospital details */}
       <Section title="Medical & hospital details">
         <div>
@@ -235,9 +220,9 @@ export default function PatientCaseDetails({
 
         {value.documents.map((d, i) => (
           <div key={i} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2">
-            <div className="flex gap-2 items-center">
-              <input className={input} placeholder="e.g. AIIMS discharge summary" value={d.label} onChange={(e) => setDoc(i, { label: e.target.value })} />
-              <select className={`${input} max-w-[170px]`} value={d.type} onChange={(e) => setDoc(i, { type: e.target.value })}>
+            <div className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
+              <input className={`${input} basis-full sm:basis-auto`} placeholder="e.g. AIIMS discharge summary" value={d.label} onChange={(e) => setDoc(i, { label: e.target.value })} />
+              <select className={`${input} flex-1 sm:max-w-[170px]`} value={d.type} onChange={(e) => setDoc(i, { type: e.target.value })}>
                 {DOCUMENT_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>{t.label}</option>
                 ))}
@@ -248,18 +233,12 @@ export default function PatientCaseDetails({
               </button>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-[11px]">
-              <button
-                type="button"
-                disabled={uploading === i}
-                onClick={() => {
-                  uploadIndex.current = i;
-                  fileInput.current?.click();
-                }}
-                className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 hover:border-rose-400 flex items-center gap-1 cursor-pointer disabled:opacity-50"
-              >
-                {uploading === i ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileUp className="w-3 h-3" />}
-                {d.fileUrl ? "Replace file" : "Upload file (PDF / photo)"}
-              </button>
+              <FilePickButtons
+                allowWord
+                replace={!!d.fileUrl}
+                disabled={uploading !== null}
+                onFile={(file) => uploadDocument(i, file)}
+              />
               {d.fileUrl && (
                 <>
                   <a href={d.fileUrl} target="_blank" rel="noreferrer" className="font-bold text-emerald-700 flex items-center gap-1">

@@ -48,7 +48,7 @@ export interface PageList {
   permission?: string;
 }
 
-export type PageGroup = "Main" | "About" | "Programmes" | "Get Involved" | "Media";
+export type PageGroup = "Main" | "About" | "Programmes" | "Programme pages" | "Get Involved" | "Media";
 
 export interface SitePage {
   id: string;
@@ -60,8 +60,10 @@ export interface SitePage {
   live?: LiveStat[];
   images?: string[];
   lists?: PageList[];
+  /** Downloadable files the page links to (keys from siteDocuments.ts). */
+  documents?: string[];
   /** A dedicated editor shown on this page (e.g. the Contact page's offices). */
-  editor?: "contactOffices" | "partners" | "annualReports" | "outcomes";
+  editor?: "contactOffices" | "partners" | "annualReports" | "outcomes" | "legalStatus" | "policies";
 }
 
 const IMPACT_FIELDS: StatField[] = [
@@ -85,6 +87,86 @@ const SECTOR_PAGES: Array<{ id: string; title: string; route: string; code: stri
   { id: "environment", title: "Environment & Sustainable Development", route: "/programs/environment", code: "ENV" },
   { id: "relief", title: "Humanitarian Relief & Rehabilitation", route: "/programs/relief-and-rehabilitation", code: "HRR" },
 ];
+
+/** Pages with no lists or counters of their own: their text and photos are edited on the page itself. */
+const TEXT_PAGES: Array<[route: string, group: PageGroup, title?: string]> = [
+  ["/programs/agriculture/farmer-livelihood", "Programme pages"],
+  ["/programs/agriculture/farmer-training", "Programme pages"],
+  ["/programs/agriculture/organic-farming", "Programme pages"],
+  ["/programs/agriculture/sustainable-agriculture", "Programme pages"],
+  ["/programs/agriculture/water-conservation", "Programme pages"],
+  ["/programs/education/academic-pathways-talent-development", "Programme pages"],
+  ["/programs/education/career-guidance", "Programme pages"],
+  ["/programs/education/cilc", "Programme pages"],
+  ["/programs/education/coaching-centre", "Programme pages"],
+  ["/programs/education/community-learning-centre", "Programme pages"],
+  ["/programs/education/erawin-public-school", "Programme pages"],
+  ["/programs/education/jisns-journal", "Programme pages"],
+  ["/programs/education/knowledge-research-publication", "Programme pages"],
+  ["/programs/education/primary-school", "Programme pages"],
+  ["/programs/education/rats", "Programme pages"],
+  ["/programs/education/scholarships", "Programme pages"],
+  ["/programs/education/school-kit-distribution", "Programme pages"],
+  ["/programs/education/school-kit-learning-support", "Programme pages"],
+  ["/programs/education/technical-institute", "Programme pages"],
+  ["/programs/education/technical-vocational-training", "Programme pages"],
+  ["/programs/education/vocational-training-institute", "Programme pages"],
+  ["/programs/entrepreneur-development", "Programme pages"],
+  ["/programs/environment/climate-change-awareness", "Programme pages"],
+  ["/programs/environment/environmental-awareness", "Programme pages"],
+  ["/programs/environment/green-village-clean-community", "Programme pages"],
+  ["/programs/environment/plastic-free-communities", "Programme pages"],
+  ["/programs/environment/sustainable-agriculture", "Programme pages"],
+  ["/programs/environment/sustainable-rural-development", "Programme pages"],
+  ["/programs/environment/tree-plantation-green-village", "Programme pages"],
+  ["/programs/environment/tree-plantation-greening", "Programme pages"],
+  ["/programs/healthcare/cervical-cancer", "Programme pages"],
+  ["/programs/healthcare/critical-life-support", "Programme pages"],
+  ["/programs/healthcare/diabetes-prevention", "Programme pages"],
+  ["/programs/healthcare/health-checkup-camps", "Programme pages"],
+  ["/programs/healthcare/medical-aid", "Programme pages"],
+  ["/programs/healthcare/menstrual-hygiene", "Programme pages"],
+  ["/programs/healthcare/rural-ambulance", "Programme pages"],
+  ["/programs/healthcare/wellness-centres", "Programme pages"],
+  ["/programs/relief-and-rehabilitation/disaster-response", "Programme pages"],
+  ["/programs/relief-and-rehabilitation/emergency-disaster-response", "Programme pages"],
+  ["/programs/relief-and-rehabilitation/food-nutrition", "Programme pages"],
+  ["/programs/relief-and-rehabilitation/housing-necessities", "Programme pages"],
+  ["/programs/relief-and-rehabilitation/livelihood-recovery-rehabilitation", "Programme pages"],
+  ["/programs/relief-and-rehabilitation/marriage-assistance", "Programme pages"],
+  ["/programs/relief-and-rehabilitation/seasonal-disaster-relief", "Programme pages"],
+  ["/programs/relief-and-rehabilitation/seasonal-relief", "Programme pages"],
+  ["/programs/relief-and-rehabilitation/shelter-clothing-necessities", "Programme pages"],
+  ["/programs/relief-and-rehabilitation/widows-orphans", "Programme pages"],
+  ["/programs/skills-development/community-skill-centre", "Programme pages"],
+  ["/programs/skills-development/livelihood-development", "Programme pages"],
+  ["/programs/skills-development/micro-enterprise-support", "Programme pages"],
+  ["/programs/skills-development/rural-entrepreneurship", "Programme pages"],
+  ["/programs/skills-development/skills-employability", "Programme pages"],
+  ["/programs/skills-development/vocational-training-workshops", "Programme pages"],
+  ["/programs/social-justice/grievance-accountability", "Programme pages"],
+  ["/programs/social-justice/legal-literacy-rights-awareness", "Programme pages"],
+  ["/programs/social-justice/public-interest-strategic-litigation", "Programme pages"],
+  ["/programs/social-justice/social-justice-legal-action", "Programme pages"],
+  ["/programs/women-empowerment/financial-literacy", "Programme pages"],
+  ["/programs/women-empowerment/gender-equality", "Programme pages"],
+  ["/programs/women-empowerment/rural-women-entrepreneurship", "Programme pages"],
+  ["/programs/women-empowerment/self-help-groups", "Programme pages"],
+  ["/programs/women-empowerment/widows-vulnerable-women", "Programme pages"],
+  ["/programs/women-empowerment/women-skill-livelihood", "Programme pages"],
+  ["/programs/women-empowerment/womens-rights", "Programme pages"],
+  ["/programs/women-empowerment/youth-career-entrepreneurship", "Programme pages"],
+  ["/campaign", "Programmes", "Campaigns"],
+  ["/media/latest-updates", "Media", "Latest Updates"],
+  ["/media/press-releases", "Media", "Press Releases"],
+  ["/media/impact-statistics", "Media", "Impact Statistics"],
+  ["/verify", "Main", "Verify a Document"],
+  ["/my-account", "Main", "My Account"],
+];
+const titleFromRoute = (route: string) => {
+  const words = route.split("/").pop()!.replace(/-/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
 /** Media slot key for a programme landing page's hero image (read by the client's landing page). */
 export const programmeHeroSlot = (id: string) => `programme-${id}-hero`;
@@ -131,10 +213,11 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "about-overview",
+    documents: ["focus-areas"],
     title: "About Us (overview)",
     route: "/about",
     group: "About",
-    summary: "Who we are: the overview page. Brochure file: Site-wide › Organisation & Documents.",
+    summary: "Who we are: the overview page.",
   },
   {
     id: "objective-and-vision",
@@ -166,10 +249,12 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "policies",
+    editor: "policies",
+    documents: ["policies-compendium", "annual-report-latest", "fundraising-guide"],
     title: "Policies directory",
     route: "/policies",
     group: "About",
-    summary: "The list of all policies. Each policy's text and PDF: Site-wide › Policies. Compendium PDF: Organisation & Documents.",
+    summary: "Every policy: its text, effective date and PDF, and the complete compendium.",
   },
   {
     id: "legal-status",
@@ -177,6 +262,7 @@ export const SITE_PAGES: SitePage[] = [
     route: "/about/legal-status",
     group: "About",
     summary: "Registration, 12A/80G, CSR-1 and statutory reports.",
+    editor: "legalStatus",
     lists: [
       { label: "Statutory reports", to: "/settings?tab=compliance" },
       { label: "Governance documents", to: "/publications", countKey: "totalPublications" },
@@ -235,6 +321,7 @@ export const SITE_PAGES: SitePage[] = [
   ),
   {
     id: "get-involved",
+    documents: ["volunteer-handbook"],
     title: "Get Involved",
     route: "/get-involved",
     group: "Get Involved",
@@ -261,13 +348,15 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "volunteer",
+    documents: ["volunteer-handbook"],
     title: "Volunteer",
     route: "/volunteer",
     group: "Get Involved",
-    summary: "Volunteer sign-up. Volunteer Handbook file: Site-wide › Organisation & Documents.",
+    summary: "Volunteer sign-up and the volunteer handbook.",
   },
   {
     id: "membership",
+    documents: ["volunteer-handbook"],
     title: "Membership",
     route: "/membership",
     group: "Get Involved",
@@ -275,6 +364,7 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "partner",
+    documents: ["foundation-brochure"],
     title: "Partner With Us",
     route: "/partner",
     group: "Get Involved",
@@ -282,6 +372,7 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "mentor",
+    documents: ["volunteer-handbook"],
     title: "Become a Mentor",
     route: "/mentor",
     group: "Get Involved",
@@ -289,6 +380,7 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "sponsor",
+    documents: ["foundation-brochure"],
     title: "Sponsor a Programme",
     route: "/sponsor",
     group: "Get Involved",
@@ -303,6 +395,7 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "donate",
+    documents: ["banking-details"],
     title: "Donate",
     route: "/donate",
     group: "Get Involved",
@@ -334,6 +427,7 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "media-hub",
+    documents: ["annual-report-latest", "foundation-brochure", "focus-areas", "programme-education", "programme-healthcare", "programme-skills", "programme-women", "programme-agriculture"],
     title: "Media Hub",
     route: "/media",
     group: "Media",
@@ -434,9 +528,18 @@ export const SITE_PAGES: SitePage[] = [
     images: ["media-annual-reports-hero"],
     lists: [{ label: "Reports & publications", to: "/publications", countKey: "totalPublications" }],
   },
+  ...TEXT_PAGES.map(
+    ([route, group, title]): SitePage => ({
+      id: route.replace(/^\//, "").replace(/\//g, "-"),
+      title: title || titleFromRoute(route),
+      route,
+      group,
+      summary: "Text and photos of this page.",
+    })
+  ),
 ];
 
-export const PAGE_GROUPS: PageGroup[] = ["Main", "About", "Programmes", "Get Involved", "Media"];
+export const PAGE_GROUPS: PageGroup[] = ["Main", "About", "Programmes", "Programme pages", "Get Involved", "Media"];
 
 export function findSitePage(id: string): SitePage | undefined {
   return SITE_PAGES.find((p) => p.id === id);

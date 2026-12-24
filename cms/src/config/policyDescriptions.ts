@@ -1,0 +1,22 @@
+/** Card descriptions the website shows until they are edited. Same as ALL_POLICIES in the client's MasterPoliciesPage. */
+export const POLICY_DESCRIPTIONS: Record<string, string> = {
+  "privacy-policy": "Explains how Islah collects, uses, stores, and safeguards visitor and donor personal data.",
+  "refund-policy": "Terms governing voluntary contributions, refund eligibility, and transaction cancellations.",
+  "terms-and-conditions": "General conditions governing website usage, intellectual property, and organization guidelines.",
+  "cookie-policy": "Details how cookies and tracking technologies are utilized to enhance visitor experience.",
+  "disclaimer": "General informational disclaimer regarding program timelines, operational scope, and website content.",
+  "code-of-conduct": "Ethical standards, professional values, and behavioral guidelines for everyone associated with Islah.",
+  "governance-policy": "Four-tier organizational framework guiding Trustees, Advisory Board, and Executive leadership.",
+  "financial-transparency-policy": "Principles of responsible stewardship, computerized accounting controls, and statutory audit compliance.",
+  "anti-fraud-policy": "Zero-tolerance rules against fraud, bribery, embezzlement, or abuse of organizational authority.",
+  "grievance-policy": "Fair, transparent, and confidential procedure for addressing concerns from beneficiaries, donors, and partners.",
+  "child-protection-policy": "Zero-tolerance rules against abuse, neglect, exploitation, or harm across all child & youth programs.",
+  "medical-treatment-policy": "Governing direct hospital disbursements, cost allocations, shortfall management, and surplus transfers.",
+  "employment-policy": "Equal opportunity recruitment standards, workplace safety, performance feedback, and staff conduct.",
+  "donation-policy": "Terms governing voluntary donations, Section 80G tax exemptions, and Form 10BE certificate issuance.",
+  "volunteer-policy": "Rights, expectations, eligibility, safety procedures, and recognition for Islah volunteers.",
+  "partnership-policy": "Guidelines for CSR corporate, government, NGO, institutional, and grant collaborations.",
+  "sponsorship-policy": "Rules for program, project, event, and in-kind sponsorships and sponsor recognition.",
+  "mentorship-policy": "Framework for connecting rural students, youth, and women with experienced professional mentors.",
+  "membership-policy": "Principles, rights, categories, responsibilities, fees, duration, and conduct for Islah members.",
+};

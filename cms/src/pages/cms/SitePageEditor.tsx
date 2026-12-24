@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, ExternalLink, Image as ImageIcon, Loader2, RefreshCw, Save, Trash2, Upload, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, Image as ImageIcon, Loader2, Pencil, RefreshCw, Save, Trash2, Upload, Zap } from "lucide-react";
 import { api } from "../../services/api";
 import { getClientUrl } from "../../services/config";
 import { useAuth } from "../../context/AuthContext";
@@ -11,6 +11,11 @@ import ContactOfficesEditor from "./ContactOfficesEditor";
 import PartnersEditor from "./PartnersEditor";
 import AnnualReportsEditor from "./AnnualReportsEditor";
 import OutcomesEditor from "./OutcomesEditor";
+import PageContentEditor from "./PageContentEditor";
+import PoliciesDirectoryEditor from "./PoliciesDirectoryEditor";
+import PageDocuments from "./PageDocuments";
+import SharedDataPanel from "./SharedDataPanel";
+import LegalStatusEditor from "./LegalStatusEditor";
 import { figureForField, pagesForFigure } from "../../config/impactFigures";
 import { Link2 } from "lucide-react";
 
@@ -137,7 +142,11 @@ function StatGroupEditor({
             />
             {linkOf(f.key) && (
               <span className="mt-1 flex items-center gap-1 text-[10px] text-sky-700">
-                <Link2 className="w-3 h-3" /> Linked: also on {pagesForFigure(linkOf(f.key)!).join(", ")}
+                <Link2 className="w-3 h-3 shrink-0" />
+                <span>
+                  Shared by {pagesForFigure(linkOf(f.key)!).join(", ")}.{" "}
+                  <Link to="/cms/impact-figures" className="font-bold hover:underline">All figures</Link>
+                </span>
               </span>
             )}
           </label>
@@ -348,6 +357,7 @@ export default function SitePageEditor() {
   const { can } = useAuth();
   const { settings, media, counts, loading, reload } = useSiteContentData();
   const siteUrl = getClientUrl();
+  const [editingContent, setEditingContent] = useState(false);
 
   if (!page) {
     return (
@@ -372,7 +382,17 @@ export default function SitePageEditor() {
             <span className="font-mono">{page.route}</span> · {page.summary}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {can("cms.settings:edit") && (
+            <button
+              type="button"
+              onClick={() => setEditingContent(true)}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#f97316] hover:bg-[#ea580c] disabled:opacity-50 text-white text-xs font-bold"
+            >
+              <Pencil className="w-3.5 h-3.5" /> Edit text & photos
+            </button>
+          )}
           <button
             type="button"
             onClick={reload}
@@ -392,6 +412,17 @@ export default function SitePageEditor() {
           )}
         </div>
       </div>
+
+      {editingContent && (
+        <PageContentEditor
+          title={page.title}
+          route={page.route}
+          settings={settings}
+          canUpload={can("cms.media:create")}
+          onClose={() => setEditingContent(false)}
+          onSaved={reload}
+        />
+      )}
 
       {page.route !== "/" && (
         <PageHeadingEditor
@@ -451,6 +482,20 @@ export default function SitePageEditor() {
         <OutcomesEditor saved={settings.outcomes_settings} canEdit={can("cms.settings:edit")} onSaved={reload} />
       )}
 
+      {page.editor === "policies" && (
+        <PoliciesDirectoryEditor saved={settings.policies_page} canEdit={can("cms.settings:edit")} onSaved={reload} />
+      )}
+
+      {page.editor === "legalStatus" && !loading && (
+        <LegalStatusEditor
+          profile={settings.org_profile}
+          saved={settings.legal_page}
+          canEdit={can("cms.settings:edit")}
+          canUpload={can("cms.media:create")}
+          onSaved={reload}
+        />
+      )}
+
       {page.editor === "partners" && (
         <section className="space-y-2">
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">Page content</h2>
@@ -462,6 +507,16 @@ export default function SitePageEditor() {
           />
         </section>
       )}
+
+      {page.documents?.length ? (
+        <PageDocuments
+          pageId={page.id}
+          documentKeys={page.documents}
+          saved={settings.site_documents}
+          canEdit={can("cms.settings:edit") && can("cms.media:create")}
+          onSaved={reload}
+        />
+      ) : null}
 
       {page.images?.length ? (
         <section className="space-y-2">
@@ -501,6 +556,8 @@ export default function SitePageEditor() {
           </div>
         </section>
       ) : null}
+
+      <SharedDataPanel pageId={page.id} settings={settings} />
     </div>
   );
 }

@@ -30,6 +30,14 @@ export interface SiteSettingsData {
   contact_offices?: { offices?: ContactOffice[]; persons?: ContactPersonItem[] };
   /** Legal & registration details (CMS › Organisation & Documents). */
   org_profile?: import("@/components/documents/orgDetails").SavedOrgProfile;
+  /** Legal Status page: section text, cards in order (CMS › Website Pages › Legal Status & Compliance). */
+  legal_page?: {
+    heading?: string;
+    subheading?: string;
+    cards?: Array<{ id: string; title?: string; code?: string; note?: string; verified?: boolean; hidden?: boolean }>;
+  };
+  /** Policies directory: compendium text and card titles/descriptions by policy (CMS › Website Pages › Policies). */
+  policies_page?: { compendiumText?: string; items?: Record<string, { title?: string; desc?: string }> };
   /** Page banner text edited in the CMS, by page address (e.g. "/get-involved"). */
   page_headings?: Record<string, { badge?: string; title?: string; description?: string }>;
   /** Downloadable files by key (CMS › Organisation & Documents). */

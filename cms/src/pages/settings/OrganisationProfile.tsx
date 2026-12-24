@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, ExternalLink, FileText, Loader2, Save, Upload } from "lucide-react";
+import { AlertTriangle, ExternalLink, FileText, Loader2, Save } from "lucide-react";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import { uploadPublicFile } from "../../services/uploadPublicFile";
+import FilePickButtons from "../../components/common/FilePickButtons";
 import { CERTIFICATES, SITE_DOCUMENTS } from "../../config/siteDocuments";
 
 /**
@@ -46,55 +48,6 @@ const BANK_FIELDS: Array<{ key: string; label: string; wide?: boolean }> = [
 
 const input =
   "w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-[#f97316] outline-hidden";
-
-/** Uploads a PDF/image to the media library and returns its public URL. */
-async function uploadFile(file: File, key: string, title: string): Promise<string> {
-  const fd = new FormData();
-  fd.append("key", key);
-  fd.append("title", title);
-  fd.append("category", "reports");
-  fd.append("mediaType", file.type.startsWith("image/") ? "photo" : "document");
-  fd.append("altText", title);
-  fd.append("file", file);
-  const res = await api.uploadMedia(fd);
-  const url = res?.data?.url;
-  if (!res?.success || !url) throw new Error(res?.message || "Upload failed");
-  return url;
-}
-
-function FileButton({ label, onFile, disabled }: { label: string; onFile: (f: File) => Promise<void>; disabled?: boolean }) {
-  const ref = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-  return (
-    <>
-      <input
-        ref={ref}
-        type="file"
-        accept="application/pdf,image/*"
-        className="hidden"
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          e.target.value = "";
-          if (!f) return;
-          setBusy(true);
-          try {
-            await onFile(f);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
-      <button
-        type="button"
-        disabled={disabled || busy}
-        onClick={() => ref.current?.click()}
-        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer disabled:opacity-50"
-      >
-        {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />} {label}
-      </button>
-    </>
-  );
-}
 
 export default function OrganisationProfile() {
   const { can } = useAuth();
@@ -186,9 +139,10 @@ export default function OrganisationProfile() {
             const cert = CERTIFICATES.find((c) => c.field === f.key);
             const certUrl = cert ? profile.certificates?.[cert.key] : undefined;
             return (
-              <label key={f.key} className={f.wide ? "md:col-span-3" : ""}>
-                <span className="block text-[11px] font-semibold text-slate-600 mb-1">{f.label}</span>
+              <div key={f.key} className={f.wide ? "md:col-span-3" : ""}>
+                <label htmlFor={`org-${f.key}`} className="block text-[11px] font-semibold text-slate-600 mb-1">{f.label}</label>
                 <input
+                  id={`org-${f.key}`}
                   type={f.type || "text"}
                   className={input}
                   value={profile[f.key] ?? ""}
@@ -200,7 +154,7 @@ export default function OrganisationProfile() {
                   </span>
                 )}
                 {cert && (
-                  <span className="mt-1.5 flex items-center gap-2">
+                  <span className="mt-1.5 flex flex-wrap items-center gap-2">
                     {certUrl ? (
                       <a href={certUrl} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-emerald-700 inline-flex items-center gap-1">
                         <FileText className="w-3 h-3" /> Certificate on file
@@ -209,11 +163,11 @@ export default function OrganisationProfile() {
                       <span className="text-[11px] text-slate-400">No certificate uploaded</span>
                     )}
                     {canEdit && canUpload && (
-                      <FileButton
-                        label={certUrl ? "Replace" : "Upload"}
+                      <FilePickButtons
+                        replace={!!certUrl}
                         onFile={async (file) => {
                           try {
-                            const url = await uploadFile(file, `certificate-${cert.key}`, `${cert.label} certificate`);
+                            const url = await uploadPublicFile(file, `certificate-${cert.key}`, `${cert.label} certificate`);
                             await setCertificate(cert.key, url);
                           } catch (e: any) {
                             toast.error(e.message);
@@ -223,7 +177,7 @@ export default function OrganisationProfile() {
                     )}
                   </span>
                 )}
-              </label>
+              </div>
             );
           })}
         </fieldset>
@@ -261,7 +215,7 @@ export default function OrganisationProfile() {
                   <p className="text-xs font-bold text-slate-800">{d.title}</p>
                   <p className="text-[10px] text-slate-400">Shown on: {d.usedOn}</p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                   {current ? (
                     <a href={current} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-emerald-700 inline-flex items-center gap-1">
                       <ExternalLink className="w-3 h-3" /> Open current
@@ -270,11 +224,11 @@ export default function OrganisationProfile() {
                     <span className="text-[11px] text-amber-700">Not uploaded (link hidden)</span>
                   )}
                   {canEdit && canUpload && (
-                    <FileButton
-                      label={current ? "Replace" : "Upload"}
+                    <FilePickButtons
+                      replace={!!current}
                       onFile={async (file) => {
                         try {
-                          const url = await uploadFile(file, `document-${d.key}`, d.title);
+                          const url = await uploadPublicFile(file, `document-${d.key}`, d.title);
                           await setDocument(d.key, d.title, url);
                         } catch (e: any) {
                           toast.error(e.message);

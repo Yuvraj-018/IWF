@@ -37,7 +37,8 @@ import slide1 from "@/assets/hero-carousel/hero-slide-1.jpg";
 import slide2 from "@/assets/hero-carousel/hero-slide-2.jpg";
 
 export default function LegalStatusPage() {
-  const { statutoryReports: liveReports, org } = useSiteSettings();
+  const { statutoryReports: liveReports, org, settings } = useSiteSettings();
+  const legalPage = settings.legal_page;
   // Certificate files uploaded in the CMS (Organisation & Documents); no file → no "View" button.
   const cert = (key: string) => org.certificates?.[key] || "";
   const since = (date: string) => (date ? `Effective from ${formatOrgDate(date)}` : undefined);
@@ -53,6 +54,7 @@ export default function LegalStatusPage() {
 
   const statutoryRegistrations = [
     {
+      id: "pan",
       title: "PAN",
       code: org.pan,
       status: "Verified",
@@ -62,6 +64,7 @@ export default function LegalStatusPage() {
       color: "text-blue-600 bg-blue-50 border-blue-200",
     },
     {
+      id: "reg12AB",
       title: "12A/12AB",
       code: org.registration12AB,
       subtitle: since(org.registration12ABFrom),
@@ -72,6 +75,7 @@ export default function LegalStatusPage() {
       color: "text-indigo-600 bg-indigo-50 border-indigo-200",
     },
     {
+      id: "approval80G",
       title: "80G Approval",
       code: org.approval80G,
       subtitle: since(org.approval80GFrom),
@@ -82,6 +86,7 @@ export default function LegalStatusPage() {
       color: "text-emerald-600 bg-emerald-50 border-emerald-200",
     },
     {
+      id: "darpan",
       title: "NGO DARPAN",
       code: org.darpan,
       status: "Verified",
@@ -91,15 +96,17 @@ export default function LegalStatusPage() {
       color: "text-sky-600 bg-sky-50 border-sky-200",
     },
     {
+      id: "csr1",
       title: "CSR1-Registration",
       code: org.csr1,
       status: "Verified",
-      action: "View Details",
+      action: "View Document",
       href: cert("csr1"),
       icon: HandshakeIcon,
       color: "text-amber-600 bg-amber-50 border-amber-200",
     },
     {
+      id: "tan",
       title: "TAN",
       code: org.tan,
       status: "Verified",
@@ -109,6 +116,7 @@ export default function LegalStatusPage() {
       color: "text-purple-600 bg-purple-50 border-purple-200",
     },
     {
+      id: "gst",
       title: "GST",
       code: "Not Applicable",
       subtitle: "As per current charitable operations",
@@ -119,6 +127,7 @@ export default function LegalStatusPage() {
       color: "text-slate-600 bg-slate-50 border-slate-200",
     },
     {
+      id: "fcra",
       title: "FCRA Status",
       code: "Not Applicable",
       subtitle: "ISLAH does not accept foreign contributions at this time.",
@@ -130,8 +139,30 @@ export default function LegalStatusPage() {
     },
   ];
 
-  // Identifiers emptied in the CMS are not shown; "View Document" needs an uploaded certificate.
-  const visibleRegistrations = statutoryRegistrations
+  // Card titles, notes, badges, order and extra cards come from the CMS (Website Pages › Legal Status).
+  const savedCards = legalPage?.cards || [];
+  const savedRegistrations = savedCards.flatMap((c) => {
+    if (c.hidden) return [];
+    const base = statutoryRegistrations.find((r) => r.id === c.id);
+    return [
+      {
+        ...(base || { icon: FileText, action: "View Document", href: cert(c.id) }),
+        id: c.id,
+        title: c.title || base?.title || "",
+        // PAN, 80G etc. live in the organisation profile; other cards carry their own text.
+        code: (base && c.code === undefined ? base.code : c.code) || "",
+        subtitle: c.note || (c.code === undefined ? base?.subtitle : undefined),
+        status: c.verified ? "Verified" : "",
+      },
+    ];
+  });
+  const registrations = [
+    ...savedRegistrations,
+    ...statutoryRegistrations.filter((r) => !savedCards.some((c) => c.id === r.id)),
+  ].map((r) => (cert(r.id) ? { ...r, href: cert(r.id), action: "View Document" } : r));
+
+  // A card with no number is not shown; "View Document" needs an uploaded certificate.
+  const visibleRegistrations = registrations
     .filter((r) => r.code && r.code.trim())
     .map((r) => (r.href ? r : { ...r, action: "" }));
 
@@ -306,10 +337,10 @@ export default function LegalStatusPage() {
                 <CheckCircle2 className="w-5 h-5" />
               </div>
               <h2 className="text-2xl sm:text-3xl font-black text-[#0b1f3b] tracking-tight">
-                Statutory & Regulatory Registrations
+                {legalPage?.heading || "Statutory & Regulatory Registrations"}
               </h2>
               <p className="text-slate-600 text-xs sm:text-sm">
-                Official certificates, tax exemptions, and government recognitions:
+                {legalPage?.subheading ?? "Official certificates, tax exemptions, and government recognitions:"}
               </p>
             </div>
 
@@ -318,7 +349,7 @@ export default function LegalStatusPage() {
                 const Icon = item.icon;
                 return (
                   <div
-                    key={item.title}
+                    key={item.id}
                     className="bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md p-5 flex flex-col justify-between hover:-translate-y-0.5 transition-all text-center group"
                   >
                     <div>
@@ -328,7 +359,7 @@ export default function LegalStatusPage() {
                       </div>
 
                       <h3 className="font-bold text-black text-base mb-1">{item.title}</h3>
-                      <div className="font-bold text-sm text-blue-900 tracking-wider font-mono mb-1">
+                      <div className="font-bold text-sm text-blue-900 tracking-wider font-mono mb-1 break-words">
                         {item.code}
                       </div>
                       {item.subtitle && (
@@ -345,16 +376,16 @@ export default function LegalStatusPage() {
                       )}
                     </div>
 
-                    {item.action ? (
+                    {item.action && (
                       <a
                         href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="mt-3 w-full bg-slate-50 hover:bg-blue-600 hover:text-white border border-slate-200 text-blue-900 font-semibold text-xs py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all duration-200"
                       >
                         <span>{item.action}</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
-                    ) : (
-                      <div className="mt-3 text-xs text-slate-400 font-bold py-2">—</div>
                     )}
                   </div>
                 );

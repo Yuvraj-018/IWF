@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ExternalLink, FileUp, Loader2, Plus, RotateCcw, Save, Trash2 } from "lucide-react";
 import { api } from "../../services/api";
 import { getClientUrl } from "../../services/config";
 import { useAuth } from "../../context/AuthContext";
 import ReorderButtons, { moveItem } from "../../components/common/ReorderButtons";
+import { POLICY_SLUGS, hasPolicyContent, originalPolicy, policyKey, type SavedPolicy } from "../../config/policies";
 import { EXTENDED_POLICY_CONTENT, type ExtendedPolicySlug } from "../../config/policyDefaults";
 
 /**
@@ -17,32 +19,12 @@ interface EditableSection {
   /** Paragraphs separated by a blank line. */
   text: string;
 }
-interface SavedPolicy {
-  title: string;
-  subtitle: string;
-  effectiveDate: string;
-  pdfUrl: string;
-  sections: { heading: string; body: string[] }[];
-}
-
-const SLUGS = Object.keys(EXTENDED_POLICY_CONTENT) as ExtendedPolicySlug[];
-/** Setting key of a policy; keep in step with policySettingKey in the client. */
-const keyOf = (slug: string) => `policy_${slug.replace(/-/g, "_")}`;
-/** A saved policy counts only if it has content; Reset saves an empty record. */
-const hasContent = (p: any): p is SavedPolicy => Boolean(p && (p.title || p.sections?.length));
+const SLUGS = POLICY_SLUGS;
+const keyOf = policyKey;
+const hasContent = hasPolicyContent;
+const fromOriginal = originalPolicy;
 const input =
   "w-full px-3 py-2 rounded-lg border border-slate-200 text-xs text-slate-900 outline-none focus:border-[#f97316] disabled:bg-slate-50";
-
-function fromOriginal(slug: ExtendedPolicySlug): SavedPolicy {
-  const p = EXTENDED_POLICY_CONTENT[slug];
-  return {
-    title: p.title,
-    subtitle: p.subtitle,
-    effectiveDate: p.effectiveDate || "",
-    pdfUrl: "",
-    sections: p.sections.map((s) => ({ heading: s.heading, body: Array.isArray(s.body) ? s.body : [s.body] })),
-  };
-}
 
 const toEditable = (p: SavedPolicy): EditableSection[] =>
   p.sections.map((s) => ({ heading: s.heading, text: s.body.join("\n\n") }));
@@ -61,7 +43,11 @@ export default function PoliciesEditor() {
   const { can } = useAuth();
   const canEdit = can("cms.settings:edit");
   const [saved, setSaved] = useState<Record<string, SavedPolicy>>({});
-  const [slug, setSlug] = useState<ExtendedPolicySlug>(SLUGS[0]);
+  // The policy is in the address (?policy=privacy-policy), so the Policies directory can link to each one.
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get("policy") as ExtendedPolicySlug | null;
+  const slug = wanted && SLUGS.includes(wanted) ? wanted : SLUGS[0];
+  const setSlug = (s: ExtendedPolicySlug) => setParams({ policy: s }, { replace: true });
   const [meta, setMeta] = useState({ title: "", subtitle: "", effectiveDate: "", pdfUrl: "" });
   const [sections, setSections] = useState<EditableSection[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,6 +85,18 @@ export default function PoliciesEditor() {
         else delete next[target];
         return next;
       });
+      // The directory card shows the same title as the policy page.
+      const fresh = await api.getSettings({ force: true });
+      if (!fresh?.success) throw new Error("Policy saved, but its title in the policies list could not be updated. Save again.");
+      const page = fresh.data?.policies_page || {};
+      const title = policy?.title.trim() || originalPolicy(target).title;
+      if ((page.items?.[target]?.title || originalPolicy(target).title) !== title) {
+        const list = await api.updateSetting("policies_page", {
+          ...page,
+          items: { ...(page.items || {}), [target]: { ...(page.items?.[target] || {}), title } },
+        });
+        if (!list?.success) throw new Error("Policy saved, but its title in the policies list could not be updated. Save again.");
+      }
       toast.success(message);
     } catch (e: any) {
       toast.error(e.message);
@@ -116,8 +114,8 @@ export default function PoliciesEditor() {
   };
 
   const uploadPdf = async (file: File) => {
-    if (file.size > 15 * 1024 * 1024) {
-      toast.error("Please choose a PDF under 15 MB.");
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Please choose a PDF under 10 MB.");
       return;
     }
     setUploading(true);
@@ -145,6 +143,7 @@ export default function PoliciesEditor() {
   return (
     <div className="space-y-5 max-w-5xl mx-auto pb-12">
       <div>
+        <Link to="/cms/pages/policies" className="text-[11px] font-bold text-slate-500 hover:text-[#f97316]">← All policies</Link>
         <h1 className="text-xl font-black text-[#071527]">Policies</h1>
         <p className="text-xs text-slate-500 mt-1">
           The text of each policy page, its effective date and the official PDF. The organisation's address, email and

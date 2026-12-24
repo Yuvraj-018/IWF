@@ -139,7 +139,7 @@ export function MemberAccountTab({ member, onUpdated }: { member: RawMember; onU
 
   return (
     <div className="grid lg:grid-cols-2 gap-5">
-      <section className="rounded-2xl border border-slate-200 p-5 space-y-3">
+      <div className="rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-3">
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-bold text-[#071527]">My details</h4>
           {!editing && (
@@ -231,9 +231,9 @@ export function MemberAccountTab({ member, onUpdated }: { member: RawMember; onU
             </div>
           </div>
         )}
-      </section>
+      </div>
 
-      <section className="rounded-2xl border border-slate-200 p-5 space-y-3">
+      <div className="rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-3">
         <h4 className="text-sm font-bold text-[#071527] flex items-center gap-1.5">
           <KeyRound className="w-4 h-4 text-brand-orange" /> {account?.hasPassword ? "Change password" : "Set a password"}
         </h4>
@@ -249,11 +249,11 @@ export function MemberAccountTab({ member, onUpdated }: { member: RawMember; onU
           </label>
         )}
         <label className="block">
-          <span className="text-xs font-semibold text-slate-600">New password</span>
+          <span className="text-xs font-semibold text-slate-600">New Password</span>
           <input type="password" autoComplete="new-password" className={input} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-slate-600">Type it again</span>
+          <span className="text-xs font-semibold text-slate-600">Confirm Password</span>
           <input type="password" autoComplete="new-password" className={input} value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} />
         </label>
         <p className="text-[11px] text-slate-500">At least 8 characters, with letters and a number.</p>
@@ -267,7 +267,7 @@ export function MemberAccountTab({ member, onUpdated }: { member: RawMember; onU
             {pwSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <KeyRound className="w-3.5 h-3.5" />} Save password
           </button>
         </div>
-      </section>
+      </div>
     </div>
   );
 }

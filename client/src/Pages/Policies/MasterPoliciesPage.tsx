@@ -195,20 +195,31 @@ const CATEGORIES = [
 
 export default function MasterPoliciesPage() {
   // Document links and bank details come from the CMS (Organisation & Documents).
-  const { docUrl } = useSiteSettings();
+  const { docUrl, settings } = useSiteSettings();
+  const policiesPage = settings.policies_page;
+  // Card titles and descriptions edited in the CMS (Website Pages › Policies directory).
+  const policies = useMemo(
+    () =>
+      ALL_POLICIES.map((p) => ({
+        ...p,
+        title: policiesPage?.items?.[p.id]?.title || p.title,
+        desc: policiesPage?.items?.[p.id]?.desc || p.desc,
+      })),
+    [policiesPage],
+  );
   const [activeCategory, setActiveCategory] = useState("All Policies");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeModal, setActiveModal] = useState<RoleType | null>(null);
 
   const filteredPolicies = useMemo(() => {
-    return ALL_POLICIES.filter((p) => {
+    return policies.filter((p) => {
       const matchCat = activeCategory === "All Policies" || p.category === activeCategory;
       const matchSearch =
         p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.desc.toLowerCase().includes(searchQuery.toLowerCase());
       return matchCat && matchSearch;
     });
-  }, [activeCategory, searchQuery]);
+  }, [policies, activeCategory, searchQuery]);
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
@@ -242,7 +253,8 @@ export default function MasterPoliciesPage() {
                   Download Complete Statutory Policies Compendium (PDF)
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
-                  Official 50-page compendium containing all 18 institutional policies, anti-fraud safeguards, governance bylaws, and compliance disclosures.
+                  {policiesPage?.compendiumText ||
+                    "Official 50-page compendium containing all 18 institutional policies, anti-fraud safeguards, governance bylaws, and compliance disclosures."}
                 </p>
               </div>
               <a

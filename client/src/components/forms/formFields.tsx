@@ -456,6 +456,13 @@ export function FileUpload({
   hasError?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  // Android Chrome can open only Camera / Photos when one input accepts images and documents together,
+  // so a PDF could not be chosen on a phone. Such fields get one button (and input) for each kind.
+  const kinds = accept.split(",").map((t) => t.trim()).filter(Boolean);
+  const photoAccept = kinds.filter((t) => t.startsWith("image/")).join(",");
+  const docAccept = kinds.filter((t) => !t.startsWith("image/")).join(",");
+  const split = Boolean(photoAccept && docAccept);
 
   const handleFile = (file: File | undefined) => {
     if (!file) return;
@@ -504,6 +511,7 @@ export function FileUpload({
           onClick={() => {
             onChange(null);
             if (inputRef.current) inputRef.current.value = "";
+            if (photoRef.current) photoRef.current.value = "";
           }}
           className="p-1 rounded text-slate-400 hover:text-red-500 hover:bg-white transition"
           aria-label="Remove file"
@@ -514,25 +522,46 @@ export function FileUpload({
     );
   }
 
+  const pickButton = `w-full flex flex-wrap items-center justify-center gap-x-2 px-3 py-2.5 rounded-lg border border-dashed text-xs transition ${
+    hasError
+      ? "border-red-300 text-red-600 bg-red-50/40"
+      : "border-slate-300 text-slate-600 hover:border-brand-orange hover:bg-orange-50/40"
+  }`;
+
   return (
     <>
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        className={`w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border border-dashed text-xs transition ${
-          hasError
-            ? "border-red-300 text-red-600 bg-red-50/40"
-            : "border-slate-300 text-slate-600 hover:border-brand-orange hover:bg-orange-50/40"
-        }`}
-      >
-        <Upload className="w-4 h-4" />
-        <span>Choose file</span>
-        <span className="text-slate-400">· max {MAX_FILE_MB} MB</span>
-      </button>
+      {split ? (
+        <div>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => inputRef.current?.click()} className={pickButton}>
+              <FileText className="w-4 h-4" />
+              <span>{/doc/.test(docAccept) ? "PDF / Word" : "PDF"}</span>
+            </button>
+            <button type="button" onClick={() => photoRef.current?.click()} className={pickButton}>
+              <Upload className="w-4 h-4" />
+              <span>Photo</span>
+            </button>
+          </div>
+          <p className="text-[11px] text-slate-500 mt-1">Max {MAX_FILE_MB} MB</p>
+          <input
+            ref={photoRef}
+            type="file"
+            accept={photoAccept}
+            className="hidden"
+            onChange={(e) => handleFile(e.target.files?.[0])}
+          />
+        </div>
+      ) : (
+        <button type="button" onClick={() => inputRef.current?.click()} className={pickButton}>
+          <Upload className="w-4 h-4" />
+          <span>Choose file</span>
+          <span className="text-slate-400">· max {MAX_FILE_MB} MB</span>
+        </button>
+      )}
       <input
         ref={inputRef}
         type="file"
-        accept={accept}
+        accept={split ? docAccept : accept}
         className="hidden"
         onChange={(e) => handleFile(e.target.files?.[0])}
       />

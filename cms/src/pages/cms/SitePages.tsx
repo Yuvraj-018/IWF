@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, ExternalLink, Hash, Image as ImageIcon, List, Zap } from "lucide-react";
+import { ArrowRight, ExternalLink, FileText, Hash, Image as ImageIcon, List, Zap } from "lucide-react";
 import { PAGE_GROUPS, SITE_PAGES, type SitePage } from "../../config/sitePages";
 import { getClientUrl } from "../../services/config";
 import { useSiteContentData } from "./SitePageEditor";
@@ -69,9 +69,14 @@ export default function SitePages() {
                           <Zap className="w-3 h-3" /> {p.live.length} live
                         </span>
                       ) : null}
+                      {p.documents?.length ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border bg-slate-50 text-slate-600 border-slate-200">
+                          <FileText className="w-3 h-3" /> {p.documents.length} {p.documents.length === 1 ? "document" : "documents"}
+                        </span>
+                      ) : null}
                       {p.lists?.length ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border bg-blue-50 text-blue-700 border-blue-200">
-                          <List className="w-3 h-3" /> {p.lists.length} lists
+                          <List className="w-3 h-3" /> {p.lists.length} {p.lists.length === 1 ? "list" : "lists"}
                         </span>
                       ) : null}
                     </div>
