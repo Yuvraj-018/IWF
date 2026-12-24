@@ -58,7 +58,6 @@ import {
   RECOGNITION_LABEL,
   RECOGNITION_OPTIONS,
   SECTOR_AREAS,
-  SUPPORT_AREAS,
   contributionTypeFor,
   programmesForArea,
   type DonationPrefill,
@@ -793,7 +792,7 @@ export function DonationForm({
             name="supportArea"
             label="Preferred Support Area"
             required
-            hint="Choose one. Programmes are optional — if you do not pick one, ISLAH will direct your contribution where it is needed most."
+            hint="Choosing a programme is optional. Without one, ISLAH uses your contribution where it is needed most."
             error={err("supportArea")}
           >
             <SupportAreaPicker
@@ -1732,8 +1731,10 @@ export function DonationForm({
 }
 
 // ============================================================================
-// Support area picker (one area; its programmes open beneath it)
+// Support area picker (three choices; the eight areas open under the second one)
 // ============================================================================
+
+const SPECIFIC_AREA = "Support a Specific Area";
 
 function SupportAreaPicker({
   value,
@@ -1741,11 +1742,53 @@ function SupportAreaPicker({
   hasError,
   renderDetails,
 }: {
+  /** General, non-recurring, one of the eight areas, or "" while an area is still to be picked. */
   value: string;
   onChange: (area: string) => void;
   hasError?: boolean;
   renderDetails: (area: string) => React.ReactNode;
 }) {
+  const specific = value !== GENERAL_SUPPORT && value !== NON_RECURRING_SUPPORT;
+  const row = (label: string, active: boolean, onClick: () => void, opts: { badge?: boolean; opens?: boolean; small?: boolean } = {}) => (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      aria-expanded={opts.opens ? active : undefined}
+      onClick={onClick}
+      className={`w-full flex items-center gap-3 px-4 text-left transition ${opts.small ? "py-2.5" : "py-3"} ${
+        active ? "" : "hover:bg-slate-50"
+      }`}
+    >
+      <span
+        className={`rounded-full border-2 flex items-center justify-center shrink-0 ${
+          opts.small ? "w-4 h-4" : "w-[18px] h-[18px]"
+        } ${active ? "border-brand-orange bg-brand-orange" : "border-slate-300 bg-white"}`}
+      >
+        {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+      </span>
+      <span
+        className={`flex-1 min-w-0 text-sm leading-snug ${
+          active ? "font-semibold text-[#071527]" : "text-slate-700"
+        }`}
+      >
+        {label}
+        {opts.badge && (
+          <span className="ml-2 align-middle inline-flex px-1.5 py-px rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
+            Default
+          </span>
+        )}
+      </span>
+      {opts.opens && (
+        <ChevronDown
+          className={`w-4 h-4 shrink-0 transition-transform ${
+            active ? "rotate-180 text-brand-orange" : "text-slate-400"
+          }`}
+        />
+      )}
+    </button>
+  );
+
   return (
     <div
       role="radiogroup"
@@ -1753,55 +1796,35 @@ function SupportAreaPicker({
         hasError ? "border-red-300 divide-red-100" : "border-slate-200 divide-slate-200"
       }`}
     >
-      {SUPPORT_AREAS.map((area) => {
-        const active = value === area;
-        const expandable = programmesForArea(area).length > 0;
-        const details = active ? renderDetails(area) : null;
-        return (
-          <div key={area} className={active ? "bg-orange-50/40" : "bg-white"}>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={active}
-              aria-expanded={expandable ? active : undefined}
-              onClick={() => onChange(area)}
-              className={`w-full flex items-center gap-3 px-4 py-3 text-left transition ${
-                active ? "" : "hover:bg-slate-50"
-              }`}
+      <div className={value === GENERAL_SUPPORT ? "bg-orange-50/40" : "bg-white"}>
+        {row(GENERAL_SUPPORT, value === GENERAL_SUPPORT, () => onChange(GENERAL_SUPPORT), { badge: true })}
+      </div>
+      <div className={specific ? "bg-orange-50/40" : "bg-white"}>
+        {row(SPECIFIC_AREA, specific, () => !specific && onChange(""), { opens: true })}
+        {specific && (
+          <div className="px-3 pb-3 sm:pl-11 sm:pr-4">
+            <div
+              role="radiogroup"
+              aria-label="Support area"
+              className="rounded-lg border border-slate-200 bg-white divide-y divide-slate-100 overflow-hidden"
             >
-              <span
-                className={`w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center shrink-0 ${
-                  active ? "border-brand-orange bg-brand-orange" : "border-slate-300 bg-white"
-                }`}
-              >
-                {active && <span className="w-2 h-2 rounded-full bg-white" />}
-              </span>
-              <span
-                className={`flex-1 min-w-0 text-sm leading-snug ${
-                  active || area === NON_RECURRING_SUPPORT
-                    ? "font-semibold text-[#071527]"
-                    : "text-slate-700"
-                } ${area === NON_RECURRING_SUPPORT ? "font-bold" : ""}`}
-              >
-                {area}
-                {area === GENERAL_SUPPORT && (
-                  <span className="ml-2 align-middle inline-flex px-1.5 py-px rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
-                    Default
-                  </span>
-                )}
-              </span>
-              {expandable && (
-                <ChevronDown
-                  className={`w-4 h-4 shrink-0 transition-transform ${
-                    active ? "rotate-180 text-brand-orange" : "text-slate-400"
-                  }`}
-                />
-              )}
-            </button>
-            {details && <div className="px-4 pb-4 sm:pl-11">{details}</div>}
+              {SECTOR_AREAS.map((area) => {
+                const active = value === area;
+                const details = active ? renderDetails(area) : null;
+                return (
+                  <div key={area}>
+                    {row(area, active, () => onChange(area), { opens: programmesForArea(area).length > 0, small: true })}
+                    {details && <div className="px-4 pb-4 sm:pl-11">{details}</div>}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        );
-      })}
+        )}
+      </div>
+      <div className={value === NON_RECURRING_SUPPORT ? "bg-orange-50/40" : "bg-white"}>
+        {row(NON_RECURRING_SUPPORT, value === NON_RECURRING_SUPPORT, () => onChange(NON_RECURRING_SUPPORT))}
+      </div>
     </div>
   );
 }
