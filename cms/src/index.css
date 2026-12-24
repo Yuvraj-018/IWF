@@ -354,9 +354,9 @@ a.bg-orange-600 *,
 button.bg-white,
 button.bg-slate-100,
 button.bg-slate-50,
-.fixed [class*="bg-white"] button[type="button"]:not([class*="bg-orange"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]),
-.fixed .bg-white button[type="button"]:not([class*="bg-orange"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]),
-[role="dialog"] button[type="button"]:not([class*="bg-orange"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]) {
+.fixed [class*="bg-white"] button[type="button"]:not([class*="bg-orange"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-[#"]):not([class*="bg-slate-900"]),
+.fixed .bg-white button[type="button"]:not([class*="bg-orange"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-[#"]):not([class*="bg-slate-900"]),
+[role="dialog"] button[type="button"]:not([class*="bg-orange"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-[#"]):not([class*="bg-slate-900"]) {
   color: #334155 !important;
   border-color: #cbd5e1 !important;
   background-color: #f8fafc !important;
@@ -365,8 +365,8 @@ button.bg-slate-50,
 button.bg-white:hover,
 button.bg-slate-100:hover,
 button.bg-slate-50:hover,
-.fixed [class*="bg-white"] button[type="button"]:not([class*="bg-orange"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]):hover,
-.fixed .bg-white button[type="button"]:not([class*="bg-orange"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]):hover {
+.fixed [class*="bg-white"] button[type="button"]:not([class*="bg-orange"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-[#"]):not([class*="bg-slate-900"]):hover,
+.fixed .bg-white button[type="button"]:not([class*="bg-orange"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-[#"]):not([class*="bg-slate-900"]):hover {
   color: #071527 !important;
   background-color: #e2e8f0 !important;
 }

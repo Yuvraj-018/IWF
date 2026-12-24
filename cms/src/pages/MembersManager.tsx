@@ -941,7 +941,7 @@ export default function MembersManager() {
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <div className="relative w-full sm:w-64 shrink-0">
+              <div className="relative flex-1 min-w-0 sm:flex-none sm:w-64">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"

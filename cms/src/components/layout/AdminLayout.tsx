@@ -635,8 +635,8 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
       {/* ── MOBILE DRAWER SIDEBAR (SLIDES OUT ON TOGGLE) ── */}
       <aside
-        className={`fixed inset-y-0 left-0 w-72 max-w-[85vw] h-full bg-[#071527] border-r border-[#0f2744] flex flex-col text-white shadow-2xl z-50 transform transition-transform duration-300 ease-in-out lg:hidden ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
+        className={`fixed inset-y-0 left-0 w-72 max-w-[85vw] h-full bg-[#071527] border-r border-[#0f2744] flex flex-col text-white z-50 transform transition-transform duration-300 ease-in-out lg:hidden ${
+          mobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         }`}
       >
         <div className="p-4 border-b border-[#0f2744] flex items-center justify-between shrink-0">
@@ -679,7 +679,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         {/* ── TOP HEADER (SEARCH + NOTIFICATIONS + ADMIN PILL) ── */}
         <header className="h-16 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between shadow-2xs z-40 sticky top-0 shrink-0">
           {/* Global Search Bar + Mobile Hamburger Button */}
-          <div className="flex items-center gap-2 flex-1 max-w-md mr-2 sm:mr-4">
+          <div className="flex items-center gap-2 flex-1 min-w-0 max-w-md mr-1 sm:mr-4">
             <button
               onClick={() => setMobileOpen(true)}
               className="lg:hidden p-2 text-slate-700 hover:text-[#f97316] hover:bg-slate-100 rounded-xl transition cursor-pointer shrink-0 border border-slate-200"
@@ -701,7 +701,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           </div>
 
           {/* Right Header Badges and Actions */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1 sm:gap-4 shrink-0">
             {/* View Live Public Site */}
             <a
               href={getClientUrl()}
@@ -729,7 +729,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               >
                 <Bell className="w-4 h-4" />
                 {unreadAlertsCount > 0 && (
-                  <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[9px] font-black rounded-full flex items-center justify-center border-2 border-white animate-pulse">
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[9px] font-black rounded-full flex items-center justify-center border-2 border-white animate-pulse">
                     {unreadAlertsCount}
                   </span>
                 )}
@@ -738,10 +738,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               {notificationsOpen && (
                 <div
                   style={{ backgroundColor: "#ffffff", opacity: 1, zIndex: 99999 }}
-                  className="cms-popover absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35)] border border-slate-200 py-0 z-[99999] overflow-hidden"
+                  className="cms-popover fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96 bg-white rounded-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35)] border border-slate-200 py-0 z-[99999] overflow-hidden"
                 >
-                  <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                  <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <Bell className="w-4 h-4 text-[#f97316]" />
                       <span className="font-extrabold text-xs text-slate-800">Pending Approvals &amp; Alerts</span>
                       {unreadAlertsCount > 0 ? (
@@ -757,14 +757,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                     {notifications.length > 0 && (
                       <button
                         onClick={handleMarkAllAlertsRead}
-                        className="text-[10px] text-slate-500 hover:text-[#f97316] font-semibold cursor-pointer"
+                        className="text-[11px] text-slate-500 hover:text-[#f97316] font-semibold cursor-pointer whitespace-nowrap shrink-0"
                       >
                         Mark all read
                       </button>
                     )}
                   </div>
 
-                  <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 bg-white">
+                  <div className="max-h-[60vh] sm:max-h-80 overflow-y-auto divide-y divide-slate-100 bg-white">
                     {activePendingAlerts.length === 0 ? (
                       <div className="p-6 text-center text-slate-400 text-xs bg-white">
                         <CheckCircle2 className="w-8 h-8 text-blue-500 mx-auto mb-2 opacity-80" />
@@ -835,7 +835,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               >
                 <Mail className="w-4 h-4" />
                 {unreadMessagesCount > 0 && (
-                  <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 bg-[#f97316] text-white text-[9px] font-black rounded-full flex items-center justify-center border-2 border-white animate-pulse">
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-[#f97316] text-white text-[9px] font-black rounded-full flex items-center justify-center border-2 border-white animate-pulse">
                     {unreadMessagesCount}
                   </span>
                 )}
@@ -844,18 +844,18 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               {messagesOpen && (
                 <div
                   style={{ backgroundColor: "#ffffff", opacity: 1, zIndex: 99999 }}
-                  className="cms-popover absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35)] border border-slate-200 py-0 z-[99999] overflow-hidden"
+                  className="cms-popover fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96 bg-white rounded-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35)] border border-slate-200 py-0 z-[99999] overflow-hidden"
                 >
-                  <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                  <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <Mail className="w-4 h-4 text-[#f97316]" />
                       <span className="font-extrabold text-xs text-slate-800">Inbound Enquiries &amp; Messages</span>
                       {unreadMessagesCount > 0 ? (
-                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-[#f97316]">
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-[#f97316] whitespace-nowrap">
                           {unreadMessagesCount} unread
                         </span>
                       ) : (
-                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 whitespace-nowrap">
                           0 unread
                         </span>
                       )}
@@ -863,14 +863,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                     {messages.length > 0 && (
                       <button
                         onClick={handleMarkAllMessagesRead}
-                        className="text-[10px] text-slate-500 hover:text-[#f97316] font-semibold cursor-pointer"
+                        className="text-[11px] text-slate-500 hover:text-[#f97316] font-semibold cursor-pointer whitespace-nowrap shrink-0"
                       >
                         Mark all read
                       </button>
                     )}
                   </div>
 
-                  <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 bg-white">
+                  <div className="max-h-[60vh] sm:max-h-80 overflow-y-auto divide-y divide-slate-100 bg-white">
                     {messages.length === 0 ? (
                       <div className="p-8 text-center text-slate-400 text-xs bg-white">
                         <Inbox className="w-8 h-8 text-slate-300 mx-auto mb-2" />
@@ -940,7 +940,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             {/* Fullscreen Button */}
             <button
               onClick={toggleFullscreen}
-              className="p-2 text-slate-600 hover:text-[#071527] hover:bg-slate-100 rounded-full transition cursor-pointer"
+              className="hidden sm:block p-2 text-slate-600 hover:text-[#071527] hover:bg-slate-100 rounded-full transition cursor-pointer"
               title="Toggle Fullscreen"
             >
               <Maximize2 className="w-4 h-4" />

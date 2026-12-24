@@ -153,9 +153,9 @@ export default function AnnualReportsEditor({
               )}
             </button>
             <div className="space-y-2">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input className={input} placeholder="Year, e.g. 2024-25" value={r.year} onChange={(e) => update(i, { year: e.target.value })} />
-                <input className={`${input} col-span-2`} placeholder="Title" value={r.title} onChange={(e) => update(i, { title: e.target.value })} />
+                <input className={`${input} sm:col-span-2`} placeholder="Title" value={r.title} onChange={(e) => update(i, { title: e.target.value })} />
               </div>
               <textarea rows={2} className={input} placeholder="Short summary" value={r.summary} onChange={(e) => update(i, { summary: e.target.value })} />
               <div className="flex flex-wrap items-center gap-2 text-xs">

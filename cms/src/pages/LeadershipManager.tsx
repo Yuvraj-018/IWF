@@ -113,6 +113,8 @@ export default function LeadershipManager() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"add" | "edit">("add");
   const [targetCategory, setTargetCategory] = useState<LeadershipCategory>("trustees");
+  /** Group the person was in when the edit form opened, so a changed category moves them. */
+  const [editedFrom, setEditedFrom] = useState<LeadershipCategory>("trustees");
   const [formData, setFormData] = useState<LeaderItem>({
     id: "",
     name: "",
@@ -198,6 +200,7 @@ export default function LeadershipManager() {
   const handleOpenEdit = (cat: LeadershipCategory, item: LeaderItem) => {
     setModalMode("edit");
     setTargetCategory(cat);
+    setEditedFrom(cat);
     setFormData({ ...item });
     setIsModalOpen(true);
   };
@@ -230,10 +233,19 @@ export default function LeadershipManager() {
       finalItem.sno = currentList.length + 1;
       updatedList = [...currentList, finalItem];
     } else {
-      updatedList = currentList.map((m) => (m.id === finalItem.id ? finalItem : m));
+      const moving = editedFrom !== targetCategory;
+      if (moving) finalItem.sno = currentList.length + 1;
+      updatedList = moving
+        ? [...currentList, finalItem]
+        : currentList.map((m) => (m.id === finalItem.id ? finalItem : m));
     }
 
     const updated = { ...data, [targetCategory]: updatedList };
+    if (modalMode === "edit" && editedFrom !== targetCategory) {
+      updated[editedFrom] = data[editedFrom]
+        .filter((m) => m.id !== finalItem.id)
+        .map((m, i) => ({ ...m, sno: i + 1 }));
+    }
     persistData(updated);
     setIsModalOpen(false);
   };
@@ -669,7 +681,6 @@ export default function LeadershipManager() {
                   <select
                     value={targetCategory}
                     onChange={(e) => setTargetCategory(e.target.value as LeadershipCategory)}
-                    disabled={modalMode === "edit"}
                     className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-orange-500 transition"
                   >
                     <option value="trustees">Board of Trustees (Apex Governing Body)</option>

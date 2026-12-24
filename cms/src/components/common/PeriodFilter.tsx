@@ -98,7 +98,7 @@ export default function PeriodFilter({
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1.5 w-60 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-50" role="listbox">
+        <div className="absolute right-0 mt-1.5 w-60 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-50" role="listbox">
           {periodPresets().map((p) => (
             <button
               key={p.label}

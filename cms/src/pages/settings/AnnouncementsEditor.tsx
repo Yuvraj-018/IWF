@@ -126,7 +126,7 @@ export default function AnnouncementsEditor({
             </p>
           </div>
         </div>
-        <div className="flex gap-2 relative">
+        <div className="flex flex-wrap gap-2 relative">
           <button
             type="button"
             onClick={() => setShowEvents((v) => !v)}
@@ -142,7 +142,7 @@ export default function AnnouncementsEditor({
             <Plus className="w-3.5 h-3.5" /> Add
           </button>
           {showEvents && (
-            <div className="absolute right-0 top-11 w-80 bg-white border border-slate-200 rounded-xl shadow-xl p-2 z-30">
+            <div className="absolute left-0 sm:left-auto sm:right-0 top-11 w-80 max-w-[calc(100vw-4rem)] bg-white border border-slate-200 rounded-xl shadow-xl p-2 z-30">
               {events.length === 0 ? (
                 <p className="text-[11px] text-slate-500 p-2">
                   No published upcoming events. Add one in News &amp; Events first.

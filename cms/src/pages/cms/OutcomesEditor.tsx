@@ -155,8 +155,8 @@ export default function OutcomesEditor({
 
         <Section title="Beneficiaries by theme">
           {themes.map((t, i) => (
-            <div key={i} className="grid grid-cols-[1fr_110px_70px_44px_auto_auto] items-center gap-2">
-              <input className={input} placeholder="Theme" value={t.name} onChange={(e) => setThemes((l) => l.map((x, idx) => (idx === i ? { ...x, name: e.target.value } : x)))} />
+            <div key={i} className="grid grid-cols-[1fr_70px_44px_auto_auto] sm:grid-cols-[1fr_110px_70px_44px_auto_auto] items-center gap-2">
+              <input className={`${input} col-span-full sm:col-span-1`} placeholder="Theme" value={t.name} onChange={(e) => setThemes((l) => l.map((x, idx) => (idx === i ? { ...x, name: e.target.value } : x)))} />
               <input className={input} placeholder="Count" value={t.count} onChange={(e) => setThemes((l) => l.map((x, idx) => (idx === i ? { ...x, count: e.target.value } : x)))} />
               <input className={input} placeholder="%" inputMode="numeric" value={t.percentage} onChange={(e) => setThemes((l) => l.map((x, idx) => (idx === i ? { ...x, percentage: e.target.value.replace(/[^\d.]/g, "") } : x)))} />
               <input type="color" className="w-10 h-8 rounded border border-slate-200" value={t.color} onChange={(e) => setThemes((l) => l.map((x, idx) => (idx === i ? { ...x, color: e.target.value } : x)))} />

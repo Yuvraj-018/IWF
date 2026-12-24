@@ -141,10 +141,10 @@ export default function DashboardOverview() {
       {/* ═════════════════════════════════════════════════════════════
           1. HERO BANNER: Welcome to ISLAH Control Center
           ═════════════════════════════════════════════════════════════ */}
-      <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-[#eff9f6] via-[#e6f4fb] to-[#dcf0f8] border border-[#cce6f5] p-5 md:p-6 shadow-2xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-[#eff9f6] via-[#e6f4fb] to-[#dcf0f8] border border-[#cce6f5] p-4 md:p-6 shadow-2xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         {/* Left Side: Logo + Title + Taglines */}
-        <div className="flex items-start md:items-center gap-4 z-10 max-w-2xl">
-          <div className="w-14 h-14 md:w-16 md:h-16 rounded-xl bg-white/90 border border-emerald-500/20 shadow-xs flex items-center justify-center p-2 shrink-0">
+        <div className="flex items-start md:items-center gap-3 md:gap-4 z-10 max-w-2xl">
+          <div className="w-12 h-12 md:w-16 md:h-16 rounded-xl bg-white/90 border border-emerald-500/20 shadow-xs flex items-center justify-center p-2 shrink-0">
             <img
               src="/islah_logo.png"
               alt="ISLAH"
@@ -155,7 +155,7 @@ export default function DashboardOverview() {
             />
           </div>
           <div className="space-y-0.5">
-            <h1 className="text-xl md:text-2xl font-black text-[#071527] tracking-tight">
+            <h1 className="text-lg md:text-2xl font-black leading-tight text-[#071527] tracking-tight">
               Welcome to ISLAH Control Center{user?.name ? `, ${user.name}` : ""}
             </h1>
             <p className="text-xs font-semibold text-slate-600">
@@ -168,7 +168,7 @@ export default function DashboardOverview() {
         </div>
 
         {/* Right Side: Plant Artwork + Cursive "Small Actions Big Impact" */}
-        <div className="relative z-10 flex items-center gap-4 shrink-0 self-end md:self-center pr-2">
+        <div className="relative z-10 hidden md:flex items-center gap-4 shrink-0 self-center pr-2">
           <div className="w-20 h-20 md:w-24 md:h-24 rounded-xl overflow-hidden shrink-0 flex items-center justify-center">
             <img
               src="/hero_seedling.png"

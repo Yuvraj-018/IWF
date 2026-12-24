@@ -284,7 +284,7 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
       </div>
 
       {/* ── TABS ── */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
         <button
           onClick={() => setActiveTab("initiatives")}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
@@ -342,7 +342,7 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <Filter className="w-3.5 h-3.5 text-slate-400" />
           <select
             value={selectedSector}

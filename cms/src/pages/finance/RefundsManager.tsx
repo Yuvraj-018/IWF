@@ -239,9 +239,9 @@ export default function RefundsManager() {
       <div className="bg-white border border-slate-200/90 rounded-2xl shadow-2xs overflow-hidden">
         {/* Filter Bar */}
         <div className="p-4 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 max-w-full min-w-0">
             {/* Status Pills */}
-            <div className="flex items-center gap-1.5 p-1 bg-white rounded-xl border border-slate-200">
+            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-white rounded-xl border border-slate-200">
               {(
                 [
                   { id: "all", label: "All Refunds" },

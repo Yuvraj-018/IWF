@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import AdminLayout from "./components/layout/AdminLayout";
 import { RequirePermission } from "./components/common/RequirePermission";
@@ -62,6 +62,7 @@ import {
 } from "./pages/modules/GeneralModules";
 
 import { Toaster } from "sonner";
+import PageErrorBoundary from "./components/common/PageErrorBoundary";
 
 function ProtectedRoute({
   permission,
@@ -74,9 +75,12 @@ function ProtectedRoute({
   moduleName?: string;
   children: React.ReactNode;
 }) {
+  const { pathname } = useLocation();
   return (
     <RequirePermission permission={permission} anyOf={anyOf} moduleName={moduleName}>
-      <AdminLayout>{children}</AdminLayout>
+      <AdminLayout>
+        <PageErrorBoundary key={pathname}>{children}</PageErrorBoundary>
+      </AdminLayout>
     </RequirePermission>
   );
 }

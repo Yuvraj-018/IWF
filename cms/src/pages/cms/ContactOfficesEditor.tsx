@@ -157,7 +157,7 @@ export default function ContactOfficesEditor({
         </div>
       </div>
 
-      <fieldset disabled={!canEdit} className="space-y-3">
+      <fieldset disabled={!canEdit} className="min-w-0 space-y-3">
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Offices ({offices.length})</h4>
           <button type="button" onClick={() => setOffices((l) => [...l, blankOffice()])} className="text-xs font-bold text-[#f97316] flex items-center gap-1 cursor-pointer">
@@ -167,7 +167,7 @@ export default function ContactOfficesEditor({
         {offices.length === 0 && <p className="text-xs text-slate-400">No offices saved. The Contact page hides this section.</p>}
         {offices.map((o, i) => (
           <div key={o.id} className="rounded-xl border border-slate-200 p-4 space-y-3" style={{ borderLeft: `4px solid ${SWATCH[o.color] || SWATCH.blue}` }}>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs font-black px-2 py-0.5 rounded bg-slate-100">{String(i + 1).padStart(2, "0")}</span>
               <span className="text-xs font-bold text-slate-700 flex-1 truncate">{o.city || "New office"}</span>
               <ColorPicker value={o.color} onChange={(c) => setOffice(i, { color: c })} />
@@ -189,7 +189,7 @@ export default function ContactOfficesEditor({
         ))}
       </fieldset>
 
-      <fieldset disabled={!canEdit} className="space-y-3 pt-2 border-t border-slate-100">
+      <fieldset disabled={!canEdit} className="min-w-0 space-y-3 pt-2 border-t border-slate-100">
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Key contact persons ({persons.length})</h4>
           <button type="button" onClick={() => setPersons((l) => [...l, blankPerson()])} className="text-xs font-bold text-[#f97316] flex items-center gap-1 cursor-pointer">
@@ -230,7 +230,7 @@ export default function ContactOfficesEditor({
             {field("Title", <input className={input} value={p.title} onChange={(e) => setPerson(i, { title: e.target.value })} />)}
             {field("Phone", <input className={input} value={p.phone} onChange={(e) => setPerson(i, { phone: e.target.value })} />)}
             {field("Email", <input type="email" className={input} value={p.email} onChange={(e) => setPerson(i, { email: e.target.value })} />)}
-            <div className="flex items-center gap-1.5 pb-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 pb-1.5">
               <ColorPicker value={p.color} onChange={(c) => setPerson(i, { color: c })} />
               <ReorderButtons index={i} count={persons.length} onMove={(d) => setPersons((l) => moveItem(l, i, d))} />
               <button type="button" onClick={() => setPersons((l) => l.filter((_, idx) => idx !== i))} className="p-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer" title="Remove"><Trash2 className="w-3.5 h-3.5" /></button>
