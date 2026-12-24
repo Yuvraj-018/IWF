@@ -1,4 +1,5 @@
 import type { Request } from "express";
+import { Application, type IApplication } from "../models/Application.js";
 import { Donation, type IDonation } from "../models/Donation.js";
 import { Member, type IMember } from "../models/Member.js";
 import { SiteSetting } from "../models/SiteSetting.js";
@@ -132,10 +133,24 @@ export function donationVisibility(d: Pick<IDonation, "isPublicConsent" | "metad
   return d.isPublicConsent ? "public" : "private";
 }
 
+/** What the volunteer or mentor form asked. Without an answer, or under 18, the name stays off the website. */
+export function applicationVisibility(a: Pick<IApplication, "formData">): Visibility {
+  if (a.formData?.ageGroup === "Under 18") return "private";
+  const choice = a.formData?.recognition;
+  return choice === "public" || choice === "anonymous" ? choice : "private";
+}
+
 // ── My Account ───────────────────────────────────────────────────────────────
 
-/** The records of the signed-in person: their membership and the donations made with their contact. */
-export async function accountRecords(req: Request): Promise<{ member: IMember | null; donations: IDonation[] } | null> {
+export interface AccountRecords {
+  member: IMember | null;
+  donations: IDonation[];
+  /** Volunteer and mentor applications that are open or approved. */
+  applications: IApplication[];
+}
+
+/** The records of the signed-in person: their membership, and the donations and applications with their contact. */
+export async function accountRecords(req: Request): Promise<AccountRecords | null> {
   const session = readMemberSession(req);
   const donor = session ? null : readDonorSession(req);
   if (!session && !donor) return null;
@@ -149,34 +164,49 @@ export async function accountRecords(req: Request): Promise<{ member: IMember | 
   const donations = or.length
     ? await Donation.find({ $or: or, donorType: organisation ? "Corporate" : { $ne: "Corporate" } }).sort({ createdAt: 1 })
     : [];
+  const applications =
+    or.length && !organisation
+      ? await Application.find({
+          $or: or,
+          type: { $in: ["volunteer", "mentor"] },
+          status: { $nin: ["Rejected", "Archived"] },
+        }).sort({ createdAt: 1 })
+      : [];
 
-  // A shared email (a family, say) can sit on another member's donation; that one is not this person's.
-  const otherPhones = [...new Set(donations.map((d) => realPhone(d.phone)).filter((p) => p && p !== phone))];
-  if (!otherPhones.length) return { member, donations };
+  // A shared email (a family, say) can sit on another member's record; that one is not this person's.
+  const otherPhones = [
+    ...new Set([...donations, ...applications].map((d) => realPhone(d.phone)).filter((p) => p && p !== phone)),
+  ];
+  if (!otherPhones.length) return { member, donations, applications };
   const others = await Member.find({
     $or: otherPhones.map(phoneFilter),
     ...(member ? { _id: { $ne: member._id } } : {}),
   }).select("phone");
   const taken = new Set(others.map((m) => realPhone(m.phone)));
-  return { member, donations: donations.filter((d) => !taken.has(realPhone(d.phone))) };
+  const own = (d: { phone?: string }) => !taken.has(realPhone(d.phone));
+  return { member, donations: donations.filter(own), applications: applications.filter(own) };
 }
 
 /** One choice when every record agrees, otherwise "mixed". */
-export function accountVisibility(records: { member: IMember | null; donations: IDonation[] }): Visibility | "mixed" {
+export function accountVisibility(records: AccountRecords): Visibility | "mixed" {
   const all = new Set([
     ...(records.member ? [memberVisibility(records.member)] : []),
     ...records.donations.map(donationVisibility),
+    ...records.applications.map(applicationVisibility),
   ]);
   return all.size === 1 ? [...all][0] : "mixed";
 }
 
 /** Changes the name everywhere it is shown. Tax receipts keep the name on the PAN. */
 export async function renameAccount(
-  records: { member: IMember | null; donations: IDonation[] },
+  records: AccountRecords,
   name: string
 ): Promise<void> {
   const documents: string[] = [];
-  const { member, donations } = records;
+  const { member, donations, applications } = records;
+  if (applications.length) {
+    await Application.updateMany({ _id: { $in: applications.map((a) => a._id) } }, { $set: { fullName: name } });
+  }
   if (member) {
     await Member.updateOne({ _id: member._id }, { $set: { name } });
     documents.push(member.memberNo, member.certificateNo || `CERT-${member.memberNo}`);
@@ -199,11 +229,17 @@ export async function renameAccount(
 }
 
 export async function setAccountVisibility(
-  records: { member: IMember | null; donations: IDonation[] },
+  records: AccountRecords,
   visibility: Visibility
 ): Promise<void> {
   const isPublic = visibility === "public";
-  const { member, donations } = records;
+  const { member, donations, applications } = records;
+  if (applications.length) {
+    await Application.updateMany(
+      { _id: { $in: applications.map((a) => a._id) } },
+      { $set: { "formData.recognition": visibility } }
+    );
+  }
   if (member) {
     await Member.updateOne({ _id: member._id }, { $set: { consentDisplay: visibility, isPublicConsent: isPublic } });
   }

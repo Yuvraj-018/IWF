@@ -55,7 +55,7 @@ export interface DirectoryItem {
   receiptNo?: string;
 }
 
-/** A member or donor on the website, worked out from the membership and donation records. */
+/** A member, donor, volunteer or mentor on the website, worked out from their records. */
 interface LivePerson {
   id: string;
   name: string;
@@ -69,6 +69,7 @@ interface LivePerson {
   totalDonated?: number;
   member?: { memberNo?: string; category: string };
   donor?: { donations: number; level?: string };
+  service?: { areas: string[] };
 }
 
 const isCopied = (item: DirectoryItem) => Boolean(item.memberNo || item.receiptNo);
@@ -362,7 +363,9 @@ export default function MembersManager() {
   // Cards copied from payments stay saved (they may note who was hidden) but are not edited here.
   const manualCards = spotlight.filter((item) => !isCopied(item));
   const filteredLive = livePeople.filter((p) => {
-    const matchesFilter = directoryFilter === "all" || p.roles.includes(directoryFilter);
+    const matchesFilter = directoryFilter === "all" ||
+      p.roles.includes(directoryFilter) ||
+      (directoryFilter === "volunteer" && p.roles.includes("mentor"));
     const q = directorySearch.trim().toLowerCase();
     return (
       matchesFilter &&
@@ -841,17 +844,17 @@ export default function MembersManager() {
             </div>
           </div>
 
-          {!directoryLoading && (directoryFilter === "all" || directoryFilter === "member" || directoryFilter === "donor") && (
+          {!directoryLoading && directoryFilter !== "partner" && (
             <div className="bg-white border border-slate-200 rounded-2xl shadow-2xs overflow-hidden">
               <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100">
-                <h3 className="text-sm font-bold text-[#071527]">Members and donors</h3>
+                <h3 className="text-sm font-bold text-[#071527]">Members, donors and volunteers</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  This list comes from the membership and donation records. People who chose “Private” are not in it. They can
-                  change their name and choice in My Account.
+                  This list comes from the membership and donation records and from approved volunteer and mentor
+                  applications. People who chose “Private” are not in it. They can change their name and choice in My Account.
                 </p>
               </div>
               {filteredLive.length === 0 ? (
-                <p className="p-8 text-center text-xs text-slate-500">No member or donor to show.</p>
+                <p className="p-8 text-center text-xs text-slate-500">No one to show.</p>
               ) : (
                 <ul className="divide-y divide-slate-100">
                   {livePaged.pageItems.map((p) => (
@@ -877,6 +880,7 @@ export default function MembersManager() {
                             p.member?.memberNo,
                             p.donor && `${p.donor.donations} donation${p.donor.donations === 1 ? "" : "s"}`,
                             p.donor && p.totalDonated ? `₹${p.totalDonated.toLocaleString("en-IN")}` : "",
+                            p.service?.areas.join(", "),
                             p.location,
                           ]
                             .filter(Boolean)

@@ -345,7 +345,7 @@ export const volunteerFormConfig: WizardConfig = {
                 {
                   id: "public",
                   title: "Public Recognition",
-                  desc: "Display my name in an appropriate volunteer recognition area.",
+                  desc: "Display my name and contribution area in the volunteer list.",
                 },
                 {
                   id: "private",

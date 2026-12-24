@@ -1,6 +1,8 @@
 import { Request, Response } from "express";
 import { readPagination, paginationMeta } from "../utils/pagination.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
+import { invalidateCache } from "../middlewares/cache.js";
+import { applicationVisibility } from "../services/accountService.js";
 import { Application } from "../models/Application.js";
 import {
   sendInboundApplicationAcknowledgementEmail,
@@ -235,6 +237,22 @@ export async function updateApplicationStatus(req: Request, res: Response): Prom
       return;
     }
 
+    // Approved volunteers and mentors are listed on the community page from their application.
+    let listing = "";
+    if (application.type === "volunteer" || application.type === "mentor") {
+      invalidateCache("community");
+      if (status === "Approved") {
+        listing =
+          application.formData?.ageGroup === "Under 18"
+            ? " Not listed on the website because the applicant is under 18."
+            : {
+                public: " Now listed on the community page.",
+                anonymous: " Counted on the community page without a name, as the applicant chose.",
+                private: " Not listed on the website: the applicant did not choose to show their name.",
+              }[applicationVisibility(application)];
+      }
+    }
+
     // ── Dispatch Status Update Email to Applicant (Skip if Archived) ──
     if (status !== "Archived" && application.email) {
       sendApplicationStatusUpdateEmail(application.email, {
@@ -248,7 +266,7 @@ export async function updateApplicationStatus(req: Request, res: Response): Prom
 
     res.json({
       success: true,
-      message: `Application status updated to ${status}`,
+      message: `Application status updated to ${status}.${listing}`,
       application,
     });
   } catch (error) {

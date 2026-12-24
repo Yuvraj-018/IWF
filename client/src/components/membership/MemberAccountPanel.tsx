@@ -377,6 +377,18 @@ const APP_TYPE_LABEL: Record<string, string> = {
   membership: "Membership",
 };
 
+/** Roles the person now holds, from their approved applications. */
+export function approvedRoles(applications: { type: string; status: string }[] = []) {
+  return ["volunteer", "mentor"]
+    .filter((type) => applications.some((a) => a.type === type && a.status === "Approved"))
+    .map((type) => APP_TYPE_LABEL[type]);
+}
+
+const APP_STATUS_STYLE: Record<string, string> = {
+  Approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  Rejected: "bg-red-50 text-red-700 border-red-200",
+};
+
 export function MemberInvolvementTab({
   applications,
 }: {
@@ -397,32 +409,48 @@ export function MemberInvolvementTab({
       </div>
     );
   }
+  const roles = approvedRoles(applications);
   return (
+    <div className="space-y-4">
+    {roles.length > 0 && (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+        <p className="text-sm font-semibold text-emerald-800">You are an approved ISLAH {roles.join(" and ")}.</p>
+        <Link to="/about/community" search={{ tab: "volunteers" } as any} className="text-sm font-bold text-emerald-800 hover:underline">
+          View volunteer list
+        </Link>
+      </div>
+    )}
     <div className="overflow-x-auto rounded-2xl border border-slate-200">
       <table className="w-full text-sm">
         <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
           <tr>
             <th className="text-left px-4 py-2.5">Applied for</th>
-            <th className="text-left px-4 py-2.5">Reference</th>
-            <th className="text-left px-4 py-2.5">Date</th>
+            <th className="hidden sm:table-cell text-left px-4 py-2.5">Reference</th>
+            <th className="hidden sm:table-cell text-left px-4 py-2.5">Date</th>
             <th className="text-left px-4 py-2.5">Status</th>
           </tr>
         </thead>
         <tbody>
           {applications.map((a) => (
             <tr key={a.applicationId} className="border-t border-slate-100">
-              <td className="px-4 py-2.5 font-medium text-slate-800">{APP_TYPE_LABEL[a.type] || a.type}</td>
-              <td className="px-4 py-2.5 font-mono text-xs text-slate-600">{a.applicationId}</td>
-              <td className="px-4 py-2.5 text-slate-600">
+              <td className="px-4 py-2.5 font-medium text-slate-800">
+                {APP_TYPE_LABEL[a.type] || a.type}
+                <span className="block sm:hidden font-mono font-normal text-[11px] text-slate-500 whitespace-nowrap">{a.applicationId}</span>
+              </td>
+              <td className="hidden sm:table-cell px-4 py-2.5 font-mono text-xs text-slate-600">{a.applicationId}</td>
+              <td className="hidden sm:table-cell px-4 py-2.5 text-slate-600">
                 {a.createdAt ? new Date(a.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—"}
               </td>
               <td className="px-4 py-2.5">
-                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold capitalize">{a.status}</span>
+                <span className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${APP_STATUS_STYLE[a.status] || "bg-slate-100 text-slate-700 border-slate-200"}`}>
+                  {a.status}
+                </span>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+    </div>
     </div>
   );
 }

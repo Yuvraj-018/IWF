@@ -73,7 +73,7 @@ import {
 } from "@/components/forms/formFields";
 import { MemberCardViewer, formatCardValidity } from "./MemberCard";
 import { downloadReceiptPdf, type ReceiptData } from "./membershipReceipt";
-import { AccountIdentityCard, MemberAccountTab, MemberInvolvementTab, MemberQuickActions } from "./MemberAccountPanel";
+import { AccountIdentityCard, MemberAccountTab, MemberInvolvementTab, MemberQuickActions, approvedRoles } from "./MemberAccountPanel";
 
 // ============================================================================
 // Types
@@ -191,9 +191,10 @@ export function MembershipStatusPortal() {
       const m = suppData?.member;
       if (!m) {
         const gifts = (suppData?.donations || []) as any[];
-        if (gifts.length > 0) {
-          // A donor without membership: show their donations and receipts.
-          const latest = gifts[0];
+        const applied = suppData?.applications || [];
+        if (gifts.length > 0 || applied.length > 0) {
+          // A donor or applicant without membership: show their donations, receipts and applications.
+          const latest = gifts[0] || {};
           setDonorView({
             name: suppData?.account?.name || latest.donorName || "Supporter",
             phone: latest.phone || "",
@@ -205,7 +206,7 @@ export function MembershipStatusPortal() {
           setSupporterData(suppData);
           return;
         }
-        backToLookup("No membership or donation was found for this mobile number or email.");
+        backToLookup("No membership, donation or application was found for this mobile number or email.");
         return;
       }
       const tier = normaliseTier(String(m.category));
@@ -574,13 +575,15 @@ export function MembershipStatusPortal() {
 
   if (!member && donorView) {
     const gifts = (supporterData?.donations || []) as any[];
+    const applied = supporterData?.applications || [];
+    const roles = approvedRoles(applied);
     return (
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 shadow-xs space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
             <h3 className="text-xl sm:text-2xl font-bold text-[#071527]">{donorView.name}</h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              {gifts.length} donation{gifts.length === 1 ? "" : "s"}
+              {[...roles, gifts.length > 0 && `${gifts.length} donation${gifts.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
             </p>
           </div>
           <button
@@ -591,12 +594,22 @@ export function MembershipStatusPortal() {
             Sign out
           </button>
         </div>
-        <div className="space-y-4">
-          <h4 className="text-sm font-bold text-[#071527] flex items-center gap-1.5">
-            <Receipt className="w-4 h-4" /> Donations &amp; Receipts
-          </h4>
-          <DonationReceipts donations={gifts} person={donorView} />
-        </div>
+        {applied.length > 0 && (
+          <div className="space-y-4">
+            <h4 className="text-sm font-bold text-[#071527] flex items-center gap-1.5">
+              <Award className="w-4 h-4" /> My Involvement
+            </h4>
+            <MemberInvolvementTab applications={applied} />
+          </div>
+        )}
+        {gifts.length > 0 && (
+          <div className="space-y-4">
+            <h4 className="text-sm font-bold text-[#071527] flex items-center gap-1.5">
+              <Receipt className="w-4 h-4" /> Donations &amp; Receipts
+            </h4>
+            <DonationReceipts donations={gifts} person={donorView} />
+          </div>
+        )}
         {supporterData?.account && (
           <div className="max-w-xl">
             <AccountIdentityCard account={supporterData.account} onUpdated={() => fetchMember("me", true)} />
@@ -604,7 +617,7 @@ export function MembershipStatusPortal() {
         )}
         <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
           <a href="/donate" className="px-4 py-2 rounded-xl bg-[#f97316] hover:bg-orange-600 text-white text-xs font-bold">
-            Donate again
+            {gifts.length > 0 ? "Donate again" : "Donate"}
           </a>
           <a href="/membership" className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">
             Become a member
@@ -858,6 +871,11 @@ export function MembershipStatusPortal() {
               >
                 {member.status}
               </span>
+              {approvedRoles(supporterData?.applications).map((role) => (
+                <span key={role} className="px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-[#f0ebf8] text-[#6c529e] border-[#e2d5f5]">
+                  {role}
+                </span>
+              ))}
             </div>
           </div>
         </div>

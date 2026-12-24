@@ -327,15 +327,65 @@ async function main() {
   dir = await directory();
   check("donor listed under the new name", dir.data.some((p: any) => p.name === "Ravi K Singh"), true);
 
+  // ── Approved volunteers and mentors ──
+  const { updateApplicationStatus } = await import("../controllers/applicationController.js");
+  const apply = (type: string, fullName: string, phone: string, recognition: string, extra: Doc = {}) =>
+    call("POST", "/applications", {
+      type, fullName, phone, email: `${phone}@example.com`, city: "Patna", state: "Bihar", selectedSectors: ["Education & Learning"], formData: { recognition, ...extra },
+    });
+  const decide = async (id: string, status: string) => {
+    let out: any;
+    const doc: any = await Application.findOne({ applicationId: id });
+    const reply = { json: (b: any) => (out = b), status: () => reply } as any;
+    await updateApplicationStatus({ params: { id: String(doc._id) }, body: { status } } as any, reply);
+    return out.message;
+  };
+  const listed = async (name: string) => (await directory()).data.find((p: any) => p.name === name);
+  const applied = await apply("volunteer", "Sana Khan", "9777777771", "public");
+  check("volunteer applies", applied.status, 201);
+  check("not listed before approval", await listed("Sana Khan"), undefined);
+  check("approval says where it shows", await decide(applied.applicationId, "Approved"), "Application status updated to Approved. Now listed on the community page.");
+  const sana = await listed("Sana Khan");
+  check("approved volunteer is listed with name and area only", [sana?.roles, sana?.service?.areas, sana?.location || ""], [["volunteer"], ["Education & Learning"], ""]);
+  check("no contact or reference in public", /9777777771|ISLAH-VOL/.test(JSON.stringify(await directory())), false);
+  const shy = await apply("volunteer", "Private Person", "9777777772", "private");
+  check("private choice is respected", [/did not choose/.test(await decide(shy.applicationId, "Approved")), await listed("Private Person")], [true, undefined]);
+  const minor = await apply("volunteer", "Young Person", "9777777773", "public", { ageGroup: "Under 18" });
+  check("under 18 is never listed", [/under 18/.test(await decide(minor.applicationId, "Approved")), await listed("Young Person")], [true, undefined]);
+  const donorMentor = await apply("mentor", "R. Singh", "9333333333", "public");
+  await decide(donorMentor.applicationId, "Approved");
+  check("a donor who becomes a mentor is one card", (await listed("Ravi K Singh"))?.roles, ["donor", "mentor"]);
+  const sanaToken = signDonorSession({ phone: "9777777771" });
+  const sanaProfile = await call("GET", "/members/profile/me", undefined, sanaToken);
+  check("volunteer without donations has an account", [sanaProfile.data?.account, sanaProfile.data?.applications.map((a: any) => a.status)], [{ name: "Sana Khan", visibility: "public", canRename: true }, ["Approved"]]);
+  await call("PUT", "/members/me", { name: "Sana Parveen", visibility: "private" }, sanaToken);
+  check("volunteer can leave the list", [await listed("Sana Khan"), await listed("Sana Parveen")], [undefined, undefined]);
+  await call("PUT", "/members/me", { visibility: "public" }, sanaToken);
+  check("and return under the new name", (await listed("Sana Parveen"))?.roles, ["volunteer"]);
+  await decide(applied.applicationId, "Archived");
+  check("archived volunteer leaves the list", await listed("Sana Parveen"), undefined);
+  await decide(applied.applicationId, "Approved");
+
+  // ── Receipt for a membership paid before payments were kept ──
+  (razorpayInstance.payments as any).fetch = async () => ({ status: "captured", amount: 360000, created_at: 1794045600 });
+  const old = await Member.create({
+    memberNo: "ISLAH-GR-2026-900", name: "Old Renewal", category: "Green", annualFee: 500, membershipPeriod: 1, phone: "9888888881", email: "old@example.com", state: "Bihar", district: "Patna",
+    validFrom: new Date("2026-11-07"), validTill: new Date("2028-10-31T18:29:59.999Z"), receiptNo: "OLD-5", transactionId: "pay_old", consentDisplay: "private",
+  } as any);
+  const oldProfile = await call("GET", "/members/profile/me", undefined, signMemberSession(String(old._id), old.memberNo));
+  const r = oldProfile.data.member.receipt;
+  check("old renewal gets its receipt from Razorpay", [r?.type, r?.amount, r?.years, r?.from?.slice(0, 7)], ["Renewal", 3600, 1, "2027-11"]);
+  check("and it is kept", ((await Member.findById(old._id)) as any).lastPayment?.amount, 3600);
+
   // ── Verification of registrations and expiry month ──
   await Application.create([
-    { applicationId: "ISLAH-VOL-2026-0001", type: "volunteer", fullName: "Imran Ali", email: "i@example.com", phone: "9444444444", status: "Approved" },
+    { applicationId: "ISLAH-VOL-2025-0001", type: "volunteer", fullName: "Imran Ali", email: "i@example.com", phone: "9444444444", status: "Approved" },
     { applicationId: "ISLAH-CAR-2026-0001", type: "career", fullName: "Job Seeker", email: "j@example.com", phone: "9555555555", status: "Approved" },
-    { applicationId: "ISLAH-VOL-2026-0002", type: "volunteer", fullName: "Not Yet", email: "n@example.com", phone: "9666666666", status: "Pending" },
+    { applicationId: "ISLAH-VOL-2025-0002", type: "volunteer", fullName: "Not Yet", email: "n@example.com", phone: "9666666666", status: "Pending" },
   ]);
-  const vol = await call("GET", "/verify/islah-vol-2026-0001");
+  const vol = await call("GET", "/verify/islah-vol-2025-0001");
   check("approved volunteer verifies", [vol.verified, vol.data?.title, vol.data?.issuedTo], [true, "Registered Volunteer", "Imran Ali"]);
-  check("pending volunteer and job applicant do not", [(await call("GET", "/verify/ISLAH-VOL-2026-0002")).status, (await call("GET", "/verify/ISLAH-CAR-2026-0001")).status], [404, 404]);
+  check("pending volunteer and job applicant do not", [(await call("GET", "/verify/ISLAH-VOL-2025-0002")).status, (await call("GET", "/verify/ISLAH-CAR-2026-0001")).status], [404, 404]);
   check("expiry saved at 23:59 UTC reads as that month", formatValidTill(new Date("2028-10-31T23:59:59.999Z")), "October 2028");
   check("expiry saved in IST reads as that month", formatValidTill(new Date("2028-10-31T18:29:59.999Z")), "October 2028");
   check("a donation cannot be recorded without payment", (await call("POST", "/donations", { donorName: "x" })).status, 401);
@@ -346,7 +396,7 @@ async function main() {
     const { Admin } = await import("../models/Admin.js");
     const { signToken } = await import("../utils/authUtils.js");
     const admin = await Admin.create({ name: "Test Admin", email: "admin@example.com", passwordHash: "x", password: "x", role: "super_admin", roles: ["super_admin"], isActive: true } as any);
-    console.log(JSON.stringify({ member: memberToken, memberNo: memberDoc.memberNo, donor: donorToken, admin: signToken({ adminId: String(admin._id), email: admin.email, role: "super_admin", tokenVersion: 0 } as any) }));
+    console.log(JSON.stringify({ member: memberToken, memberNo: memberDoc.memberNo, donor: donorToken, volunteer: sanaToken, admin: signToken({ adminId: String(admin._id), email: admin.email, role: "super_admin", tokenVersion: 0 } as any) }));
     console.log(`Serving test data on http://127.0.0.1:${servePort}/api`);
     return;
   }

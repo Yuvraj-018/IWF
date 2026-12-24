@@ -1,10 +1,12 @@
 import crypto from "crypto";
 import { donorLevelFor, type DonorLevel } from "../config/donorLevels.js";
+import { Application } from "../models/Application.js";
 import { Donation } from "../models/Donation.js";
 import { Member } from "../models/Member.js";
 import { SiteSetting } from "../models/SiteSetting.js";
 import {
   COUNTED_DONATIONS,
+  applicationVisibility,
   clearCopiedCardHide,
   donationPersonName,
   donationVisibility,
@@ -16,9 +18,9 @@ import {
 import { expiryYearMonth } from "../utils/dateUtils.js";
 
 /**
- * The people on the community pages, worked out from the membership and donation records each time, so
- * the lists and the counts always agree and a person who is both a member and a donor is in both.
- * Cards staff add by hand (partners, volunteers, others) come from the "community_directory" setting.
+ * The people on the community pages, worked out from the membership, donation and approved volunteer and
+ * mentor records each time, so the lists and the counts always agree and a person with several roles is in
+ * each list. Cards staff add by hand (partners, others) come from the "community_directory" setting.
  */
 
 export type Role = "member" | "donor" | "partner" | "volunteer" | "mentor";
@@ -38,6 +40,8 @@ export interface CommunityPerson {
   manual?: boolean;
   member?: { memberNo?: string; category: string; since?: string; validTill?: string };
   donor?: { donations: number; level?: DonorLevel; causes: string[]; since?: string };
+  /** Approved volunteer or mentor: the areas they chose and since when. */
+  service?: { areas: string[]; since: string };
   /** Staff only. */
   hidden?: boolean;
   totalDonated?: number;
@@ -67,7 +71,7 @@ interface Source {
   /** Record id, hashed: safe to publish and stable however people are grouped. */
   id: string;
   number?: string;
-  kind: "member" | "donor";
+  kind: "member" | "donor" | "volunteer" | "mentor";
   group: "person" | "organisation" | "anonymous-person" | "anonymous-organisation";
   phone: string;
   email: string;
@@ -85,7 +89,7 @@ const place = (...parts: unknown[]) => [...new Set(parts.map(known).filter(Boole
 /** Cards that were copied from a payment before the list was worked out live. */
 export const isCopiedCard = (card: ManualCard) => Boolean(card.memberNo || card.receiptNo);
 
-function toSources(members: any[], donations: any[]): Source[] {
+function toSources(members: any[], donations: any[], applications: any[]): Source[] {
   const groupOf = (organisation: boolean, anonymous: boolean) =>
     `${anonymous ? "anonymous-" : ""}${organisation ? "organisation" : "person"}` as Source["group"];
   return [
@@ -112,6 +116,18 @@ function toSources(members: any[], donations: any[]): Source[] {
         email: realEmail(d.email),
         at: new Date(d.createdAt),
         record: d,
+      })),
+    ...applications
+      .filter((a) => applicationVisibility(a) !== "private")
+      .map((a) => ({
+        id: publicId(a._id),
+        number: a.applicationId,
+        kind: a.type as "volunteer" | "mentor",
+        group: groupOf(false, applicationVisibility(a) === "anonymous"),
+        phone: realPhone(a.phone),
+        email: realEmail(a.email),
+        at: new Date(a.approvedAt || a.updatedAt || a.createdAt),
+        record: a,
       })),
   ];
 }
@@ -154,7 +170,12 @@ function toPerson(group: Source[]): CommunityPerson & { latest: number } {
   const memberSource = group.filter((s) => s.kind === "member").pop();
   const gifts = group.filter((s) => s.kind === "donor").map((s) => s.record);
   const member = memberSource?.record;
-  const roles: Role[] = [...(member ? ["member" as const] : []), ...(gifts.length ? ["donor" as const] : [])];
+  const service = group.filter((s) => s.kind === "volunteer" || s.kind === "mentor");
+  const roles: Role[] = [
+    ...(member ? ["member" as const] : []),
+    ...(gifts.length ? ["donor" as const] : []),
+    ...(["volunteer", "mentor"] as const).filter((kind) => service.some((s) => s.kind === kind)),
+  ];
   const person = {
     id: group[0].id,
     roles,
@@ -179,7 +200,7 @@ function toPerson(group: Source[]): CommunityPerson & { latest: number } {
   const name = organisation
     ? chosen("displayOrgName") || member?.name || known(gifts[0]?.donorName)
     : // A display name was once asked for separately; it holds until the person edits their name.
-      member?.name || chosen("displayName") || gifts.map(donationPersonName).find(Boolean) || "Supporter";
+      member?.name || chosen("displayName") || gifts.map(donationPersonName).find(Boolean) || known(service[0]?.record.fullName) || "Supporter";
   const till = member?.validTill && expiryYearMonth(new Date(member.validTill));
 
   return {
@@ -207,6 +228,15 @@ function toPerson(group: Source[]): CommunityPerson & { latest: number } {
           },
         }
       : {}),
+    // The form asks about showing the name and the area, so the place is left out.
+    ...(service.length
+      ? {
+          service: {
+            areas: [...new Set(service.flatMap((s) => (s.record.selectedSectors || []).map(known)).filter(Boolean))] as string[],
+            since: service[0].at.toISOString(),
+          },
+        }
+      : {}),
   };
 }
 
@@ -214,6 +244,7 @@ function toPerson(group: Source[]): CommunityPerson & { latest: number } {
 export function buildDirectory(
   members: any[],
   donations: any[],
+  applications: any[],
   setting: DirectorySetting,
   forStaff = false
 ): CommunityPerson[] {
@@ -224,7 +255,7 @@ export function buildDirectory(
   );
   const isHidden = (s: Source) => hiddenIds.has(s.id) || Boolean(s.number && hiddenNumbers.has(s.number));
 
-  const people = groupByPerson(toSources(members, donations))
+  const people = groupByPerson(toSources(members, donations, applications))
     .map((group) => ({ ...toPerson(group), hidden: group.some(isHidden) }))
     .sort((a, b) => b.latest - a.latest)
     .map(({ latest: _latest, ...p }) => p);
@@ -266,7 +297,7 @@ export async function loadDirectorySetting(): Promise<DirectorySetting> {
   return doc?.data || {};
 }
 
-async function loadRecords(): Promise<[any[], any[], DirectorySetting]> {
+async function loadRecords(): Promise<[any[], any[], any[], DirectorySetting]> {
   return Promise.all([
     Member.find({ status: "Active", validTill: { $gte: new Date() } })
       .select("memberNo name category district state phone email photoUrl consentDisplay isPublicConsent validFrom validTill createdAt")
@@ -275,6 +306,9 @@ async function loadRecords(): Promise<[any[], any[], DirectorySetting]> {
       .select(
         "receiptNo donorName donorType phone email city state financialType amount donorPhotoUrl isPublicConsent createdAt metadata.recognition metadata.fullName metadata.displayName metadata.displayOrgName metadata.orgLogoUrl"
       )
+      .lean(),
+    Application.find({ type: { $in: ["volunteer", "mentor"] }, status: "Approved" })
+      .select("applicationId type fullName phone email selectedSectors approvedAt createdAt updatedAt formData.recognition formData.ageGroup")
       .lean(),
     loadDirectorySetting(),
   ]);
@@ -285,12 +319,12 @@ export async function loadDirectory(forStaff = false): Promise<CommunityPerson[]
 }
 
 /**
- * Staff: takes a member or donor off the community pages, or puts them back. Returns their name, or null
+ * Staff: takes a member, donor, volunteer or mentor off the community pages, or puts them back. Returns their name, or null
  * when they are not in the list. Showing someone also clears a hide made on any of their other records.
  */
 export async function setPersonHidden(id: string, hidden: boolean): Promise<string | null> {
-  const [members, donations] = await loadRecords();
-  const group = groupByPerson(toSources(members, donations)).find((g) => g.some((s) => s.id === id));
+  const [members, donations, applications] = await loadRecords();
+  const group = groupByPerson(toSources(members, donations, applications)).find((g) => g.some((s) => s.id === id));
   if (!group) return null;
   await SiteSetting.updateOne(
     { key: "community_directory" },

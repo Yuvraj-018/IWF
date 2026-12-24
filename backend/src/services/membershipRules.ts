@@ -1,3 +1,4 @@
+import { razorpayInstance } from "../config/razorpay.js";
 import { Member, type IMember } from "../models/Member.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { expiryYearMonth, istYearMonth } from "../utils/dateUtils.js";
@@ -91,10 +92,37 @@ export interface MembershipReceiptInfo {
   transactionId?: string;
 }
 
+/** Asks Razorpay once for an older membership's payment, and keeps the answer on the membership. */
+async function paymentFromRazorpay(member: IMember): Promise<NonNullable<IMember["lastPayment"]> | null> {
+  if (!/^pay_/.test(member.transactionId || "")) return null;
+  try {
+    const payment: any = await razorpayInstance.payments.fetch(member.transactionId!);
+    if (payment?.status !== "captured" || payment.amount_refunded || !(Number(payment.amount) > 0)) return null;
+    const years = member.membershipPeriod || 1;
+    // The period paid for ends with the current validity; it began later than the membership if this was a renewal.
+    const till = expiryYearMonth(new Date(member.validTill));
+    const periodStart = new Date(Date.UTC(till.year, till.month + 1 - 12 * years, 1));
+    const joined = istYearMonth(new Date(member.validFrom));
+    const renewal = periodStart.getTime() > Date.UTC(joined.year, joined.month, 1);
+    const lastPayment = {
+      type: renewal ? ("Renewal" as const) : ("New Membership" as const),
+      paidAt: new Date(Number(payment.created_at) * 1000),
+      from: renewal ? periodStart : member.validFrom,
+      years,
+      amount: Number(payment.amount) / 100,
+    };
+    await Member.updateOne({ _id: member._id, transactionId: member.transactionId }, { $set: { lastPayment } });
+    return lastPayment;
+  } catch (e: any) {
+    console.warn("Membership payment lookup failed:", e?.error?.description || e?.message || e);
+    return null;
+  }
+}
+
 /**
  * The latest membership payment, for the receipt in My Account. Members enrolled before payments were
- * kept in this form get it from their enrolment; a renewal from that time has no reliable amount, so no
- * receipt is offered for it.
+ * kept in this form get it from their enrolment record, or from Razorpay, which knows what was really paid.
+ * Without either there is no receipt: the plan's price is not proof of a payment.
  */
 export async function membershipReceiptFor(member: IMember): Promise<MembershipReceiptInfo | null> {
   if (!member.receiptNo) return null;
@@ -116,7 +144,10 @@ export async function membershipReceiptFor(member: IMember): Promise<MembershipR
     };
   }
   const enrolment = await Verification.exists({ documentNo: member.receiptNo, "details.memberNo": member.memberNo });
-  if (!enrolment) return null;
+  if (!enrolment) {
+    const found = await paymentFromRazorpay(member);
+    return found && { ...base, ...found, paidOn: found.paidAt.toISOString(), from: found.from.toISOString() };
+  }
   const years = member.membershipPeriod || 1;
   return {
     ...base,

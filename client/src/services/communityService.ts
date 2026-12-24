@@ -16,6 +16,8 @@ export interface CommunityPerson {
   bio?: string;
   member?: { memberNo?: string; category: string; since?: string; validTill?: string };
   donor?: { donations: number; level?: string; causes: string[]; since?: string };
+  /** Approved volunteer or mentor. */
+  service?: { areas: string[]; since: string };
 }
 
 export interface CommunityCounts {

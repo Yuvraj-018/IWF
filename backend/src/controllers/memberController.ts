@@ -271,7 +271,7 @@ export async function findMemberByIdentifier(identifier: string) {
 }
 
 /**
- * A donor without membership, found by the mobile number or email they donated with.
+ * A donor or applicant without membership, found by the mobile number or email they gave.
  * Returns the contact to send the OTP to (only the one they typed), or null.
  */
 async function findDonorContact(identifier: string): Promise<{ phone?: string; email?: string; countryCode?: string } | null> {
@@ -279,13 +279,15 @@ async function findDonorContact(identifier: string): Promise<{ phone?: string; e
   if (!clean) return null;
   if (clean.includes("@")) {
     const email = clean.toLowerCase();
-    const found = await Donation.exists({ email: { $regex: new RegExp(`^${escapeRegex(email)}$`, "i") } });
+    const byEmail = { email: { $regex: new RegExp(`^${escapeRegex(email)}$`, "i") } };
+    const found = (await Donation.exists(byEmail)) || (await Application.exists(byEmail));
     return found ? { email } : null;
   }
   const digits = clean.replace(/\D/g, "");
   if (digits.length < 10 || digits.length !== clean.replace(/[\s+()-]/g, "").length) return null;
   const phone = digits.slice(-10);
-  const found = await Donation.exists({ phone: { $regex: `${escapeRegex(phone)}$` } });
+  const byPhone = { phone: { $regex: `${escapeRegex(phone)}$` } };
+  const found = (await Donation.exists(byPhone)) || (await Application.exists(byPhone));
   return found ? { phone, countryCode: "+91" } : null;
 }
 
@@ -467,7 +469,7 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
 
     // Name and visibility the signed-in person may change themselves; an organisation's name only the office can.
     const own = access.staff ? null : await accountRecords(req);
-    const accountName = own?.member?.name || own?.donations.map(donationPersonName).find(Boolean);
+    const accountName = own?.member?.name || own?.donations.map(donationPersonName).find(Boolean) || own?.applications[0]?.fullName;
     const account =
       own && accountName
         ? {
@@ -771,7 +773,7 @@ export async function sendMemberOtp(req: Request, res: Response): Promise<void> 
       if (!donor) {
         res.status(404).json({
           success: false,
-          message: "No membership or donation found for this mobile number or email. Please check and try again.",
+          message: "No membership, donation or application found for this mobile number or email. Please check and try again.",
         });
         return;
       }
@@ -853,7 +855,7 @@ export async function verifyMemberOtp(req: Request, res: Response): Promise<void
     if (!member) {
       const donor = await findDonorContact(String(identifier));
       if (!donor) {
-        res.status(404).json({ success: false, message: "No membership or donation found for this mobile number or email." });
+        res.status(404).json({ success: false, message: "No membership, donation or application found for this mobile number or email." });
         return;
       }
       const result = await verifyOtp("donor_lookup", donorSubject(donor), String(code));

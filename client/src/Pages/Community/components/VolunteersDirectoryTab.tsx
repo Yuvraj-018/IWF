@@ -38,6 +38,8 @@ interface VolunteersDirectoryTabProps {
   onOpenRoleModal?: (role: RoleType) => void;
 }
 
+const areasOf = (p: CommunityPerson) => [p.category, ...(p.service?.areas ?? [])].filter((x): x is string => Boolean(x));
+
 export function VolunteersDirectoryTab({
   onSwitchTab,
   onOpenRoleModal,
@@ -57,14 +59,14 @@ export function VolunteersDirectoryTab({
   const pageSize = 9;
 
   const options = (values: (string | undefined)[]) => ["All", ...[...new Set(values)].filter((x): x is string => Boolean(x)).sort()];
-  const domains = useMemo(() => options(allVolunteers.map((v) => v.category)), [allVolunteers]);
+  const domains = useMemo(() => options(allVolunteers.flatMap(areasOf)), [allVolunteers]);
   const locations = useMemo(() => options(allVolunteers.map((v) => v.location)), [allVolunteers]);
 
   const filteredVolunteers = useMemo(() => {
     const result = allVolunteers.filter(
       (v) =>
         matchesSearch(v, searchQuery) &&
-        (selectedDomain === "All" || v.category === selectedDomain) &&
+        (selectedDomain === "All" || areasOf(v).includes(selectedDomain)) &&
         (selectedLocation === "All" || v.location === selectedLocation),
     );
     if (sortBy === "name_asc") result.sort((a, b) => a.name.localeCompare(b.name));
@@ -99,9 +101,6 @@ export function VolunteersDirectoryTab({
               <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B2238] tracking-tight">
                 Meet Our Volunteers &amp; Mentors
               </h2>
-              <span className="text-xs font-bold text-[#1c558c] bg-[#f0f6fc] border border-[#cfe1f3] px-2.5 py-0.5 rounded-full hidden sm:inline">
-                Illustrative profiles
-              </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
               Dedicated individuals from diverse backgrounds, united by a shared purpose &mdash; to create positive and lasting change in communities.

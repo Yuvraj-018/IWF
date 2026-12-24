@@ -183,7 +183,7 @@ export async function updateMyMemberProfile(req: Request, res: Response): Promis
     invalidateCache("members");
     invalidateCache("community");
     if (name !== undefined || visibility) {
-      const id = member?.memberNo || records.donations[0]?.receiptNo || null;
+      const id = member?.memberNo || records.donations[0]?.receiptNo || records.applications[0]?.applicationId || null;
       await logAudit({
         actor: { id: id || "donor", name: name || member?.name || "Donor" },
         action: "account.self:edit",

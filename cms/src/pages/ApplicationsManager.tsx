@@ -127,7 +127,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
         if (newStatus === "Archived") {
           toast.success("Application archived and moved to Archive tab.");
         } else {
-          toast.success(`Application updated to ${newStatus}`);
+          toast.success(res.message || `Application updated to ${newStatus}`);
         }
         setApps(apps.map((a) => (a._id === id ? { ...a, status: newStatus } : a)));
         loadArchiveCounts(true);

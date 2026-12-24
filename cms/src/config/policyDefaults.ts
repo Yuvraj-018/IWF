@@ -111,8 +111,8 @@ export const EXTENDED_POLICY_CONTENT: Record<ExtendedPolicySlug, PolicyData> = {
         "• The name given with your first donation or membership becomes your account name.",
         "• Later forms use the same name when you enter that mobile number or email. If you are not signed in, only a part of the name is shown.",
         "• You can change your name after signing in to My Account. The change applies to your membership and all your donations. A tax receipt keeps the name on the PAN.",
-        "On the donation and membership forms, and later in My Account, you choose how you appear on our community pages:",
-        "• Public: your name, photo or logo if provided, district and state, membership category and ID, recognition level, number of donations and supported areas may be shown.",
+        "On the donation, membership, volunteer and mentor forms, and later in My Account, you choose how you appear on our community pages:",
+        "• Public: your name, photo or logo if provided, district and state, membership category and ID, recognition level, number of donations and supported areas may be shown. For approved volunteers and mentors, the name and contribution area are shown; applicants under 18 are not listed.",
         "• Anonymous: you are counted and listed as “Anonymous Supporter”, without your name, photo or place.",
         "• Private: you are not listed or counted.",
         "We do not show your mobile number, email address, postal address, PAN or donation amounts on the community pages."

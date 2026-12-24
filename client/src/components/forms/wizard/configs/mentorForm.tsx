@@ -407,7 +407,7 @@ export const mentorFormConfig: WizardConfig = {
               {
                 id: "public",
                 title: "Public Recognition",
-                desc: "Display my name and approved professional designation in the Mentors Directory.",
+                desc: "Display my name and mentoring area in the Volunteers & Mentors list.",
               },
               {
                 id: "private",

@@ -55,6 +55,7 @@ export function matchesSearch(p: CommunityPerson, query: string) {
     p.member && cardLabel(p.member.category),
     p.donor && donorLabel(p),
     ...(p.donor?.causes ?? []),
+    ...(p.service?.areas ?? []),
   ].some((s) => s?.toLowerCase().includes(q));
 }
 
@@ -109,6 +110,7 @@ function facts(p: CommunityPerson) {
     ...(p.donor
       ? [{ icon: Award, text: [p.donor.level && donorLabel(p), plural(p.donor.donations, "donation")].filter(Boolean).join(" · ") }]
       : []),
+    ...(p.service?.areas.length ? [{ icon: Handshake, text: p.service.areas.join(", ") }] : []),
     ...(!p.member && !p.donor && p.category ? [{ icon: Building2, text: p.category }] : []),
     ...(p.location ? [{ icon: MapPin, text: p.location }] : []),
   ];
@@ -188,7 +190,8 @@ export function PersonDetails({ person, onClose }: { person: CommunityPerson; on
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const { member, donor } = person;
+  const { member, donor, service } = person;
+  const serviceName = person.roles.includes("volunteer") ? "Volunteer" : "Mentor";
   const rows: [string, string][] = (
     [
       ["Role", person.title],
@@ -202,6 +205,8 @@ export function PersonDetails({ person, onClose }: { person: CommunityPerson; on
       ["Donations", donor && String(donor.donations)],
       ["Supporting since", yearOf(donor?.since)],
       ["Supports", donor?.causes.join(", ")],
+      [`${serviceName} since`, yearOf(service?.since)],
+      ["Contribution area", service?.areas.join(", ")],
     ] as [string, string | undefined][]
   ).filter((r): r is [string, string] => Boolean(r[1]));
 
