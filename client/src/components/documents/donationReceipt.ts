@@ -3,7 +3,7 @@ import { ORG } from "./orgDetails";
 import {
   amountInWords,
   financialYear,
-  formatDocMonth,
+  formatDocLongDate,
   formatINR,
   loadPdfLogo,
   loadSignatureDataUrl,
@@ -80,7 +80,7 @@ export function buildDonationReceiptModel(
     requestLine: `Tax-documentation request: ${tax ? "YES" : "NO"}`,
     stripLeft: [
       ["Receipt No.", r.receiptNo],
-      ["Donation Month", formatDocMonth(r.paidAt)],
+      ["Donation Date", formatDocLongDate(r.paidAt)],
       ["Financial Year", financialYear(r.paidAt)],
     ],
     stripRight: [
