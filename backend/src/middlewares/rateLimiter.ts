@@ -121,6 +121,13 @@ export const membershipCheckLimiter = createRateLimiter({
   message: "Too many checks from this network. Please try again in a few minutes.",
 });
 
+/** 2d. Name lookup in the forms: limited so it cannot be used to walk through mobile numbers. */
+export const accountLookupLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  max: 20,
+  message: "Too many checks from this network. Please try again in a few minutes.",
+});
+
 /**
  * 3. Payment Order Creation Limiter:
  * Max 10 order initializations per 10 minutes per IP to prevent payment card testing.

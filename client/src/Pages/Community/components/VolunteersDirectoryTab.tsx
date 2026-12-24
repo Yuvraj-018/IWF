@@ -16,9 +16,9 @@ import {
   Sprout,
   Compass,
 } from "lucide-react";
-import { VolunteerRole, VolunteerItem } from "../communityData";
-import { useSiteSettings } from "@/hooks/useSiteSettings";
-import { ProfileDetailModal } from "./ProfileDetailModal";
+import { useCommunityDirectory } from "../useCommunityDirectory";
+import { DirectoryNotice, PersonCard, PersonDetails, matchesSearch } from "./PersonCard";
+import type { CommunityPerson } from "@/services/communityService";
 import type { RoleType } from "@/components/forms/RoleFormModal";
 import type { CommunityTab } from "./CommunitySelectiveBar";
 import { CommunityDirectorySubNav } from "./CommunityDirectorySubNav";
@@ -38,99 +38,40 @@ interface VolunteersDirectoryTabProps {
   onOpenRoleModal?: (role: RoleType) => void;
 }
 
-const VOLUNTEER_PHOTOS: Record<string, string> = {
-  "VOL-001": ayeshaKhanImg,
-  "VOL-002": rahulSharmaImg,
-  "VOL-003": nehaVermaImg,
-  "VOL-004": patient2Img,
-  "VOL-005": storyWomenImg,
-  "VOL-006": patient4Img,
-  "VOL-007": ayeshaKhanImg,
-  "VOL-008": patient1Img,
-  "VOL-009": nehaVermaImg,
-};
-
 export function VolunteersDirectoryTab({
   onSwitchTab,
   onOpenRoleModal,
 }: VolunteersDirectoryTabProps) {
-  const { settings } = useSiteSettings();
-  const allVolunteers = useMemo(() => {
-    if (settings?.community_directory?.volunteers && settings.community_directory.volunteers.length > 0) {
-      return settings.community_directory.volunteers as unknown as VolunteerItem[];
-    }
-    if (settings?.community_directory?.spotlight) {
-      const fromSpotlight = settings.community_directory.spotlight
-        .filter((s: any) => s.type === "volunteer" || s.type === "mentor")
-        .map((s: any) => ({
-          id: s.id,
-          name: s.name,
-          role: (s.type === "mentor" ? "Mentor" : "Volunteer") as any,
-          title: s.role || "Volunteer",
-          domain: s.category || "General Support",
-          location: s.location || "Pan India",
-          bio: s.bio || "",
-          initials: s.name ? s.name.slice(0, 2).toUpperCase() : "VL",
-        }));
-      if (fromSpotlight.length > 0) return fromSpotlight;
-    }
-    return [];
-  }, [settings]);
+  const { people, loading, failed } = useCommunityDirectory();
+  const allVolunteers = useMemo(
+    () => people.filter((p) => p.roles.includes("volunteer") || p.roles.includes("mentor")),
+    [people],
+  );
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDomain, setSelectedDomain] = useState<string>("All");
   const [selectedLocation, setSelectedLocation] = useState<string>("All");
   const [sortBy, setSortBy] = useState<"latest" | "name_asc" | "role">("latest");
-  const [selectedVolunteer, setSelectedVolunteer] = useState<VolunteerItem | null>(null);
+  const [selectedVolunteer, setSelectedVolunteer] = useState<CommunityPerson | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 9;
 
-  const domains = [
-    "All",
-    "Education & Career Guidance",
-    "Digital Literacy & Tech",
-    "Healthcare Awareness",
-    "Skills & Livelihoods",
-    "Women Empowerment",
-    "Agriculture & Rural",
-    "Legal Rights",
-  ];
-
-  const locations = ["All", "Delhi NCR", "Bihar", "Uttar Pradesh", "Remote / Online"];
+  const options = (values: (string | undefined)[]) => ["All", ...[...new Set(values)].filter((x): x is string => Boolean(x)).sort()];
+  const domains = useMemo(() => options(allVolunteers.map((v) => v.category)), [allVolunteers]);
+  const locations = useMemo(() => options(allVolunteers.map((v) => v.location)), [allVolunteers]);
 
   const filteredVolunteers = useMemo(() => {
-    let result = [...allVolunteers];
-
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      result = result.filter(
-        (v) =>
-          v.name.toLowerCase().includes(q) ||
-          v.title.toLowerCase().includes(q) ||
-          v.domain.toLowerCase().includes(q) ||
-          v.location.toLowerCase().includes(q) ||
-          v.bio.toLowerCase().includes(q)
-      );
-    }
-
-    if (selectedDomain !== "All") {
-      result = result.filter((v) =>
-        v.domain.toLowerCase().includes(selectedDomain.toLowerCase())
-      );
-    }
-
-    if (selectedLocation !== "All") {
-      result = result.filter((v) => v.location.includes(selectedLocation));
-    }
-
-    if (sortBy === "name_asc") {
-      result.sort((a, b) => a.name.localeCompare(b.name));
-    } else if (sortBy === "role") {
-      result.sort((a, b) => (a.role === "Mentor" ? -1 : 1));
-    }
-
+    const result = allVolunteers.filter(
+      (v) =>
+        matchesSearch(v, searchQuery) &&
+        (selectedDomain === "All" || v.category === selectedDomain) &&
+        (selectedLocation === "All" || v.location === selectedLocation),
+    );
+    if (sortBy === "name_asc") result.sort((a, b) => a.name.localeCompare(b.name));
+    else if (sortBy === "role")
+      result.sort((a, b) => Number(b.roles.includes("mentor")) - Number(a.roles.includes("mentor")));
     return result;
-  }, [searchQuery, selectedDomain, selectedLocation, sortBy]);
+  }, [allVolunteers, searchQuery, selectedDomain, selectedLocation, sortBy]);
 
   const totalPages = Math.ceil(filteredVolunteers.length / pageSize) || 1;
   const paginatedVolunteers = filteredVolunteers.slice(
@@ -266,104 +207,27 @@ export function VolunteersDirectoryTab({
           {/* LEFT: 3-Column Volunteers Grid (9 Cards, Lift on Hover) */}
           <div className="lg:col-span-8 xl:col-span-9 space-y-6">
             {paginatedVolunteers.length === 0 ? (
-              <div className="bg-white rounded-2xl p-12 text-center border border-slate-200">
-                <GraduationCap className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-                <h4 className="text-sm font-bold text-slate-800">No volunteers or mentors found in directory</h4>
-                <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                  {searchQuery || selectedDomain !== "All"
-                    ? "Try adjusting your search criteria or clearing active filters."
-                    : "No volunteers or mentors publicly listed yet. Join our volunteer network to support grassroots initiatives!"}
-                </p>
-                <div className="pt-4">
+              <DirectoryNotice
+                loading={loading}
+                failed={failed}
+                filtered={allVolunteers.length > 0}
+                empty="No volunteer or mentor is listed yet."
+                action={
                   <button
                     onClick={() => onOpenRoleModal?.("volunteer")}
-                    className="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition shadow-sm cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition cursor-pointer"
                   >
                     Join as a Volunteer
                   </button>
-                </div>
-              </div>
+                }
+              />
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-              {paginatedVolunteers.map((vol) => {
-                const photo = VOLUNTEER_PHOTOS[vol.id];
-                const isMentor = vol.role === "Mentor";
-
-                return (
-                  <div
-                    key={vol.id}
-                    onClick={() => setSelectedVolunteer(vol)}
-                    className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs hover:shadow-xl hover:shadow-[#0B2238]/8 hover:border-[#1c558c]/40 hover:-translate-y-1.5 transition-all duration-300 ease-out flex flex-col justify-between group cursor-pointer"
-                  >
-                    <div>
-                      {/* Avatar Circle with Role Badge Pill */}
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-100 border-2 border-[#cfe1f3] shrink-0 group-hover:border-[#1c558c]/60 transition-colors">
-                          {photo ? (
-                            <img
-                              src={photo}
-                              alt={vol.name}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                            />
-                          ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-[#0B2238] to-[#1c558c] text-white flex items-center justify-center font-bold text-sm">
-                              {vol.initials || vol.name.slice(0, 2).toUpperCase()}
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Role Badge */}
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold ${
-                            isMentor
-                              ? "bg-[#071527] text-white"
-                              : "bg-[#0d9488] text-white"
-                          }`}
-                        >
-                          <GraduationCap className="w-3 h-3 text-white" />
-                          <span>{vol.role}</span>
-                        </span>
-                      </div>
-
-                      {/* Name & Title */}
-                      <h4 className="text-base font-bold text-[#0B2238] group-hover:text-[#1c558c] transition-colors leading-tight">
-                        {vol.name}
-                      </h4>
-                      <p className="text-xs text-slate-500 font-medium mt-0.5">
-                        {vol.title}
-                      </p>
-
-                      {/* Domain Focus & Location */}
-                      <div className="space-y-1.5 mt-3 text-xs text-slate-600">
-                        <div className="flex items-center gap-1.5">
-                          <BookOpen className="w-3.5 h-3.5 text-[#1c558c] shrink-0" />
-                          <span className="truncate">{vol.domain}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <MapPin className="w-3.5 h-3.5 text-[#f97316] shrink-0" />
-                          <span>{vol.location}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* View Profile */}
-                    <div className="pt-3.5 border-t border-slate-100 mt-4">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedVolunteer(vol);
-                        }}
-                        className="text-xs font-bold text-[#071527] group-hover:text-[#1c558c] inline-flex items-center gap-1 transition-colors cursor-pointer"
-                      >
-                        <span>View Profile</span>
-                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                {paginatedVolunteers.map((vol) => (
+                  <PersonCard key={vol.id} person={vol} onOpen={() => setSelectedVolunteer(vol)} />
+                ))}
+              </div>
+            )}
 
           {/* Pagination */}
             {totalPages > 1 && (
@@ -585,15 +449,7 @@ export function VolunteersDirectoryTab({
       </div>
 
       {/* Profile Detail Modal */}
-      {selectedVolunteer && (
-        <ProfileDetailModal
-          profile={{
-            type: "volunteer",
-            data: selectedVolunteer,
-          }}
-          onClose={() => setSelectedVolunteer(null)}
-        />
-      )}
+      {selectedVolunteer && <PersonDetails person={selectedVolunteer} onClose={() => setSelectedVolunteer(null)} />}
     </div>
   );
 }

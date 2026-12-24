@@ -8,6 +8,8 @@ import {
   setMemberPassword,
   updateMyMemberDetails,
   type MemberAccountInfo,
+  type PersonAccount,
+  type Visibility,
 } from "@/services/memberService";
 
 /**
@@ -50,6 +52,102 @@ export function MemberQuickActions({ onRenew, renewalOpen }: { onRenew: () => vo
   );
 }
 
+const VISIBILITY: { id: Visibility; title: string; desc: string }[] = [
+  { id: "public", title: "Public", desc: "Your name is shown in the community lists." },
+  { id: "anonymous", title: "Anonymous", desc: "You are counted and shown as “Anonymous Supporter”, without your name or place." },
+  { id: "private", title: "Private", desc: "You are not shown or counted." },
+];
+
+/** Name and visibility: one of each for the person, used on their membership and all their donations. */
+export function AccountIdentityCard({ account, onUpdated }: { account: PersonAccount; onUpdated: () => void }) {
+  const current = account.visibility === "mixed" ? "" : account.visibility;
+  const [name, setName] = useState(account.name);
+  const [visibility, setVisibility] = useState<Visibility | "">(current);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    setName(account.name);
+    setVisibility(account.visibility === "mixed" ? "" : account.visibility);
+  }, [account.name, account.visibility]);
+
+  const newName = name.replace(/\s+/g, " ").trim();
+  const changes = {
+    ...(account.canRename && newName !== account.name ? { name: newName } : {}),
+    ...(visibility && visibility !== current ? { visibility } : {}),
+  };
+  const changed = Object.keys(changes).length > 0;
+
+  const save = async () => {
+    if (changes.name !== undefined && changes.name.length < 3) {
+      toast.error("Enter your full name (at least 3 letters).");
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await updateMyMemberDetails(changes);
+      if (!res.success) throw new Error(res.message);
+      toast.success(res.message || "Your details are updated.");
+      onUpdated();
+    } catch (e: any) {
+      toast.error(e?.message || "Could not update your details.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+      <h4 className="text-sm font-bold text-[#071527]">Name and visibility</h4>
+      <label className="block">
+        <span className="text-xs font-semibold text-slate-600">Name</span>
+        <input className={input} value={name} maxLength={60} disabled={!account.canRename} onChange={(e) => setName(e.target.value)} />
+        <span className="block mt-1 text-xs text-slate-500">
+          {account.canRename
+            ? "Used on your membership and all your donations. Tax receipts keep the name on your PAN."
+            : "To change the organisation's name, please contact the office."}
+        </span>
+      </label>
+      <fieldset className="space-y-2">
+        <legend className="text-xs font-semibold text-slate-600 mb-1.5">On the community pages</legend>
+        {account.visibility === "mixed" && !visibility && (
+          <p className="text-xs text-slate-500">
+            You chose differently on different forms. Pick one to use it everywhere.
+          </p>
+        )}
+        {VISIBILITY.map((o) => (
+          <label
+            key={o.id}
+            className={`flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer ${
+              visibility === o.id ? "border-brand-orange bg-orange-50/50" : "border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            <input
+              type="radio"
+              name="account-visibility"
+              className="mt-0.5 accent-[#f97316]"
+              checked={visibility === o.id}
+              onChange={() => setVisibility(o.id)}
+            />
+            <span>
+              <span className="block text-sm font-semibold text-slate-800">{o.title}</span>
+              <span className="block text-xs text-slate-500 leading-snug">{o.desc}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={save}
+          disabled={saving || !changed}
+          className="px-4 py-2 rounded-xl bg-[#071527] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} Save
+        </button>
+      </div>
+    </div>
+  );
+}
+
 interface RawMember {
   name?: string;
   memberNo?: string;
@@ -61,17 +159,23 @@ interface RawMember {
   state?: string;
   pincode?: string;
   category?: string;
-  isPublicConsent?: boolean;
 }
 
-export function MemberAccountTab({ member, onUpdated }: { member: RawMember; onUpdated: () => void }) {
+export function MemberAccountTab({
+  member,
+  identity,
+  onUpdated,
+}: {
+  member: RawMember;
+  identity?: PersonAccount | null;
+  onUpdated: () => void;
+}) {
   const initial = {
     fatherName: member.fatherName || "",
     address: member.address || "",
     district: member.district || "",
     state: member.state || "",
     pincode: member.pincode || "",
-    isPublicConsent: member.isPublicConsent !== false,
   };
   const [details, setDetails] = useState(initial);
   const [editing, setEditing] = useState(false);
@@ -138,7 +242,8 @@ export function MemberAccountTab({ member, onUpdated }: { member: RawMember; onU
   );
 
   return (
-    <div className="grid lg:grid-cols-2 gap-5">
+    <div className="grid lg:grid-cols-2 gap-5 items-start">
+      {identity && <AccountIdentityCard account={identity} onUpdated={onUpdated} />}
       <div className="rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-3">
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-bold text-[#071527]">My details</h4>
@@ -150,7 +255,6 @@ export function MemberAccountTab({ member, onUpdated }: { member: RawMember; onU
         </div>
         {!editing ? (
           <dl>
-            {row("Name", member.name)}
             {row("Membership ID", member.memberNo)}
             {row("Father's / husband's name", member.fatherName)}
             {row("Mobile", member.phone)}
@@ -159,7 +263,6 @@ export function MemberAccountTab({ member, onUpdated }: { member: RawMember; onU
             {row("District", member.district)}
             {row("State", member.state)}
             {row("PIN code", member.pincode)}
-            {row("Shown in members directory", member.isPublicConsent !== false ? "Yes" : "No")}
           </dl>
         ) : (
           <div className="space-y-3">
@@ -198,16 +301,8 @@ export function MemberAccountTab({ member, onUpdated }: { member: RawMember; onU
                 ))}
               </select>
             </label>
-            <label className="flex items-center gap-2 text-sm text-slate-700">
-              <input
-                type="checkbox"
-                checked={details.isPublicConsent}
-                onChange={(e) => setDetails({ ...details, isPublicConsent: e.target.checked })}
-              />
-              Show my name in the public members directory
-            </label>
             <p className="text-[11px] text-slate-500">
-              To change your name, mobile number or email, please contact the office (mobile can also be changed at renewal).
+              To change your mobile number or email, please contact the office. The mobile number can also be changed at renewal.
             </p>
             <div className="flex justify-end gap-2">
               <button

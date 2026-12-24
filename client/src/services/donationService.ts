@@ -84,6 +84,8 @@ export interface VerifyPaymentResponse {
   receiptNo?: string;
   /** Donation reference, ISLAH-DON-YEAR-XXXXX. */
   donationRef?: string;
+  /** Donor's account name (individuals): a known mobile or email keeps its own name. */
+  accountName?: string;
   entity?: any;
 }
 

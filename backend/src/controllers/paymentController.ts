@@ -12,7 +12,8 @@ import { Verification } from "../models/Verification.js";
 import { PaymentEvent } from "../models/PaymentEvent.js";
 import { LedgerEntry } from "../models/LedgerEntry.js";
 import { sendReceiptEmail, sendMembershipCardEmail } from "../services/emailService.js";
-import { syncToCommunityDirectory } from "../services/directorySyncService.js";
+import { accountNameFor } from "../services/accountService.js";
+import { invalidateCache } from "../middlewares/cache.js";
 import {
   generateReceiptNumber,
   generateMemberNumber,
@@ -73,24 +74,19 @@ async function postPaymentLedgerOnce(paymentId: string, entry: Record<string, an
   const now = new Date();
   const ledgerEntryNo = await getNextTransactionNo();
   try {
-    await LedgerEntry.findOneAndUpdate(
-      { idempotencyKey },
-      {
-        $setOnInsert: {
-          entryNo: ledgerEntryNo,
-          effectiveDate: now,
-          postedAt: now,
-          fy: getCurrentFinancialYear(),
-          month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
-          direction: "credit",
-          type: "donation",
-          paymentMethod: "Razorpay / Online",
-          idempotencyKey,
-          ...entry,
-        },
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
+    // Created, not upserted: the ledger refuses updates to its money fields, upserts included.
+    await LedgerEntry.create({
+      entryNo: ledgerEntryNo,
+      effectiveDate: now,
+      postedAt: now,
+      fy: getCurrentFinancialYear(),
+      month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
+      direction: "credit",
+      type: "donation",
+      paymentMethod: "Razorpay / Online",
+      idempotencyKey,
+      ...entry,
+    });
   } catch (e: any) {
     // A concurrent call posted the same entry first.
     if (e?.code !== 11000) throw e;
@@ -263,6 +259,7 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
     let createdReceiptNo: string | undefined;
     let createdDonationRef: string | undefined;
     let savedEntity: any = null;
+    let accountName: string | undefined;
 
     // Handle Donation persistence upon verified payment
     if (donationData) {
@@ -274,6 +271,15 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
           ? donationData.metadata
           : {};
       const isPublicConsent = donationData.websiteConsent === "Yes" || Boolean(donationData.isPublicConsent);
+      // One name per person: a known mobile number or email keeps its account's name, whatever was typed.
+      // The receipt for a tax deduction carries the legal name on the PAN instead.
+      if (donationData.donorType !== "Corporate") {
+        accountName = await accountNameFor(donationData, formMeta.fullName || donationData.donorName, razorpay_payment_id);
+        formMeta.fullName = accountName;
+        delete formMeta.displayName;
+        const legalName = donationData.taxExemption && typeof formMeta.legalName === "string" ? formMeta.legalName.trim() : "";
+        donationData.donorName = legalName || accountName;
+      }
       let existingDonation: any = null;
       let donation: any = null;
       let createdCertificateNo = "";
@@ -400,22 +406,7 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
         console.warn("Ledger entry recording warning:", ledgerErr);
       }
 
-      // Synchronize with Community Directory Spotlight
-      syncToCommunityDirectory({
-        id: `dir-donor-${createdReceiptNo}`,
-        name: (typeof formMeta.displayName === "string" && formMeta.displayName.trim()) || donationData.donorName,
-        role: `${donationData.financialType || "General"} Supporter`,
-        type: "donor",
-        location: [donationData.city, donationData.state].filter(Boolean).join(", ") || "India",
-        avatar: donationData.donorPhotoUrl || "",
-        category: donationData.financialType || "Recognised Supporter",
-        bio: `Supported ISLAH ${donationData.financialType || "community"} initiative.`,
-        isPublicConsent,
-        receiptNo: createdReceiptNo,
-        certificateNo: createdCertificateNo,
-        email: donationData.email,
-        phone: donationData.phone,
-      }).catch((e) => console.warn("Donor directory sync warning:", e));
+      invalidateCache("community");
 
       // Dispatch 80G Donation Receipt email with PDF Attachment
       // Retries reach this point too, so claim the "email sent" flag atomically before sending.
@@ -561,7 +552,6 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
           const session = readMemberSession(req);
           const isOwner = session?.memberId === existing._id.toString();
           if (isOwner) {
-            if (typeof memberData.name === "string" && memberData.name.trim().length >= 2) existing.name = memberData.name.trim();
             if (typeof memberData.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(memberData.email.trim()))
               existing.email = memberData.email.trim().toLowerCase();
             const newPhone = phoneDigits(typeof memberData.phone === "string" ? memberData.phone : "");
@@ -620,7 +610,13 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
 
         const member = new Member({
           memberNo,
-          name: (memberData.fullName || memberData.name || "").trim(),
+          name:
+            catKey === "Orange"
+              ? (memberData.fullName || memberData.name || "").trim()
+              : await accountNameFor(
+                  { phone: memberData.mobile || memberData.phone, email: memberData.email },
+                  memberData.fullName || memberData.name
+                ),
           fatherName: memberData.fatherName,
           category: catKey,
           // Per-year fee of the tier; the total paid is annualFee × membershipPeriod.
@@ -715,26 +711,6 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
           { upsert: true, new: true, setDefaultsOnInsert: true }
         );
 
-        // Synchronize with Community Directory Spotlight
-        const displayName =
-          memberData.consentDisplay === "anonymous" ? "Anonymous Supporter" : member.name;
-        syncToCommunityDirectory({
-          id: `dir-mem-${memberNo}`,
-          name: displayName,
-          role: `${catKey} Member`,
-          type: "member",
-          location: [member.district, member.state].filter(Boolean).join(", ") || "Darbhanga, Bihar",
-          avatar: member.photoUrl || "",
-          category: `${catKey} Card`,
-          bio: `ISLAH Community Member (${catKey} Tier)`,
-          isPublicConsent,
-          memberNo,
-          receiptNo: createdReceiptNo,
-          certificateNo: memberCertNo,
-          email: member.email,
-          phone: member.phone,
-        }).catch((e) => console.warn("Member directory sync warning:", e));
-
         // Dispatch Membership card welcome email
         if (member.email) {
           sendMembershipCardEmail(member.email, {
@@ -755,11 +731,14 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
         { status: "processed", processedAt: new Date() }
       );
       heldMemberClaim = null;
+      invalidateCache("members");
+      invalidateCache("community");
     }
 
     res.status(200).json({
       success: true,
       message: "Payment verified successfully",
+      ...(accountName ? { accountName } : {}),
       payment_id: razorpay_payment_id,
       order_id: razorpay_order_id,
       receiptNo: createdReceiptNo,
@@ -853,11 +832,19 @@ export async function handleWebhookController(req: Request, res: Response): Prom
           const feeInPaise = Number(payment.fee || 0);
           const taxInPaise = Number(payment.tax || 0);
           const netInPaise = amountInPaise - feeInPaise - taxInPaise;
+          const donorName =
+            notes.donorType === "Corporate"
+              ? notes.donorName || "Supporter"
+              : await accountNameFor(
+                  { phone: notes.phone || payment.contact, email: notes.email || payment.email },
+                  notes.donorName,
+                  paymentId
+                );
 
           donation = new Donation({
             receiptNo,
             donationNo: receiptNo,
-            donorName: notes.donorName || "Supporter",
+            donorName,
             donorType: notes.donorType || "Individual",
             email: payment.email || notes.email || "support@iwfindia.org",
             phone: payment.contact || notes.phone || "N/A",
@@ -907,7 +894,7 @@ export async function handleWebhookController(req: Request, res: Response): Prom
                   documentNo: receiptNo,
                   documentType: "donation_receipt",
                   title: `80G Donation Receipt - ${notes.financialType || "General"}`,
-                  issuedTo: notes.donorName || "Supporter",
+                  issuedTo: donorName,
                   issueDate: new Date(),
                   status: "Verified",
                   details: {

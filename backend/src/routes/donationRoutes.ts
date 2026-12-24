@@ -6,14 +6,14 @@ import {
   downloadReceiptPdf,
   resendReceiptEmail,
 } from "../controllers/donationController.js";
-import { formSubmissionLimiter } from "../middlewares/rateLimiter.js";
-import { honeypotCheck } from "../middlewares/honeypot.js";
 import { authenticate, requirePermission } from "../middlewares/rbac.js";
 
 export const donationRouter = Router();
 
-// Public Donation Submission & Receipt Queries (Preserved Exactly)
-donationRouter.post("/", formSubmissionLimiter, honeypotCheck, createDonation);
+// Recording a donation WITHOUT payment is staff-only. The website donates through Razorpay
+// (/verify-payment), which checks the payment first. This was public before, which let anyone create a
+// "Success" donation with a receipt, and so also a name for somebody else's mobile number.
+donationRouter.post("/", authenticate, requirePermission("finance.donation:create"), createDonation);
 donationRouter.get("/:receiptNo", getDonationByReceiptNo);
 donationRouter.get("/:receiptNo/pdf", downloadReceiptPdf);
 

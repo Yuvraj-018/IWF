@@ -68,6 +68,7 @@ import {
   type FieldErrors,
   type UploadedFile,
 } from "@/components/forms/formFields";
+import { LockedName, useAccountName } from "@/components/forms/accountName";
 import { MemberCardViewer, type MemberCardData } from "./MemberCard";
 import { downloadReceiptPdf, type ReceiptData } from "./membershipReceipt";
 
@@ -227,6 +228,15 @@ export function MembershipApplicationForm({
   const years = v.periodChoice === "custom" ? Number(v.customYears) || 0 : Number(v.periodChoice);
   const fee = tierConfig.amount * years;
 
+  // A known mobile number or email (a donor, say) brings its account's name with it.
+  const account = useAccountName(
+    {
+      phone: isValidPhone(v.countryCode, v.phone) ? v.phone : "",
+      email: EMAIL_RE.test(v.email.trim()) ? v.email.trim() : "",
+    },
+    !isOrg,
+  );
+
   const otpTarget = isOrg ? v.repPhone : v.phone;
   const otpCountryCode = isOrg ? v.repCountryCode : v.countryCode;
   const otpVerified = Boolean(otpTarget) && verifiedFor === `${otpCountryCode}${otpTarget}`;
@@ -351,7 +361,7 @@ export function MembershipApplicationForm({
     const currentYear = new Date().getFullYear();
 
     if (s === 1 && !isOrg) {
-      if (v.fullName.trim().length < 3) e.fullName = "Enter your full name (at least 3 letters).";
+      if (!account && v.fullName.trim().length < 3) e.fullName = "Enter your full name (at least 3 letters).";
       req("ageGroup", v.ageGroup, "Select your age group.");
       if (!isValidPhone(v.countryCode, v.phone))
         e.phone = phoneError(v.countryCode, v.phone) ?? "Enter a valid mobile number.";
@@ -538,7 +548,8 @@ export function MembershipApplicationForm({
     try {
       const from = new Date();
       const till = computeValidTill(from, years);
-      const name = isOrg ? v.orgLegalName.trim() : v.fullName.trim();
+      // The server saves the account's name; a masked one is not sent.
+      const name = isOrg ? v.orgLegalName.trim() : account ? (account.owner ? account.name : "") : v.fullName.trim();
       const email = (isOrg ? v.orgEmail : v.email).trim();
       const phone = isOrg ? v.orgPhone : v.phone;
       const countryCode = isOrg ? v.orgCountryCode : v.countryCode;
@@ -613,7 +624,7 @@ export function MembershipApplicationForm({
         notes: {
           category: effectiveTier,
           years: String(years),
-          name,
+          ...(name ? { name } : {}),
           email,
           phone,
           isMembership: "true",
@@ -752,7 +763,7 @@ export function MembershipApplicationForm({
       setResult({
         card: {
           tier: effectiveTier,
-          name,
+          name: savedMember.name || name,
           memberId: verifiedMemberNo,
           validFrom: formatDisplayMonth(validFromDate),
           validTill: formatDisplayMonth(validTillDate),
@@ -762,7 +773,7 @@ export function MembershipApplicationForm({
         receipt: {
           receiptNo: verifiedReceiptNo,
           memberId: verifiedMemberNo,
-          name,
+          name: savedMember.name || name,
           tier: effectiveTier,
           category: `${tierConfig.cardName} (${tierConfig.roleTitle})`,
           period: years,
@@ -1043,21 +1054,6 @@ export function MembershipApplicationForm({
                   <SubHeading title="Personal information" />
                   <div className={grid}>
                     <Field
-                      name="fullName"
-                      label="Full Name"
-                      required
-                      error={err("fullName")}
-                      className="sm:col-span-2"
-                    >
-                      {textInput("fullName", {
-                        placeholder: "As it should appear on your membership card",
-                        sanitize: sanitizeName,
-                        onKeyDown: blockNumbersOnKeyDown,
-                        autoComplete: "name",
-                        maxLength: 60,
-                      })}
-                    </Field>
-                    <Field
                       name="phone"
                       label="Mobile / WhatsApp Number"
                       required
@@ -1077,6 +1073,25 @@ export function MembershipApplicationForm({
                         placeholder: "name@example.com",
                         autoComplete: "email",
                       })}
+                    </Field>
+                    <Field
+                      name="fullName"
+                      label="Full Name"
+                      required
+                      error={err("fullName")}
+                      className="sm:col-span-2"
+                    >
+                      {account ? (
+                        <LockedName account={account} />
+                      ) : (
+                        textInput("fullName", {
+                        placeholder: "As it should appear on your membership card",
+                        sanitize: sanitizeName,
+                        onKeyDown: blockNumbersOnKeyDown,
+                        autoComplete: "name",
+                        maxLength: 60,
+                      })
+                      )}
                     </Field>
                     <Field name="ageGroup" label="Age Group" required error={err("ageGroup")}>
                       <SelectInput
@@ -1830,7 +1845,7 @@ export function MembershipApplicationForm({
                       ["Rep. contact", `${v.repCountryCode} ${v.repPhone} · ${v.repEmail}`],
                     ]
                   : [
-                      ["Name", v.fullName],
+                      ["Name", account?.name ?? v.fullName],
                       ["Age group", v.ageGroup],
                       ["Mobile", `${v.countryCode} ${v.phone}`],
                       ["Email", v.email],

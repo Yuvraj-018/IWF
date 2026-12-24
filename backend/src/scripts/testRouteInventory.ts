@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import { donationRouter } from "../routes/donationRoutes.js";
+import { communityRouter } from "../routes/communityRoutes.js";
 import { memberRouter } from "../routes/memberRoutes.js";
 import { patientRouter } from "../routes/patientRoutes.js";
 import { applicationRouter } from "../routes/applicationRoutes.js";
@@ -31,6 +32,7 @@ interface DiscoveredRoute {
 const SUBROUTERS = [
   { prefix: "/api/donations", router: donationRouter },
   { prefix: "/api/members", router: memberRouter },
+  { prefix: "/api/community", router: communityRouter },
   { prefix: "/api/patients", router: patientRouter },
   { prefix: "/api/applications", router: applicationRouter },
   { prefix: "/api/verify", router: verificationRouter },
@@ -66,13 +68,14 @@ const REQUIRED_PUBLIC_ENDPOINTS = [
   "POST /api/verify-payment",
   "POST /api/webhook/razorpay",
   "GET /api/public/transparency/financial-summary",
-  "POST /api/donations",
   "GET /api/donations/:receiptNo",
   "GET /api/donations/:receiptNo/pdf",
   "POST /api/members",
   "GET /api/members",
   "GET /api/members/profile/:identifier",
   "GET /api/members/status/:memberNo",
+  "POST /api/members/account-lookup",
+  "GET /api/community/directory",
   "POST /api/members/send-otp",
   "POST /api/members/verify-otp",
   "POST /api/members/renew",

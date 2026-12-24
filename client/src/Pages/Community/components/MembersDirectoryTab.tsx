@@ -1,5 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
-import { listMembers } from "@/services/memberService";
+import { useState, useMemo } from "react";
 import {
   Search,
   Users,
@@ -13,22 +12,14 @@ import {
   Check,
   RefreshCw,
 } from "lucide-react";
-import { MemberCategory, MemberItem } from "../communityData";
-import { useSiteSettings } from "@/hooks/useSiteSettings";
-import { ProfileDetailModal } from "./ProfileDetailModal";
+import { useCommunityDirectory } from "../useCommunityDirectory";
+import { DirectoryNotice, PersonCard, PersonDetails, matchesSearch } from "./PersonCard";
+import type { CommunityPerson } from "@/services/communityService";
 import { Link } from "@tanstack/react-router";
 import type { RoleType } from "@/components/forms/RoleFormModal";
 import type { CommunityTab } from "./CommunitySelectiveBar";
 import { CommunityDirectorySubNav } from "./CommunityDirectorySubNav";
 
-import ayeshaKhanImg from "@/assets/community/ayesha-khan.jpg";
-import rahulSharmaImg from "@/assets/community/rahul-sharma.jpg";
-import nehaVermaImg from "@/assets/community/neha-verma.jpg";
-import patient1Img from "@/assets/patient-1.jpg";
-import patient2Img from "@/assets/patient-2.jpg";
-import patient3Img from "@/assets/patient-3.jpg";
-import patient4Img from "@/assets/patient-4.jpg";
-import storyWomenImg from "@/assets/media/story_women.jpg";
 import landscapeImg from "@/assets/community/landscape-village.jpg";
 
 interface MembersDirectoryTabProps {
@@ -36,64 +27,18 @@ interface MembersDirectoryTabProps {
   onOpenRoleModal?: (role: RoleType) => void;
 }
 
-const MEMBER_PHOTOS: Record<string, string> = {
-  "ISLAH-MB-0012": ayeshaKhanImg,
-  "ISLAH-MY-0034": rahulSharmaImg,
-  "ISLAH-MG-0056": nehaVermaImg,
-  "ISLAH-MB-0078": patient1Img,
-  "ISLAH-MY-0091": patient3Img,
-  "ISLAH-MG-0110": patient2Img,
-  "ISLAH-MB-0127": storyWomenImg,
-  "ISLAH-MY-0154": patient4Img,
-  "ISLAH-MG-0178": ayeshaKhanImg,
-};
-
 export function MembersDirectoryTab({
   onSwitchTab,
   onOpenRoleModal,
 }: MembersDirectoryTabProps) {
-  const { settings } = useSiteSettings();
-  const defaultMembers = useMemo(() => {
-    return settings?.community_directory?.members && settings.community_directory.members.length > 0
-      ? (settings.community_directory.members as unknown as MemberItem[])
-      : [];
-  }, [settings]);
-
-  const [allMembers, setAllMembers] = useState<MemberItem[]>(defaultMembers);
-
-  useEffect(() => {
-    let cancelled = false;
-    listMembers().then((res) => {
-      if (!cancelled && res.success && Array.isArray(res.data) && res.data.length > 0) {
-        const mapped: MemberItem[] = res.data.map((m: any) => ({
-          id: m.memberNo || m.id || m._id,
-          name: m.name,
-          category: m.category as any,
-          type: (m.annualFee >= 1000 ? "Life Member" : "Annual Member") as any,
-          district: m.district || "Darbhanga",
-          state: m.state || "Bihar",
-          status: m.status as any,
-          joinDate: m.joined || m.validFrom || "2024-01-15",
-          validTill: m.validTill || "2026-12-31",
-          avatarUrl: m.photoUrl,
-          profession: m.metadata?.profession || "Community Member",
-        }));
-        setAllMembers(mapped);
-      }
-    }).catch(() => {});
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { people, loading, failed } = useCommunityDirectory();
+  const allMembers = useMemo(() => people.filter((p) => p.roles.includes("member")), [people]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [selectedType, setSelectedType] = useState<string>("All");
-  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<string>("All Locations");
   const [sortBy, setSortBy] = useState<"latest" | "name_asc" | "id">("latest");
-  const [selectedMember, setSelectedMember] = useState<MemberItem | null>(null);
+  const [selectedMember, setSelectedMember] = useState<CommunityPerson | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 9;
 
@@ -109,80 +54,24 @@ export function MembersDirectoryTab({
     );
   };
 
-  // Toggle Status Checkbox
-  const toggleStatus = (st: string) => {
-    setCurrentPage(1);
-    if (st === "All") {
-      setSelectedStatuses([]);
-      return;
-    }
-    setSelectedStatuses((prev) =>
-      prev.includes(st) ? prev.filter((s) => s !== st) : [...prev, st]
-    );
-  };
+  const locations = useMemo(
+    () => ["All Locations", ...[...new Set(allMembers.map((m) => m.location || "").filter(Boolean))].sort()],
+    [allMembers],
+  );
 
-  // Unique locations from data
-  const locations = useMemo(() => {
-    const locs = Array.from(
-      new Set(allMembers.map((m) => `${m.district}, ${m.state}`))
-    );
-    return ["All Locations", ...locs];
-  }, [allMembers]);
-
-  // Filter & Sort logic
   const filteredMembers = useMemo(() => {
-    let result = [...allMembers];
-
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      result = result.filter(
-        (m) =>
-          m.name.toLowerCase().includes(q) ||
-          m.id.toLowerCase().includes(q) ||
-          m.type.toLowerCase().includes(q) ||
-          m.district.toLowerCase().includes(q) ||
-          m.state.toLowerCase().includes(q)
-      );
-    }
-
-    if (selectedCategories.length > 0) {
-      result = result.filter((m) => selectedCategories.includes(m.category));
-    }
-
-    if (selectedType !== "All") {
-      result = result.filter((m) => m.type === selectedType);
-    }
-
-    if (selectedStatuses.length > 0) {
-      result = result.filter((m) => selectedStatuses.includes(m.status));
-    }
-
-    if (
-      selectedLocation &&
-      selectedLocation !== "All" &&
-      selectedLocation !== "All Locations"
-    ) {
-      result = result.filter(
-        (m) => `${m.district}, ${m.state}` === selectedLocation
-      );
-    }
-
-    // Sort
-    if (sortBy === "name_asc") {
-      result.sort((a, b) => a.name.localeCompare(b.name));
-    } else if (sortBy === "id") {
-      result.sort((a, b) => a.id.localeCompare(b.id));
-    }
-
+    const result = allMembers.filter(
+      (m) =>
+        matchesSearch(m, searchQuery) &&
+        (!selectedCategories.length || selectedCategories.includes(m.member?.category || "")) &&
+        (selectedLocation === "All Locations" || m.location === selectedLocation),
+    );
+    // The list arrives newest first.
+    if (sortBy === "name_asc") result.sort((a, b) => a.name.localeCompare(b.name));
+    else if (sortBy === "id")
+      result.sort((a, b) => (a.member?.memberNo || "~").localeCompare(b.member?.memberNo || "~"));
     return result;
-  }, [
-    searchQuery,
-    selectedCategories,
-    selectedType,
-    selectedStatuses,
-    selectedLocation,
-    sortBy,
-  ]);
+  }, [allMembers, searchQuery, selectedCategories, selectedLocation, sortBy]);
 
   const totalPages = Math.ceil(filteredMembers.length / pageSize) || 1;
   const paginatedMembers = filteredMembers.slice(
@@ -193,8 +82,6 @@ export function MembersDirectoryTab({
   const resetFilters = () => {
     setSearchQuery("");
     setSelectedCategories([]);
-    setSelectedType("All");
-    setSelectedStatuses([]);
     setSelectedLocation("All Locations");
     setSortBy("latest");
     setCurrentPage(1);
@@ -292,73 +179,7 @@ export function MembersDirectoryTab({
                       onChange={() => toggleCategory("Orange")}
                       className="rounded text-[#ea580c] focus:ring-[#ea580c] w-4 h-4"
                     />
-                    <span>Orange Card (Special Member)</span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Member Type Dropdown */}
-              <div>
-                <label className="block text-xs font-bold text-[#0B2238] uppercase tracking-wider mb-1.5">
-                  Member Type
-                </label>
-                <select
-                  value={selectedType}
-                  onChange={(e) => {
-                    setSelectedType(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="w-full px-3 py-2 bg-white text-xs rounded-xl border border-[#cfe1f3] hover:border-[#1c558c]/60 focus:outline-none focus:ring-2 focus:ring-[#1c558c]/20 focus:border-[#1c558c] text-slate-800"
-                >
-                  <option value="All">All Types</option>
-                  <option value="Community Member">Community Member</option>
-                  <option value="Contributing Member">Contributing Member</option>
-                  <option value="Patron Member">Patron Member</option>
-                  <option value="Executive Member">Executive Member</option>
-                </select>
-              </div>
-
-              {/* Status */}
-              <div>
-                <label className="block text-xs font-bold text-[#0B2238] uppercase tracking-wider mb-2.5">
-                  Status
-                </label>
-                <div className="space-y-2 text-xs">
-                  <label className="flex items-center gap-2.5 text-slate-700 cursor-pointer select-none hover:text-[#071527]">
-                    <input
-                      type="checkbox"
-                      checked={selectedStatuses.length === 0}
-                      onChange={() => toggleStatus("All")}
-                      className="rounded text-[#071527] focus:ring-[#071527] w-4 h-4"
-                    />
-                    <span className="font-bold text-slate-900">All Status</span>
-                  </label>
-                  <label className="flex items-center gap-2.5 text-slate-600 hover:text-slate-900 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={selectedStatuses.includes("Active")}
-                      onChange={() => toggleStatus("Active")}
-                      className="rounded text-emerald-600 focus:ring-emerald-600 w-4 h-4"
-                    />
-                    <span>Active</span>
-                  </label>
-                  <label className="flex items-center gap-2.5 text-slate-600 hover:text-slate-900 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={selectedStatuses.includes("Pending")}
-                      onChange={() => toggleStatus("Pending")}
-                      className="rounded text-amber-600 focus:ring-amber-600 w-4 h-4"
-                    />
-                    <span>Pending</span>
-                  </label>
-                  <label className="flex items-center gap-2.5 text-slate-600 hover:text-slate-900 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={selectedStatuses.includes("Expired")}
-                      onChange={() => toggleStatus("Expired")}
-                      className="rounded text-slate-500 focus:ring-slate-500 w-4 h-4"
-                    />
-                    <span>Expired</span>
+                    <span>Orange Card (Organisation)</span>
                   </label>
                 </div>
               </div>
@@ -481,110 +302,20 @@ export function MembersDirectoryTab({
               </p>
             </div>
 
-            {/* 3-Column Members Grid (9 Cards per page on Desktop, Premium Lift Hover) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {paginatedMembers.map((member) => {
-                const photo = MEMBER_PHOTOS[member.id];
-                const categoryColor =
-                  member.category === "Blue"
-                    ? "bg-[#2563eb]"
-                    : member.category === "Yellow"
-                    ? "bg-[#f59e0b]"
-                    : member.category === "Green"
-                    ? "bg-[#10b981]"
-                    : "bg-[#f97316]";
-
-                return (
-                  <div
-                    key={member.id}
-                    onClick={() => setSelectedMember(member)}
-                    className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs hover:shadow-xl hover:shadow-[#0B2238]/8 hover:border-[#1c558c]/40 hover:-translate-y-1.5 transition-all duration-300 ease-out flex flex-col justify-between group cursor-pointer"
-                  >
-                    <div>
-                      {/* Photo Container with Category Badge & Status Pill */}
-                      <div className="relative aspect-4/3 sm:aspect-square w-full rounded-xl overflow-hidden bg-slate-100 border border-slate-100 mb-3">
-                        {photo ? (
-                          <img
-                            src={photo}
-                            alt={member.name}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                          />
-                        ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-[#0B2238] to-[#1c558c] flex items-center justify-center text-white text-2xl font-black">
-                            {member.name.slice(0, 2).toUpperCase()}
-                          </div>
-                        )}
-
-                        {/* Category Badge Pill (Top Right) */}
-                        <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1.5">
-                          <span
-                            className={`${categoryColor} text-white font-extrabold text-[10px] sm:text-xs uppercase tracking-wider px-2 py-0.5 rounded shadow-xs`}
-                          >
-                            {member.category} Card
-                          </span>
-                        </div>
-
-                        {/* Status Pill (Bottom Left or Right) */}
-                        <div className="absolute bottom-2.5 left-2.5">
-                          {member.status === "Active" ? (
-                            <span className="bg-white/95 backdrop-blur-xs text-emerald-700 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 shadow-2xs">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                              <span>Active</span>
-                            </span>
-                          ) : member.status === "Pending" ? (
-                            <span className="bg-white/95 backdrop-blur-xs text-amber-700 border border-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 shadow-2xs">
-                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                              <span>Pending</span>
-                            </span>
-                          ) : (
-                            <span className="bg-white/95 backdrop-blur-xs text-slate-600 border border-slate-200 text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 shadow-2xs">
-                              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-                              <span>Expired</span>
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Name & ID */}
-                      <h4 className="text-base font-bold text-[#0B2238] group-hover:text-[#1c558c] transition-colors leading-tight">
-                        {member.name}
-                      </h4>
-                      <p className="text-xs text-slate-500 font-medium mt-0.5">
-                        Member ID: <span className="text-slate-700 font-semibold">{member.id}</span>
-                      </p>
-
-                      {/* Role & Location */}
-                      <div className="space-y-1 mt-2.5 text-xs text-slate-600">
-                        <div className="flex items-center gap-1.5">
-                          <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="font-medium truncate">{member.type}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <MapPin className="w-3.5 h-3.5 text-[#f97316] shrink-0" />
-                          <span className="truncate">
-                            {member.district}, {member.state}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* View Profile Link */}
-                    <div className="pt-3.5 border-t border-slate-100 mt-4">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedMember(member);
-                        }}
-                        className="text-xs font-bold text-[#071527] group-hover:text-[#1c558c] inline-flex items-center gap-1 transition-colors cursor-pointer"
-                      >
-                        <span>View Profile</span>
-                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            {paginatedMembers.length === 0 ? (
+              <DirectoryNotice
+                loading={loading}
+                failed={failed}
+                filtered={allMembers.length > 0}
+                empty="No member has chosen to be listed yet."
+              />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                {paginatedMembers.map((member) => (
+                  <PersonCard key={member.id} person={member} onOpen={() => setSelectedMember(member)} />
+                ))}
+              </div>
+            )}
 
             {/* Pagination Controls */}
             {totalPages > 1 && (
@@ -705,15 +436,7 @@ export function MembersDirectoryTab({
       </section>
 
       {/* Profile Detail Modal */}
-      {selectedMember && (
-        <ProfileDetailModal
-          profile={{
-            type: "member",
-            data: selectedMember,
-          }}
-          onClose={() => setSelectedMember(null)}
-        />
-      )}
+      {selectedMember && <PersonDetails person={selectedMember} onClose={() => setSelectedMember(null)} />}
 
       {/* Verification Modal */}
     </div>

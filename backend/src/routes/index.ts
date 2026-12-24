@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { Router } from "express";
 import { donationRouter } from "./donationRoutes.js";
 import { memberRouter } from "./memberRoutes.js";
+import { communityRouter } from "./communityRoutes.js";
 import { patientRouter } from "./patientRoutes.js";
 import { applicationRouter } from "./applicationRoutes.js";
 import { verificationRouter } from "./verificationRoutes.js";
@@ -73,6 +74,7 @@ apiRouter.get("/health", (_req, res) => {
 // Primary Resources
 apiRouter.use("/donations", donationRouter);
 apiRouter.use("/members", memberRouter);
+apiRouter.use("/community", communityRouter);
 apiRouter.use("/patients", patientRouter);
 apiRouter.use("/applications", applicationRouter);
 apiRouter.use("/verify", verificationRouter);

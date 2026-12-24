@@ -29,7 +29,16 @@ import {
   signMemberSession,
   signPhoneProof, readDonorSession, signDonorSession } from "../utils/memberSession.js";
 import { invalidateCache } from "../middlewares/cache.js";
-import { syncToCommunityDirectory } from "../services/directorySyncService.js";
+import {
+  accountRecords,
+  accountVisibility,
+  donationPersonName,
+  findAccount,
+  isOrganisationMember,
+  maskName,
+  memberVisibility,
+  ownsAccount,
+} from "../services/accountService.js";
 import { projectMember, maskPhone, maskEmail } from "../utils/piiFilter.js";
 import { getActor, logAudit } from "../services/auditService.js";
 import { escapeRegex, maskPan } from "../utils/escapeRegex.js";
@@ -219,25 +228,6 @@ export async function registerMember(req: Request, res: Response): Promise<void>
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
-    // Synchronize into community directory spotlight
-    const displayName = consentDisplay === "anonymous" ? "Anonymous Supporter" : memberName;
-    syncToCommunityDirectory({
-      id: `dir-mem-${memberNo}`,
-      name: displayName,
-      role: `${catKey} Member`,
-      type: "member",
-      location: `${district}, ${state}`,
-      avatar: photoUrl || "",
-      category: `${catKey} Card`,
-      bio: `ISLAH Community Member (${catKey} Tier)`,
-      isPublicConsent,
-      memberNo,
-      receiptNo,
-      certificateNo: memberCertNo,
-      email: member.email,
-      phone: member.phone,
-    }).catch((e) => console.warn("Member directory sync warning:", e));
-
     // Dispatch welcome / membership card email
     if (member.email) {
       sendMembershipCardEmail(member.email, {
@@ -251,6 +241,7 @@ export async function registerMember(req: Request, res: Response): Promise<void>
     }
 
     invalidateCache("members");
+    invalidateCache("community");
 
     res.status(201).json({
       success: true,
@@ -474,9 +465,22 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
         })),
     ];
 
+    // Name and visibility the signed-in person may change themselves; an organisation's name only the office can.
+    const own = access.staff ? null : await accountRecords(req);
+    const accountName = own?.member?.name || own?.donations.map(donationPersonName).find(Boolean);
+    const account =
+      own && accountName
+        ? {
+            name: accountName,
+            visibility: accountVisibility(own),
+            canRename: !(own.member && isOrganisationMember(own.member)),
+          }
+        : null;
+
     res.json({
       success: true,
       data: {
+        account,
         member: member
           ? {
             id: member.memberNo,
@@ -569,8 +573,8 @@ export async function listMembers(req: Request, res: Response): Promise<void> {
         query.validTill = { $gte: new Date() };
       }
       // Protect member privacy: only show members who agreed to directory listing
-      query.isPublicConsent = { $ne: false };
       query.consentDisplay = { $nin: ["private", "no"] };
+      query.$and = [{ $or: [{ consentDisplay: "anonymous" }, { isPublicConsent: { $ne: false } }] }];
     } else {
       // Admin filter
       if (status && status !== "All") query.status = status;
@@ -596,12 +600,14 @@ export async function listMembers(req: Request, res: Response): Promise<void> {
     const canViewPii = isAdmin && (user?.permissionsSet?.has("*") || user?.permissionsSet?.has("membership.member:view_pii"));
 
     const safeMembers = members.map((m) => {
-      const isAnon = m.consentDisplay === "anonymous";
+      if (!isAdmin && m.consentDisplay === "anonymous") {
+        return { _id: undefined, name: "Anonymous Supporter", category: m.category, status: m.status, consentDisplay: "anonymous" };
+      }
       return {
         _id: m._id,
         id: m.memberNo,
         memberNo: m.memberNo,
-        name: !isAdmin && isAnon ? "Anonymous Supporter" : m.name,
+        name: m.name,
         category: m.category,
         district: m.district,
         state: m.state,
@@ -609,14 +615,12 @@ export async function listMembers(req: Request, res: Response): Promise<void> {
         annualFee: m.annualFee,
         validTill: m.validTill.toISOString().split("T")[0],
         joined: m.validFrom.toISOString().split("T")[0],
-        phone: canViewPii ? m.phone : (m.phone ? maskPhone(m.phone) : "Private"),
+        phone: canViewPii ? m.phone : isAdmin ? maskPhone(m.phone) : undefined,
         email: canViewPii ? m.email : (isAdmin ? maskEmail(m.email) : undefined),
-        receiptNo: m.receiptNo,
-        certificateNo: m.certificateNo,
-        consentDisplay: m.consentDisplay || "public",
-        isPublicConsent: m.isPublicConsent !== false,
-        // Staff only: whether the member has set a password for My Account.
-        ...(isAdmin ? { hasLoginPassword: Boolean(m.passwordSetAt) } : {}),
+        consentDisplay: memberVisibility(m),
+        isPublicConsent: memberVisibility(m) !== "private",
+        // Staff only, with whether the member has set a password for My Account.
+        ...(isAdmin ? { receiptNo: m.receiptNo, certificateNo: m.certificateNo, hasLoginPassword: Boolean(m.passwordSetAt) } : {}),
       };
     });
 
@@ -647,36 +651,27 @@ export async function toggleMemberVisibility(req: Request, res: Response): Promi
       return;
     }
 
-    const nextConsent = member.isPublicConsent === false ? true : false;
-    member.isPublicConsent = nextConsent;
-    if (nextConsent) {
-      if (member.consentDisplay === "private" || member.consentDisplay === "no") {
-        member.consentDisplay = "public";
-      }
+    // Hiding remembers what the member had chosen, so showing them again restores "anonymous" too.
+    const memberVisibilityBefore = memberVisibility(member);
+    const hiding = memberVisibilityBefore !== "private";
+    const before = member.metadata?.displayBeforeHidden;
+    // "Private" chosen by the member is theirs to change; staff may only undo their own hiding.
+    if (!hiding && !before && ["private", "no"].includes(String(member.consentDisplay || "").toLowerCase())) {
+      res.status(409).json({
+        success: false,
+        message: "This member chose to stay private. They can change it themselves in My Account.",
+      });
+      return;
     }
+    member.consentDisplay = hiding ? "private" : before === "anonymous" ? "anonymous" : "public";
+    const nextConsent = !hiding;
+    member.isPublicConsent = nextConsent;
+    member.metadata = { ...(member.metadata || {}), displayBeforeHidden: hiding ? memberVisibilityBefore : undefined };
+    member.markModified("metadata");
     await member.save();
 
-    // Synchronize toggle with community directory spotlight
-    const displayName = member.consentDisplay === "anonymous" ? "Anonymous Supporter" : member.name;
-    await syncToCommunityDirectory({
-      id: `dir-mem-${member.memberNo}`,
-      name: displayName,
-      role: `${member.category} Member`,
-      type: "member",
-      location: `${member.district}, ${member.state}`,
-      avatar: member.photoUrl || "",
-      category: `${member.category} Card`,
-      bio: `ISLAH Community Member (${member.category} Tier)`,
-      isPublicConsent: nextConsent,
-      memberNo: member.memberNo,
-      receiptNo: member.receiptNo,
-      certificateNo: member.certificateNo,
-      email: member.email,
-      phone: member.phone,
-    });
-
     invalidateCache("members");
-    invalidateCache("settings");
+    invalidateCache("community");
 
     res.json({
       success: true,
@@ -711,6 +706,26 @@ export async function checkExistingMembership(req: Request, res: Response): Prom
   } catch (error) {
     console.error("checkExistingMembership error:", error);
     res.status(500).json({ success: false, message: "Could not check membership right now." });
+  }
+}
+
+/**
+ * Donation and membership forms: { phone, email } → whether this person already has an account, and
+ * under which name. The name comes masked; only its signed-in owner gets it in full.
+ */
+export async function lookupAccount(req: Request, res: Response): Promise<void> {
+  try {
+    const { phone, email } = req.body || {};
+    const account = await findAccount({ phone, email });
+    if (!account) {
+      res.json({ success: true, known: false });
+      return;
+    }
+    const owner = ownsAccount(req, account, { phone, email });
+    res.json({ success: true, known: true, owner, name: owner ? account.name : maskName(account.name) });
+  } catch (error) {
+    console.error("lookupAccount error:", error);
+    res.status(500).json({ success: false, message: "Could not check this number right now." });
   }
 }
 
@@ -936,25 +951,7 @@ export async function renewMember(req: Request, res: Response): Promise<void> {
 
     await member.save();
 
-    // Auto-sync directory
-    syncToCommunityDirectory({
-      id: `dir-mem-${member.memberNo}`,
-      name: member.consentDisplay === "anonymous" ? "Anonymous Supporter" : member.name,
-      role: `${member.category} Member`,
-      type: "member",
-      location: [member.district, member.state].filter(Boolean).join(", ") || "Darbhanga, Bihar",
-      avatar: member.photoUrl || "",
-      category: `${member.category} Card`,
-      bio: `ISLAH Community Member (${member.category} Tier)`,
-      isPublicConsent: member.isPublicConsent !== false,
-      memberNo: member.memberNo,
-      receiptNo: renewalReceiptNo,
-      certificateNo: member.certificateNo || `CERT-${member.memberNo}`,
-      email: member.email,
-      phone: member.phone,
-    }).catch((err) =>
-      console.warn("Directory sync warning during renewal:", err)
-    );
+    invalidateCache("community");
 
     // Update Verification Record
     await recordRenewalVerification(member, renewalReceiptNo, totalFee);

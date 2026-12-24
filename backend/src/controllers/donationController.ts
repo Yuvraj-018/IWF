@@ -22,7 +22,9 @@ import {
 import { checkSeparationOfDuties } from "../services/separationOfDuties.js";
 import { verifyToken } from "../utils/authUtils.js";
 import { sendReceiptEmail, sendAdminInboundNotificationEmail } from "../services/emailService.js";
-import { syncToCommunityDirectory } from "../services/directorySyncService.js";
+import { invalidateCache } from "../middlewares/cache.js";
+import { COUNTED_DONATIONS, donationPersonName, donationVisibility } from "../services/accountService.js";
+import { groupDonationsByDonor } from "../services/communityDirectoryService.js";
 import { generateReceiptPdfBuffer } from "../services/receiptPdfService.js";
 import { projectDonor } from "../utils/piiFilter.js";
 import { readPagination, paginationMeta } from "../utils/pagination.js";
@@ -203,22 +205,7 @@ export async function createDonation(req: Request, res: Response): Promise<void>
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
-    // Synchronize into community directory spotlight
-    syncToCommunityDirectory({
-      id: `dir-donor-${receiptNo}`,
-      name: donorName,
-      role: `${financialType} Supporter`,
-      type: "donor",
-      location: [city, state].filter(Boolean).join(", ") || "India",
-      avatar: req.body.donorPhotoUrl || "",
-      category: financialType,
-      bio: `Supported ISLAH ${financialType} initiative.`,
-      isPublicConsent,
-      receiptNo,
-      certificateNo,
-      email: trimmedEmail,
-      phone: trimmedPhone,
-    }).catch((e) => console.warn("Donor directory sync warning:", e));
+    invalidateCache("community");
 
     // Dispatch Official 80G Donation Receipt Email with PDF Attachment (Async, Non-blocking)
     if (trimmedEmail) {
@@ -917,12 +904,11 @@ export async function listReceipts(req: Request, res: Response): Promise<void> {
 
 // ─── Donor directory (one row per donor, not per donation) ──────────────────
 
-const PLACEHOLDER_EMAILS = ["support@iwfindia.org", ""];
 const donorDirectoryCache = new Map<string, { at: number; body: unknown }>();
 const DONOR_CACHE_MS = 60_000;
 
 /**
- * Donors grouped by email (or phone when the email is a placeholder), with totals.
+ * Donors with totals: records with the same mobile number or email are one donor.
  * Contact details are masked unless the viewer can see finance records.
  * One aggregation with $facet for the page and the total; cached for a minute.
  */
@@ -942,72 +928,51 @@ export async function listDonors(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const match: Record<string, unknown> = {
-      paymentStatus: { $in: ["Success", "Partially Refunded"] },
-      approvalStatus: { $nin: ["submitted", "rejected"] },
-    };
-    if (search) {
-      const rx = { $regex: escapeRegex(search), $options: "i" };
-      match.$or = [{ donorName: rx }, { email: rx }, { city: rx }];
-    }
+    // One row per person (same mobile number or email), with everything they gave added up.
+    const donations: any[] = await Donation.find(COUNTED_DONATIONS)
+      .select("donorName donorType email phone city state amount createdAt isPublicConsent pan metadata.fullName metadata.recognition")
+      .lean();
+    const known = (v: unknown) => (v && v !== "Not Specified" ? String(v) : "");
+    const q = search.toLowerCase();
+    const donors = groupDonationsByDonor(donations)
+      .map((gifts) => {
+        const last = gifts[gifts.length - 1];
+        return {
+          key: String(gifts[0]._id),
+          donorName: donationPersonName(last) || last.donorName,
+          donorType: last.donorType,
+          email: last.email,
+          phone: last.phone,
+          city: known(last.city),
+          state: known(last.state),
+          totalAmount: gifts.reduce((sum, d) => sum + (Number(d.amount) || 0), 0),
+          donations: gifts.length,
+          firstDonationAt: gifts[0].createdAt,
+          lastDonationAt: last.createdAt,
+          publicConsent: gifts.some((d) => donationVisibility(d) === "public"),
+          hasPan: gifts.some((d) => Boolean(d.pan)),
+        };
+      })
+      .filter((d) => !consent || d.publicConsent)
+      .filter((d) => !q || [d.donorName, d.email, d.city].some((v) => String(v || "").toLowerCase().includes(q)))
+      .sort((a, b) =>
+        sort === "recent" ? +new Date(b.lastDonationAt) - +new Date(a.lastDonationAt) : b.totalAmount - a.totalAmount
+      );
 
-    const [result] = await Donation.aggregate([
-      { $match: match },
-      { $sort: { createdAt: -1 } },
-      {
-        $group: {
-          _id: {
-            $cond: [
-              { $in: [{ $toLower: { $ifNull: ["$email", ""] } }, PLACEHOLDER_EMAILS] },
-              { $concat: ["phone:", { $ifNull: ["$phone", "unknown"] }] },
-              { $toLower: "$email" },
-            ],
-          },
-          donorName: { $first: "$donorName" },
-          donorType: { $first: "$donorType" },
-          email: { $first: "$email" },
-          phone: { $first: "$phone" },
-          city: { $first: "$city" },
-          state: { $first: "$state" },
-          totalAmount: { $sum: "$amount" },
-          donations: { $sum: 1 },
-          firstDonationAt: { $last: "$createdAt" },
-          lastDonationAt: { $first: "$createdAt" },
-          publicConsent: { $max: { $ifNull: ["$isPublicConsent", false] } },
-          hasPan: { $max: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ["$pan", ""] } }, 0] }, true, false] } },
-        },
-      },
-      ...(consent ? [{ $match: { publicConsent: true } }] : []),
-      { $sort: sort === "recent" ? { lastDonationAt: -1 as const } : { totalAmount: -1 as const } },
-      {
-        $facet: {
-          rows: [{ $skip: paging.skip }, { $limit: paging.limit }],
-          meta: [{ $group: { _id: null, total: { $sum: 1 }, amount: { $sum: "$totalAmount" }, repeat: { $sum: { $cond: [{ $gt: ["$donations", 1] }, 1, 0] } } } }],
-        },
-      },
-    ]).allowDiskUse(true);
-
-    const meta = result?.meta?.[0] || { total: 0, amount: 0, repeat: 0 };
-    const data = (result?.rows || []).map((d: any) => ({
-      key: String(d._id),
-      donorName: d.donorName,
-      donorType: d.donorType,
+    const data = donors.slice(paging.skip, paging.skip + paging.limit).map((d) => ({
+      ...d,
       email: canSeeContact ? d.email : maskEmail(d.email),
       phone: canSeeContact ? d.phone : maskPhone(d.phone),
-      city: d.city && d.city !== "Not Specified" ? d.city : "",
-      state: d.state && d.state !== "Not Specified" ? d.state : "",
-      totalAmount: d.totalAmount,
-      donations: d.donations,
-      firstDonationAt: d.firstDonationAt,
-      lastDonationAt: d.lastDonationAt,
-      publicConsent: d.publicConsent,
-      hasPan: d.hasPan,
     }));
     const body = {
       success: true,
       data,
-      summary: { donors: meta.total, totalAmount: meta.amount, repeatDonors: meta.repeat },
-      pagination: paginationMeta(paging as any, meta.total),
+      summary: {
+        donors: donors.length,
+        totalAmount: donors.reduce((sum, d) => sum + d.totalAmount, 0),
+        repeatDonors: donors.filter((d) => d.donations > 1).length,
+      },
+      pagination: paginationMeta(paging as any, donors.length),
     };
     donorDirectoryCache.set(cacheKey, { at: Date.now(), body });
     if (donorDirectoryCache.size > 200) donorDirectoryCache.clear();

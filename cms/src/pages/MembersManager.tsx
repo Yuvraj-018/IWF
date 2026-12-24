@@ -2,6 +2,7 @@ import ReorderButtons, { moveItem } from "../components/common/ReorderButtons";
 import { useState, useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import { api } from "../services/api";
+import { getClientUrl } from "../services/config";
 import Pagination from "../components/common/Pagination";
 import { usePagedList } from "../hooks/usePagedList";
 import { useAuth } from "../context/AuthContext";
@@ -49,7 +50,28 @@ export interface DirectoryItem {
   organization?: string;
   avatar?: string;
   isPublicConsent: boolean;
+  /** Set on cards the website once copied from a payment; the live list replaces them. */
+  memberNo?: string;
+  receiptNo?: string;
 }
+
+/** A member or donor on the website, worked out from the membership and donation records. */
+interface LivePerson {
+  id: string;
+  name: string;
+  roles: string[];
+  anonymous?: boolean;
+  organisation?: boolean;
+  location?: string;
+  avatar?: string;
+  manual?: boolean;
+  hidden?: boolean;
+  totalDonated?: number;
+  member?: { memberNo?: string; category: string };
+  donor?: { donations: number; level?: string };
+}
+
+const isCopied = (item: DirectoryItem) => Boolean(item.memberNo || item.receiptNo);
 
 export type ManagerTab = "ledger" | "categories" | "cards" | "renewals" | "directory";
 
@@ -60,6 +82,8 @@ export default function MembersManager() {
 
   // ── Directory State (Loaded live from DB community_directory) ──
   const [spotlight, setSpotlight] = useState<DirectoryItem[]>([]);
+  const [livePeople, setLivePeople] = useState<LivePerson[]>([]);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [directoryLoading, setDirectoryLoading] = useState(true);
   const [directorySaving, setDirectorySaving] = useState(false);
   const [directoryFilter, setDirectoryFilter] = useState<"all" | "member" | "donor" | "partner" | "volunteer">("all");
@@ -129,10 +153,12 @@ export default function MembersManager() {
   const loadDirectory = async (force = false) => {
     setDirectoryLoading(true);
     try {
-      const res = await api.getSettings({ force });
+      const [res, live] = await Promise.all([api.getSettings({ force }), api.getCommunityDirectory()]);
       if (res.success && res.data?.community_directory?.spotlight) {
         setSpotlight(res.data.community_directory.spotlight);
       }
+      if (live.success) setLivePeople((live.data || []).filter((p: LivePerson) => !p.manual));
+      else toast.error(live.message || "Could not load the members and donors on the website.");
     } catch (e) {
       console.error(e);
     } finally {
@@ -171,7 +197,7 @@ export default function MembersManager() {
       const res = await api.updateSetting("community_directory", { spotlight: updated });
       if (res.success) {
         setSpotlight(updated);
-        toast.success("Community directory updated live on /community!");
+        toast.success("Saved. The website updates within a minute.");
       } else {
         toast.error("Failed to update directory.");
       }
@@ -203,13 +229,27 @@ export default function MembersManager() {
     }
   };
 
+  const handleToggleHidden = async (person: LivePerson) => {
+    setTogglingId(person.id);
+    try {
+      const res = await api.setDirectoryHidden(person.id, !person.hidden);
+      if (!res.success) throw new Error(res.message);
+      setLivePeople((prev) => prev.map((p) => (p.id === person.id ? { ...p, hidden: !person.hidden } : p)));
+      toast.success(res.message);
+    } catch (e: any) {
+      toast.error(e.message || "Could not save. Please try again.");
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   const handleOpenAddDirectory = () => {
     setModalMode("add");
     setModalFormData({
       id: `dir-${Date.now()}`,
       name: "",
       role: "",
-      type: directoryFilter === "all" ? "member" : (directoryFilter as any),
+      type: directoryFilter === "volunteer" ? "volunteer" : "partner",
       location: "",
       category: "",
       bio: "",
@@ -319,7 +359,18 @@ export default function MembersManager() {
     return "bg-slate-100 text-slate-700 border-slate-200";
   };
 
-  const filteredSpotlight = spotlight.filter((item) => {
+  // Cards copied from payments stay saved (they may note who was hidden) but are not edited here.
+  const manualCards = spotlight.filter((item) => !isCopied(item));
+  const filteredLive = livePeople.filter((p) => {
+    const matchesFilter = directoryFilter === "all" || p.roles.includes(directoryFilter);
+    const q = directorySearch.trim().toLowerCase();
+    return (
+      matchesFilter &&
+      (!q || [p.name, p.location, p.member?.memberNo].some((v) => v?.toLowerCase().includes(q)))
+    );
+  });
+  const livePaged = usePagedList(filteredLive, 12, `${directoryFilter}|${directorySearch}`);
+  const filteredSpotlight = manualCards.filter((item) => {
     const matchesFilter =
       directoryFilter === "all"
         ? true
@@ -362,12 +413,12 @@ export default function MembersManager() {
           <p className="text-xs text-slate-500 mt-1">
             Official cardholders, tier categories, digital ID credentials, and public cards on{" "}
             <a
-              href="https://iwf-delta.vercel.app/community"
+              href={`${getClientUrl()}/about/community`}
               target="_blank"
               rel="noreferrer"
               className="text-orange-600 font-bold hover:underline inline-flex items-center gap-1"
             >
-              /community <ExternalLink className="w-3 h-3" />
+              View on website <ExternalLink className="w-3 h-3" />
             </a>
           </p>
         </div>
@@ -417,7 +468,7 @@ export default function MembersManager() {
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Public Directory ({spotlight.length})</span>
+            <span>Public Directory ({livePeople.filter((p) => !p.hidden).length + manualCards.filter((m) => m.isPublicConsent).length})</span>
           </button>
         </div>
       </div>
@@ -742,7 +793,7 @@ export default function MembersManager() {
       {/* ═══════════ TAB 4: COMMUNITY DIRECTORY SPOTLIGHT ═══════════ */}
       {managerTab === "directory" && (
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white border border-slate-200/90 p-3 rounded-2xl shadow-2xs">
+          <div className="flex flex-col 2xl:flex-row items-stretch 2xl:items-center justify-between gap-3 bg-white border border-slate-200/90 p-3 rounded-2xl shadow-2xs">
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
               {(
                 [
@@ -767,8 +818,8 @@ export default function MembersManager() {
               ))}
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="relative shrink-0 w-full sm:w-56">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <div className="relative w-full sm:w-56">
                 <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
@@ -781,13 +832,80 @@ export default function MembersManager() {
               {can("cms.settings:edit") && (
                 <button
                   onClick={handleOpenAddDirectory}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-bold transition shrink-0 cursor-pointer shadow-xs"
+                  className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-bold transition shrink-0 cursor-pointer shadow-xs"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Add Profile</span>
+                  <span>Add partner or volunteer</span>
                 </button>
               )}
             </div>
+          </div>
+
+          {!directoryLoading && (directoryFilter === "all" || directoryFilter === "member" || directoryFilter === "donor") && (
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-2xs overflow-hidden">
+              <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100">
+                <h3 className="text-sm font-bold text-[#071527]">Members and donors</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  This list comes from the membership and donation records. People who chose “Private” are not in it. They can
+                  change their name and choice in My Account.
+                </p>
+              </div>
+              {filteredLive.length === 0 ? (
+                <p className="p-8 text-center text-xs text-slate-500">No member or donor to show.</p>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {livePaged.pageItems.map((p) => (
+                    <li key={p.id} className="px-4 sm:px-5 py-3 flex items-center gap-3">
+                      {p.avatar ? (
+                        <img src={p.avatar} alt="" className="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0" />
+                      ) : (
+                        <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-bold shrink-0">
+                          {p.anonymous ? "–" : p.name.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="text-sm font-bold text-[#071527] break-words">{p.name}</span>
+                          {p.roles.map((r) => (
+                            <span key={r} className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold capitalize">
+                              {r}
+                            </span>
+                          ))}
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {[
+                            p.member?.memberNo,
+                            p.donor && `${p.donor.donations} donation${p.donor.donations === 1 ? "" : "s"}`,
+                            p.donor && p.totalDonated ? `₹${p.totalDonated.toLocaleString("en-IN")}` : "",
+                            p.location,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      </div>
+                      <span className={`hidden sm:inline text-xs font-semibold ${p.hidden ? "text-slate-500" : "text-emerald-700"}`}>
+                        {p.hidden ? "Hidden" : "On website"}
+                      </span>
+                      {can("membership.member:edit") && (
+                        <button
+                          onClick={() => handleToggleHidden(p)}
+                          disabled={togglingId === p.id}
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer disabled:opacity-50 shrink-0"
+                        >
+                          {p.hidden ? "Show" : "Hide"}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Pagination page={livePaged.page} pages={livePaged.pages} total={livePaged.total} limit={livePaged.limit} onPageChange={livePaged.setPage} className="px-5 pb-4" />
+            </div>
+          )}
+
+          <div className="pt-1">
+            <h3 className="text-sm font-bold text-[#071527]">Added by hand</h3>
+            <p className="text-xs text-slate-500 mt-0.5">Partners, volunteers and mentors. Add, edit or remove them here.</p>
           </div>
 
           {directoryLoading ? (
@@ -806,7 +924,7 @@ export default function MembersManager() {
             </div>
           ) : filteredSpotlight.length === 0 ? (
             <div className="p-12 text-center bg-white border border-slate-200 rounded-2xl text-slate-500 text-xs shadow-2xs">
-              No directory profiles found. Click "Add Profile" to feature a member, donor, partner, or volunteer!
+              No partner or volunteer added yet.
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -853,12 +971,12 @@ export default function MembersManager() {
                     <div className="text-[11px] font-semibold text-slate-500 mt-0.5">{item.role}</div>
 
                     <div className="text-xs text-slate-600 mt-2 font-normal line-clamp-2">
-                      {item.bio || "Active community contributor"}
+                      {item.bio}
                     </div>
 
                     <div className="mt-2 text-[10px] text-slate-400 flex items-center gap-1 font-medium">
-                      <span>📍</span>
-                      <span className="truncate">{item.location || "India"}</span>
+                      <MapPin className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{item.location || "No location"}</span>
                     </div>
                   </div>
 
@@ -873,12 +991,12 @@ export default function MembersManager() {
                           columns={4}
                           size="xs"
                           disabled={directorySaving}
-                          index={spotlight.findIndex((x) => x.id === item.id)}
-                          count={spotlight.length}
+                          index={manualCards.findIndex((x) => x.id === item.id)}
+                          count={manualCards.length}
                           onMove={(d) => {
-                            const from = spotlight.findIndex((x) => x.id === item.id);
-                            const next = moveItem(spotlight, from, d);
-                            if (next !== spotlight) void persistDirectory(next);
+                            const from = manualCards.findIndex((x) => x.id === item.id);
+                            const next = moveItem(manualCards, from, d);
+                            if (next !== manualCards) void persistDirectory([...next, ...spotlight.filter(isCopied)]);
                           }}
                         />
                       )}
@@ -1110,7 +1228,7 @@ export default function MembersManager() {
             <div className="p-5 pb-4 border-b border-slate-200 flex items-center justify-between shrink-0">
               <h3 className="text-sm font-extrabold text-[#071527] flex items-center gap-2">
                 <Users className="w-4 h-4 text-orange-500" />
-                <span>{modalMode === "add" ? "Add Directory Profile" : "Edit Directory Profile"}</span>
+                <span>{modalMode === "add" ? "Add partner or volunteer" : "Edit profile"}</span>
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -1133,8 +1251,9 @@ export default function MembersManager() {
                       onChange={(e) => setModalFormData({ ...modalFormData, type: e.target.value as any })}
                       className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-orange-500"
                     >
-                      <option value="member">Member</option>
-                      <option value="donor">Donor</option>
+                      {/* Members and donors come from the records; these stay only for cards already saved that way. */}
+                      {modalFormData.type === "member" && <option value="member">Member</option>}
+                      {modalFormData.type === "donor" && <option value="donor">Donor</option>}
                       <option value="partner">Partner &amp; Sponsor</option>
                       <option value="volunteer">Volunteer</option>
                       <option value="mentor">Mentor</option>

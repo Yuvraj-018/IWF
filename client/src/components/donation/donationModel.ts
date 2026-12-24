@@ -42,7 +42,6 @@ export interface DonationValues {
   comments: string;
   // 06 — Recognition
   recognition: RecognitionPreference | "";
-  displayName: string;
   displayOrgName: string;
   logoAuthorised: boolean;
   // 07 — Declarations

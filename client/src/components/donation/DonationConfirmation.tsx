@@ -40,6 +40,8 @@ export interface DonationOutcome {
   /** Issued by the backend with the receipt (CERT-YYYY-XXXXX). */
   certificateNo?: string;
   reason?: string;
+  /** Name saved by the server: the account's name when the donor already has one. */
+  donorName?: string;
 }
 
 const fmtINR = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -178,7 +180,7 @@ function DonationSuccess({
   const paidAt = outcome.paidAt ?? new Date();
   const amount = Number(v.amount) || 0;
   const tier = donorTierFor(amount);
-  const donor = donorDisplayName(v);
+  const donor = outcome.donorName || donorDisplayName(v);
   const tax = v.documentation === "tax";
   const recordsReady = Boolean(outcome.receiptNo);
   const logo = useLogoDataUrl();

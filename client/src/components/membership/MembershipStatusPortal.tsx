@@ -73,7 +73,7 @@ import {
 } from "@/components/forms/formFields";
 import { MemberCardViewer, formatCardValidity } from "./MemberCard";
 import { downloadReceiptPdf, type ReceiptData } from "./membershipReceipt";
-import { MemberAccountTab, MemberInvolvementTab, MemberQuickActions } from "./MemberAccountPanel";
+import { AccountIdentityCard, MemberAccountTab, MemberInvolvementTab, MemberQuickActions } from "./MemberAccountPanel";
 
 // ============================================================================
 // Types
@@ -195,7 +195,7 @@ export function MembershipStatusPortal() {
           // A donor without membership: show their donations and receipts.
           const latest = gifts[0];
           setDonorView({
-            name: latest.donorName || "Supporter",
+            name: suppData?.account?.name || latest.donorName || "Supporter",
             phone: latest.phone || "",
             email: latest.email || "",
             countryCode: "+91",
@@ -408,7 +408,6 @@ export function MembershipStatusPortal() {
         e.customYears = `Enter a number of years between 3 and ${MAX_SPECIFIED_YEARS}.`;
     }
     if (editingContact) {
-      if (contact.name.trim().length < 3) e.name = "Enter the full name.";
       if (!isValidPhone(contact.countryCode, contact.phone))
         e.phone = phoneError(contact.countryCode, contact.phone) ?? "Enter a valid mobile number.";
       if (!EMAIL_RE.test(contact.email.trim())) e.email = "Enter a valid email address.";
@@ -598,6 +597,11 @@ export function MembershipStatusPortal() {
           </h4>
           <DonationReceipts donations={gifts} person={donorView} />
         </div>
+        {supporterData?.account && (
+          <div className="max-w-xl">
+            <AccountIdentityCard account={supporterData.account} onUpdated={() => fetchMember("me", true)} />
+          </div>
+        )}
         <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
           <a href="/donate" className="px-4 py-2 rounded-xl bg-[#f97316] hover:bg-orange-600 text-white text-xs font-bold">
             Donate again
@@ -953,7 +957,11 @@ export function MembershipStatusPortal() {
 
       {activeTab === "account" && supporterData?.member && (
         <div className="pt-2">
-          <MemberAccountTab member={supporterData.member as any} onUpdated={() => fetchMember(member.id, true)} />
+          <MemberAccountTab
+            member={supporterData.member as any}
+            identity={supporterData.account}
+            onUpdated={() => fetchMember(member.id, true)}
+          />
         </div>
       )}
 
@@ -1335,26 +1343,11 @@ export function MembershipStatusPortal() {
                   </dl>
                 ) : (
                   <div className="grid sm:grid-cols-2 gap-x-4 gap-y-3.5">
-                    <Field
-                      name="name"
-                      label={member.isOrganisation ? "Organisation Name" : "Full Name"}
-                      required
-                      error={errors.name}
-                      className="sm:col-span-2"
-                    >
-                      <input
-                        type="text"
-                        value={contact.name}
-                        onKeyDown={member.isOrganisation ? undefined : blockNumbersOnKeyDown}
-                        onChange={(e) =>
-                          setC(
-                            "name",
-                            member.isOrganisation ? e.target.value : sanitizeName(e.target.value),
-                          )
-                        }
-                        className={inputClass(Boolean(errors.name))}
-                      />
-                    </Field>
+                    <p className="sm:col-span-2 text-xs text-slate-600">
+                      {member.isOrganisation
+                        ? "To change the organisation's name, please contact the office."
+                        : "Your name can be changed in the My Details tab."}
+                    </p>
                     <Field
                       name="phone"
                       label="Mobile / WhatsApp Number"

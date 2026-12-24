@@ -196,7 +196,16 @@ export async function checkMemberStatus(
   );
 }
 
+export interface PersonAccount {
+  name: string;
+  visibility: Visibility | "mixed";
+  /** False for organisations: the office changes their name. */
+  canRename: boolean;
+}
+
 export interface SupporterProfileData {
+  /** Name and visibility the signed-in person can change. */
+  account?: PersonAccount | null;
   member: {
     id: string;
     memberNo: string;
@@ -312,6 +321,23 @@ export async function checkExistingMembership(
   });
 }
 
+/** The account a mobile number or email belongs to. The name is masked unless its owner is signed in. */
+export interface AccountLookup {
+  name: string;
+  owner: boolean;
+}
+
+export async function lookupAccount(
+  phone: string,
+  email: string
+): Promise<{ success: boolean; known: boolean; owner?: boolean; name?: string }> {
+  return apiRequest("/members/account-lookup", {
+    method: "POST",
+    headers: memberHeaders(),
+    body: JSON.stringify({ phone, email }),
+  });
+}
+
 /** Sends an OTP to the registered mobile (and email) of the membership matching this ID, mobile or email. */
 export async function sendMemberOtp(identifier: string): Promise<OtpResponse> {
   return apiRequest<OtpResponse>("/members/send-otp", {
@@ -405,8 +431,12 @@ export interface MemberEditableDetails {
   pincode?: string;
   district?: string;
   state?: string;
-  isPublicConsent?: boolean;
+  name?: string;
+  visibility?: Visibility;
 }
+
+/** How a person appears on the community pages. */
+export type Visibility = "public" | "anonymous" | "private";
 
 export async function updateMyMemberDetails(details: MemberEditableDetails) {
   return apiRequest<{ success: boolean; message: string }>("/members/me", {

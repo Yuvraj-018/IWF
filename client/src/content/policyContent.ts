@@ -100,6 +100,20 @@ export const EXTENDED_POLICY_CONTENT: Record<ExtendedPolicySlug, PolicyData> = {
         body: "If you donate through our website, payment transactions are processed through secure third-party payment gateways. Islah Welfare Foundation does not store your banking, debit card, credit card, or payment credentials."
       },
       {
+        heading: "4A. Your Account Name and Community Listing",
+        body: [
+        "We keep one name for each person, linked to their mobile number and email address:",
+        "• The name given with your first donation or membership becomes your account name.",
+        "• Later forms use the same name when you enter that mobile number or email. If you are not signed in, only a part of the name is shown.",
+        "• You can change your name after signing in to My Account. The change applies to your membership and all your donations. A tax receipt keeps the name on the PAN.",
+        "On the donation and membership forms, and later in My Account, you choose how you appear on our community pages:",
+        "• Public: your name, photo or logo if provided, district and state, membership category and ID, recognition level, number of donations and supported areas may be shown.",
+        "• Anonymous: you are counted and listed as “Anonymous Supporter”, without your name, photo or place.",
+        "• Private: you are not listed or counted.",
+        "We do not show your mobile number, email address, postal address, PAN or donation amounts on the community pages."
+]
+      },
+      {
         heading: "5. Cookies",
         body: [
         "Our website may use cookies and similar technologies to:",
@@ -1436,6 +1450,15 @@ export const EXTENDED_POLICY_CONTENT: Record<ExtendedPolicySlug, PolicyData> = {
         body: "Donor information collected during donation form will be managed in accordance with the Foundation's Privacy Policy and Personal information will not be sold, rented, or disclosed to third parties except as required by law or with the donor's consent."
       },
       {
+        heading: "18A. Donor Name and Recognition",
+        body: [
+        "• Donations made with the same mobile number or email are recorded under one name. The name can be changed after signing in to My Account.",
+        "• Each donor chooses public, anonymous or private recognition. The choice can be changed at any time in My Account.",
+        "• The public donor list shows the total number of public donations and the recognition level reached by their total. It does not show donation amounts.",
+        "• A person who is both a donor and a member is shown in both lists, according to the choices made."
+]
+      },
+      {
         heading: "19. Limitation of Donor",
         body: [
         "Donor in Islah Welfare Foundation:",
@@ -2109,7 +2132,7 @@ export const EXTENDED_POLICY_CONTENT: Record<ExtendedPolicySlug, PolicyData> = {
       },
       {
         heading: "2. Data Privacy",
-        body: "Personal information collected during membership registration will be managed in accordance with the Foundation's Privacy Policy and applicable data protection laws."
+        body: "Personal information collected during membership registration will be managed in accordance with the Foundation's Privacy Policy and applicable data protection laws. A membership taken with a mobile number or email that already has a donation uses the same name; the name, and whether the member is listed publicly, anonymously or not at all, can be changed after signing in to My Account."
       },
       {
         heading: "3. Limitation of Membership",

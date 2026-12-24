@@ -3,6 +3,7 @@ import { Request, Response } from "express";
 import { SiteSetting } from "../models/SiteSetting.js";
 import { invalidateCache } from "../middlewares/cache.js";
 import { logAudit } from "../services/auditService.js";
+import { isCopiedCard } from "../services/communityDirectoryService.js";
 import { NewsEvent } from "../models/NewsEvent.js";
 import { Media } from "../models/Media.js";
 import { Publication } from "../models/Publication.js";
@@ -52,6 +53,17 @@ export async function getSettings(req: Request, res: Response): Promise<void> {
       key || category ? null : getLiveCounts().catch(() => null),
     ]);
 
+    // The community list also holds staff notes (who is hidden) and cards copied from payments. Visitors get
+    // the people from /community/directory, so here only the cards staff added and show.
+    if (!(req as any).adminUser) {
+      for (const item of settings as any[]) {
+        if (item.key !== "community_directory") continue;
+        item.data = {
+          spotlight: (item.data?.spotlight || []).filter((c: any) => !isCopiedCard(c) && c.isPublicConsent !== false),
+        };
+      }
+    }
+
     const settingsMap: Record<string, any> = {};
     for (const item of settings) {
       settingsMap[item.key] = item.data;
@@ -92,7 +104,8 @@ export async function updateSetting(req: Request, res: Response): Promise<void> 
       { key },
       {
         $set: {
-          data,
+          // Only the hand-made cards are edited here; the list of hidden people has its own switch.
+          ...(key === "community_directory" ? { "data.spotlight": data.spotlight || [] } : { data }),
           ...(category ? { category } : {}),
         },
       },
@@ -101,6 +114,7 @@ export async function updateSetting(req: Request, res: Response): Promise<void> 
 
     clearOrgProfileCache();
     invalidateCache("settings");
+    if (key === "community_directory") invalidateCache("community");
     await logAudit({
       req,
       action: "cms.settings:edit",

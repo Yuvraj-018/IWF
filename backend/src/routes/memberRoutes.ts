@@ -9,6 +9,7 @@ import {
   renewMember,
   toggleMemberVisibility,
   checkExistingMembership,
+  lookupAccount,
 } from "../controllers/memberController.js";
 import {
   clearMemberPassword,
@@ -17,7 +18,7 @@ import {
   setMemberPassword,
   updateMyMemberProfile,
 } from "../controllers/memberAccountController.js";
-import { memberLoginLimiter, membershipCheckLimiter, otpRateLimiter } from "../middlewares/rateLimiter.js";
+import { accountLookupLimiter, memberLoginLimiter, membershipCheckLimiter, otpRateLimiter } from "../middlewares/rateLimiter.js";
 import { cacheResponse } from "../middlewares/cache.js";
 import { authenticate, optionalAuthenticate, requirePermission } from "../middlewares/rbac.js";
 
@@ -39,6 +40,8 @@ memberRouter.get("/status/:memberNo", optionalAuthenticate, checkMemberStatus);
 memberRouter.post("/send-otp", otpRateLimiter, sendMemberOtp);
 // Membership form: stops an existing member from applying (and paying) for a second membership.
 memberRouter.post("/check-existing", membershipCheckLimiter, checkExistingMembership);
+// Donation and membership forms: one name per person (masked unless they are signed in).
+memberRouter.post("/account-lookup", accountLookupLimiter, lookupAccount);
 memberRouter.post("/verify-otp", verifyMemberOtp);
 
 // Member account (X-Member-Token from OTP or password sign-in)

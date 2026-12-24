@@ -31,6 +31,7 @@ import {
   type FieldErrors,
   type UploadedFile,
 } from "@/components/forms/formFields";
+import { LockedName, useAccountName } from "@/components/forms/accountName";
 import {
   COUNTRIES,
   EMAIL_RE,
@@ -116,7 +117,6 @@ const INITIAL: DonationValues = {
   hearAbout: "",
   comments: "",
   recognition: "",
-  displayName: "",
   displayOrgName: "",
   logoAuthorised: false,
   declAccurate: false,
@@ -181,7 +181,7 @@ function purposeLabel(v: DonationValues) {
 const TARGET_PROGRAMME = "A programme";
 const TARGET_PATIENT = "A specific patient";
 
-function validateStep(step: number, v: DonationValues, files: Files): FieldErrors {
+function validateStep(step: number, v: DonationValues, files: Files, nameKnown = false): FieldErrors {
   const e: FieldErrors = {};
   const need = (key: string, ok: boolean, msg: string) => {
     if (!ok && !e[key]) e[key] = msg;
@@ -219,7 +219,7 @@ function validateStep(step: number, v: DonationValues, files: Files): FieldError
     } else {
       need(
         "fullName",
-        v.fullName.trim().length >= 3,
+        nameKnown || v.fullName.trim().length >= 3,
         "Please enter the full name (at least 3 letters).",
       );
     }
@@ -305,6 +305,17 @@ export function DonationForm({
   const [paying, setPaying] = useState(false);
   const [payNotice, setPayNotice] = useState<{ tone: "error" | "info"; text: string } | null>(null);
   const [outcome, setOutcome] = useState<DonationOutcome | null>(null);
+  // A known mobile number or email brings its account's name with it.
+  const account = useAccountName(
+    {
+      phone: isValidPhone(v.countryCode, v.phone) ? v.phone : "",
+      email: EMAIL_RE.test(v.email.trim()) ? v.email.trim() : "",
+    },
+    !isOrg(v),
+  );
+  const donorNameShown = account?.name ?? donorDisplayName(v);
+  /** The name to fill in elsewhere: never a masked one. */
+  const donorNameFull = account ? (account.owner ? account.name : "") : donorDisplayName(v);
   const amountRef = useRef<HTMLInputElement>(null);
 
   const { patients: allPatients, loading: patientsLoading } = useAllPatients();
@@ -470,7 +481,7 @@ export function DonationForm({
       return;
     }
     for (let s = step; s < target; s++) {
-      const e = validateStep(s, v, files);
+      const e = validateStep(s, v, files, Boolean(account));
       if (Object.keys(e).length) {
         setStep(s);
         showErrors(e);
@@ -521,7 +532,7 @@ export function DonationForm({
 
   const runHandlePay = async () => {
     for (let s = 0; s < LAST; s++) {
-      const e = validateStep(s, v, files);
+      const e = validateStep(s, v, files, Boolean(account));
       if (Object.keys(e).length) {
         setStep(s);
         showErrors(e);
@@ -531,7 +542,8 @@ export function DonationForm({
 
     setPaying(true);
     setPayNotice(null);
-    const donorName = donorDisplayName(v);
+    // The server saves the account's name; a masked one is not sent.
+    const donorName = donorNameFull || undefined;
     const purpose = purposeLabel(v);
     const financialType = isSectorArea ? v.supportArea : "General Donation";
     const workAreaId = isSectorArea ? AREA_WORK_CODES[v.supportArea] : undefined;
@@ -630,7 +642,7 @@ export function DonationForm({
         razorpay_payment_id: payment.razorpay_payment_id,
         razorpay_signature: payment.razorpay_signature,
         donationData: {
-          donorName: tax ? v.legalName.trim() || donorName : donorName,
+          donorName: (tax && v.legalName.trim()) || donorName || "Supporter",
           donorType: org ? "Corporate" : "Individual",
           email: v.email.trim(),
           phone: v.phone,
@@ -662,7 +674,7 @@ export function DonationForm({
             purposeDetails: v.purposeDetails.trim(),
             patientName: v.patientSlug ? v.patientName : undefined,
             donorCategory: v.donorCategory,
-            fullName: org ? undefined : v.fullName.trim(),
+            fullName: org ? undefined : donorName,
             organisation: org
               ? {
                   name: v.orgName.trim(),
@@ -679,7 +691,6 @@ export function DonationForm({
             hearAbout: v.hearAbout,
             comments: v.comments.trim(),
             recognition: v.recognition,
-            displayName: v.recognition === "public" ? v.displayName.trim() || donorName : undefined,
             displayOrgName: v.recognition === "public" ? v.displayOrgName.trim() : undefined,
             recognitionLevel: tier.label,
             communicationConsent: v.optUpdates,
@@ -702,7 +713,14 @@ export function DonationForm({
         `ISLAH-DON-${paidAt.getFullYear()}-${payment.razorpay_payment_id.slice(-5).toUpperCase()}`;
       clearDraft();
       const certificateNo: string | undefined = res.entity?.certificateNo;
-      setOutcome({ ...base, status: "success", reference, receiptNo, certificateNo });
+      setOutcome({
+        ...base,
+        status: "success",
+        reference,
+        receiptNo,
+        certificateNo,
+        donorName: res.accountName || donorName,
+      });
       toast.success("Payment received. Thank you for supporting ISLAH!");
     } catch (err) {
       console.error("Donation verification error:", err);
@@ -1036,35 +1054,6 @@ export function DonationForm({
             ) : (
               <>
                 <Field
-                  name="fullName"
-                  label="Full Name"
-                  required
-                  error={err("fullName")}
-                  className="sm:col-span-2"
-                >
-                  {textInput("fullName", {
-                    placeholder: "Your full name",
-                    maxLength: 60,
-                    name: true,
-                  })}
-                </Field>
-                <Field name="email" label="Email Address" required error={err("email")}>
-                  {textInput("email", { type: "email", placeholder: "name@example.com" })}
-                </Field>
-                <Field
-                  name="photo"
-                  label="Photo"
-                  optional
-                  hint="Used only with your recognition choice."
-                >
-                  <FileUpload
-                    value={files.photo}
-                    onChange={(f) => setFile("photo", f)}
-                    accept="image/*"
-                    imageOnly
-                  />
-                </Field>
-                <Field
                   name="phone"
                   label="Mobile Number with Country Code"
                   required
@@ -1077,6 +1066,26 @@ export function DonationForm({
                     onChange={(p) => set("phone", p)}
                     hasError={Boolean(err("phone"))}
                   />
+                </Field>
+                <Field name="email" label="Email Address" required error={err("email")}>
+                  {textInput("email", { type: "email", placeholder: "name@example.com" })}
+                </Field>
+                <Field
+                  name="fullName"
+                  label="Full Name"
+                  required
+                  error={err("fullName")}
+                  className="sm:col-span-2"
+                >
+                  {account ? (
+                    <LockedName account={account} />
+                  ) : (
+                    textInput("fullName", {
+                      placeholder: "Your full name",
+                      maxLength: 60,
+                      name: true,
+                    })
+                  )}
                 </Field>
                 <Field
                   name="whatsapp"
@@ -1091,6 +1100,19 @@ export function DonationForm({
                     value={v.whatsapp}
                     onChange={(p) => set("whatsapp", p)}
                     hasError={Boolean(err("whatsapp"))}
+                  />
+                </Field>
+                <Field
+                  name="photo"
+                  label="Photo"
+                  optional
+                  hint="Used only with your recognition choice."
+                >
+                  <FileUpload
+                    value={files.photo}
+                    onChange={(f) => setFile("photo", f)}
+                    accept="image/*"
+                    imageOnly
                   />
                 </Field>
               </>
@@ -1203,7 +1225,7 @@ export function DonationForm({
               value={v.documentation}
               onChange={(x) => {
                 const changes: Partial<DonationValues> = { documentation: x };
-                if (x === "tax" && !v.legalName) changes.legalName = donorDisplayName(v);
+                if (x === "tax" && !v.legalName) changes.legalName = donorNameFull;
                 patch(changes);
               }}
               hasError={Boolean(err("documentation"))}
@@ -1316,24 +1338,13 @@ export function DonationForm({
               hasError={Boolean(err("recognition"))}
             />
           </Field>
-          {v.recognition === "public" && (
+          {org && v.recognition === "public" && (
             <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 space-y-3.5">
               <p className="text-xs font-semibold text-[#071527]">
                 Optional Public Listing Details
               </p>
               {grid(
                 <>
-                  <Field
-                    name="displayName"
-                    label="Preferred Display Name"
-                    optional
-                    hint="Leave blank to use your donor name."
-                  >
-                    {textInput("displayName", {
-                      placeholder: donorDisplayName(v) || "Name to display",
-                      maxLength: 80,
-                    })}
-                  </Field>
                   {org && (
                     <Field name="displayOrgName" label="Organisation Name" optional>
                       {textInput("displayOrgName", {
@@ -1465,7 +1476,7 @@ export function DonationForm({
       step: 1,
       title: "Donor",
       rows: [
-        ["Donor Name", donorDisplayName(v)],
+        ["Donor Name", donorNameShown],
         ["Donor Category", org ? "Organisation" : "Individual"],
         ["Donor Acknowledgement", tier.label],
         ["Receipt Email", v.email.trim()],
@@ -1491,7 +1502,7 @@ export function DonationForm({
       rows: [
         ["Recognition Preference", v.recognition ? RECOGNITION_LABEL[v.recognition] : ""],
         ...(v.recognition === "public"
-          ? ([["Display Name", v.displayName.trim() || donorDisplayName(v)]] as [string, string][])
+          ? ([["Name Shown", (org && v.displayOrgName.trim()) || donorNameShown]] as [string, string][])
           : []),
         ["Programme Updates", v.optUpdates ? "Yes" : "No"],
       ],

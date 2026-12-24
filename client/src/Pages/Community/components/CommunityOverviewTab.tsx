@@ -20,14 +20,22 @@ import {
 import landscapeVillageImg from "@/assets/community/landscape-village.jpg";
 import type { CommunityTab } from "./CommunitySelectiveBar";
 import type { RoleType } from "@/components/forms/RoleFormModal";
-import { useSiteSettings } from "@/hooks/useSiteSettings";
-import { useCommunityCounts } from "../useCommunityCounts";
+import type { CommunityPerson, CommunityRole } from "@/services/communityService";
+import { useCommunityDirectory } from "../useCommunityDirectory";
+import { DirectoryNotice, PersonCard, PersonDetails, matchesSearch } from "./PersonCard";
 
 /** A stat pill shows a real count, or just its label while there is none yet. */
-function StatCount({ value }: { value: number | null }) {
+function StatCount({ value }: { value?: number }) {
   if (!value) return null;
   return <span className="text-sm font-extrabold text-[#0B2238]">{value}</span>;
 }
+
+const FILTER_ROLES: Record<"members" | "donors" | "partners" | "volunteers", CommunityRole[]> = {
+  members: ["member"],
+  donors: ["donor"],
+  partners: ["partner"],
+  volunteers: ["volunteer", "mentor"],
+};
 
 interface CommunityOverviewTabProps {
   onSwitchTab: (tab: CommunityTab) => void;
@@ -38,91 +46,24 @@ export function CommunityOverviewTab({
   onSwitchTab,
   onOpenRoleModal,
 }: CommunityOverviewTabProps) {
-  const { communityDirectory } = useSiteSettings();
-  const counts = useCommunityCounts();
+  const { people, counts, loading, failed } = useCommunityDirectory();
+  const [selected, setSelected] = useState<CommunityPerson | null>(null);
   const [exploreFilter, setExploreFilter] = useState<"all" | "members" | "donors" | "partners" | "volunteers">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(0);
   const PAGE_SIZE = 8;
 
-  const dynamicCards = (communityDirectory || [])
-    .filter((d: any) => d.isPublicConsent !== false)
-    .map((d: any) => {
-      const isMember = d.type === "member";
-      const isDonor = d.type === "donor";
-      const isPartner = d.type === "partner";
-      const cardType: "member" | "donor" | "partner" | "volunteer" = isMember ? "member" : isDonor ? "donor" : isPartner ? "partner" : "volunteer";
-      return {
-        id: d.id,
-        type: cardType,
-        badgeText: isMember ? "Member" : isDonor ? "Donor" : isPartner ? "Partner" : "Volunteer",
-        badgeBg: isMember
-          ? "bg-[#e6f0fa] text-[#0f3b68] border border-[#cbe0f5]"
-          : isDonor
-          ? "bg-[#fef3d6] text-[#b45309] border border-[#fde68a]"
-          : isPartner
-          ? "bg-[#e1f0fa] text-[#1d6fad] border border-[#bae0fd]"
-          : "bg-[#f0ebf8] text-[#6c529e] border border-[#e2d5f5]",
-        BadgeIcon: isMember ? ShieldCheck : isDonor ? Heart : isPartner ? Building2 : GraduationCap,
-        name: d.name,
-        title: d.role,
-        location: d.location || "India",
-        image: d.avatar,
-        initials: d.name ? d.name.slice(0, 2).toUpperCase() : "IW",
-        isLogo: false,
-        logoType: undefined as string | undefined,
-        profileData: {
-          type: cardType,
-          data: {
-            id: d.id,
-            name: d.name,
-            category: d.category || "General",
-            profession: d.bio,
-            description: d.bio,
-            location: d.location,
-          },
-        },
-      };
-    });
-
-  // Only real people and organisations from the community directory (managed in the CMS).
-  const allCards = dynamicCards;
-
-  const filteredCards = allCards.filter((c) => {
-    if (exploreFilter === "members" && c.type !== "member") return false;
-    if (exploreFilter === "donors" && c.type !== "donor") return false;
-    if (exploreFilter === "partners" && c.type !== "partner") return false;
-    if (exploreFilter === "volunteers" && c.type !== "volunteer") return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      return (
-        c.name.toLowerCase().includes(q) ||
-        c.title.toLowerCase().includes(q) ||
-        c.location.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
+  const filteredCards = people.filter(
+    (p) =>
+      (exploreFilter === "all" || p.roles.some((r) => FILTER_ROLES[exploreFilter].includes(r))) &&
+      matchesSearch(p, searchQuery),
+  );
 
   const totalPages = Math.ceil(filteredCards.length / PAGE_SIZE) || 1;
   const paginatedCards = filteredCards.slice(
     currentPage * PAGE_SIZE,
     (currentPage + 1) * PAGE_SIZE
   );
-
-  const getCardSubtitle = (card: any) => {
-    const d = card.profileData?.data;
-    if (!d) return null;
-    if (card.type === "member") return (d as any).profession || `ID: ${(d as any).id || ""}`;
-    if (card.type === "donor") {
-      const causes = (d as any).causes;
-      if (Array.isArray(causes) && causes.length > 0) return causes.slice(0, 2).join(" • ");
-      return (d as any).amountLabel || ((d as any).sinceYear ? `Supporter since ${(d as any).sinceYear}` : null);
-    }
-    if (card.type === "partner") return (d as any).focusArea || ((d as any).sinceYear ? `Partner since ${(d as any).sinceYear}` : null);
-    if (card.type === "volunteer") return (d as any).domain || (d as any).bio || null;
-    return null;
-  };
 
   // Automatically reset to page 0 if filters or search changes
   useEffect(() => {
@@ -195,7 +136,7 @@ export function CommunityOverviewTab({
                     <Users className="w-3.5 h-3.5 text-[#0f3b68]" />
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <StatCount value={counts.members} />
+                    <StatCount value={counts?.members} />
                     <span className="text-xs text-slate-500 font-medium">Active Members</span>
                   </div>
                 </div>
@@ -239,7 +180,7 @@ export function CommunityOverviewTab({
                     <Heart className="w-3.5 h-3.5 text-[#d97706]" />
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <StatCount value={counts.donors} />
+                    <StatCount value={counts?.donors} />
                     <span className="text-xs text-slate-500 font-medium">Supporters</span>
                   </div>
                 </div>
@@ -283,7 +224,7 @@ export function CommunityOverviewTab({
                     <Building2 className="w-3.5 h-3.5 text-[#2563eb]" />
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <StatCount value={counts.partners} />
+                    <StatCount value={counts?.partners} />
                     <span className="text-xs text-slate-500 font-medium">Partners</span>
                   </div>
                 </div>
@@ -327,7 +268,7 @@ export function CommunityOverviewTab({
                     <GraduationCap className="w-3.5 h-3.5 text-[#7c3aed]" />
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <StatCount value={counts.volunteers} />
+                    <StatCount value={counts?.volunteers} />
                     <span className="text-xs text-slate-500 font-medium">Active Contributors</span>
                   </div>
                 </div>
@@ -469,114 +410,20 @@ export function CommunityOverviewTab({
               </div>
             )}
 
-            {/* Responsive Grid: 8 Cards on Desktop (4 cols x 2 rows), keeping 4 in a row */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-3 sm:gap-3.5">
-              {paginatedCards.map((card: any) => {
-                const BadgeIcon = card.BadgeIcon;
-                const subtitle = getCardSubtitle(card);
-                return (
-                  <div
-                    key={card.id}
-                    className="bg-white rounded-xl p-3 sm:p-3.5 border border-slate-200/90 shadow-2xs flex flex-col justify-between hover:shadow-md hover:border-slate-300 transition group"
-                  >
-                    <div>
-                      {/* Avatar / Logo and Badge */}
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0 flex items-center justify-center">
-                          {card.isLogo ? (
-                            <div className="w-full h-full bg-white flex flex-col items-center justify-center p-1">
-                              {card.logoType === "tata" && (
-                                <>
-                                  <svg viewBox="0 0 48 28" className="w-6 h-3 text-[#005696]" fill="none">
-                                    <path d="M4,4 L44,4 C40,15 30,24 24,26 C18,24 8,15 4,4 Z" stroke="#005696" strokeWidth="2.5" />
-                                    <path d="M14,4 L34,4 M24,4 L24,20" stroke="#005696" strokeWidth="2.5" strokeLinecap="round" />
-                                  </svg>
-                                  <span className="text-[7.5px] font-black tracking-widest text-[#005696] leading-none mt-0.5">TATA</span>
-                                </>
-                              )}
-                              {card.logoType === "rf" && (
-                                <div className="flex flex-col items-center justify-center text-center">
-                                  <span className="text-[8.5px] font-black tracking-tight text-[#c22026]">RELIANCE</span>
-                                  <span className="text-[5.5px] font-bold tracking-wider text-slate-500">FOUNDATION</span>
-                                </div>
-                              )}
-                              {card.logoType === "hdfc" && (
-                                <div className="flex flex-col items-center justify-center text-center">
-                                  <div className="w-3.5 h-3.5 rounded bg-[#004b87] flex items-center justify-center text-white text-[7.5px] font-black">
-                                    H
-                                  </div>
-                                  <span className="text-[6.5px] font-bold text-[#004b87] mt-0.5">HDFC BANK</span>
-                                </div>
-                              )}
-                              {card.logoType === "sbi" && (
-                                <div className="flex flex-col items-center justify-center text-center">
-                                  <div className="w-3.5 h-3.5 rounded-full bg-[#280071] flex items-center justify-center text-white text-[7.5px] font-black">
-                                    SBI
-                                  </div>
-                                  <span className="text-[6.5px] font-bold text-[#280071] mt-0.5">FOUNDATION</span>
-                                </div>
-                              )}
-                              {card.logoType === "cipla" && (
-                                <div className="flex flex-col items-center justify-center text-center">
-                                  <span className="text-[9px] font-black tracking-wider text-[#d0202f]">Cipla</span>
-                                  <span className="text-[5px] font-bold text-slate-500">FOUNDATION</span>
-                                </div>
-                              )}
-                              {card.logoType === "appi" && (
-                                <div className="flex flex-col items-center justify-center text-center">
-                                  <span className="text-[8px] font-black tracking-wider text-[#0B2238]">APPI</span>
-                                  <span className="text-[5px] font-bold text-slate-500">PHILANTHROPY</span>
-                                </div>
-                              )}
-                              {card.logoType === "itc" && (
-                                <div className="flex flex-col items-center justify-center text-center">
-                                  <span className="text-[9px] font-black tracking-wider text-[#1c558c]">ITC</span>
-                                  <span className="text-[5.5px] font-bold text-slate-500">LIMITED</span>
-                                </div>
-                              )}
-                            </div>
-                          ) : card.image ? (
-                            <img
-                              src={card.image}
-                              alt={card.name}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-[#0B2238] to-[#1c558c] text-white flex items-center justify-center font-bold text-xs">
-                              {card.initials || card.name.slice(0, 2).toUpperCase()}
-                            </div>
-                          )}
-                        </div>
-
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${card.badgeBg}`}
-                        >
-                          <BadgeIcon className="w-3 h-3" />
-                          <span>{card.badgeText}</span>
-                        </span>
-                      </div>
-
-                      <h4 className="text-sm font-bold text-[#0B2238] leading-tight line-clamp-1 group-hover:text-[#1c558c] transition-colors">
-                        {card.name}
-                      </h4>
-                      <p className="text-xs text-slate-500 font-medium mt-0.5 line-clamp-1">{card.title}</p>
-                      
-                      <div className="flex items-center gap-1 text-xs text-slate-500 mt-1">
-                        <MapPin className="w-3 h-3 text-[#f97316] shrink-0" />
-                        <span className="line-clamp-1">{card.location}</span>
-                      </div>
-
-                      {subtitle && (
-                        <div className="mt-2 pt-1.5 border-t border-slate-100 flex items-center gap-1 text-xs text-slate-600 font-medium">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#1c558c]/60 shrink-0" />
-                          <span className="truncate">{subtitle}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            {paginatedCards.length === 0 ? (
+              <DirectoryNotice
+                loading={loading}
+                failed={failed}
+                filtered={people.length > 0}
+                empty="No one has chosen to be listed yet."
+              />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                {paginatedCards.map((person) => (
+                  <PersonCard key={person.id} person={person} onOpen={() => setSelected(person)} />
+                ))}
+              </div>
+            )}
 
             {/* Dynamic Pagination Controls */}
             {totalPages > 1 && (
@@ -803,6 +650,7 @@ export function CommunityOverviewTab({
       </section>
 
       {/* Modals */}
+      {selected && <PersonDetails person={selected} onClose={() => setSelected(null)} />}
     </div>
   );
 }

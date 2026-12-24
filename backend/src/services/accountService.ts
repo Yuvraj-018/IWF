@@ -1,0 +1,234 @@
+import type { Request } from "express";
+import { Donation, type IDonation } from "../models/Donation.js";
+import { Member, type IMember } from "../models/Member.js";
+import { SiteSetting } from "../models/SiteSetting.js";
+import { Verification } from "../models/Verification.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
+import { phoneDigits, readDonorSession, readMemberSession } from "../utils/memberSession.js";
+
+/**
+ * One person, one name.
+ *
+ * A person is known by their mobile number, then by their email. The first donation or membership fixes
+ * their name; every later form uses that name whatever is typed, and it changes only in My Account.
+ * There is no separate account record: the membership, or the first donation, is the account.
+ * Organisations are left out: one contact person may pay for several of them.
+ */
+
+export type Visibility = "public" | "anonymous" | "private";
+
+// Donations without an email are saved with the organisation's own inbox, which says nothing about the donor.
+const PLACEHOLDER_EMAILS = new Set(["support@iwfindia.org"]);
+const PLACEHOLDER_NAMES = new Set(["supporter", "anonymous donor", "anonymous supporter", "anonymous"]);
+const MASK = "•";
+
+export function realEmail(email: unknown): string {
+  const clean = String(email || "").trim().toLowerCase();
+  return clean.includes("@") && !PLACEHOLDER_EMAILS.has(clean) ? clean : "";
+}
+
+export function realPhone(phone: unknown): string {
+  const digits = phoneDigits(String(phone || ""));
+  return digits.length === 10 ? digits : "";
+}
+
+function realName(name: unknown): string {
+  const clean = String(name || "").replace(/\s+/g, " ").trim();
+  return clean.length >= 2 && !clean.includes(MASK) && !PLACEHOLDER_NAMES.has(clean.toLowerCase()) ? clean : "";
+}
+
+export const isOrganisationMember = (m: Pick<IMember, "category">) => m.category === "Orange";
+
+/** The donor's own name: a tax receipt carries the name on the PAN, the form keeps the everyday one beside it. */
+export function donationPersonName(d: Pick<IDonation, "donorName" | "metadata">): string {
+  return realName(d.metadata?.fullName) || realName(d.donorName);
+}
+
+const phoneFilter = (digits: string) => ({ phone: { $regex: `${escapeRegex(digits)}$` } });
+const emailFilter = (email: string) => ({ email: { $regex: new RegExp(`^${escapeRegex(email)}$`, "i") } });
+
+/** Donations that count: paid, and approved when staff entered them by hand. */
+export const COUNTED_DONATIONS: Record<string, any> = {
+  paymentStatus: { $in: ["Success", "Partially Refunded"] },
+  approvalStatus: { $nin: ["submitted", "rejected"] },
+};
+
+export interface Account {
+  name: string;
+  memberId?: string;
+  matchedBy: "phone" | "email";
+}
+
+/** The account a mobile number or email belongs to. `exceptPaymentId` leaves out the payment being saved now. */
+export async function findAccount(
+  contact: { phone?: unknown; email?: unknown },
+  exceptPaymentId?: string
+): Promise<Account | null> {
+  const phone = realPhone(contact.phone);
+  const email = realEmail(contact.email);
+  const ways = [
+    ...(phone ? [{ matchedBy: "phone" as const, filter: phoneFilter(phone) }] : []),
+    ...(email ? [{ matchedBy: "email" as const, filter: emailFilter(email) }] : []),
+  ];
+  for (const { matchedBy, filter } of ways) {
+    const member = await Member.findOne({ ...filter, category: { $ne: "Orange" } }).sort({ createdAt: 1 });
+    if (member && realName(member.name)) return { name: realName(member.name), memberId: String(member._id), matchedBy };
+    const donations = await Donation.find({
+      ...filter,
+      ...COUNTED_DONATIONS,
+      donorType: { $ne: "Corporate" },
+      ...(exceptPaymentId ? { razorpayPaymentId: { $ne: exceptPaymentId } } : {}),
+    })
+      .sort({ createdAt: 1 })
+      .limit(20)
+      .select("donorName metadata.fullName");
+    const name = donations.map(donationPersonName).find(Boolean);
+    if (name) return { name, matchedBy };
+  }
+  return null;
+}
+
+/** The name to save for a payment: the account's, or the typed one for a new person. */
+export async function accountNameFor(
+  contact: { phone?: unknown; email?: unknown },
+  typed: unknown,
+  exceptPaymentId?: string
+): Promise<string> {
+  return (await findAccount(contact, exceptPaymentId))?.name || realName(typed) || "Supporter";
+}
+
+/** "Ishaan Agrawal" → "I••••• A••••••": enough to recognise your own name, not to learn someone else's. */
+export function maskName(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => `${Array.from(w)[0]}${MASK.repeat(Math.min(Math.max(Array.from(w).length - 1, 2), 8))}`)
+    .join(" ");
+}
+
+/** True when the signed-in person proved this contact (or owns the membership) themselves. */
+export function ownsAccount(req: Request, account: Account, contact: { phone?: unknown; email?: unknown }): boolean {
+  const member = readMemberSession(req);
+  if (member) return Boolean(account.memberId) && member.memberId === account.memberId;
+  const donor = readDonorSession(req);
+  if (!donor) return false;
+  return account.matchedBy === "phone"
+    ? Boolean(donor.phone) && phoneDigits(donor.phone) === realPhone(contact.phone)
+    : Boolean(donor.email) && donor.email.toLowerCase() === realEmail(contact.email);
+}
+
+// ── Visibility on the community pages ────────────────────────────────────────
+
+export function memberVisibility(m: Pick<IMember, "consentDisplay" | "isPublicConsent">): Visibility {
+  const choice = String(m.consentDisplay || "").toLowerCase();
+  if (choice === "private" || choice === "no") return "private";
+  if (choice === "anonymous") return "anonymous";
+  return m.isPublicConsent === false ? "private" : "public";
+}
+
+export function donationVisibility(d: Pick<IDonation, "isPublicConsent" | "metadata">): Visibility {
+  const choice = d.metadata?.recognition;
+  if (choice === "anonymous" || choice === "private") return choice;
+  return d.isPublicConsent ? "public" : "private";
+}
+
+// ── My Account ───────────────────────────────────────────────────────────────
+
+/** The records of the signed-in person: their membership and the donations made with their contact. */
+export async function accountRecords(req: Request): Promise<{ member: IMember | null; donations: IDonation[] } | null> {
+  const session = readMemberSession(req);
+  const donor = session ? null : readDonorSession(req);
+  if (!session && !donor) return null;
+  const member = session ? await Member.findById(session.memberId) : null;
+  if (session && !member) return null;
+
+  const phone = realPhone(member?.phone || donor?.phone);
+  const email = realEmail(member?.email || donor?.email);
+  const or = [...(phone ? [phoneFilter(phone)] : []), ...(email ? [emailFilter(email)] : [])];
+  const organisation = member ? isOrganisationMember(member) : false;
+  const donations = or.length
+    ? await Donation.find({ $or: or, donorType: organisation ? "Corporate" : { $ne: "Corporate" } }).sort({ createdAt: 1 })
+    : [];
+
+  // A shared email (a family, say) can sit on another member's donation; that one is not this person's.
+  const otherPhones = [...new Set(donations.map((d) => realPhone(d.phone)).filter((p) => p && p !== phone))];
+  if (!otherPhones.length) return { member, donations };
+  const others = await Member.find({
+    $or: otherPhones.map(phoneFilter),
+    ...(member ? { _id: { $ne: member._id } } : {}),
+  }).select("phone");
+  const taken = new Set(others.map((m) => realPhone(m.phone)));
+  return { member, donations: donations.filter((d) => !taken.has(realPhone(d.phone))) };
+}
+
+/** One choice when every record agrees, otherwise "mixed". */
+export function accountVisibility(records: { member: IMember | null; donations: IDonation[] }): Visibility | "mixed" {
+  const all = new Set([
+    ...(records.member ? [memberVisibility(records.member)] : []),
+    ...records.donations.map(donationVisibility),
+  ]);
+  return all.size === 1 ? [...all][0] : "mixed";
+}
+
+/** Changes the name everywhere it is shown. Tax receipts keep the name on the PAN. */
+export async function renameAccount(
+  records: { member: IMember | null; donations: IDonation[] },
+  name: string
+): Promise<void> {
+  const documents: string[] = [];
+  const { member, donations } = records;
+  if (member) {
+    await Member.updateOne({ _id: member._id }, { $set: { name } });
+    documents.push(member.memberNo, member.certificateNo || `CERT-${member.memberNo}`);
+    if (member.receiptNo) documents.push(member.receiptNo);
+  }
+  for (const d of donations) {
+    const taxReceipt = Boolean(d.pan || d.taxExemption);
+    await Donation.updateOne(
+      { _id: d._id },
+      {
+        $set: { "metadata.fullName": name, ...(taxReceipt ? {} : { donorName: name }) },
+        $unset: { "metadata.displayName": 1 },
+      }
+    );
+    if (!taxReceipt) documents.push(d.receiptNo, d.certificateNo || d.receiptNo.replace(/RCPT|REC/i, "CERT"));
+  }
+  if (documents.length) {
+    await Verification.updateMany({ documentNo: { $in: documents } }, { $set: { issuedTo: name } });
+  }
+}
+
+export async function setAccountVisibility(
+  records: { member: IMember | null; donations: IDonation[] },
+  visibility: Visibility
+): Promise<void> {
+  const isPublic = visibility === "public";
+  const { member, donations } = records;
+  if (member) {
+    await Member.updateOne({ _id: member._id }, { $set: { consentDisplay: visibility, isPublicConsent: isPublic } });
+  }
+  if (donations.length) {
+    await Donation.updateMany(
+      { _id: { $in: donations.map((d) => d._id) } },
+      { $set: { "metadata.recognition": visibility, isPublicConsent: isPublic, websiteConsent: isPublic ? "Yes" : "No" } }
+    );
+  }
+  if (!isPublic) return;
+  // Cards the site used to copy into the directory list also remembered "not shown". For records that
+  // were hidden by this person's own choice, that note must not outlive the choice.
+  const numbers = [
+    ...(member && memberVisibility(member) !== "public" ? [member.memberNo] : []),
+    ...donations.filter((d) => donationVisibility(d) !== "public").map((d) => d.receiptNo),
+  ];
+  if (!numbers.length) return;
+  await clearCopiedCardHide(numbers);
+}
+
+/** The site used to copy payments into the directory list; this removes "not shown" from such copies. */
+export async function clearCopiedCardHide(numbers: string[]): Promise<void> {
+  await SiteSetting.updateOne(
+    { key: "community_directory", "data.spotlight": { $type: "array" } },
+    { $set: { "data.spotlight.$[card].isPublicConsent": true } },
+    { arrayFilters: [{ $or: [{ "card.memberNo": { $in: numbers } }, { "card.receiptNo": { $in: numbers } }] }] }
+  );
+}

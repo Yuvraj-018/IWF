@@ -670,6 +670,22 @@ export const api = {
     return res.json();
   },
 
+  /** People on the website's community pages, including the ones staff have hidden. */
+  async getCommunityDirectory() {
+    const res = await fetch(`${API_BASE_URL}/community/directory`, { headers: getHeaders() });
+    return res.json();
+  },
+
+  async setDirectoryHidden(id: string, hidden: boolean) {
+    const res = await fetch(`${API_BASE_URL}/community/directory/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      headers: getHeaders(),
+      body: JSON.stringify({ hidden }),
+    });
+    apiCache.invalidateTag("settings");
+    return res.json();
+  },
+
   async toggleMemberVisibility(memberId: string) {
     const res = await fetch(`${API_BASE_URL}/members/${encodeURIComponent(memberId)}/visibility`, {
       method: "PUT",

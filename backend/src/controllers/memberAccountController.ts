@@ -4,7 +4,13 @@ import { hashPassword, verifyPassword } from "../utils/authUtils.js";
 import { MEMBER_SESSION_MINUTES, readMemberSession, signMemberSession } from "../utils/memberSession.js";
 import { findMemberByIdentifier } from "./memberController.js";
 import { invalidateCache } from "../middlewares/cache.js";
-import { syncToCommunityDirectory } from "../services/directorySyncService.js";
+import {
+  accountRecords,
+  isOrganisationMember,
+  renameAccount,
+  setAccountVisibility,
+  type Visibility,
+} from "../services/accountService.js";
 import { logAudit } from "../services/auditService.js";
 
 /**
@@ -115,20 +121,33 @@ export async function setMemberPassword(req: Request, res: Response): Promise<vo
   }
 }
 
-/** Contact details a member may change themselves. Name, mobile and email changes go through the office. */
+/** Details a member may change themselves, besides their name and visibility. Mobile and email go through the office. */
 const EDITABLE = ["fatherName", "address", "pincode", "district", "state"] as const;
+const VISIBILITIES: Visibility[] = ["public", "anonymous", "private"];
 
+function nameProblem(name: string): string | null {
+  if (name.length < 3) return "Enter your full name (at least 3 letters).";
+  if (name.length > 60) return "Use at most 60 letters for your name.";
+  if (!/^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u.test(name)) return "Use only letters in your name.";
+  return null;
+}
+
+/**
+ * My Account: the signed-in person changes their name and how they appear on the website; a member also
+ * their address. The name is one per person, so it changes on the membership and on every donation.
+ */
 export async function updateMyMemberProfile(req: Request, res: Response): Promise<void> {
   try {
-    const session = readMemberSession(req);
-    if (!session) {
+    const records = await accountRecords(req);
+    if (!records) {
       res.status(401).json({ success: false, message: "Your session has ended. Please sign in again." });
       return;
     }
+    const { member } = records;
     const body = req.body || {};
     const $set: Record<string, any> = {};
     for (const key of EDITABLE) {
-      if (body[key] === undefined) continue;
+      if (!member || body[key] === undefined) continue;
       const value = String(body[key] ?? "").trim().slice(0, 300);
       if ((key === "district" || key === "state") && !value) {
         res.status(400).json({ success: false, message: `${key === "state" ? "State" : "District"} cannot be empty.` });
@@ -140,47 +159,40 @@ export async function updateMyMemberProfile(req: Request, res: Response): Promis
       }
       $set[key] = value;
     }
-    const current = await Member.findById(session.memberId);
-    if (!current) {
-      res.status(404).json({ success: false, message: "Membership not found." });
-      return;
-    }
-    if (typeof body.isPublicConsent === "boolean") {
-      // Same rule as the staff toggle: hiding keeps the display choice; showing again undoes "private".
-      $set.isPublicConsent = body.isPublicConsent;
-      if (body.isPublicConsent && (current.consentDisplay === "private" || current.consentDisplay === "no")) {
-        $set.consentDisplay = "public";
+
+    const name = typeof body.name === "string" ? body.name.replace(/\s+/g, " ").trim() : undefined;
+    if (name !== undefined) {
+      const problem = member && isOrganisationMember(member)
+        ? "To change the organisation's name, please contact the office."
+        : nameProblem(name);
+      if (problem) {
+        res.status(400).json({ success: false, message: problem });
+        return;
       }
     }
-    if (!Object.keys($set).length) {
+    const visibility = VISIBILITIES.find((v) => v === body.visibility);
+    if (!Object.keys($set).length && name === undefined && !visibility) {
       res.status(400).json({ success: false, message: "Nothing to update." });
       return;
     }
-    const updated = await Member.findByIdAndUpdate(session.memberId, { $set }, { new: true });
-    if (!updated) {
-      res.status(404).json({ success: false, message: "Membership not found." });
-      return;
-    }
-    // The members directory keeps its own card per member: bring it in line (visibility, place).
-    const displayName = updated.consentDisplay === "anonymous" ? "Anonymous Supporter" : updated.name;
-    await syncToCommunityDirectory({
-      id: `dir-mem-${updated.memberNo}`,
-      name: displayName,
-      role: `${updated.category} Member`,
-      type: "member",
-      location: `${updated.district}, ${updated.state}`,
-      avatar: updated.photoUrl || "",
-      category: `${updated.category} Card`,
-      bio: `ISLAH Community Member (${updated.category} Tier)`,
-      isPublicConsent: updated.isPublicConsent !== false,
-      memberNo: updated.memberNo,
-      receiptNo: updated.receiptNo,
-      certificateNo: updated.certificateNo,
-      email: updated.email,
-      phone: updated.phone,
-    });
+
+    if (member && Object.keys($set).length) await Member.updateOne({ _id: member._id }, { $set });
+    if (name !== undefined) await renameAccount(records, name);
+    if (visibility) await setAccountVisibility(records, visibility);
+
     invalidateCache("members");
-    invalidateCache("settings");
+    invalidateCache("community");
+    if (name !== undefined || visibility) {
+      const id = member?.memberNo || records.donations[0]?.receiptNo || null;
+      await logAudit({
+        actor: { id: id || "donor", name: name || member?.name || "Donor" },
+        action: "account.self:edit",
+        resourceType: member ? "member" : "donor",
+        resourceId: id,
+        after: { ...(name !== undefined ? { name } : {}), ...(visibility ? { visibility } : {}) },
+        reason: "Changed by the person in My Account",
+      });
+    }
     res.json({ success: true, message: "Your details are updated." });
   } catch (error) {
     console.error("updateMyMemberProfile error:", error);
