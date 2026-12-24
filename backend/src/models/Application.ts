@@ -18,6 +18,8 @@ export interface IApplication extends Document {
   message?: string;
   status: "Pending" | "Under Review" | "Shortlisted" | "Approved" | "Contacted" | "Rejected" | "Archived";
   formData: Record<string, any>;
+  /** When staff approved it; shown on the Verify page. */
+  approvedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -48,6 +50,7 @@ const ApplicationSchema = new Schema<IApplication>(
       default: "Pending",
     },
     formData: { type: Schema.Types.Mixed, default: {} },
+    approvedAt: { type: Date },
   },
   { timestamps: true }
 );

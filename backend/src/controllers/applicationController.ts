@@ -224,6 +224,7 @@ export async function updateApplicationStatus(req: Request, res: Response): Prom
       id,
       {
         status,
+        ...(status === "Approved" ? { approvedAt: new Date() } : {}),
         ...(reviewNotes ? { "formData.reviewNotes": reviewNotes } : {}),
       },
       { returnDocument: 'after' }

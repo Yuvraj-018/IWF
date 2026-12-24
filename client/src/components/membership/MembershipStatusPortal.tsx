@@ -111,13 +111,9 @@ type ContactFields = Pick<
 // ============================================================================
 
 const VERIFICATION_TYPE_LABEL: Record<string, string> = {
-  donation_receipt: "Donation Receipt",
-  programme_certificate: "Acknowledgement Card",
+  programme_certificate: "Donor Certificate",
   membership_certificate: "Membership",
-  volunteer_certificate: "Volunteer Certificate",
-  sponsorship_certificate: "Sponsorship Certificate",
-  institutional_document: "Statutory Document",
-  authorisation_letter: "Authorisation Letter",
+  registration: "Registration",
 };
 
 export function MembershipStatusPortal() {
@@ -809,8 +805,28 @@ export function MembershipStatusPortal() {
 
   const tierCfg = MEMBERSHIP_TIERS[member.tier];
   const isActive = member.status.toLowerCase() === "active";
+  const paid = supporterData?.member?.receipt;
+  const feeReceipt: ReceiptData | null = paid
+    ? {
+        receiptNo: paid.receiptNo,
+        memberId: member.id,
+        name: member.name,
+        tier: member.tier,
+        category: `${tierCfg.cardName} (${tierCfg.roleTitle})`,
+        period: paid.years,
+        amount: paid.amount,
+        date: formatLongMonth(new Date(paid.paidOn)),
+        validFrom: formatDisplayMonth(new Date(paid.from)),
+        validTill: member.validTill,
+        type: paid.type,
+        paymentMode: /razorpay|online/i.test(paid.paymentMode || "") ? "Online" : paid.paymentMode,
+        paymentStatus: "Successful",
+        transactionId: paid.transactionId || "-",
+      }
+    : null;
   const donations = supporterData?.donations || [];
-  const verifications = supporterData?.verifications || [];
+  // Certificates only; receipts are downloaded from Donations & Receipts.
+  const verifications = (supporterData?.verifications || []).filter((v) => VERIFICATION_TYPE_LABEL[v.documentType]);
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-8 shadow-sm space-y-6">
@@ -978,7 +994,7 @@ export function MembershipStatusPortal() {
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                        {VERIFICATION_TYPE_LABEL[v.documentType] || "Official Document"}
+                        {VERIFICATION_TYPE_LABEL[v.documentType] || "Certificate"}
                       </span>
                       <span className="text-xs font-mono font-bold text-slate-800">
                         {v.documentNo || member.id}
@@ -1012,9 +1028,9 @@ export function MembershipStatusPortal() {
                     <span>Check Verification</span>
                   </a>
                   {(() => {
-                    const gift = donations.find(
-                      (d: any) => v.documentNo && (d.receiptNo === v.documentNo || d.certificateNo === v.documentNo)
-                    );
+                    const gift =
+                      v.documentType === "programme_certificate" &&
+                      donations.find((d: any) => d.certificateNo === v.documentNo);
                     if (gift) return <CertificateButton donation={gift} label="Download certificate" />;
                     if (v.documentType === "membership_certificate")
                       return (
@@ -1023,8 +1039,8 @@ export function MembershipStatusPortal() {
                           onClick={() => setActiveTab("card")}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer"
                         >
-                          <Download className="w-3.5 h-3.5 text-slate-500" />
-                          <span>Download card</span>
+                          <CreditCard className="w-3.5 h-3.5 text-slate-500" />
+                          <span>View card</span>
                         </button>
                       );
                     return null;
@@ -1130,6 +1146,21 @@ export function MembershipStatusPortal() {
                   Cancel
                 </button>
               </div>
+            )}
+
+            {feeReceipt && (
+              <button
+                type="button"
+                onClick={() =>
+                  downloadReceiptPdf(feeReceipt).catch(() =>
+                    toast.error("Could not generate the PDF. Please try again."),
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-500" />
+                <span>Download membership receipt</span>
+              </button>
             )}
           </div>
         </div>

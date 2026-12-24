@@ -3,6 +3,8 @@ import { getOrgProfile } from "../services/orgProfile.js";
 import { Verification } from "../models/Verification.js";
 import { Donation } from "../models/Donation.js";
 import { Member } from "../models/Member.js";
+import { Application } from "../models/Application.js";
+import { REGISTRATION_TITLE } from "../config/registrations.js";
 import { escapeRegex, maskPan } from "../utils/escapeRegex.js";
 
 type StatutoryDoc = { type: string; title: string; issuedTo: string; details: any };
@@ -65,8 +67,13 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
     }
 
     // 2. Check Donations collection by receiptNo, certificateNo, or transaction ID
+    // Donations recorded by the payment gateway or by staff have no stored certificate number: CERT-… is
+    // their receipt number with another prefix.
+    const certRest = /^CERT-(\d{4}-\d+)$/i.exec(cleanNo)?.[1];
     const donation = await Donation.findOne({
+      approvalStatus: { $nin: ["submitted", "rejected"] },
       $or: [
+        ...(certRest ? [{ receiptNo: { $in: [`REC-${certRest}`, `RCPT-${certRest}`] } }] : []),
         { receiptNo: { $regex: new RegExp(`^${escapeRegex(cleanNo)}$`, "i") } },
         { certificateNo: { $regex: new RegExp(`^${escapeRegex(cleanNo)}$`, "i") } },
         { transactionId: cleanNo },
@@ -83,7 +90,7 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
         success: true,
         verified: donation.paymentStatus === "Success",
         data: {
-          documentNo: isCertQuery ? (donation.certificateNo || cleanNo) : donation.receiptNo,
+          documentNo: isCertQuery ? (donation.certificateNo || cleanUpper) : donation.receiptNo,
           documentType: isCertQuery ? "programme_certificate" : "donation_receipt",
           title: isCertQuery
             ? `Donor Appreciation Certificate - ${donation.financialType || "General"}`
@@ -109,7 +116,7 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
 
     // 3. Check Members collection by memberNo
     const member = await Member.findOne({
-      memberNo: { $regex: new RegExp(`^${escapeRegex(cleanNo)}$`, "i") },
+      memberNo: { $regex: new RegExp(`^${escapeRegex(cleanNo.replace(/^CERT-(?=ISLAH)/i, ""))}$`, "i") },
     });
 
     if (member) {
@@ -137,7 +144,31 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
       return;
     }
 
-    // 4. Check known Statutory documents
+    // 4. Approved volunteer, mentor, sponsor or partner registration, by its application number
+    if (/^ISLAH-[A-Z]{3}-\d{4}-\d+$/.test(cleanUpper)) {
+      const application = await Application.findOne({ applicationId: cleanUpper, status: "Approved" });
+      const title = application && REGISTRATION_TITLE[application.type];
+      if (application && title) {
+        res.json({
+          success: true,
+          verified: true,
+          data: {
+            documentNo: application.applicationId,
+            documentType: "registration",
+            title,
+            issuedTo: application.organization || application.fullName,
+            issuer: "Islah Welfare Foundation (ISLAH)",
+            issueDate: (application.approvedAt || application.updatedAt).toISOString().split("T")[0],
+            validTill: null,
+            status: "Verified",
+            details: {},
+          },
+        });
+        return;
+      }
+    }
+
+    // 5. Check known Statutory documents
     // Exact numbers only — partial input like "2" must not "verify" a registration.
     const statutoryMatch = Object.entries(await statutoryDocs()).find(([key]) => key.toUpperCase() === cleanUpper);
 

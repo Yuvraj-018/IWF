@@ -1,5 +1,7 @@
 import { Member, type IMember } from "../models/Member.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
+import { expiryYearMonth, istYearMonth } from "../utils/dateUtils.js";
+import { Verification } from "../models/Verification.js";
 
 /**
  * Membership rules:
@@ -17,11 +19,113 @@ export function isMembershipCurrent(member: Pick<IMember, "validTill" | "status"
 
 export function formatValidTill(validTill: Date | string | undefined): string {
   if (!validTill) return "";
-  return new Date(validTill).toLocaleDateString("en-IN", {
+  // The month the validity ends in, not the raw instant: older records end a few hours into the next one.
+  const { year, month } = expiryYearMonth(new Date(validTill));
+  return new Date(Date.UTC(year, month, 1)).toLocaleDateString("en-IN", {
     month: "long",
     year: "numeric",
-    timeZone: "Asia/Kolkata",
+    timeZone: "UTC",
   });
+}
+
+/** First day of the period a renewal paid now covers: after the running period, or this month if it has ended. */
+export function renewalStart(currentExpiry: Date | undefined | null): Date {
+  const now = new Date();
+  if (currentExpiry && new Date(currentExpiry) > now) {
+    const { year, month } = expiryYearMonth(new Date(currentExpiry));
+    return new Date(Date.UTC(year, month + 1, 1));
+  }
+  const { year, month } = istYearMonth(now);
+  return new Date(Date.UTC(year, month, 1));
+}
+
+/**
+ * After a renewal, both numbers printed on the card (member ID and CERT-…) verify with the new expiry,
+ * and the renewal's own fee receipt can be verified like the first one.
+ */
+export async function recordRenewalVerification(member: IMember, receiptNo: string, amount: number): Promise<void> {
+  const title = `Official Membership Certificate - ${member.category}`;
+  for (const documentNo of [member.memberNo, member.certificateNo || `CERT-${member.memberNo}`]) {
+    await Verification.findOneAndUpdate(
+      { documentNo },
+      {
+        $set: {
+          documentType: "membership_certificate",
+          title,
+          issuedTo: member.name,
+          validTill: member.validTill,
+          status: "Verified",
+          "details.category": member.category,
+          "details.receiptNo": receiptNo,
+        },
+        $setOnInsert: { issueDate: member.validFrom, "details.memberNo": member.memberNo },
+      },
+      { upsert: true, setDefaultsOnInsert: true }
+    );
+  }
+  await Verification.findOneAndUpdate(
+    { documentNo: receiptNo },
+    {
+      $set: {
+        documentType: "donation_receipt",
+        title: `Membership Fee Receipt - ${member.category}`,
+        issuedTo: member.name,
+        issueDate: new Date(),
+        status: "Verified",
+        details: { receiptNo, memberNo: member.memberNo, amount },
+      },
+    },
+    { upsert: true, setDefaultsOnInsert: true }
+  );
+}
+
+export interface MembershipReceiptInfo {
+  receiptNo: string;
+  type: "New Membership" | "Renewal";
+  amount: number;
+  years: number;
+  paidOn: string;
+  from: string;
+  till: string;
+  paymentMode?: string;
+  transactionId?: string;
+}
+
+/**
+ * The latest membership payment, for the receipt in My Account. Members enrolled before payments were
+ * kept in this form get it from their enrolment; a renewal from that time has no reliable amount, so no
+ * receipt is offered for it.
+ */
+export async function membershipReceiptFor(member: IMember): Promise<MembershipReceiptInfo | null> {
+  if (!member.receiptNo) return null;
+  const base = {
+    receiptNo: member.receiptNo,
+    till: member.validTill.toISOString(),
+    paymentMode: member.paymentMode,
+    transactionId: member.transactionId,
+  };
+  const paid = member.lastPayment;
+  if (paid?.paidAt && paid.amount) {
+    return {
+      ...base,
+      type: paid.type,
+      amount: paid.amount,
+      years: paid.years,
+      paidOn: paid.paidAt.toISOString(),
+      from: paid.from.toISOString(),
+    };
+  }
+  const enrolment = await Verification.exists({ documentNo: member.receiptNo, "details.memberNo": member.memberNo });
+  if (!enrolment) return null;
+  const years = member.membershipPeriod || 1;
+  return {
+    ...base,
+    type: "New Membership",
+    amount: member.annualFee * years,
+    years,
+    paidOn: member.validFrom.toISOString(),
+    from: member.validFrom.toISOString(),
+  };
 }
 
 export function renewalNotOpenMessage(member: Pick<IMember, "validTill">): string {

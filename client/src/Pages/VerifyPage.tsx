@@ -30,12 +30,13 @@ interface VerifiedDocument {
 
 const TYPE_LABEL: Record<string, string> = {
   donation_receipt: "Donation Receipt",
-  programme_certificate: "Donor Acknowledgement Card",
+  programme_certificate: "Donor Certificate",
   membership_certificate: "Membership",
   volunteer_certificate: "Volunteer Certificate",
   sponsorship_certificate: "Sponsorship Certificate",
   institutional_document: "Statutory Document",
   authorisation_letter: "Authorisation Letter",
+  registration: "Registration",
 };
 
 /** Detail fields shown publicly, with their labels. Anything else stays hidden. */
@@ -165,7 +166,7 @@ export default function VerifyPage() {
         <SubpageHeroCarousel
           tag="DOCUMENT VERIFICATION"
           title="Verify an ISLAH Document"
-          subtitle="Check that a donation receipt, acknowledgement card, membership or statutory document was genuinely issued by ISLAH Welfare Foundation."
+          subtitle="Check that a donation receipt, donor certificate, membership, volunteer registration or statutory document was genuinely issued by ISLAH Welfare Foundation."
           breadcrumbs={[{ label: "Verify a Document" }]}
         />
 
@@ -178,7 +179,7 @@ export default function VerifyPage() {
               <Field
                 name="ref"
                 label="Document number"
-                hint="Enter the receipt number (REC-…), certificate number (CERT-…), member ID (ISLAH-…) or registration number exactly as printed."
+                hint="Enter the receipt number (REC-…), certificate number (CERT-…), member ID or application number (ISLAH-…), or registration number exactly as printed."
               >
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input

@@ -17,7 +17,10 @@ import {
   existingMembershipMessage,
   findExistingMembership,
   isMembershipCurrent,
+  membershipReceiptFor,
+  recordRenewalVerification,
   renewalNotOpenMessage,
+  renewalStart,
 } from "../services/membershipRules.js";
 import {
   MEMBER_SESSION_MINUTES,
@@ -31,6 +34,7 @@ import { projectMember, maskPhone, maskEmail } from "../utils/piiFilter.js";
 import { getActor, logAudit } from "../services/auditService.js";
 import { escapeRegex, maskPan } from "../utils/escapeRegex.js";
 import { MEMBERSHIP_ANNUAL_FEES } from "../config/membership.js";
+import { REGISTRATION_TITLE } from "../config/registrations.js";
 
 // Current card prices come from config/membership.ts; legacy categories map onto their card.
 const CATEGORY_FEE_MAP: Record<MemberCategory, number> = {
@@ -144,6 +148,7 @@ export async function registerMember(req: Request, res: Response): Promise<void>
       validFrom,
       validTill,
       receiptNo,
+      lastPayment: { type: "New Membership", paidAt: validFrom, from: validFrom, years: periodMultiplier, amount: annualFee * periodMultiplier },
       certificateNo: memberCertNo,
       metadata: metadata || {},
     });
@@ -208,7 +213,7 @@ export async function registerMember(req: Request, res: Response): Promise<void>
         details: {
           receiptNo,
           memberNo,
-          amount: annualFee,
+          amount: annualFee * periodMultiplier,
         },
       },
       { upsert: true, new: true, setDefaultsOnInsert: true }
@@ -410,22 +415,7 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
       ? await Donation.find({ $or: donationFilters }).sort({ createdAt: -1 })
       : [];
 
-    // 3. Fetch all linked verifications
-    const verificationFilters: any[] = [];
-    if (member?.memberNo) {
-      verificationFilters.push({ documentNo: member.memberNo });
-      verificationFilters.push({ documentNo: `CERT-${member.memberNo}` });
-    }
-    donations.forEach((d) => {
-      verificationFilters.push({ documentNo: d.receiptNo });
-      if (d.certificateNo) verificationFilters.push({ documentNo: d.certificateNo });
-    });
-
-    const verifications = verificationFilters.length > 0
-      ? await Verification.find({ $or: verificationFilters }).sort({ issueDate: -1 })
-      : [];
-
-    // 4. Fetch any applications (volunteer, career, etc.)
+    // 3. Fetch any applications (volunteer, career, etc.)
     const appFilters: any[] = [];
     if (candidateEmail) appFilters.push({ email: candidateEmail });
     if (candidatePhone) appFilters.push({ phone: { $regex: escapeRegex(candidatePhone) } });
@@ -441,6 +431,48 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
 
     const now = new Date();
     const isExpired = member ? member.validTill < now : false;
+    const isoDay = (d: Date) => d.toISOString().split("T")[0];
+
+    // 4. Certificates that can be checked on the public Verify page: the membership, one donor certificate
+    // per successful donation, and approved registrations (volunteer, mentor, sponsor, partner).
+    // Receipts are not certificates; they are listed with the donations.
+    const verifications = [
+      ...(member
+        ? [
+            {
+              documentNo: member.memberNo,
+              documentType: "membership_certificate",
+              title: "Membership card",
+              issuedTo: member.name,
+              issueDate: isoDay(member.validFrom),
+              validTill: isoDay(member.validTill),
+              status: isExpired ? "Expired" : member.status === "Active" ? "Verified" : member.status,
+            },
+          ]
+        : []),
+      ...applications
+        .filter((a) => a.status === "Approved" && REGISTRATION_TITLE[a.type])
+        .map((a) => ({
+          documentNo: a.applicationId,
+          documentType: "registration",
+          title: REGISTRATION_TITLE[a.type],
+          issuedTo: a.organization || a.fullName,
+          issueDate: isoDay(a.approvedAt || a.updatedAt),
+          validTill: null,
+          status: "Verified",
+        })),
+      ...donations
+        .filter((d) => d.paymentStatus === "Success" && !["submitted", "rejected"].includes(d.approvalStatus || ""))
+        .map((d) => ({
+          documentNo: d.certificateNo || d.receiptNo.replace(/RCPT|REC/i, "CERT"),
+          documentType: "programme_certificate",
+          title: `Donor certificate - ${d.financialType || "General Donation"}`,
+          issuedTo: d.donorName,
+          issueDate: isoDay(d.createdAt),
+          validTill: null,
+          status: "Verified",
+        })),
+    ];
 
     res.json({
       success: true,
@@ -465,6 +497,8 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
             pincode: member.pincode || "",
             receiptNo: member.receiptNo,
             certificateNo: member.certificateNo || `CERT-${member.memberNo}`,
+            /** Latest membership payment, for the fee receipt. */
+            receipt: await membershipReceiptFor(member),
             consentDisplay: member.consentDisplay || "public",
             isPublicConsent: member.isPublicConsent !== false,
             photoUrl: member.photoUrl,
@@ -494,15 +528,7 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
           pan: maskPan(d.pan),
           createdAt: d.createdAt,
         })),
-        verifications: verifications.map((v) => ({
-          documentNo: v.documentNo,
-          documentType: v.documentType,
-          title: v.title,
-          issuedTo: v.issuedTo,
-          issueDate: v.issueDate.toISOString().split("T")[0],
-          validTill: v.validTill ? v.validTill.toISOString().split("T")[0] : null,
-          status: v.status,
-        })),
+        verifications,
         applications: applications.map((a) => ({
           applicationId: a.applicationId || a._id.toString(),
           type: a.type,
@@ -882,6 +908,8 @@ export async function renewMember(req: Request, res: Response): Promise<void> {
 
     const renewalReceiptNo = await getNextReceiptNumber();
 
+    const periodStart = renewalStart(member.validTill);
+
     member.validTill = newValidTill;
     member.status = "Active";
     member.receiptNo = renewalReceiptNo;
@@ -890,7 +918,11 @@ export async function renewMember(req: Request, res: Response): Promise<void> {
 
     if (category && typeof category === "string") {
       member.category = category as any;
+      member.annualFee = CATEGORY_FEE_MAP[member.category] || member.annualFee;
     }
+    const totalFee = member.annualFee * periodMultiplier;
+    member.membershipPeriod = periodMultiplier;
+    member.lastPayment = { type: "Renewal", paidAt: new Date(), from: periodStart, years: periodMultiplier, amount: totalFee };
 
     if (contactUpdates && typeof contactUpdates === "object") {
       if (contactUpdates.name) member.name = String(contactUpdates.name).trim();
@@ -925,15 +957,7 @@ export async function renewMember(req: Request, res: Response): Promise<void> {
     );
 
     // Update Verification Record
-    await Verification.findOneAndUpdate(
-      { documentNo: member.memberNo },
-      {
-        validTill: newValidTill,
-        status: "Verified",
-        $set: { "details.receiptNo": renewalReceiptNo },
-      },
-      { upsert: true }
-    );
+    await recordRenewalVerification(member, renewalReceiptNo, totalFee);
 
     // Send confirmation email
     if (member.email) {

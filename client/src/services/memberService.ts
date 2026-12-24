@@ -216,6 +216,18 @@ export interface SupporterProfileData {
     pincode: string;
     receiptNo?: string;
     certificateNo?: string;
+    /** Latest membership payment; null when its details were not kept. */
+    receipt?: {
+      receiptNo: string;
+      type: "New Membership" | "Renewal";
+      amount: number;
+      years: number;
+      paidOn: string;
+      from: string;
+      till: string;
+      paymentMode?: string;
+      transactionId?: string;
+    } | null;
     consentDisplay: string;
     isPublicConsent: boolean;
     photoUrl?: string;

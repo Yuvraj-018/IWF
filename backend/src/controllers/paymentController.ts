@@ -33,7 +33,9 @@ import {
   existingMembershipMessage,
   findExistingMembership,
   isMembershipCurrent,
+  recordRenewalVerification,
   renewalNotOpenMessage,
+  renewalStart,
 } from "../services/membershipRules.js";
 import {
   MEMBERSHIP_ANNUAL_FEES,
@@ -542,6 +544,14 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
 
         {
           const newValidTill = calculateMembershipRenewalExpiry(existing.validTill, periodMultiplier);
+          existing.lastPayment = {
+            type: "Renewal",
+            paidAt: new Date(),
+            from: renewalStart(existing.validTill),
+            years: periodMultiplier,
+            amount: planFee,
+          };
+          existing.membershipPeriod = periodMultiplier;
 
           // "Change plan & renew" pays the new tier's price, so the card moves to that tier.
           existing.category = catKey;
@@ -570,15 +580,7 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
           savedEntity = existing;
 
           // Update Verification Record
-          await Verification.findOneAndUpdate(
-            { documentNo: existing.memberNo },
-            {
-              validTill: newValidTill,
-              status: "Verified",
-              $set: { "details.receiptNo": createdReceiptNo },
-            },
-            { upsert: true }
-          );
+          await recordRenewalVerification(existing, createdReceiptNo, planFee);
 
           if (existing.email) {
             sendMembershipCardEmail(existing.email, {
@@ -638,6 +640,7 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
           validTill,
           receiptNo: createdReceiptNo,
           certificateNo: memberCertNo,
+          lastPayment: { type: "New Membership", paidAt: validFrom, from: validFrom, years: periodMultiplier, amount: planFee },
           photoUrl: memberData.photoUrl,
           metadata: memberData.metadata || {},
           paymentMode: "Razorpay / Online",
@@ -705,7 +708,7 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
             details: {
               receiptNo: createdReceiptNo,
               memberNo,
-              amount: member.annualFee,
+              amount: planFee,
               transactionId: razorpay_payment_id,
             },
           },

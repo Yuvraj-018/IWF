@@ -26,6 +26,8 @@ export interface IMember extends Document {
   validFrom: Date;
   validTill: Date;
   receiptNo?: string;
+  /** What the latest membership payment covered, for its receipt. Missing on members enrolled before this was kept. */
+  lastPayment?: { type: "New Membership" | "Renewal"; paidAt: Date; from: Date; years: number; amount: number };
   certificateNo?: string;
   metadata?: Record<string, any>;
   /** Member's own login password (scrypt "salt:hash"); never returned by queries unless asked for. */
@@ -74,6 +76,18 @@ const MemberSchema = new Schema<IMember>(
       },
     },
     receiptNo: { type: String },
+    lastPayment: {
+      type: new Schema(
+        {
+          type: { type: String, enum: ["New Membership", "Renewal"] },
+          paidAt: { type: Date },
+          from: { type: Date },
+          years: { type: Number },
+          amount: { type: Number },
+        },
+        { _id: false }
+      ),
+    },
     certificateNo: { type: String },
     metadata: { type: Schema.Types.Mixed, default: {} },
     passwordHash: { type: String, select: false },
