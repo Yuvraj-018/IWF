@@ -351,7 +351,7 @@ export function Header() {
         <div className="max-w-7xl mx-auto px-4 flex items-center justify-between">
 
           {/* Left Group: Nav Links */}
-          <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
+          <nav className="hidden lg:flex items-center min-w-0 xl:gap-1" aria-label="Main navigation">
             {NAV_ITEMS.map((item) => {
               const hasMega = !!MEGA_DATA[item];
               const isActive = activeMenu === item;
@@ -371,7 +371,7 @@ export function Header() {
                 >
                   <a
                     href={getHeaderHref(item)}
-                    className={`relative flex items-center gap-1.5 font-semibold text-sm transition-all px-4 py-3 rounded-md group ${
+                    className={`relative flex items-center gap-1 xl:gap-1.5 font-semibold text-[14px] xl:text-sm leading-tight transition-all px-2 xl:px-3 py-3 rounded-md group ${
                       isRouteActive(item) ? "text-white bg-white/10" : "text-white/90 hover:text-white hover:bg-white/10"
                     }`}
                     onClick={(event) => {
@@ -384,13 +384,13 @@ export function Header() {
                     {label}
                     {hasMega && (
                       <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                        className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
                           isActive ? "rotate-180 text-white" : "text-white/60"
                         }`}
                       />
                     )}
                     {/* Sliding underline */}
-                    <span className="absolute bottom-1 left-4 right-4 h-[2px] bg-brand-orange scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-200 ease-out" />
+                    <span className="absolute bottom-1 left-2 right-2 xl:left-3 xl:right-3 h-[2px] bg-brand-orange scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-200 ease-out" />
                   </a>
                 </div>
               );
