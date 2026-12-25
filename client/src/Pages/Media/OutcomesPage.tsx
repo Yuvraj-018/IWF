@@ -235,11 +235,13 @@ export function OutcomesPage() {
                   className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200/80 hover:shadow-md transition flex flex-col group"
                 >
                   <div className="relative h-28 w-full overflow-hidden bg-slate-100">
-                    <img
-                      src={area.image}
+                    {area.image && (
+                      <img
+                        src={area.image}
                       alt={area.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                     />
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                     <div className="absolute bottom-2 left-2 right-2">
                       <span className="text-[11px] font-bold text-white line-clamp-1 drop-shadow">
@@ -502,11 +504,13 @@ export function OutcomesPage() {
                   className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200/90 hover:shadow-md transition flex flex-col group"
                 >
                   <div className="relative h-48 w-full overflow-hidden bg-slate-100">
-                    <img
-                      src={story.image}
+                    {story.image && (
+                      <img
+                        src={story.image}
                       alt={story.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                     />
+                    )}
                     <div className="absolute top-3 left-3">
                       <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-sm">
                         {story.category}

@@ -318,14 +318,14 @@ export default function ReceiptsManager() {
             <span className="font-bold text-slate-900">{pagination.pages}</span> ({pagination.total} receipts)
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <button aria-label="Previous page"
               onClick={() => setPage(Math.max(1, page - 1))}
               disabled={page <= 1}
               className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-30 hover:bg-slate-50 transition cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <button
+            <button aria-label="Next page"
               onClick={() => setPage(Math.min(pagination.pages, page + 1))}
               disabled={page >= pagination.pages}
               className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-30 hover:bg-slate-50 transition cursor-pointer"

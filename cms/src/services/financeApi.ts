@@ -367,7 +367,7 @@ export const financeApi = {
    * Download official 80G Receipt PDF directly in browser
    */
   async downloadReceiptPdf(receiptNo: string): Promise<void> {
-    const res = await fetch(`${API_BASE_URL}/finance/receipts/${receiptNo}/pdf`, {
+    const res = await fetch(`${API_BASE_URL}/finance/receipts/${encodeURIComponent(receiptNo)}/pdf`, {
       headers: getHeaders(),
     });
 
@@ -379,7 +379,7 @@ export const financeApi = {
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `ISLAH_80G_Receipt_${receiptNo}.pdf`;
+    a.download = `ISLAH_80G_Receipt_${receiptNo.replace(/[^\w-]+/g, "-")}.pdf`;
     document.body.appendChild(a);
     a.click();
     window.URL.revokeObjectURL(url);
@@ -390,7 +390,7 @@ export const financeApi = {
    * Re-send official 80G receipt email to donor
    */
   async resendReceiptEmail(receiptNo: string): Promise<{ success: boolean; message: string }> {
-    const res = await fetch(`${API_BASE_URL}/finance/receipts/${receiptNo}/resend`, {
+    const res = await fetch(`${API_BASE_URL}/finance/receipts/${encodeURIComponent(receiptNo)}/resend`, {
       method: "POST",
       headers: getHeaders(),
     });

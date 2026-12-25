@@ -441,6 +441,19 @@ async function main() {
   check("expiry saved in IST reads as that month", formatValidTill(new Date("2028-10-31T18:29:59.999Z")), "October 2028");
   check("a donation cannot be recorded without payment", (await call("POST", "/donations", { donorName: "x" })).status, 401);
 
+  // Donors recorded without contact details share stand-in values and must stay separate people.
+  const { realEmail, realPhone } = await import("../services/accountService.js");
+  check("stand-in contacts are not a person", ["9999999999", "+91 0000000000"].map(realPhone).concat(["offline-donor@islahwelfare.org", "direct-bank@islahwelfare.org"].map(realEmail)), ["", "", "", ""]);
+  check("real contacts are kept", [realPhone("+91 98765 43210"), realEmail(" A@Example.com ")], ["9876543210", "a@example.com"]);
+  const offline = { donorType: "Individual", phone: "0000000000", email: "offline-donor@islahwelfare.org", financialType: "General", amount: 500, paymentMode: "Cash", paymentStatus: "Success", websiteConsent: "Yes", isPublicConsent: true, transactionId: "CASH" };
+  await Donation.create([
+    { ...offline, receiptNo: "ISLAH/RCPT/2026-27/900001", donorName: "Offline Donor One" },
+    { ...offline, receiptNo: "ISLAH/RCPT/2026-27/900002", donorName: "Offline Donor Two" },
+  ] as any);
+  invalidateCache("all");
+  const offlineNames = (await call("GET", "/community/directory")).data.map((p: any) => p.name).filter((n: string) => n.startsWith("Offline Donor")).sort();
+  check("two offline donors are two people", offlineNames, ["Offline Donor One", "Offline Donor Two"]);
+
   if (servePort) {
     await call("PUT", "/members/me", { visibility: "public" }, memberToken);
     invalidateCache("all");

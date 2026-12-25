@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   RefreshCw,
   Upload,
@@ -21,7 +21,8 @@ import {
 } from "lucide-react";
 import { financeApi } from "../../services/financeApi";
 import Pagination from "../../components/common/Pagination";
-import { usePagedList } from "../../hooks/usePagedList";
+
+const LINES_PER_PAGE = 25;
 
 export default function ReconciliationManager() {
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
@@ -32,6 +33,9 @@ export default function ReconciliationManager() {
   const [activeTab, setActiveTab] = useState<"all" | "unmatched" | "suggested" | "matched" | "ignored">("unmatched");
   const [searchQuery, setSearchQuery] = useState("");
   const [lines, setLines] = useState<any[]>([]);
+  const [linesPage, setLinesPage] = useState(1);
+  const [linesTotal, setLinesTotal] = useState({ total: 0, pages: 1 });
+  const latestLoad = useRef(0);
   const [summary, setSummary] = useState<any>({
     counts: { all: 0, unmatched: 0, suggested: 0, matched: 0, ignored: 0 },
     totalCreditsRupees: 0,
@@ -54,8 +58,8 @@ export default function ReconciliationManager() {
   const [isDirectIncomeOpen, setIsDirectIncomeOpen] = useState(false);
   const [directIncomeDonor, setDirectIncomeDonor] = useState({
     donorName: "",
-    email: "donor@islahwelfare.org",
-    phone: "9876543210",
+    email: "",
+    phone: "",
     pan: "",
     workAreaId: "HLT",
     financialType: "Direct Bank Transfer Contribution",
@@ -103,22 +107,36 @@ export default function ReconciliationManager() {
     }
   };
 
-  // Fetch Lines when statement, tab, or search changes
+  // A new statement, tab or search starts again from page 1.
+  const linesFilter = `${selectedStatementId}|${activeTab}|${searchQuery}`;
+  const [loadedFilter, setLoadedFilter] = useState(linesFilter);
+  if (loadedFilter !== linesFilter) {
+    setLoadedFilter(linesFilter);
+    setLinesPage(1);
+  }
+
   useEffect(() => {
     loadLines();
-  }, [selectedStatementId, activeTab, searchQuery]);
+  }, [linesFilter, linesPage]);
 
   const loadLines = async () => {
+    const load = ++latestLoad.current;
     try {
       const res = await financeApi.getStatementLines({
         statementId: selectedStatementId || undefined,
         matchStatus: activeTab === "all" ? undefined : activeTab,
         search: searchQuery || undefined,
-        limit: 100,
+        page: linesPage,
+        limit: LINES_PER_PAGE,
       });
 
+      // A slower answer for an earlier filter must not replace the current list.
+      if (load !== latestLoad.current) return;
       if (res.success) {
         setLines(res.data);
+        const pages = res.pagination?.pages || 1;
+        setLinesTotal({ total: res.pagination?.total ?? res.data.length, pages });
+        if (linesPage > pages) setLinesPage(pages);
         if (res.summary) setSummary(res.summary);
 
         // Keep or update selected line
@@ -275,7 +293,6 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
     setUploadCsvText(sample);
   };
 
-  const linesPaged = usePagedList(lines, 25, `${selectedStatementId}|${activeTab}|${searchQuery}`);
   return (
     <div className="space-y-6">
       {/* Toast Notification */}
@@ -470,7 +487,7 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
                 <p className="text-xs text-slate-500 mt-1">Upload a statement CSV to begin auto-reconciling.</p>
               </div>
             ) : (
-              linesPaged.pageItems.map((line) => {
+              lines.map((line) => {
                 const isSelected = selectedLine?._id === line._id;
                 const isCredit = line.creditPaise > 0;
                 const amount = (isCredit ? line.creditPaise : line.debitPaise) / 100;
@@ -541,7 +558,7 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
               })
             )}
           </div>
-          <Pagination page={linesPaged.page} pages={linesPaged.pages} total={linesPaged.total} limit={linesPaged.limit} onPageChange={linesPaged.setPage} className="px-4 pb-4" />
+          <Pagination page={linesPage} pages={linesTotal.pages} total={linesTotal.total} limit={LINES_PER_PAGE} onPageChange={setLinesPage} className="px-4 pb-4" />
         </div>
 
         {/* Right Pane: Match Inspector & Action Hub (5 Cols) */}

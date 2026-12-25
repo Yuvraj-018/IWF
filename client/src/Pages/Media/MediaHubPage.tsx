@@ -6,7 +6,7 @@ import { ActionStrip } from "@/components/media/ActionStrip";
 import { StoryModal } from "@/components/media/StoryModal";
 import { VideoModal } from "@/components/media/MediaLightboxModals";
 import { MediaLayout } from "@/components/media/MediaLayout";
-import { MEDIA_HUB_DATA, SUCCESS_STORIES_DATA } from "@/content/mediaContent";
+import { MEDIA_HUB_DATA } from "@/content/mediaContent";
 import type { SuccessStoryItem } from "@/content/mediaContent";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useMedia } from "@/services/mediaService";
@@ -69,14 +69,7 @@ export function MediaHubPage() {
         image: n.image,
         impactMetrics: n.impactMetrics ?? [],
       });
-      return;
     }
-    const matched = SUCCESS_STORIES_DATA.stories.find(
-      (s) =>
-        item.title.toLowerCase().includes(s.category.toLowerCase()) ||
-        s.title.toLowerCase().includes(item.title.toLowerCase()),
-    );
-    setActiveStory(matched ?? SUCCESS_STORIES_DATA.stories[0]);
   };
 
   return (

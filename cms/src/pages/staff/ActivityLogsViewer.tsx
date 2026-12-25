@@ -334,6 +334,7 @@ export default function ActivityLogsViewer() {
                         <td className="py-3 px-4 text-right">
                           <button
                             onClick={() => setExpandedId(isExpanded ? null : log._id)}
+                            aria-label={isExpanded ? "Hide details" : "Show details"}
                             className="p-1 text-slate-500 hover:text-slate-900 rounded hover:bg-slate-100 transition cursor-pointer"
                           >
                             {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}

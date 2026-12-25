@@ -13,6 +13,7 @@ import { applyScopeFilter } from "../utils/piiFilter.js";
 import { RbacRequest } from "../middlewares/rbac.js";
 import { financialYearOf, monthKeyOf } from "../utils/idGenerator.js";
 import { isFundingSource, isOffice, normalizeWorkArea } from "../config/financeTaxonomy.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 /**
  * Single status the spec's expense register shows:
@@ -140,7 +141,7 @@ export async function createExpense(req: Request, res: Response): Promise<void> 
 export async function listExpenses(req: Request, res: Response): Promise<void> {
   try {
     const page = Math.max(1, parseInt(req.query.page as string) || 1);
-    const limit = Math.max(1, parseInt(req.query.limit as string) || 20);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 20));
     const skip = (page - 1) * limit;
 
     let filter: any = {};
@@ -192,7 +193,7 @@ export async function listExpenses(req: Request, res: Response): Promise<void> {
     }
 
     if (req.query.search) {
-      const q = String(req.query.search).trim();
+      const q = escapeRegex(String(req.query.search).trim());
       filter.$or = [
         { expenseNo: { $regex: q, $options: "i" } },
         { "payee.name": { $regex: q, $options: "i" } },

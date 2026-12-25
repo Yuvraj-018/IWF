@@ -102,15 +102,9 @@ export function NewsEventsPage() {
       village: item.date,
       state: item.location || "Field Dispatches & Press",
       excerpt: item.excerpt,
-      fullStory: item.fullStory || `${item.excerpt}\n\nISLAH WELFARE FOUNDATION — OFFICIAL DISPATCH\n\nIslah Welfare Foundation (IWF) continues to mobilize localized field leadership, volunteer coordination, and programmatic resources to bring measurable, community-driven change to the grassroots. Through regular monitoring, transparent communication, and dedicated volunteer action, our programs achieve tangible, lasting results for every family and village involved.\n\nFor media queries or on-the-ground interview facilitation, contact the Media Relations Desk at ${NEWS_EVENTS_DATA.sidebarContact.email}.`,
+      fullStory: item.fullStory || item.excerpt,
       image: item.image,
-      impactMetrics: item.impactMetrics && item.impactMetrics.length > 0
-        ? item.impactMetrics
-        : [
-          "Verified Field Report",
-          "Community Participation 100%",
-          "Active Programmatic Oversight",
-        ],
+      impactMetrics: item.impactMetrics ?? [],
     };
     setActiveStory(story);
   };

@@ -388,3 +388,25 @@ button.bg-slate-50:hover,
   background-color: #fffbeb !important;
   border-color: #fef3c7 !important;
 }
+
+/* Print one card instead of the whole page. */
+@media print {
+  body.print-one * {
+    visibility: hidden;
+  }
+  body.print-one .print-target,
+  body.print-one .print-target * {
+    visibility: visible;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  body.print-one .print-target {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100mm;
+  }
+  body.print-one .print-target button {
+    display: none;
+  }
+}

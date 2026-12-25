@@ -2,6 +2,7 @@ import { Response } from "express";
 import { AuditLog } from "../models/AuditLog.js";
 import { RbacRequest } from "../middlewares/rbac.js";
 import { logAudit, getActor } from "../services/auditService.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 /**
  * 1. List Audit Logs with filtering and pagination
@@ -16,8 +17,8 @@ export async function listAuditLogs(req: RbacRequest, res: Response): Promise<vo
 
     if (req.query.actor) {
       filter.$or = [
-        { actorName: { $regex: String(req.query.actor), $options: "i" } },
-        { actorEmail: { $regex: String(req.query.actor), $options: "i" } },
+        { actorName: { $regex: escapeRegex(String(req.query.actor).trim()), $options: "i" } },
+        { actorEmail: { $regex: escapeRegex(String(req.query.actor).trim()), $options: "i" } },
       ];
     }
 

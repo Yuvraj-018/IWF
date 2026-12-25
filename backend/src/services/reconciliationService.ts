@@ -12,6 +12,19 @@ import {
   monthKeyOf,
 } from "../utils/idGenerator.js";
 import { inferIncomeHead, isIncomeHead, isOffice, normalizeWorkArea } from "../config/financeTaxonomy.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
+
+/** A match the user asked for that would make the books wrong; the message is shown to them. */
+export class MatchError extends Error {}
+
+/**
+ * A bank reference long enough to identify one payment, as a search pattern. Short ones ("1", "NEFT")
+ * would fit many entries, so they are left to the amount and date rule.
+ */
+function usableReference(reference?: string): RegExp | null {
+  const clean = String(reference || "").trim();
+  return clean.length >= 6 && /\d/.test(clean) ? new RegExp(escapeRegex(clean), "i") : null;
+}
 
 /**
  * Updates a ledger entry's reconciliation block and mirrors it onto the source expense
@@ -334,26 +347,23 @@ export async function runAutoMatching(statementId?: string): Promise<{
       // 1. Credit Match (Donations / Incomes)
       let matchedLedger: any = null;
 
-      // Rule 1A: Exact reference match against Ledger idempotency or source
-      if (line.reference) {
-        matchedLedger = await LedgerEntry.findOne({
-          direction: "credit",
-          $or: [
-            { idempotencyKey: new RegExp(line.reference, "i") },
-            { head: new RegExp(line.reference, "i") },
-          ],
-        });
+      // Rule 1A: the bank reference is on the entry or its donation, and the amount is the same
+      const reference = usableReference(line.reference);
+      if (reference) {
+        const sameMoney = { direction: "credit" as const, amountPaise: line.creditPaise, "reconciliation.status": "unreconciled" as const };
+        matchedLedger = await LedgerEntry.findOne({ ...sameMoney, idempotencyKey: reference });
 
         if (!matchedLedger) {
           // Check donation transactionId / receiptNo
           const donation = await Donation.findOne({
             $or: [
-              { transactionId: new RegExp(line.reference, "i") },
-              { receiptNo: line.reference.toUpperCase() },
+              { transactionId: reference },
+              { receiptNo: String(line.reference).trim().toUpperCase() },
             ],
           });
           if (donation) {
             matchedLedger = await LedgerEntry.findOne({
+              ...sameMoney,
               sourceType: { $in: ["donation", "income"] },
               sourceId: donation._id,
             });
@@ -405,12 +415,14 @@ export async function runAutoMatching(statementId?: string): Promise<{
       let matchedLedger: any = null;
 
       // Rule 2A: Reference / UTR match in Expense record
-      if (line.reference) {
-        const expense = await Expense.findOne({
-          "payment.reference": new RegExp(line.reference, "i"),
-        });
+      const reference = usableReference(line.reference);
+      if (reference) {
+        const expense = await Expense.findOne({ "payment.reference": reference });
         if (expense) {
           matchedLedger = await LedgerEntry.findOne({
+            direction: "debit",
+            amountPaise: line.debitPaise,
+            "reconciliation.status": "unreconciled",
             sourceType: "expense",
             sourceId: expense._id,
           });
@@ -488,6 +500,14 @@ export async function confirmLineMatch({
   const ledgerEntry = await LedgerEntry.findById(ledgerEntryId);
   if (!ledgerEntry) throw new Error("Ledger entry not found");
 
+  if (ledgerEntry.direction !== (line.creditPaise > 0 ? "credit" : "debit")) {
+    throw new MatchError("Money received can only be matched with income, and money paid with an expense.");
+  }
+  const usedBy = ledgerEntry.reconciliation?.bankLineId;
+  if (ledgerEntry.reconciliation?.status === "reconciled" && usedBy && String(usedBy) !== String(line._id)) {
+    throw new MatchError(`${ledgerEntry.entryNo} is already matched with another bank line. Unmatch that one first.`);
+  }
+
   // Validate amount consistency
   const targetPaise = line.creditPaise > 0 ? line.creditPaise : line.debitPaise;
   if (Math.abs(targetPaise - ledgerEntry.amountPaise) > 100) {
@@ -550,8 +570,8 @@ export async function recordDirectIncomeFromLine({
   lineId,
   donorName,
   donorType = "Individual",
-  email = "direct-bank@islahwelfare.org",
-  phone = "9999999999",
+  email,
+  phone,
   pan,
   workAreaId = "GEN",
   financialType = "Direct Bank Donation",
@@ -588,8 +608,9 @@ export async function recordDirectIncomeFromLine({
     transactionId: line.reference || `BNK-${line._id.toString().slice(-8)}`,
     donorName: donorName.trim(),
     donorType,
-    email: email.trim().toLowerCase(),
-    phone: phone.trim(),
+    // Stand-ins that realEmail/realPhone recognise, so these donors are never taken for one person.
+    email: String(email || "").trim().toLowerCase() || "offline-donor@islahwelfare.org",
+    phone: String(phone || "").trim() || "0000000000",
     financialType,
     amount: amountRupees,
     amountPaise: line.creditPaise,

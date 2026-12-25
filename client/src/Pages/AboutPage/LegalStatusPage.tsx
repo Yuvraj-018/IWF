@@ -166,14 +166,11 @@ export default function LegalStatusPage() {
     .filter((r) => r.code && r.code.trim())
     .map((r) => (r.href ? r : { ...r, action: "" }));
 
-  const statutoryReports = [
-    { name: "Annual Report", year: "2023-24", status: "Available" },
-    { name: "Audited Financial Statements", year: "2023-24", status: "Available" },
-    { name: "Income & Expenditure Statement", year: "2023-24", status: "Available" },
-    { name: "Balance Sheet", year: "2023-24", status: "Available" },
-    { name: "Audit Report", year: "2023-24", status: "Available" },
-    { name: "12A/80G Order", year: "2021-22", status: "Available" },
-  ];
+  // Reports without a PDF were saved with "/policies"; there is nothing to download for those yet.
+  const statutoryReports = (liveReports ?? []).map((r) => {
+    const fileUrl = r.fileUrl && r.fileUrl !== "/policies" ? r.fileUrl : "";
+    return { ...r, fileUrl, fileSize: fileUrl ? r.fileSize : undefined };
+  });
 
   function HandshakeIcon(props: React.SVGProps<SVGSVGElement>) {
     return (
@@ -414,7 +411,10 @@ export default function LegalStatusPage() {
               </div>
 
               {/* Table */}
-              <div className="overflow-x-auto">
+              {statutoryReports.length === 0 && (
+                <p className="text-sm text-slate-600">Reports will be listed here once they are published.</p>
+              )}
+              <div className={statutoryReports.length === 0 ? "hidden" : "overflow-x-auto"}>
                 <table className="w-full text-xs text-left">
                   <thead>
                     <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
@@ -425,26 +425,11 @@ export default function LegalStatusPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {(liveReports && liveReports.length > 0
-                      ? liveReports.map((r: { title: string; year: string; status: string; fileUrl?: string; fileSize?: string }) => ({
-                          name: r.title,
-                          year: r.year,
-                          status: r.status,
-                          fileUrl: r.fileUrl,
-                          fileSize: r.fileSize,
-                        }))
-                      : statutoryReports.map((s) => ({
-                          name: s.name,
-                          year: s.year,
-                          status: s.status,
-                          fileUrl: undefined as string | undefined,
-                          fileSize: undefined as string | undefined,
-                        }))
-                    ).map((report) => (
-                      <tr key={report.name} className="hover:bg-slate-50/70 transition-colors">
+                    {statutoryReports.map((report) => (
+                      <tr key={report.id || `${report.title}-${report.year}`} className="hover:bg-slate-50/70 transition-colors">
                         <td className="py-3 pr-3 font-semibold text-black">
                           <div className="flex items-center gap-2">
-                            <span>{report.name}</span>
+                            <span>{report.title}</span>
                             {report.fileSize && (
                               <span className="text-[10px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
                                 {report.fileSize}
@@ -460,15 +445,21 @@ export default function LegalStatusPage() {
                           </span>
                         </td>
                         <td className="py-3 pl-2 text-right">
-                          <a
-                            href={report.fileUrl || "/policies"}
-                            target={report.fileUrl && (report.fileUrl.startsWith("http") || report.fileUrl.endsWith(".pdf")) ? "_blank" : undefined}
-                            rel={report.fileUrl && report.fileUrl.startsWith("http") ? "noopener noreferrer" : undefined}
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-brand-orange transition-colors"
-                          >
-                            <span>View / Download</span>
-                            <Download className="w-3 h-3" />
-                          </a>
+                          {report.fileUrl ? (
+                            <a
+                              href={report.fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-brand-orange transition-colors"
+                            >
+                              <span>View / Download</span>
+                              <Download className="w-3 h-3" />
+                            </a>
+                          ) : (
+                            <a href="/contact" className="text-[11px] font-bold text-blue-600 hover:text-brand-orange transition-colors">
+                              Ask for a copy
+                            </a>
+                          )}
                         </td>
                       </tr>
                     ))}

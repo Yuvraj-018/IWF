@@ -37,6 +37,12 @@ const SETTINGS_TABS = ["organization", "announcements", "compliance", "system"] 
 const MOVED_TABS: Record<string, string> = { counters: "/cms/pages/home", milestones: "/cms/pages/outcomes" };
 type SettingsTab = (typeof SETTINGS_TABS)[number];
 
+const fileSizeLabel = (file: File) =>
+  file.size < 1024 * 1024 ? `${Math.max(1, Math.round(file.size / 1024))} KB` : `${(file.size / (1024 * 1024)).toFixed(1)} MB`;
+
+/** "/policies" was saved for reports added without a PDF. */
+const hasReportFile = (r: { fileUrl?: string }) => Boolean(r.fileUrl && r.fileUrl !== "/policies");
+
 export default function SiteSettingsManager() {
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState<string | null>(null);
@@ -90,12 +96,13 @@ export default function SiteSettingsManager() {
   >([]);
 
   const [showAddReportModal, setShowAddReportModal] = useState(false);
+  const [attachingId, setAttachingId] = useState("");
   const [newReport, setNewReport] = useState({
     title: "",
     year: "2024-25",
     status: "Verified",
     fileUrl: "",
-    fileSize: "1.5 MB",
+    fileSize: "",
   });
   const [uploadingReport, setUploadingReport] = useState(false);
 
@@ -155,7 +162,7 @@ export default function SiteSettingsManager() {
         setNewReport((prev) => ({
           ...prev,
           fileUrl: res.file!.url,
-          fileSize: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+          fileSize: fileSizeLabel(file),
         }));
         toast.success("Document uploaded successfully!");
       } else {
@@ -168,10 +175,33 @@ export default function SiteSettingsManager() {
     }
   };
 
+  /** Puts a PDF on a report already in the list. */
+  const handleAttachReport = async (id: string, file?: File) => {
+    if (!file) return;
+    setAttachingId(id);
+    try {
+      const res = await api.uploadSingleFile(file);
+      if (!res.success || !res.file?.url) throw new Error("Upload failed");
+      const updated = statutoryReports.map((r) =>
+        r.id === id ? { ...r, fileUrl: res.file!.url, fileSize: fileSizeLabel(file) } : r
+      );
+      setStatutoryReports(updated);
+      handleSaveSection("statutory_reports", { reports: updated }, "PDF added to the report");
+    } catch (e: any) {
+      toast.error(e.message || "Upload failed");
+    } finally {
+      setAttachingId("");
+    }
+  };
+
   const handleAddReportSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newReport.title) {
       toast.error("Please provide a report title");
+      return;
+    }
+    if (!newReport.fileUrl) {
+      toast.error("Please upload the PDF first");
       return;
     }
     const updated = [
@@ -181,14 +211,14 @@ export default function SiteSettingsManager() {
         title: newReport.title,
         year: newReport.year,
         status: newReport.status,
-        fileUrl: newReport.fileUrl || "/policies",
-        fileSize: newReport.fileSize || "1.2 MB",
+        fileUrl: newReport.fileUrl,
+        fileSize: newReport.fileSize,
       },
     ];
     setStatutoryReports(updated);
     handleSaveSection("statutory_reports", { reports: updated }, "New compliance report added!");
     setShowAddReportModal(false);
-    setNewReport({ title: "", year: "2024-25", status: "Verified", fileUrl: "", fileSize: "1.5 MB" });
+    setNewReport({ title: "", year: "2024-25", status: "Verified", fileUrl: "", fileSize: "" });
   };
 
   const handleDeleteReport = (id: string) => {
@@ -199,7 +229,7 @@ export default function SiteSettingsManager() {
 
   const handleFlushCache = () => {
     api.invalidateCache();
-    toast.success("Platform cache flushed! Live website reflecting newest database values.");
+    toast.success("Newest saved values loaded.");
     loadSettings(true);
   };
 
@@ -257,7 +287,7 @@ export default function SiteSettingsManager() {
             href={getClientUrl()}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#071527] hover:bg-[#0c2444] text-white text-xs font-bold transition shadow-xs"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#071527] hover:bg-[#0c2444] text-white text-xs font-bold whitespace-nowrap transition shadow-xs"
           >
             <ExternalLink className="w-3.5 h-3.5 text-[#f97316]" />
             <span>View Live Website</span>
@@ -501,7 +531,7 @@ export default function SiteSettingsManager() {
 
               <button
                 onClick={() => setShowAddReportModal(true)}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white font-bold text-xs transition shadow-xs cursor-pointer"
+                className="shrink-0 whitespace-nowrap flex items-center gap-2 px-4 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white font-bold text-xs transition shadow-xs cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Upload Compliance Document</span>
@@ -530,14 +560,32 @@ export default function SiteSettingsManager() {
                         </div>
                       </td>
                       <td className="py-3 font-mono text-slate-600">{report.year}</td>
-                      <td className="py-3 font-mono text-slate-500">{report.fileSize || "1.5 MB"}</td>
+                      <td className="py-3 font-mono text-slate-500">{hasReportFile(report) ? report.fileSize || "–" : "No PDF yet"}</td>
                       <td className="py-3">
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                           <CheckCircle2 className="w-3 h-3" />
                           <span>{report.status}</span>
                         </span>
                       </td>
-                      <td className="py-3 text-right">
+                      <td className="py-3 text-right whitespace-nowrap">
+                        {hasReportFile(report) && (
+                          <a href={report.fileUrl} target="_blank" rel="noopener noreferrer" className="mr-3 font-bold text-blue-600 hover:underline">
+                            View
+                          </a>
+                        )}
+                        <label className="mr-2 font-bold text-[#f97316] hover:underline cursor-pointer">
+                          {attachingId === report.id ? "Uploading..." : hasReportFile(report) ? "Replace PDF" : "Upload PDF"}
+                          <input
+                            type="file"
+                            accept=".pdf"
+                            className="sr-only"
+                            disabled={Boolean(attachingId)}
+                            onChange={(e) => {
+                              handleAttachReport(report.id, e.target.files?.[0]);
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
                         <button
                           onClick={() => handleDeleteReport(report.id)}
                           className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md transition cursor-pointer"
@@ -574,7 +622,7 @@ export default function SiteSettingsManager() {
               </div>
 
               <p className="text-xs text-slate-600 leading-relaxed">
-                When settings or metrics are updated, cached responses are updated automatically. If you notice any stale data on the public site, flush the global cache immediately.
+                The website shows saved changes by itself within about 5 minutes. Use this button if this CMS still shows older values.
               </p>
 
               <button
@@ -582,7 +630,7 @@ export default function SiteSettingsManager() {
                 className="w-full py-2.5 px-4 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white font-bold text-xs transition shadow-xs cursor-pointer flex items-center justify-center gap-2"
               >
                 <RefreshCw className="w-4 h-4" />
-                <span>Flush Global Cache Now</span>
+                <span>Reload Newest Values</span>
               </button>
             </div>
 

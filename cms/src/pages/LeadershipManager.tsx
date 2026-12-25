@@ -1,7 +1,7 @@
 import ReorderButtons, { moveItem } from "../components/common/ReorderButtons";
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { api } from "../services/api";
+import { api, fetchAllPages } from "../services/api";
 import Pagination from "../components/common/Pagination";
 import { usePagedList } from "../hooks/usePagedList";
 import { formatKolkataTime } from "../services/httpClient";
@@ -100,7 +100,7 @@ export default function LeadershipManager() {
     }).catch((error) => {
       console.error("Could not fetch recent audit logs:", error);
     });
-    api.listStaff({ limit: 100 }).then((res) => {
+    fetchAllPages((page, limit) => api.listStaff({ page, limit })).then((res) => {
       if (res?.success && Array.isArray(res.data)) {
         setStaffAccounts(res.data);
       }

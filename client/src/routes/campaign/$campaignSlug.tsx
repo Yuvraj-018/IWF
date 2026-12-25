@@ -1,8 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import CampaignDetailPage from "@/Pages/Campaigns/CampaignDetailPage";
 import { CAMPAIGNS_DATA } from "@/content/campaigns";
 
 export const Route = createFileRoute("/campaign/$campaignSlug")({
+  beforeLoad: ({ params }) => {
+    if (!Object.hasOwn(CAMPAIGNS_DATA, params.campaignSlug)) throw notFound();
+  },
   head: ({ params }) => {
     const campaign = CAMPAIGNS_DATA[params.campaignSlug];
     const title = campaign

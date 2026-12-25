@@ -49,9 +49,8 @@ export default function CampaignDetailPage({
   const [activeModal, setActiveModal] = useState<RoleType | null>(null);
   const [selectedDonation, setSelectedDonation] = useState<number | null>(null);
 
-  // Lookup campaign by slug or fallback
-  const campaign: CampaignData =
-    CAMPAIGNS_DATA[campaignSlug] || CAMPAIGNS_DATA["shiksha-na-ruke"];
+  // The route shows "not found" for an address that is not a campaign.
+  const campaign: CampaignData = CAMPAIGNS_DATA[campaignSlug];
 
   const otherCampaigns = ALL_CAMPAIGNS_LIST.filter(
     (c) => c.slug !== campaign.slug

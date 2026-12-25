@@ -1,11 +1,12 @@
 import { Request, Response } from "express";
 import { SuccessStory } from "../models/SuccessStory.js";
 import { invalidateCache } from "../middlewares/cache.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 export async function listStories(req: Request, res: Response): Promise<void> {
   try {
     const page = Math.max(1, parseInt(req.query.page as string) || 1);
-    const limit = Math.max(1, parseInt(req.query.limit as string) || 9);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 9));
     const skip = (page - 1) * limit;
 
     const filter: any = {};
@@ -14,7 +15,7 @@ export async function listStories(req: Request, res: Response): Promise<void> {
     }
 
     if (req.query.search) {
-      const q = String(req.query.search).trim();
+      const q = escapeRegex(String(req.query.search).trim());
       filter.$or = [
         { title: { $regex: q, $options: "i" } },
         { personName: { $regex: q, $options: "i" } },

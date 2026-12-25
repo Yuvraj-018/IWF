@@ -9,8 +9,10 @@ import {
   unmatchLine,
   recordDirectIncomeFromLine,
   findCandidatesForLine,
+  MatchError,
 } from "../services/reconciliationService.js";
 import { getActor, logAudit } from "../services/auditService.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 /**
  * 1. List Bank Accounts for selector
@@ -120,7 +122,7 @@ export async function listStatementLines(req: Request, res: Response): Promise<v
     if (matchStatus && matchStatus !== "all") query.matchStatus = matchStatus;
 
     if (search) {
-      const searchRegex = new RegExp(String(search).trim(), "i");
+      const searchRegex = new RegExp(escapeRegex(String(search).trim()), "i");
       query.$or = [{ narration: searchRegex }, { reference: searchRegex }, { notes: searchRegex }];
     }
 
@@ -267,6 +269,10 @@ export async function confirmMatch(req: Request, res: Response): Promise<void> {
       line: updatedLine,
     });
   } catch (error: any) {
+    if (error instanceof MatchError) {
+      res.status(409).json({ success: false, message: error.message });
+      return;
+    }
     console.error("confirmMatch error:", error);
     res.status(500).json({ success: false, message: "Failed to confirm match", error: error.message });
   }
@@ -322,8 +328,8 @@ export async function recordDirectIncome(req: Request, res: Response): Promise<v
       lineId,
       donorName,
       donorType = "Individual",
-      email = "direct-deposit@islahwelfare.org",
-      phone = "9999999999",
+      email,
+      phone,
       pan,
       workAreaId = "GEN",
       financialType = "Direct Bank Transfer Donation",

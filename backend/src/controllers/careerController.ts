@@ -1,11 +1,12 @@
 import { Request, Response } from "express";
 import { CareerOpening } from "../models/CareerOpening.js";
 import { invalidateCache } from "../middlewares/cache.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 export async function listCareerOpenings(req: Request, res: Response): Promise<void> {
   try {
     const page = Math.max(1, parseInt(req.query.page as string) || 1);
-    const limit = Math.max(1, parseInt(req.query.limit as string) || 6); // 6 per lot
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 6)); // 6 per lot
     const skip = (page - 1) * limit;
 
     const filter: any = {};
@@ -30,7 +31,7 @@ export async function listCareerOpenings(req: Request, res: Response): Promise<v
       filter.experienceBand = req.query.experienceBand;
     }
     if (req.query.search) {
-      const q = String(req.query.search).trim();
+      const q = escapeRegex(String(req.query.search).trim());
       filter.$or = [
         { title: { $regex: q, $options: "i" } },
         { department: { $regex: q, $options: "i" } },

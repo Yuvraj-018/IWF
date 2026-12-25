@@ -18,8 +18,15 @@ import { phoneDigits, readDonorSession, readMemberSession } from "../utils/membe
 
 export type Visibility = "public" | "anonymous" | "private";
 
-// Donations without an email are saved with the organisation's own inbox, which says nothing about the donor.
-const PLACEHOLDER_EMAILS = new Set(["support@iwfindia.org"]);
+// Donations without an email or mobile number were saved with these stand-ins, which say nothing about the donor.
+const PLACEHOLDER_EMAILS = new Set([
+  "support@iwfindia.org",
+  "offline-donor@islahwelfare.org",
+  "direct-deposit@islahwelfare.org",
+  "direct-bank@islahwelfare.org",
+  "donor@islahwelfare.org",
+]);
+const PLACEHOLDER_PHONE = /^(\d)\1{9}$/;
 const PLACEHOLDER_NAMES = new Set(["supporter", "anonymous donor", "anonymous supporter", "anonymous"]);
 const MASK = "•";
 
@@ -30,7 +37,7 @@ export function realEmail(email: unknown): string {
 
 export function realPhone(phone: unknown): string {
   const digits = phoneDigits(String(phone || ""));
-  return digits.length === 10 ? digits : "";
+  return digits.length === 10 && !PLACEHOLDER_PHONE.test(digits) ? digits : "";
 }
 
 function realName(name: unknown): string {

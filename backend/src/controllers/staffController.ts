@@ -6,6 +6,7 @@ import { RbacRequest } from "../middlewares/rbac.js";
 import { logAudit, getActor } from "../services/auditService.js";
 import { hashPassword } from "../utils/authUtils.js";
 import { checkConflictingRoles } from "../services/separationOfDuties.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 /**
  * Validates that actor cannot grant permissions they do not possess
@@ -58,8 +59,8 @@ export async function listStaff(req: RbacRequest, res: Response): Promise<void> 
     const filter: any = {};
     if (req.query.search) {
       filter.$or = [
-        { name: { $regex: String(req.query.search), $options: "i" } },
-        { email: { $regex: String(req.query.search), $options: "i" } },
+        { name: { $regex: escapeRegex(String(req.query.search).trim()), $options: "i" } },
+        { email: { $regex: escapeRegex(String(req.query.search).trim()), $options: "i" } },
       ];
     }
 

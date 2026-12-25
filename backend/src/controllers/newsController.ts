@@ -65,6 +65,9 @@ function pickEditable(body: Record<string, any>): Record<string, any> {
   return out;
 }
 
+/** Left out of what website visitors receive. */
+const STAFF_FIELDS = "-createdBy -updatedBy -publishedBy -reviewNote";
+
 export async function listNewsEvents(req: Request, res: Response) {
   try {
     const { category, search, featured, isUpcoming, limit = 50, page = 1, all, status } = req.query;
@@ -109,7 +112,7 @@ export async function listNewsEvents(req: Request, res: Response) {
     const skip = (pageNum - 1) * limitNum;
 
     const [items, total, allCategoryCounts, upcomingEvents] = await Promise.all([
-      NewsEvent.find(query).sort({ createdAt: -1 }).skip(skip).limit(limitNum).lean(),
+      NewsEvent.find(query).select(showAll ? "" : STAFF_FIELDS).sort({ createdAt: -1 }).skip(skip).limit(limitNum).lean(),
       NewsEvent.countDocuments(query),
       NewsEvent.aggregate([
         { $match: liveFilter() },
@@ -162,7 +165,9 @@ export async function getNewsEventBySlug(req: Request, res: Response) {
     // Public route: only live items. Unpublished drafts must not leak through a guessed slug.
     const item = await NewsEvent.findOne({
       $and: [{ $or: [{ slug: slugStr }, ...(isMongoId ? [{ _id: slugStr }] : [])] }, liveFilter()],
-    }).lean();
+    })
+      .select(STAFF_FIELDS)
+      .lean();
 
     if (!item) {
       return res.status(404).json({ success: false, message: "News/Event not found" });
@@ -381,6 +386,10 @@ export async function newsWorkflow(req: Request, res: Response) {
     invalidateCache("news");
     res.json({ success: true, message: `Status: ${effectiveStatus(item).replace("_", " ")}`, data: { ...item.toObject(), status: effectiveStatus(item) } });
   } catch (err: any) {
+    if (err?.name === "ValidationError") {
+      const missing = Object.values(err.errors || {}).map((e: any) => e.message).join(" ");
+      return res.status(400).json({ success: false, message: `Please complete the article first. ${missing}` });
+    }
     console.error("newsWorkflow error:", err);
     res.status(500).json({ success: false, message: "Workflow action failed" });
   }

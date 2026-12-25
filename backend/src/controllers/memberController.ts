@@ -644,10 +644,10 @@ export async function listMembers(req: Request, res: Response): Promise<void> {
  */
 export async function toggleMemberVisibility(req: Request, res: Response): Promise<void> {
   try {
-    const { id } = req.params;
-    const member = await Member.findOne({
-      $or: [{ memberNo: id }, { _id: id }],
-    });
+    const id = String(req.params.id);
+    const member = await Member.findOne(
+      /^[a-f0-9]{24}$/i.test(id) ? { $or: [{ memberNo: id }, { _id: id }] } : { memberNo: id }
+    );
 
     if (!member) {
       res.status(404).json({ success: false, message: "Member not found" });

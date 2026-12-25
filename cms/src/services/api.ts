@@ -29,6 +29,25 @@ function toQuery(params: Record<string, string | number | boolean | undefined | 
   return str ? `?${str}` : "";
 }
 
+/** Loads every page of a paged list, for screens that count or filter the whole list themselves. */
+export async function fetchAllPages(
+  load: (page: number, limit: number) => Promise<any>,
+  limit = 100
+): Promise<any> {
+  const first = await load(1, limit);
+  const pages = Math.min(first?.pagination?.pages || 1, 200);
+  if (!first?.success || !Array.isArray(first.data) || pages < 2) return first;
+  const data = [...first.data];
+  for (let from = 2; from <= pages; from += 4) {
+    const batch = Array.from({ length: Math.min(4, pages - from + 1) }, (_, i) => load(from + i, limit));
+    for (const res of await Promise.all(batch)) {
+      if (!res?.success || !Array.isArray(res.data)) throw new Error(res?.message || "Could not load the full list");
+      data.push(...res.data);
+    }
+  }
+  return { ...first, data, count: data.length };
+}
+
 export const api = {
   // ── Cache Controls ──
   invalidateCache(tag?: string) {

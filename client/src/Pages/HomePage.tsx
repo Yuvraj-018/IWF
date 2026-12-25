@@ -12,6 +12,7 @@ import {
   Megaphone, BookMarked, Wind, Sparkles, Pause, Play
 } from "lucide-react";
 import slide1 from "@/assets/hero-carousel/hero-slide-1.jpg";
+import patientFallback from "@/assets/medical-aid.jpg";
 import slide2 from "@/assets/hero-carousel/hero-slide-2.jpg";
 import slide3 from "@/assets/hero-carousel/hero-slide-3.jpg";
 import slide4 from "@/assets/hero-carousel/hero-slide-4.jpg";
@@ -417,7 +418,7 @@ function PatientCarousel() {
             gender: p.gender,
             disease: p.disease,
             hospital: p.hospital,
-            image: p.image || "/assets/medical-aid.jpg",
+            image: p.image || patientFallback,
             neededAmount: p.neededAmount,
             condition: p.condition || "Critical",
             urgent: p.urgent ?? true,

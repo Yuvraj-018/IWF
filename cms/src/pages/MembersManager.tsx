@@ -1,7 +1,7 @@
 import ReorderButtons, { moveItem } from "../components/common/ReorderButtons";
 import { useState, useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
-import { api } from "../services/api";
+import { api, fetchAllPages } from "../services/api";
 import { getClientUrl } from "../services/config";
 import Pagination from "../components/common/Pagination";
 import { usePagedList } from "../hooks/usePagedList";
@@ -75,6 +75,50 @@ interface LivePerson {
 const isCopied = (item: DirectoryItem) => Boolean(item.memberNo || item.receiptNo);
 
 export type ManagerTab = "ledger" | "categories" | "cards" | "renewals" | "directory";
+
+/** Prints one membership card, not the whole page (see "print-one" in index.css). */
+function printCard(card: HTMLElement | null) {
+  if (!card) return;
+  const done = () => {
+    card.classList.remove("print-target");
+    document.body.classList.remove("print-one");
+  };
+  card.classList.add("print-target");
+  document.body.classList.add("print-one");
+  window.addEventListener("afterprint", done, { once: true });
+  window.print();
+}
+
+/** Opens a ready reminder in WhatsApp or the staff member's own email app; they press send there. */
+function RenewalReminder({ member }: { member: any }) {
+  const name = member.name || member.fullName || "Member";
+  const till = member.validTill
+    ? new Date(member.validTill).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })
+    : "";
+  const verb = member.status === "Expired" ? "expired" : "is valid till";
+  const text = `Dear ${name},\n\nYour ISLAH membership (${member.memberNo || member.id}) ${verb}${till ? (verb === "expired" ? ` on ${till}` : ` ${till}`) : ""}. Please log in to renew it:\n${getClientUrl()}/my-account\n\nISLAH Welfare Foundation`;
+  const digits = String(member.phone || "").replace(/\D/g, "").slice(-10);
+  // Staff without contact access receive masked details, which cannot be written to.
+  const phone = /^[6-9]\d{9}$/.test(digits) ? digits : "";
+  const email = /^[^\s*•@]+@[^\s*•@]+\.[^\s@]+$/.test(String(member.email || "")) ? member.email : "";
+  const cls =
+    "px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-500 text-orange-700 hover:text-white text-[11px] font-bold border border-orange-200 transition";
+  if (!phone && !email) return <span className="text-[11px] text-slate-400">No contact details</span>;
+  return (
+    <div className="flex items-center gap-1.5">
+      {phone && (
+        <a className={cls} target="_blank" rel="noopener noreferrer" href={`https://wa.me/91${phone}?text=${encodeURIComponent(text)}`}>
+          WhatsApp
+        </a>
+      )}
+      {email && (
+        <a className={cls} href={`mailto:${email}?subject=${encodeURIComponent("Renew your ISLAH membership")}&body=${encodeURIComponent(text)}`}>
+          Email
+        </a>
+      )}
+    </div>
+  );
+}
 
 export default function MembersManager() {
   const { can } = useAuth();
@@ -169,8 +213,11 @@ export default function MembersManager() {
 
   const loadMembers = (force = false) => {
     setLedgerLoading(true);
-    api
-      .listMembers({ category: category || undefined, status: status || undefined, search }, { force })
+    fetchAllPages(
+      (page, limit) =>
+        api.listMembers({ category: category || undefined, status: status || undefined, search, page, limit }, { force }),
+      200
+    )
       .then((res) => {
         if (res.success && res.data) {
           setMembers(res.data);
@@ -613,6 +660,7 @@ export default function MembersManager() {
               {cardsPaged.pageItems.map((m) => (
                 <div
                   key={m.memberNo || m.id || m._id}
+                  data-print-card
                   className="bg-white border-2 border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs hover:border-orange-300 transition group flex flex-col justify-between"
                 >
                   {/* Card Top Brand Band */}
@@ -664,7 +712,7 @@ export default function MembersManager() {
                       <div>
                         <span className="text-slate-400 block font-sans">Certificate</span>
                         <span className="text-slate-700 font-bold truncate block">
-                          {m.certificateNo || `CERT-${m.memberNo || m.id}`}
+                          {m.certificateNo || "–"}
                         </span>
                       </div>
                     </div>
@@ -674,10 +722,7 @@ export default function MembersManager() {
                   <div className="px-4 py-2.5 bg-slate-50/60 border-t border-slate-100 flex items-center justify-between text-[10px]">
                     <span className="text-slate-400 font-medium">Secured • Registered NGO</span>
                     <button
-                      onClick={() => {
-                        toast.success(`Printing card for ${m.name || m.fullName}`);
-                        window.print();
-                      }}
+                      onClick={(e) => printCard(e.currentTarget.closest<HTMLElement>("[data-print-card]"))}
                       className="text-orange-600 font-bold hover:underline cursor-pointer"
                     >
                       Print Card
@@ -775,12 +820,7 @@ export default function MembersManager() {
                         </td>
                         <td className="p-3.5 text-slate-500 font-mono text-[11px]">{m.phone || m.email || "–"}</td>
                         <td className="p-3.5 pr-5">
-                          <button
-                            onClick={() => toast.success(`Renewal reminder queued for ${m.name || m.fullName}`)}
-                            className="px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-500 text-orange-700 hover:text-white text-[11px] font-bold border border-orange-200 transition cursor-pointer"
-                          >
-                            Send Notice
-                          </button>
+                          <RenewalReminder member={m} />
                         </td>
                       </tr>
                     ))}

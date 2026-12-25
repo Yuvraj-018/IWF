@@ -6,6 +6,7 @@ import { Verification } from "../models/Verification.js";
 import { getNextRefundNo, getNextTransactionNo, getCurrentFinancialYear } from "../utils/idGenerator.js";
 import { refundRazorpayPayment } from "../services/razorpayService.js";
 import { getActor, logAudit } from "../services/auditService.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 /**
  * 1. Process Donation Refund (Full or Partial)
@@ -214,7 +215,7 @@ export async function listRefunds(req: Request, res: Response): Promise<void> {
 
     // Search requires matching refundNo or looking up donations by receiptNo / donorName
     if (search) {
-      const searchRegex = new RegExp(String(search).trim(), "i");
+      const searchRegex = new RegExp(escapeRegex(String(search).trim()), "i");
       const matchedDonations = await Donation.find({
         $or: [{ receiptNo: searchRegex }, { donorName: searchRegex }, { email: searchRegex }],
       }).select("_id");

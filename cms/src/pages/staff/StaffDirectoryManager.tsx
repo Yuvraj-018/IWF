@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { api } from "../../services/api";
+import { api, fetchAllPages } from "../../services/api";
 import Pagination from "../../components/common/Pagination";
 import { usePagedList } from "../../hooks/usePagedList";
 import { formatKolkataTime } from "../../services/httpClient";
@@ -27,11 +27,14 @@ export default function StaffDirectoryManager() {
   const loadDirectory = async () => {
     setLoading(true);
     try {
-      const res = await api.listStaff({
-        limit: 100,
-        search: search.trim() || undefined,
-        role: roleFilter !== "all" ? roleFilter : undefined,
-      });
+      const res = await fetchAllPages((page, limit) =>
+        api.listStaff({
+          page,
+          limit,
+          search: search.trim() || undefined,
+          role: roleFilter !== "all" ? roleFilter : undefined,
+        })
+      );
 
       if (res.success && Array.isArray(res.data)) {
         setStaffList(res.data);
