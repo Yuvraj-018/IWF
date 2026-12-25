@@ -50,7 +50,7 @@ import {
   toggleSnapshotPublish,
   getPublicFinancialSummary,
 } from "../controllers/transparencyController.js";
-import { authenticate, requirePermission, requireReauth } from "../middlewares/rbac.js";
+import { authenticate, optionalAuthenticate, requirePermission, requireReauth } from "../middlewares/rbac.js";
 import { getTaxonomy } from "../config/financeTaxonomy.js";
 
 export const financeRouter = Router();
@@ -112,8 +112,8 @@ financeRouter.get(
   requirePermission("finance.receipt:view"),
   listReceipts
 );
-// Public receipt download for donors
-financeRouter.get("/receipts/:receiptNo/pdf", downloadReceiptPdf);
+// Staff, or the donor signed in to My Account
+financeRouter.get("/receipts/:receiptNo/pdf", optionalAuthenticate, downloadReceiptPdf);
 financeRouter.post(
   "/receipts/:receiptNo/resend",
   authenticate,

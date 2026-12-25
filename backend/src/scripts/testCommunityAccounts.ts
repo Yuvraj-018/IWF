@@ -146,8 +146,8 @@ async function main() {
   Object.assign(native, fake);
   mongoose.set("autoIndex", false);
 
-  const orders: Record<string, number> = {};
-  (razorpayInstance.orders as any).fetch = async (id: string) => ({ amount: orders[id] * 100 });
+  const orders: Record<string, { amount: number; notes?: Doc }> = {};
+  (razorpayInstance.orders as any).fetch = async (id: string) => ({ id, ...orders[id], amount: (orders[id]?.amount || 0) * 100 });
 
   const app = express();
   const servePort = Number(process.argv.find((a) => a.startsWith("--serve="))?.split("=")[1]) || 0;
@@ -176,9 +176,9 @@ async function main() {
   };
 
   let pay = 0;
-  const signed = (amount: number) => {
+  const signed = (amount: number, notes?: Doc) => {
     const id = `pay_${++pay}`;
-    orders[`order_${pay}`] = amount;
+    orders[`order_${pay}`] = { amount, notes };
     return {
       razorpay_order_id: `order_${pay}`,
       razorpay_payment_id: id,
@@ -196,7 +196,7 @@ async function main() {
     });
   const join = (name: string, phone: string, email: string, consentDisplay: string) =>
     call("POST", "/verify-payment", {
-      ...signed(4800),
+      ...signed(4800, { isMembership: true, category: "Blue", years: 2 }),
       memberData: { fullName: name, category: "Blue", membershipPeriod: 2, email, phone, state: "Bihar", district: "Darbhanga", consentDisplay },
     });
   const directory = async () => {

@@ -75,7 +75,7 @@ export default function FinancialReportsManager() {
 
       switch (activeReport) {
         case "80g-register":
-          res = await financeApi.getTax80GRegisterReport();
+          res = await financeApi.getTax80GRegisterReport({ fy: selectedFy });
           break;
         case "income-source":
           res = await financeApi.getIncomeBySourceReport({ fy: selectedFy });
@@ -201,7 +201,7 @@ export default function FinancialReportsManager() {
             </div>
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">Financial Reports & Public Transparency</h1>
             <p className="text-slate-500 text-sm max-w-2xl font-medium">
-              Export certified 80G registers, budget variance statements, and publish audited financial snapshots to the public website without leaking confidential PII.
+              Export 80G registers, budget variance statements, and publish audited financial snapshots to the public website without leaking confidential PII.
             </p>
           </div>
 
@@ -223,7 +223,7 @@ export default function FinancialReportsManager() {
               className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 rounded-xl text-sm font-bold shadow-2xs transition disabled:opacity-50 cursor-pointer"
             >
               <FileText className="w-4 h-4 text-rose-600" />
-              <span>{exporting === "pdf" ? "Rendering PDF..." : "Audited PDF"}</span>
+              <span>{exporting === "pdf" ? "Rendering PDF..." : "Export PDF"}</span>
             </button>
 
             {/* Publish Snapshot Button */}
@@ -360,6 +360,11 @@ export default function FinancialReportsManager() {
                   <div className="text-xl font-black font-mono text-emerald-700 mt-1">
                     ₹ {Number(reportData.totalEligibleAmountRupees).toLocaleString("en-IN")}
                   </div>
+                  {reportData.missingPanCount > 0 && (
+                    <p className="text-[11px] text-rose-700 mt-1">
+                      {reportData.missingPanCount} without PAN, not added up
+                    </p>
+                  )}
                 </div>
               )}
             </div>

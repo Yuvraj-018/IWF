@@ -52,6 +52,8 @@ export interface IDonation extends Document {
   patientCreditedAt?: Date;
   /** Set once the receipt email has been sent, so retries never send it twice. */
   receiptEmailSentAt?: Date;
+  /** Set while a refund is being sent, so two clicks cannot send it twice. */
+  refundLockedAt?: Date;
   websiteConsent?: string;
   isPublicConsent?: boolean;
   recurringPledge?: boolean;
@@ -115,6 +117,7 @@ const DonationSchema = new Schema<IDonation>(
     razorpaySignature: { type: String },
     patientCreditedAt: { type: Date },
     receiptEmailSentAt: { type: Date },
+    refundLockedAt: { type: Date },
     websiteConsent: { type: String },
     isPublicConsent: { type: Boolean, default: false },
     recurringPledge: { type: Boolean },

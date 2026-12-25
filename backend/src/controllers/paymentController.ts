@@ -6,47 +6,38 @@ import {
 } from "../services/razorpayService.js";
 import { RAZORPAY_CONFIG, razorpayInstance } from "../config/razorpay.js";
 import { Donation } from "../models/Donation.js";
-import { Member, MemberCategory } from "../models/Member.js";
 import { Patient } from "../models/Patient.js";
 import { Verification } from "../models/Verification.js";
 import { PaymentEvent } from "../models/PaymentEvent.js";
 import { LedgerEntry } from "../models/LedgerEntry.js";
-import { sendReceiptEmail, sendMembershipCardEmail } from "../services/emailService.js";
+import { sendReceiptEmail } from "../services/emailService.js";
 import { accountNameFor } from "../services/accountService.js";
 import { invalidateCache } from "../middlewares/cache.js";
 import {
-  generateReceiptNumber,
-  generateMemberNumber,
   getNextReceiptNumber,
   getNextDonationReference,
-  getNextMemberNumber,
   getNextReceiptNo,
   getNextTransactionNo,
   getCurrentFinancialYear,
 } from "../utils/idGenerator.js";
-import {
-  calculateMembershipExpiry,
-  calculateMembershipRenewalExpiry,
-} from "../utils/dateUtils.js";
-import { escapeRegex } from "../utils/escapeRegex.js";
-import { phoneDigits, readMemberSession, readPhoneProof } from "../utils/memberSession.js";
+import { keepAlive } from "../utils/keepAlive.js";
 import {
   existingMembershipMessage,
   findExistingMembership,
   isMembershipCurrent,
-  recordRenewalVerification,
   renewalNotOpenMessage,
-  renewalStart,
 } from "../services/membershipRules.js";
 import {
-  MEMBERSHIP_ANNUAL_FEES,
-  expectedMembershipFee,
-  parseMembershipYears,
-  type MembershipTier,
-} from "../config/membership.js";
-
-const findMemberByNo = (memberNo: string) =>
-  Member.findOne({ memberNo: { $regex: new RegExp(`^${escapeRegex(String(memberNo).trim())}$`, "i") } });
+  applyMembershipPayment,
+  applyPaidOrder,
+  findMemberByNo,
+  finishPaidMembership,
+  isMembershipOrder,
+  keepMembershipForm,
+  membershipPlanOf,
+  tellStaffAboutPayment,
+} from "../services/membershipPayment.js";
+import { expectedMembershipFee } from "../config/membership.js";
 
 /** True when a Mongo insert failed because this Razorpay payment is already recorded. */
 const isDuplicatePaymentError = (e: any) =>
@@ -93,39 +84,6 @@ async function postPaymentLedgerOnce(paymentId: string, entry: Record<string, an
   }
 }
 
-/**
- * Lets only one request at a time apply a membership payment. A slow site makes people click again or
- * refresh, and two parallel verifies would otherwise create two members or extend validity twice.
- */
-async function claimMembershipPayment(paymentId: string): Promise<boolean> {
-  try {
-    await PaymentEvent.create({
-      provider: "razorpay",
-      eventId: `member_verify_${paymentId}`,
-      eventType: "membership.verify",
-      payload: { paymentId },
-      status: "received",
-      receivedAt: new Date(),
-    });
-    return true;
-  } catch (e: any) {
-    if (e?.code !== 11000) throw e;
-    // A lock left behind by a request that was cut off (serverless timeout) is taken over after a minute.
-    const stale = await PaymentEvent.findOneAndUpdate(
-      {
-        eventId: `member_verify_${paymentId}`,
-        status: "received",
-        receivedAt: { $lt: new Date(Date.now() - 60_000) },
-      },
-      { $set: { receivedAt: new Date() } }
-    );
-    return Boolean(stale);
-  }
-}
-
-const releaseMembershipClaim = (paymentId: string) =>
-  PaymentEvent.deleteOne({ eventId: `member_verify_${paymentId}`, status: "received" }).catch(() => undefined);
-
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function createOrderController(req: Request, res: Response): Promise<void> {
@@ -142,8 +100,8 @@ export async function createOrderController(req: Request, res: Response): Promis
 
     // Membership orders must be for exactly the plan price (tier fee × years), so nobody is ever
     // charged a wrong amount and nobody can buy a card for less than its price.
-    const isMembershipOrder = notes?.isMembership === "true" || notes?.isRenewal === "true";
-    if (isMembershipOrder) {
+    const forMembership = isMembershipOrder(notes);
+    if (forMembership) {
       const tier = notes.category ?? notes.tier;
       const expected = expectedMembershipFee(tier, notes.years);
       if (expected === null) {
@@ -157,7 +115,17 @@ export async function createOrderController(req: Request, res: Response): Promis
         });
         return;
       }
-      if (notes.isRenewal === "true") {
+      // Paid before, but the browser closed too early: finish that one instead of taking money again.
+      const finished = await finishPaidMembership({ phone: notes.phone, email: notes.email, memberNo: notes.memberNo });
+      if (finished) {
+        res.status(409).json({
+          success: false,
+          code: "MEMBERSHIP_EXISTS",
+          message: `Your earlier payment (${finished.paymentId}) was received and membership ${finished.member.memberNo} is active now. You do not need to pay again. Sign in to see your card.`,
+        });
+        return;
+      }
+      if (String(notes.isRenewal) === "true") {
         const existing = notes.memberNo ? await findMemberByNo(String(notes.memberNo)) : null;
         if (!existing) {
           res.status(404).json({ success: false, message: "Membership ID not found. Please check it before paying." });
@@ -187,6 +155,12 @@ export async function createOrderController(req: Request, res: Response): Promis
       receipt,
       notes,
     });
+    if (forMembership) {
+      // Needed only if the browser is closed right after paying, so it must not stop the payment.
+      await keepMembershipForm(order.order_id, notes, req.body.memberData).catch((e) =>
+        console.warn("Membership form could not be kept:", e?.message || e)
+      );
+    }
 
     res.status(200).json({
       success: true,
@@ -206,8 +180,6 @@ export async function createOrderController(req: Request, res: Response): Promis
 }
 
 export async function verifyPaymentController(req: Request, res: Response): Promise<void> {
-  // Set while this request holds the membership lock for its payment, so a failure releases it for a retry.
-  let heldMemberClaim: string | null = null;
   try {
     const {
       razorpay_order_id,
@@ -239,12 +211,22 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
       return;
     }
 
-    // The amount arrives from the browser, so check it against the order ISLAH created on the server.
+    // Purpose and amount arrive from the browser, so check them against the order ISLAH created on the server.
     const claimed = donationData || memberData;
+    let order: any = null;
     let orderRupees = 0;
     if (claimed) {
-      const order: any = await razorpayInstance.orders.fetch(razorpay_order_id);
+      order = await razorpayInstance.orders.fetch(razorpay_order_id);
       orderRupees = Number(order?.amount) / 100;
+      // One payment is one thing: a membership fee cannot also be booked as a donation, or the other way round.
+      const paidForMembership = isMembershipOrder(order?.notes);
+      if ((donationData && memberData) || paidForMembership !== Boolean(memberData)) {
+        res.status(400).json({
+          success: false,
+          message: `This payment (${razorpay_payment_id}) was made for a ${paidForMembership ? "membership" : "donation"} and cannot be used for anything else. Please contact ISLAH if this looks wrong.`,
+        });
+        return;
+      }
       if (claimed.amount === undefined || claimed.amount === null || claimed.amount === "") {
         claimed.amount = orderRupees;
       } else if (!Number.isFinite(Number(claimed.amount)) || Math.abs(Number(claimed.amount) - orderRupees) > 0.01) {
@@ -283,6 +265,9 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
       let existingDonation: any = null;
       let donation: any = null;
       let createdCertificateNo = "";
+      // True once this payment's form was saved (or the money was returned): sending the same payment
+      // again must not change the name, PAN or status on a receipt that is already issued.
+      let settled = false;
 
       // A second attempt only runs when a parallel request inserted this payment between our read and write.
       for (let attempt = 0; attempt < 2 && !savedEntity; attempt++) {
@@ -331,10 +316,13 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
           reminder: donationData.reminder || "None",
           workAreaId: donationData.workAreaId,
           notes: `Razorpay Order: ${razorpay_order_id}`,
-          metadata: formMeta,
+          metadata: { ...formMeta, source: formMeta.source || "website" },
         };
+        settled = Boolean(
+          existingDonation && (existingDonation.metadata?.source || existingDonation.paymentStatus !== "Success")
+        );
         donation = existingDonation ?? new Donation(donationFields);
-        if (existingDonation) existingDonation.set(donationFields);
+        if (existingDonation && !settled) existingDonation.set(donationFields);
 
         try {
           savedEntity = await donation.save();
@@ -343,62 +331,53 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
           throw e;
         }
       }
-      const firstFormSubmission = !existingDonation || !existingDonation.metadata?.source;
       createdReceiptNo = createdReceiptNo!;
+      // From here on the saved record counts, not what the browser sent.
+      const cause = savedEntity.financialType || "General";
+      const record = (doc: Record<string, unknown>) => (settled ? { $setOnInsert: doc } : doc);
 
       // If tied to a patient, credit the raised funds once (the webhook may have done it already).
       await creditPatientOnce(savedEntity);
 
-      // Add Receipt to Document Verification Centre
+      // Receipt and certificate can be checked on the website.
+      const issued = { issuedTo: savedEntity.donorName, issueDate: savedEntity.createdAt || new Date(), status: "Verified" };
+      const details = {
+        receiptNo: createdReceiptNo,
+        certificateNo: createdCertificateNo,
+        amount: savedEntity.amount,
+        transactionId: razorpay_payment_id,
+      };
       await Verification.findOneAndUpdate(
         { documentNo: createdReceiptNo },
-        {
+        record({
+          ...issued,
           documentNo: createdReceiptNo,
           documentType: "donation_receipt",
-          title: `${donationData.taxExemption ? "Donation Receipt (Tax Documentation Requested)" : "Donation Receipt"} - ${donationData.financialType || "General"}`,
-          issuedTo: donationData.donorName,
-          issueDate: new Date(),
-          status: "Verified",
-          details: {
-            receiptNo: createdReceiptNo,
-            certificateNo: createdCertificateNo,
-            amount: Number(donationData.amount),
-            pan: donationData.pan,
-            transactionId: razorpay_payment_id,
-            orderId: razorpay_order_id,
-          },
-        },
+          title: `${savedEntity.taxExemption ? "Donation Receipt (Tax Documentation Requested)" : "Donation Receipt"} - ${cause}`,
+          details: { ...details, pan: savedEntity.pan, orderId: razorpay_order_id },
+        }),
         { upsert: true, new: true, setDefaultsOnInsert: true }
       );
-
-      // Add Certificate to Document Verification Centre
       await Verification.findOneAndUpdate(
         { documentNo: createdCertificateNo },
-        {
+        record({
+          ...issued,
           documentNo: createdCertificateNo,
           documentType: "programme_certificate",
-          title: `Donor Appreciation Certificate - ${donationData.financialType || "General"}`,
-          issuedTo: donationData.donorName,
-          issueDate: new Date(),
-          status: "Verified",
-          details: {
-            receiptNo: createdReceiptNo,
-            certificateNo: createdCertificateNo,
-            amount: Number(donationData.amount),
-            transactionId: razorpay_payment_id,
-          },
-        },
+          title: `Donor Appreciation Certificate - ${cause}`,
+          details,
+        }),
         { upsert: true, new: true, setDefaultsOnInsert: true }
       );
 
       // Automatically post to append-only LedgerEntry (once per payment)
       try {
         await postPaymentLedgerOnce(razorpay_payment_id, {
-          amountPaise: Math.round(Number(donationData.amount) * 100),
-          head: donationData.financialType || "General Donation",
+          amountPaise: Math.round(savedEntity.amount * 100),
+          head: savedEntity.financialType || "General Donation",
           sourceType: "donation",
           sourceId: savedEntity._id,
-          workAreaId: donationData.workAreaId || "HLT",
+          workAreaId: savedEntity.workAreaId || "HLT",
           fundType: donationData.fundType || "general",
           createdBy: "payment_verification",
         });
@@ -411,14 +390,14 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
       // Dispatch 80G Donation Receipt email with PDF Attachment
       // Retries reach this point too, so claim the "email sent" flag atomically before sending.
       const emailClaim =
-        donation.email && firstFormSubmission
+        donation.email && !settled
           ? await Donation.updateOne(
               { _id: savedEntity._id, receiptEmailSentAt: { $exists: false } },
               { $set: { receiptEmailSentAt: new Date() } }
             )
           : null;
       if (emailClaim?.modifiedCount === 1) {
-        sendReceiptEmail(donation.email, {
+        const sending = sendReceiptEmail(donation.email, {
           donorName: donation.donorName,
           donorType: donation.donorType,
           email: donation.email,
@@ -439,300 +418,45 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
           certificateNo: createdCertificateNo,
           frequency: donation.frequency,
           purpose: typeof formMeta.purpose === "string" ? formMeta.purpose : undefined,
-        }).catch((e) => console.warn("Donation receipt email failed:", e));
+        })
+          .catch((e) => {
+            console.warn("Donation receipt email failed:", e);
+            return false;
+          })
+          // Not sent after all: the CMS must not list it as sent.
+          .then(async (sent) => {
+            if (!sent) await Donation.updateOne({ _id: savedEntity._id }, { $unset: { receiptEmailSentAt: 1 } });
+          });
+        keepAlive(sending).catch((e) => console.warn("Receipt email status not saved:", e));
       }
     }
 
     // Handle Member registration or renewal upon verified payment
     if (memberData) {
-      // The plan must be a real tier/period and the paid order must equal its price.
-      const planYears = parseMembershipYears(memberData.membershipPeriod);
-      const planFee = expectedMembershipFee(memberData.category, memberData.membershipPeriod);
-      if (planFee === null || planYears === null) {
-        res.status(400).json({
-          success: false,
-          message: `Invalid membership plan. Your payment (${razorpay_payment_id}) is safe — please contact ISLAH to complete your membership.`,
-        });
-        return;
-      }
-      if (Math.abs(orderRupees - planFee) > 0.01) {
-        res.status(400).json({
-          success: false,
-          message: `Payment amount does not match the membership plan. Please contact ISLAH with your payment ID (${razorpay_payment_id}).`,
-        });
-        return;
-      }
-      const tier = memberData.category as MembershipTier;
-
-      // A retry (network drop, double click, refresh) must not create a second membership
-      // or extend the same membership twice for one payment.
-      const alreadyApplied = await Member.findOne({ transactionId: razorpay_payment_id });
-      if (alreadyApplied) {
-        res.status(200).json({
-          success: true,
-          message: "Payment already verified",
-          payment_id: razorpay_payment_id,
-          order_id: razorpay_order_id,
-          receiptNo: alreadyApplied.receiptNo,
-          entity: alreadyApplied,
-        });
-        return;
-      }
-
-      if (!(await claimMembershipPayment(razorpay_payment_id))) {
-        // Another request (a double click or refresh) is applying this payment right now: wait for it.
-        for (let i = 0; i < 8; i++) {
-          await sleep(1000);
-          const applied = await Member.findOne({ transactionId: razorpay_payment_id });
-          if (applied) {
-            res.status(200).json({
-              success: true,
-              message: "Payment already verified",
-              payment_id: razorpay_payment_id,
-              order_id: razorpay_order_id,
-              receiptNo: applied.receiptNo,
-              entity: applied,
-            });
-            return;
-          }
-        }
-        res.status(409).json({
-          success: false,
-          message: `Your payment (${razorpay_payment_id}) is still being processed. Please wait a minute, then check your membership status.`,
-        });
-        return;
-      }
-      heldMemberClaim = razorpay_payment_id;
-
-      const catKey = tier as MemberCategory;
-      const CATEGORY_CODE_MAP: Record<string, string> = {
-        Blue: "BL",
-        Yellow: "YL",
-        Green: "GR",
-        Orange: "OR",
-        Community: "COM",
-        Contributing: "CON",
-        Patron: "PAT",
-      };
-      const catCode = CATEGORY_CODE_MAP[catKey] || catKey.slice(0, 2).toUpperCase();
-      const periodMultiplier = planYears;
-
-      createdReceiptNo = await getNextReceiptNumber();
-
-      if (memberData.isRenewal && memberData.memberNo) {
-        // ── RENEWAL FLOW VIA RAZORPAY ──
-        const existing = await findMemberByNo(memberData.memberNo);
-
-        if (!existing) {
-          await releaseMembershipClaim(razorpay_payment_id);
-          heldMemberClaim = null;
-          res.status(404).json({
-            success: false,
-            message: `Membership ID not found. Your payment (${razorpay_payment_id}) is safe — please contact ISLAH to apply it.`,
-          });
-          return;
-        }
-
-        {
-          const newValidTill = calculateMembershipRenewalExpiry(existing.validTill, periodMultiplier);
-          existing.lastPayment = {
-            type: "Renewal",
-            paidAt: new Date(),
-            from: renewalStart(existing.validTill),
-            years: periodMultiplier,
-            amount: planFee,
+      const plan = membershipPlanOf(order.notes);
+      const payment = { memberData, paymentId: razorpay_payment_id, orderId: razorpay_order_id, paidRupees: orderRupees, req };
+      let outcome: Awaited<ReturnType<typeof applyMembershipPayment>> = plan
+        ? await applyMembershipPayment({ ...payment, plan })
+        : {
+            ok: false,
+            status: 400,
+            message: `Invalid membership plan. Your payment (${razorpay_payment_id}) is safe. Please contact ISLAH to complete your membership.`,
           };
-          existing.membershipPeriod = periodMultiplier;
-
-          // "Change plan & renew" pays the new tier's price, so the card moves to that tier.
-          existing.category = catKey;
-          existing.annualFee = MEMBERSHIP_ANNUAL_FEES[tier];
-          // Contact details confirmed in the renewal form. Anyone may pay a renewal for a membership ID,
-          // but only the member signed in by OTP may change its details, and a new mobile needs its own OTP.
-          const session = readMemberSession(req);
-          const isOwner = session?.memberId === existing._id.toString();
-          if (isOwner) {
-            if (typeof memberData.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(memberData.email.trim()))
-              existing.email = memberData.email.trim().toLowerCase();
-            const newPhone = phoneDigits(typeof memberData.phone === "string" ? memberData.phone : "");
-            if (newPhone.length === 10 && newPhone !== phoneDigits(existing.phone)) {
-              const proof = readPhoneProof(memberData.phoneProof);
-              if (proof && proof.memberId === existing._id.toString() && proof.phone === newPhone) existing.phone = newPhone;
-            }
-          }
-
-          existing.validTill = newValidTill;
-          existing.status = "Active";
-          existing.receiptNo = createdReceiptNo;
-          existing.paymentMode = "Razorpay / Online";
-          existing.transactionId = razorpay_payment_id;
-          await existing.save();
-          savedEntity = existing;
-
-          // Update Verification Record
-          await recordRenewalVerification(existing, createdReceiptNo, planFee);
-
-          if (existing.email) {
-            sendMembershipCardEmail(existing.email, {
-              name: existing.name,
-              memberNo: existing.memberNo,
-              category: existing.category,
-              validTill: newValidTill.toISOString().split("T")[0],
-              annualFee: existing.annualFee,
-              receiptNo: createdReceiptNo,
-            }).catch((e) => console.warn("Renewal email notification failed:", e));
-          }
-        }
-      } else {
-        // ── NEW MEMBER REGISTRATION VIA RAZORPAY ──
-        // create-order already refuses a second membership; this catches an order made with other
-        // details than the form sends. The payment stays on record for ISLAH to refund or apply.
-        const duplicate = await findExistingMembership(memberData.email, memberData.mobile || memberData.phone);
-        if (duplicate) {
-          await releaseMembershipClaim(razorpay_payment_id);
-          heldMemberClaim = null;
-          res.status(409).json({
-            success: false,
-            code: "MEMBERSHIP_EXISTS",
-            message: `${existingMembershipMessage(duplicate)} Your payment (${razorpay_payment_id}) is safe — please contact ISLAH and it will be refunded or applied to your membership.`,
-          });
-          return;
-        }
-        const memberNo = await getNextMemberNumber(catCode);
-        const memberCertNo = `CERT-${memberNo}`;
-        const isPublicConsent =
-          memberData.consentDisplay === "public" ||
-          memberData.consentDisplay === "yes" ||
-          Boolean(memberData.isPublicConsent);
-
-        const validFrom = new Date();
-        const validTill = calculateMembershipExpiry(validFrom, periodMultiplier);
-
-        const member = new Member({
-          memberNo,
-          name:
-            catKey === "Orange"
-              ? (memberData.fullName || memberData.name || "").trim()
-              : await accountNameFor(
-                  { phone: memberData.mobile || memberData.phone, email: memberData.email },
-                  memberData.fullName || memberData.name
-                ),
-          fatherName: memberData.fatherName,
-          category: catKey,
-          // Per-year fee of the tier; the total paid is annualFee × membershipPeriod.
-          annualFee: MEMBERSHIP_ANNUAL_FEES[tier],
-          membershipPeriod: periodMultiplier,
-          email: (memberData.email || "").trim(),
-          phone: (memberData.mobile || memberData.phone || "").trim(),
-          countryCode: memberData.countryCode || "+91",
-          state: memberData.state || "Bihar",
-          district: memberData.district || "Darbhanga",
-          address: memberData.address,
-          pincode: memberData.pincode,
-          consentDisplay: memberData.consentDisplay || "public",
-          isPublicConsent,
-          status: "Active",
-          validFrom,
-          validTill,
-          receiptNo: createdReceiptNo,
-          certificateNo: memberCertNo,
-          lastPayment: { type: "New Membership", paidAt: validFrom, from: validFrom, years: periodMultiplier, amount: planFee },
-          photoUrl: memberData.photoUrl,
-          metadata: memberData.metadata || {},
-          paymentMode: "Razorpay / Online",
-          transactionId: razorpay_payment_id,
-        });
-
-        savedEntity = await member.save();
-
-        // Add Membership Certificate to Document Verification Centre
-        await Verification.findOneAndUpdate(
-          { documentNo: memberNo },
-          {
-            documentNo: memberNo,
-            documentType: "membership_certificate",
-            title: `Official Membership Certificate - ${catKey}`,
-            issuedTo: member.name,
-            issueDate: validFrom,
-            validTill,
-            status: "Verified",
-            details: {
-              memberNo,
-              certificateNo: memberCertNo,
-              category: catKey,
-              district: member.district,
-              state: member.state,
-              transactionId: razorpay_payment_id,
-              orderId: razorpay_order_id,
-            },
-          },
-          { upsert: true, new: true, setDefaultsOnInsert: true }
-        );
-
-        // Also register secondary certificate token for verification lookup
-        await Verification.findOneAndUpdate(
-          { documentNo: memberCertNo },
-          {
-            documentNo: memberCertNo,
-            documentType: "membership_certificate",
-            title: `Official Membership Certificate - ${catKey}`,
-            issuedTo: member.name,
-            issueDate: validFrom,
-            validTill,
-            status: "Verified",
-            details: {
-              memberNo,
-              certificateNo: memberCertNo,
-              category: catKey,
-              district: member.district,
-              state: member.state,
-            },
-          },
-          { upsert: true, new: true, setDefaultsOnInsert: true }
-        );
-
-        // Add Membership Receipt to Document Verification Centre
-        await Verification.findOneAndUpdate(
-          { documentNo: createdReceiptNo },
-          {
-            documentNo: createdReceiptNo,
-            documentType: "donation_receipt",
-            title: `Membership Fee Receipt - ${catKey}`,
-            issuedTo: member.name,
-            issueDate: validFrom,
-            status: "Verified",
-            details: {
-              receiptNo: createdReceiptNo,
-              memberNo,
-              amount: planFee,
-              transactionId: razorpay_payment_id,
-            },
-          },
-          { upsert: true, new: true, setDefaultsOnInsert: true }
-        );
-
-        // Dispatch Membership card welcome email
-        if (member.email) {
-          sendMembershipCardEmail(member.email, {
-            name: member.name,
-            memberNo: member.memberNo,
-            category: member.category,
-            validTill: validTill.toISOString().split("T")[0],
-            annualFee: member.annualFee,
-            receiptNo: createdReceiptNo,
-          }).catch((e) => console.warn("Member card email failed:", e));
-        }
+      // Another request (a double click, a refresh or Razorpay's webhook) is applying this payment: wait for it.
+      for (let i = 0; plan && i < 8 && !outcome.ok && outcome.code === "STILL_PROCESSING"; i++) {
+        await sleep(1000);
+        outcome = await applyMembershipPayment({ ...payment, plan });
       }
-    }
-
-    if (heldMemberClaim) {
-      await PaymentEvent.updateOne(
-        { eventId: `member_verify_${heldMemberClaim}` },
-        { status: "processed", processedAt: new Date() }
-      );
-      heldMemberClaim = null;
-      invalidateCache("members");
-      invalidateCache("community");
+      if (!outcome.ok) {
+        const { status, code, message } = outcome;
+        if (code !== "STILL_PROCESSING") {
+          await tellStaffAboutPayment(razorpay_payment_id, message, { ...memberData, memberNo: plan?.memberNo });
+        }
+        res.status(status).json({ success: false, code, message });
+        return;
+      }
+      savedEntity = outcome.member;
+      createdReceiptNo = outcome.member.receiptNo;
     }
 
     res.status(200).json({
@@ -746,11 +470,12 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
       entity: savedEntity,
     });
   } catch (error: any) {
-    if (heldMemberClaim) await releaseMembershipClaim(heldMemberClaim);
-    console.error("verifyPaymentController error:", error);
+    // The payer sees a plain sentence; the technical reason stays in the server log.
+    console.error("verifyPaymentController error:", error?.error?.description || error);
+    const paymentId = typeof req.body?.razorpay_payment_id === "string" ? ` (${req.body.razorpay_payment_id})` : "";
     res.status(500).json({
       success: false,
-      message: error.message || "Failed to process payment verification",
+      message: `Your payment${paymentId} was received but we could not finish recording it. Please do not pay again. Contact ISLAH with this payment ID.`,
     });
   }
 }
@@ -817,14 +542,28 @@ export async function handleWebhookController(req: Request, res: Response): Prom
         let donation = await Donation.findOne({
           $or: [{ razorpayPaymentId: paymentId }, { transactionId: paymentId }],
         });
-        const notes = payment.notes || {};
+        // The order ISLAH created says what the money is for; the payment's own notes come from the browser.
+        // If Razorpay cannot be asked now, the error makes it deliver this event again later.
+        const order: any = payment.order_id ? await razorpayInstance.orders.fetch(payment.order_id) : null;
+        const notes = { ...(payment.notes || {}), ...(order?.notes || {}) };
         // Membership fees are recorded by the membership flow, never as donations.
-        const isMembershipPayment =
-          notes.purpose === "membership" ||
-          notes.isMembership === "true" ||
-          notes.isRenewal === "true" ||
-          Boolean(notes.memberNo) ||
-          Boolean(notes.category && notes.years);
+        const isMembershipPayment = order
+          ? isMembershipOrder(order.notes)
+          : isMembershipOrder(notes) ||
+            notes.purpose === "membership" ||
+            Boolean(notes.memberNo) ||
+            Boolean(notes.category && notes.years);
+        if (isMembershipPayment && order) {
+          // Usually the browser has done this already; if it was closed after paying, it happens here.
+          const outcome = await applyPaidOrder(order, payment);
+          if (!outcome.ok && outcome.code === "STILL_PROCESSING") throw new Error(outcome.message);
+        } else if (isMembershipPayment) {
+          await tellStaffAboutPayment(paymentId, "It was not paid through the website's membership form.", {
+            ...notes,
+            email: notes.email || payment.email,
+            phone: notes.phone || payment.contact,
+          });
+        }
         if (!donation && !isMembershipPayment) {
           const receiptNo = await getNextReceiptNo();
           const amountInPaise = Number(payment.amount);

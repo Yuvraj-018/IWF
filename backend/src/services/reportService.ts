@@ -5,6 +5,9 @@ import { Donation } from "../models/Donation.js";
 import { Expense } from "../models/Expense.js";
 import { Budget } from "../models/Budget.js";
 import { WorkArea } from "../models/WorkArea.js";
+import { Refund } from "../models/Refund.js";
+import { isValidPan } from "../utils/pan.js";
+import { getOrgProfile } from "./orgProfile.js";
 
 export interface ReportFilterParams {
   fy?: string;
@@ -267,34 +270,58 @@ export async function generateBudgetVarianceReport(fy: string = "2025-26") {
   };
 }
 
+/** First and last moment (India time) of a financial year such as "2026-27". */
+function financialYearRange(fy: string): { from: Date; to: Date } | null {
+  const start = /^(\d{4})-\d{2}$/.exec(fy)?.[1];
+  if (!start) return null;
+  return { from: new Date(`${start}-04-01T00:00:00+05:30`), to: new Date(`${Number(start) + 1}-03-31T23:59:59.999+05:30`) };
+}
+
 /**
  * 5. Statutory 80G Tax Exemption Register
+ *
+ * Donations for which a tax receipt was asked and the money was received and kept: unfinished, unapproved
+ * and fully refunded ones are left out, partly refunded ones count with what is left. A donation without a
+ * valid PAN is listed but not added up, because it cannot be reported for 80G.
  */
 export async function generateTax80GRegister(params: ReportFilterParams) {
   const query: any = {
     taxExemption: true,
-    paymentStatus: { $ne: "Failed" },
+    paymentStatus: { $in: ["Success", "Partially Refunded"] },
+    approvalStatus: { $nin: ["submitted", "rejected"] },
   };
 
-  if (params.from || params.to) {
-    query.createdAt = {};
-    if (params.from) query.createdAt.$gte = params.from;
-    if (params.to) query.createdAt.$lte = params.to;
+  const range = params.from || params.to ? { from: params.from, to: params.to } : params.fy ? financialYearRange(params.fy) : null;
+  if (range) {
+    const between = { ...(range.from ? { $gte: range.from } : {}), ...(range.to ? { $lte: range.to } : {}) };
+    // Cash and cheques entered later belong to the day they were received.
+    query.$or = [{ receivedDate: between }, { receivedDate: null, createdAt: between }];
   }
 
+  const org = await getOrgProfile();
   const donations = await Donation.find(query).sort({ createdAt: -1 });
+  const partly = donations.filter((d) => d.paymentStatus === "Partially Refunded").map((d) => d._id);
+  const refunded = new Map<string, number>();
+  if (partly.length) {
+    for (const r of await Refund.find({ donationId: { $in: partly }, status: { $in: ["processed", "approved"] } })) {
+      refunded.set(String(r.donationId), (refunded.get(String(r.donationId)) || 0) + r.amountPaise);
+    }
+  }
 
   let totalEligiblePaise = 0;
+  let missingPanCount = 0;
 
   const records = donations.map((d) => {
-    const paise = d.amountPaise || Math.round((d.amount || 0) * 100);
-    totalEligiblePaise += paise;
+    const paise = (d.amountPaise || Math.round((d.amount || 0) * 100)) - (refunded.get(String(d._id)) || 0);
+    const hasPan = isValidPan(d.pan);
+    if (hasPan) totalEligiblePaise += paise;
+    else missingPanCount++;
 
     return {
       receiptNo: d.receiptNo,
-      date: d.createdAt,
+      date: d.receivedDate || d.createdAt,
       donorName: d.donorName,
-      pan: d.pan || "NOT PROVIDED",
+      pan: hasPan ? d.pan!.trim().toUpperCase() : "PAN missing",
       donorType: d.donorType || "Individual",
       amountRupees: paise / 100,
       financialType: d.financialType,
@@ -306,15 +333,24 @@ export async function generateTax80GRegister(params: ReportFilterParams) {
 
   return {
     reportType: "Statutory 80G Tax Exemption Register",
+    fy: params.from || params.to ? undefined : params.fy,
     institution: {
-      name: "ISLAH Welfare Foundation",
-      pan: "AAATI8829F",
-      reg80G: "CIT(E)/DELHI/80G/2021-22/A/10291",
+      name: org.name,
+      pan: org.pan,
+      reg80G: org.approval80G,
     },
-    totalEligibleDonationsCount: donations.length,
+    totalEligibleDonationsCount: donations.length - missingPanCount,
     totalEligibleAmountRupees: totalEligiblePaise / 100,
+    missingPanCount,
     records,
   };
+}
+
+/** One CSV cell: quotes inside are kept, and a text starting with = + - @ is not run as a formula by Excel. */
+function csvCell(value: unknown): string {
+  if (typeof value === "number") return String(value);
+  const text = String(value ?? "").replace(/"/g, '""');
+  return `"${/^[=+\-@\t]/.test(text) ? `'${text}` : text}"`;
 }
 
 /**
@@ -328,16 +364,18 @@ export function generateReportCSV(reportData: any): string {
       .map((r: any) =>
         [
           r.receiptNo,
-          new Date(r.date).toISOString().split("T")[0],
-          `"${r.donorName}"`,
+          new Date(r.date).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }),
+          r.donorName,
           r.pan,
           r.donorType,
           r.amountRupees,
-          `"${r.financialType}"`,
+          r.financialType,
           r.paymentMode,
           r.paymentStatus,
-          `"${r.address}"`,
-        ].join(",")
+          r.address,
+        ]
+          .map(csvCell)
+          .join(",")
       )
       .join("\n");
     return header + rows;
@@ -376,111 +414,178 @@ export function generateReportCSV(reportData: any): string {
   return "Metric,Value\nReport," + reportData.reportType;
 }
 
+// The PDF's built-in font has no rupee sign.
+const money = (n: unknown) => `Rs. ${Number(n || 0).toLocaleString("en-IN")}`;
+const indianDate = (d: unknown) => new Date(d as string).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" });
+
+interface PdfColumn {
+  title: string;
+  width: number;
+  right?: boolean;
+  value: (row: any, index: number) => string;
+}
+
+/** Rows and columns of the report's table. Widths add up to 515 (A4 without its margins). */
+function pdfTable(report: any): { rows: any[]; columns: PdfColumn[] } {
+  if (report.records) {
+    return {
+      rows: report.records,
+      columns: [
+        { title: "No.", width: 30, value: (_r, i) => String(i + 1) },
+        { title: "Receipt No.", width: 95, value: (r) => r.receiptNo },
+        { title: "Date", width: 60, value: (r) => indianDate(r.date) },
+        { title: "Donor", width: 165, value: (r) => r.donorName },
+        { title: "PAN", width: 80, value: (r) => r.pan },
+        { title: "Amount", width: 85, right: true, value: (r) => money(r.amountRupees) },
+      ],
+    };
+  }
+  if (report.sectors && report.totalAllocatedRupees !== undefined) {
+    return {
+      rows: report.sectors,
+      columns: [
+        { title: "Sector", width: 215, value: (r) => r.name },
+        { title: "Allocated", width: 100, right: true, value: (r) => money(r.allocatedRupees) },
+        { title: "Spent", width: 100, right: true, value: (r) => money(r.spentRupees) },
+        { title: "Remaining", width: 100, right: true, value: (r) => money(r.remainingRupees) },
+      ],
+    };
+  }
+  if (report.sectors) {
+    return {
+      rows: report.sectors,
+      columns: [
+        { title: "Sector", width: 255, value: (r) => r.name },
+        { title: "Vouchers", width: 70, right: true, value: (r) => String(r.voucherCount ?? 0) },
+        { title: "Share", width: 70, right: true, value: (r) => `${r.percentage || 0}%` },
+        { title: "Spent", width: 120, right: true, value: (r) => money(r.spentRupees) },
+      ],
+    };
+  }
+  if (report.sources) {
+    return {
+      rows: report.sources,
+      columns: [
+        { title: "Source", width: 255, value: (r) => r.source },
+        { title: "Entries", width: 70, right: true, value: (r) => String(r.count ?? 0) },
+        { title: "Share", width: 70, right: true, value: (r) => `${r.percentage || 0}%` },
+        { title: "Amount", width: 120, right: true, value: (r) => money(r.amountRupees) },
+      ],
+    };
+  }
+  return {
+    rows: report.monthlyBreakdown || [],
+    columns: [
+      { title: "Month", width: 155, value: (r) => r.month },
+      { title: "Income", width: 120, right: true, value: (r) => money(r.incomeRupees) },
+      { title: "Expenditure", width: 120, right: true, value: (r) => money(r.expenseRupees) },
+      { title: "Surplus", width: 120, right: true, value: (r) => money(r.netSurplusRupees) },
+    ],
+  };
+}
+
+function pdfTotals(report: any): [string, string][] {
+  const totals: [string, string][] = [];
+  if (report.totalEligibleAmountRupees !== undefined) totals.push(["80G donations with PAN", money(report.totalEligibleAmountRupees)]);
+  if (report.missingPanCount) totals.push(["PAN missing, not added up", `${report.missingPanCount} donation${report.missingPanCount === 1 ? "" : "s"}`]);
+  if (report.totalIncomeRupees !== undefined) totals.push(["Total income", money(report.totalIncomeRupees)]);
+  if (report.totalExpenditureRupees !== undefined) totals.push(["Total expenditure", money(report.totalExpenditureRupees)]);
+  if (report.netSurplusRupees !== undefined) totals.push(["Net surplus", money(report.netSurplusRupees)]);
+  if (report.totalAllocatedRupees !== undefined) totals.push(["Allocated", money(report.totalAllocatedRupees)]);
+  if (report.totalSpentRupees !== undefined) totals.push(["Spent", money(report.totalSpentRupees)]);
+  return totals.slice(0, 3);
+}
+
 /**
- * Generate Audited PDF report with official header and signature block
+ * Report as PDF, every row included. It is printed from ISLAH's own records and says so: whether the
+ * figures are audited is for the auditor to state, with their signature.
  */
-export function generateReportPDF(reportData: any): Promise<Buffer> {
+export async function generateReportPDF(reportData: any): Promise<Buffer> {
+  const org = await getOrgProfile();
   return new Promise((resolve, reject) => {
     try {
-      const doc = new PDFDocument({ margin: 40, size: "A4" });
+      const doc = new PDFDocument({ margin: 40, size: "A4", bufferPages: true });
       const buffers: Buffer[] = [];
-
       doc.on("data", (chunk: Buffer) => buffers.push(chunk));
       doc.on("end", () => resolve(Buffer.concat(buffers)));
+      doc.on("error", reject);
 
-      // Primary Branding Header
-      doc.rect(40, 40, doc.page.width - 80, 70).fill("#0b1b32");
-      doc.font("Helvetica-Bold").fillColor("#10b981").fontSize(18).text("ISLAH WELFARE FOUNDATION", 55, 52);
-      doc.font("Helvetica").fillColor("#94a3b8").fontSize(9).text("Centralised Financial & Statutory Reporting Center", 55, 75);
-      doc.fillColor("#cbd5e1").fontSize(8).text("Reg. Under 80G & 12A • PAN: AAATI8829F • New Delhi, India", 55, 88);
+      const left = 40;
+      const width = doc.page.width - 80;
+      const bottom = doc.page.height - 55; // leaves room for the page number
 
-      doc.moveDown(4);
+      doc.rect(left, 40, width, 62).fill("#0b1b32");
+      doc.font("Helvetica-Bold").fillColor("#ffffff").fontSize(17).text(org.name.toUpperCase(), left + 15, 53);
+      doc.font("Helvetica").fillColor("#cbd5e1").fontSize(8.5)
+        .text(`PAN: ${org.pan}   |   80G: ${org.approval80G}   |   12A: ${org.reg12AB}`, left + 15, 79);
 
-      // Report Title
-      doc.fillColor("#0f172a").fontSize(15).text(reportData.reportType, { underline: true });
-      doc.fillColor("#64748b").fontSize(9).text(`Generated on: ${new Date().toLocaleDateString("en-IN")} | Status: Audited & Verified`);
-      doc.moveDown(1.5);
+      doc.font("Helvetica-Bold").fillColor("#0f172a").fontSize(14).text(reportData.reportType, left, 118);
+      doc.font("Helvetica").fillColor("#64748b").fontSize(9).text(
+        [reportData.fy ? `Financial year ${reportData.fy}` : "", `Printed on ${indianDate(new Date())}`].filter(Boolean).join("   |   "),
+        left,
+        137
+      );
 
-      // Summary Box
-      doc.rect(40, doc.y, doc.page.width - 80, 50).fillAndStroke("#f8fafc", "#e2e8f0");
-      const summaryY = doc.y + 12;
-
-      if (reportData.totalIncomeRupees !== undefined) {
-        doc.fillColor("#0f172a").fontSize(10).text("Total Volume:", 55, summaryY);
-        doc.fillColor("#059669").fontSize(12).text(`₹ ${Number(reportData.totalIncomeRupees).toLocaleString("en-IN")}`, 55, summaryY + 14);
-      } else if (reportData.totalExpenditureRupees !== undefined) {
-        doc.fillColor("#0f172a").fontSize(10).text("Total Spend:", 55, summaryY);
-        doc.fillColor("#d97706").fontSize(12).text(`₹ ${Number(reportData.totalExpenditureRupees).toLocaleString("en-IN")}`, 55, summaryY + 14);
-      } else if (reportData.totalEligibleAmountRupees !== undefined) {
-        doc.fillColor("#0f172a").fontSize(10).text("80G Eligible Total:", 55, summaryY);
-        doc.fillColor("#059669").fontSize(12).text(`₹ ${Number(reportData.totalEligibleAmountRupees).toLocaleString("en-IN")}`, 55, summaryY + 14);
+      let y = 158;
+      const totals = pdfTotals(reportData);
+      if (totals.length) {
+        doc.rect(left, y, width, 42).fillAndStroke("#f8fafc", "#e2e8f0");
+        totals.forEach(([label, value], i) => {
+          const x = left + 15 + i * (width / 3);
+          doc.font("Helvetica").fillColor("#64748b").fontSize(8.5).text(label, x, y + 9, { width: width / 3 - 20 });
+          doc.font("Helvetica-Bold").fillColor("#0f172a").fontSize(12).text(value, x, y + 21, { width: width / 3 - 20 });
+        });
+        y += 56;
       }
 
-      doc.y = summaryY + 45;
-      doc.moveDown(1.5);
+      const { rows, columns } = pdfTable(reportData);
+      const drawRow = (cells: string[], header: boolean, shaded: boolean) => {
+        const height = header ? 22 : 18;
+        if (header || shaded) doc.rect(left, y, width, height).fill(header ? "#0f172a" : "#f1f5f9");
+        doc.font(header ? "Helvetica-Bold" : "Helvetica").fillColor(header ? "#ffffff" : "#1e293b").fontSize(8.5);
+        let x = left;
+        cells.forEach((cell, i) => {
+          const { width: w, right } = columns[i];
+          doc.text(cell, x + 6, y + (header ? 7 : 5), { width: w - 12, height: 10, ellipsis: true, align: right ? "right" : "left" });
+          x += w;
+        });
+        y += height;
+      };
+      const header = () => drawRow(columns.map((c) => c.title), true, false);
 
-      // Table Header
-      doc.rect(40, doc.y, doc.page.width - 80, 22).fill("#0f172a");
-      const tableHeaderY = doc.y + 6;
-      doc.fillColor("#ffffff").fontSize(9);
-
-      if (reportData.records) {
-        doc.text("Receipt #", 50, tableHeaderY);
-        doc.text("Donor Name", 160, tableHeaderY);
-        doc.text("PAN", 310, tableHeaderY);
-        doc.text("Amount (INR)", 450, tableHeaderY, { align: "right", width: 100 });
-      } else if (reportData.sectors) {
-        doc.text("Sector Name", 50, tableHeaderY);
-        doc.text("Allocated / Total", 280, tableHeaderY);
-        doc.text("Incurred (INR)", 450, tableHeaderY, { align: "right", width: 100 });
-      } else {
-        doc.text("Description / Source", 50, tableHeaderY);
-        doc.text("Amount (INR)", 450, tableHeaderY, { align: "right", width: 100 });
-      }
-
-      doc.y += 20;
-
-      // Table Rows (top 15 entries)
-      const items = reportData.records || reportData.sectors || reportData.sources || reportData.monthlyBreakdown || [];
-      const renderItems = items.slice(0, 15);
-
-      renderItems.forEach((item: any, i: number) => {
-        const bg = i % 2 === 0 ? "#ffffff" : "#f1f5f9";
-        doc.rect(40, doc.y, doc.page.width - 80, 20).fill(bg);
-        const rowY = doc.y + 5;
-        doc.fillColor("#334155").fontSize(8);
-
-        if (item.receiptNo) {
-          doc.text(item.receiptNo, 50, rowY);
-          doc.text(String(item.donorName).substring(0, 25), 160, rowY);
-          doc.text(item.pan || "N/A", 310, rowY);
-          doc.text(`₹ ${Number(item.amountRupees).toLocaleString("en-IN")}`, 450, rowY, { align: "right", width: 100 });
-        } else if (item.name) {
-          doc.text(String(item.name).substring(0, 35), 50, rowY);
-          doc.text(item.allocatedRupees ? `₹ ${Number(item.allocatedRupees).toLocaleString("en-IN")}` : `${item.percentage || 0}%`, 280, rowY);
-          doc.text(`₹ ${Number(item.spentRupees || item.amountRupees || 0).toLocaleString("en-IN")}`, 450, rowY, { align: "right", width: 100 });
-        } else if (item.source) {
-          doc.text(item.source, 50, rowY);
-          doc.text(`₹ ${Number(item.amountRupees).toLocaleString("en-IN")}`, 450, rowY, { align: "right", width: 100 });
-        } else if (item.month) {
-          doc.text(item.month, 50, rowY);
-          doc.text(`Surplus: ₹ ${Number(item.netSurplusRupees).toLocaleString("en-IN")}`, 280, rowY);
-          doc.text(`₹ ${Number(item.incomeRupees).toLocaleString("en-IN")}`, 450, rowY, { align: "right", width: 100 });
+      header();
+      rows.forEach((row, i) => {
+        if (y + 18 > bottom) {
+          doc.addPage();
+          y = 40;
+          header();
         }
-
-        doc.y += 20;
+        drawRow(columns.map((c) => String(c.value(row, i) ?? "")), false, i % 2 === 1);
       });
+      if (!rows.length) {
+        doc.font("Helvetica").fillColor("#64748b").fontSize(9).text("No entries in this period.", left + 6, y + 8);
+        y += 26;
+      }
 
-      doc.moveDown(3);
+      // Signature block, always below the last row
+      if (y + 95 > bottom) {
+        doc.addPage();
+        y = 40;
+      }
+      y += 22;
+      doc.rect(left, y, width, 66).lineWidth(0.8).stroke("#cbd5e1");
+      doc.font("Helvetica").fillColor("#64748b").fontSize(8.5);
+      doc.text("Prepared from ISLAH's own finance records. Not an audited statement.", left + 15, y + 12, { width: 260 });
+      doc.moveTo(left + width - 195, y + 42).lineTo(left + width - 15, y + 42).stroke("#94a3b8");
+      doc.text("Signature and seal", left + width - 195, y + 47, { width: 180, align: "center" });
 
-      // Audit Stamp & Signature Block
-      const sigY = Math.min(doc.y, 720);
-      doc.rect(40, sigY, doc.page.width - 80, 60).stroke("#cbd5e1");
-      doc.fillColor("#64748b").fontSize(8);
-      doc.text("FOR ISLAH WELFARE FOUNDATION", 55, sigY + 10);
-      doc.text("Statutory Auditor / Finance Committee Seal", 55, sigY + 40);
-      doc.text("Authorized Signatory: Imteyazullah", 360, sigY + 10, { align: "right", width: 180 });
-      doc.text("Verified via Central Ledger Engine", 360, sigY + 40, { align: "right", width: 180 });
+      const pages = doc.bufferedPageRange();
+      for (let i = 0; i < pages.count; i++) {
+        doc.switchToPage(pages.start + i);
+        doc.page.margins.bottom = 0; // otherwise writing down here starts a new page
+        doc.font("Helvetica").fillColor("#94a3b8").fontSize(8)
+          .text(`Page ${i + 1} of ${pages.count}`, left, doc.page.height - 38, { width, align: "right", lineBreak: false });
+      }
 
       doc.end();
     } catch (err) {

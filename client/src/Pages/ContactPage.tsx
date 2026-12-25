@@ -616,7 +616,7 @@ function ContactForm() {
 // ─── Main Contact Page Component ──────────────────────────────────────────────
 
 export default function ContactPage() {
-  const { contactOffices: offices, contactPersons, contactDetails } = useSiteSettings();
+  const { contactOffices: offices, contactPersons, contactDetails, org } = useSiteSettings();
   const [activeModal, setActiveModal] = useState<RoleType | null>(null);
 
   useEffect(() => {
@@ -972,9 +972,7 @@ export default function ContactPage() {
                     </a>
 
                     <a
-                      href="https://www.iwfindia.org"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href="/"
                       className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 transition group"
                     >
                       <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 border border-blue-100">
@@ -983,7 +981,7 @@ export default function ContactPage() {
                       <div>
                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">WEBSITE</p>
                         <p className="text-xs font-bold text-slate-800 group-hover:text-blue-700 transition-colors">
-                          www.iwfindia.org
+                          {org.website}
                         </p>
                       </div>
                     </a>

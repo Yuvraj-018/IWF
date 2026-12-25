@@ -128,7 +128,9 @@ async function runPhase5Tests() {
     // TEST 5: Download Official 80G PDF Receipt (Binary PDF Stream)
     // ─────────────────────────────────────────────────────────────────────────
     console.log("\n📦 TEST 5: OFFICIAL 80G RECEIPT PDF STREAM GENERATION");
-    const pdfRes = await fetch(`${baseUrl}/finance/receipts/${createdDonation.receiptNo}/pdf`);
+    const pdfUrl = `${baseUrl}/finance/receipts/${createdDonation.receiptNo}/pdf`;
+    assert((await fetch(pdfUrl)).status === 401, "Receipt PDF is closed without signing in");
+    const pdfRes = await fetch(pdfUrl, { headers: authHeaders });
     assert(pdfRes.status === 200, `GET /api/finance/receipts/:receiptNo/pdf returns HTTP 200`);
 
     const contentType = pdfRes.headers.get("content-type");

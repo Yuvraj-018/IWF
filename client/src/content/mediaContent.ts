@@ -551,8 +551,6 @@ export const NEWS_EVENTS_DATA = {
   upcomingEvents: [],
   categoryCounts: [],
   sidebarContact: {
-    email: "media@islahwelfare.org",
-    phone: "+91 93102 96911",
     locations: "New Delhi & Darbhanga, Bihar",
     boilerplate: "Islah Welfare Foundation (IWF) is a registered non-profit organization dedicated to empowering underprivileged rural and semi-urban communities through sustainable initiatives in education, healthcare, women empowerment, environmental stewardship, and emergency relief.",
   },

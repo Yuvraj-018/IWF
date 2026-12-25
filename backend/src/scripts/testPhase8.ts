@@ -14,6 +14,7 @@ import { Budget } from "../models/Budget.js";
 import { PublicSnapshot } from "../models/PublicSnapshot.js";
 import { Verification } from "../models/Verification.js";
 import { signToken } from "../utils/authUtils.js";
+import { getOrgProfile } from "../services/orgProfile.js";
 import {
   generateIncomeBySourceReport,
   generateExpenditureBySectorReport,
@@ -96,7 +97,7 @@ async function runPhase8Tests() {
     // 1E. 80G Tax Exemption Register
     const taxRegister = await generateTax80GRegister({});
     assert(taxRegister.reportType === "Statutory 80G Tax Exemption Register", "80G Tax Exemption Register generated");
-    assert(taxRegister.institution.pan === "AAATI8829F", "80G Register includes Foundation PAN");
+    assert(taxRegister.institution.pan === (await getOrgProfile()).pan, "80G Register includes Foundation PAN");
     assert(Array.isArray(taxRegister.records), "80G Register records array present");
 
     // -------------------------------------------------------------

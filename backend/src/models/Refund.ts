@@ -11,6 +11,8 @@ export interface IRefund extends Document {
   status: RefundStatus;
   requestedBy: string;
   approvedBy?: string;
+  /** Why Razorpay refused it, or why it is still unconfirmed. */
+  failureReason?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,6 +32,7 @@ const RefundSchema = new Schema<IRefund>(
     },
     requestedBy: { type: String, required: true },
     approvedBy: { type: String },
+    failureReason: { type: String },
   },
   { timestamps: true }
 );

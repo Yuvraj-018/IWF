@@ -31,6 +31,8 @@ export default function CommunicationsConsole() {
   const [campaigns, setCampaigns] = useState<CampaignBroadcast[]>([]);
   const [contactsCount, setContactsCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
+  // null until the server has answered
+  const [emailReady, setEmailReady] = useState<boolean | null>(null);
   const [search, setSearch] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -39,6 +41,13 @@ export default function CommunicationsConsole() {
   const [targetAudience, setTargetAudience] = useState("All Inbound Inquiries");
   const [channel, setChannel] = useState<CampaignBroadcast["channel"]>("Email Newsletter");
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    api
+      .getHealth()
+      .then((h) => setEmailReady(Boolean(h.services?.emailConfigured)))
+      .catch(() => setEmailReady(null));
+  }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -125,9 +134,6 @@ export default function CommunicationsConsole() {
               <h1 className="text-xl md:text-2xl font-black text-[#071527] tracking-tight">
                 Campaigns &amp; Outbound Broadcasts
               </h1>
-              <span className="text-[10px] font-bold bg-[#f97316]/10 text-[#ea580c] px-2.5 py-0.5 rounded-full border border-[#f97316]/20 uppercase">
-                Mail Engine Ready
-              </span>
             </div>
             <p className="text-xs text-slate-500 mt-1">
               Donor newsletters, disaster appeals, volunteer alerts, and institutional statements.
@@ -178,13 +184,21 @@ export default function CommunicationsConsole() {
 
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500">Mail Relay Status</span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
-              <CheckCircle2 className="w-4 h-4" />
+            <span className="text-xs font-bold text-slate-500">Email Sending</span>
+            <div
+              className={`w-8 h-8 rounded-xl border flex items-center justify-center ${
+                emailReady ? "bg-emerald-50 border-emerald-200 text-emerald-600" : "bg-amber-50 border-amber-200 text-amber-600"
+              }`}
+            >
+              {emailReady ? <CheckCircle2 className="w-4 h-4" /> : <Mail className="w-4 h-4" />}
             </div>
           </div>
-          <p className="text-2xl font-black text-[#071527]">Operational</p>
-          <p className="text-[11px] text-slate-400 mt-1">SMTP dispatch service ready</p>
+          <p className="text-2xl font-black text-[#071527]">
+            {emailReady === null ? "—" : emailReady ? "Set up" : "Not set up"}
+          </p>
+          <p className="text-[11px] text-slate-400 mt-1">
+            {emailReady === false ? "Receipts and codes are not emailed until a mailbox is added" : "Receipts, membership cards and codes"}
+          </p>
         </div>
       </div>
 

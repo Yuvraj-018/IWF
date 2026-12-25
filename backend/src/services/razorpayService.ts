@@ -110,40 +110,48 @@ export function verifyWebhookSignature({
   }
 }
 
+/** Razorpay said no: no money moved. */
+export class RefundRefusedError extends Error {}
+
+/** No clear answer (timeout, Razorpay down): the refund may or may not have gone through. */
+export class RefundUnconfirmedError extends Error {}
+
 /**
- * Initiates an online refund via Razorpay.
- * In sandbox or simulated environments, fails gracefully with a logged transaction id.
+ * Sends the donor's money back through Razorpay. Only returns when Razorpay accepted the refund;
+ * otherwise it throws, so a refund is never recorded that did not happen.
  */
 export async function refundRazorpayPayment({
   paymentId,
   amountPaise,
+  refundNo,
   notes,
 }: {
   paymentId: string;
   amountPaise: number;
+  refundNo: string;
   notes?: Record<string, string>;
-}): Promise<{ id: string; amount: number; status: string }> {
+}): Promise<{ id: string; status: string }> {
+  let refund: any;
   try {
-    if (razorpayInstance && razorpayInstance.payments && typeof razorpayInstance.payments.refund === "function") {
-      const refund = await razorpayInstance.payments.refund(paymentId, {
-        amount: amountPaise,
-        notes: notes || {},
-      });
-      return {
-        id: refund.id,
-        amount: typeof refund.amount === "number" ? refund.amount : amountPaise,
-        status: refund.status || "processed",
-      };
-    }
+    refund = await razorpayInstance.payments.refund(paymentId, {
+      amount: amountPaise,
+      notes: { ...notes, refundNo },
+    });
   } catch (err: any) {
-    console.warn("Razorpay live refund notice (sandbox/offline mode fallback):", err.message);
+    // A dropped connection reaches us without a status code.
+    const status = Number(err?.statusCode);
+    const reason = String(err?.error?.description || (status ? `Razorpay error ${status}` : "No answer from Razorpay")).replace(/\.+$/, "");
+    if (status >= 400 && status < 500 && status !== 408) throw new RefundRefusedError(reason);
+    throw new RefundUnconfirmedError(reason);
   }
-
-  return {
-    id: `rfnd_sim_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-    amount: amountPaise,
-    status: "processed",
-  };
+  if (!refund?.id) throw new RefundUnconfirmedError("Razorpay sent no refund ID");
+  if (refund.status === "failed") throw new RefundRefusedError("Razorpay could not complete the refund");
+  return { id: refund.id, status: refund.status || "processed" };
 }
 
-
+/** Checks whether a refund we asked for earlier reached Razorpay. Throws when Razorpay cannot be asked. */
+export async function findRazorpayRefund(paymentId: string, refundNo: string): Promise<{ id: string } | null> {
+  const list: any = await razorpayInstance.payments.fetchMultipleRefund(paymentId, { count: 100 });
+  const found = (list?.items || []).find((r: any) => r.notes?.refundNo === refundNo && r.status !== "failed");
+  return found ? { id: found.id } : null;
+}

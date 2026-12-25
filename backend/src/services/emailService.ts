@@ -1,5 +1,7 @@
 import { currentOrgProfile, shortPlace } from "./orgProfile.js";
 import nodemailer from "nodemailer";
+import { keepAlive } from "../utils/keepAlive.js";
+import { siteAddress, siteUrl } from "../utils/siteUrl.js";
 import {
   generateAcknowledgementCardPdfBuffer,
   generateReceiptPdfBuffer,
@@ -23,13 +25,23 @@ export interface EmailOptions {
 
 let transporter: nodemailer.Transporter | null = null;
 
+const smtpLogin = () => ({
+  user: process.env.SMTP_USER || process.env.GMAIL_USER,
+  pass: process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD,
+});
+
+/** False until a mailbox is set up in the server's environment; no email leaves the website before that. */
+export function isEmailConfigured(): boolean {
+  const { user, pass } = smtpLogin();
+  return Boolean(user && pass);
+}
+
 function getTransporter(): nodemailer.Transporter | null {
   if (transporter) return transporter;
 
   const host = process.env.SMTP_HOST || "smtp.gmail.com";
   const port = parseInt(process.env.SMTP_PORT || "587", 10);
-  const user = process.env.SMTP_USER || process.env.GMAIL_USER;
-  const pass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD;
+  const { user, pass } = smtpLogin();
 
   if (!user || !pass) {
     return null;
@@ -49,11 +61,14 @@ function getTransporter(): nodemailer.Transporter | null {
 }
 
 /**
- * Universal email dispatcher:
- * - Uses Gmail / SMTP transport if credentials exist in .env
- * - Falls back to a clean zero-cost developer mock logger when SMTP is unconfigured.
+ * Sends an email through the mailbox set in the environment. True only when the mail server accepted it.
+ * Without a mailbox the email is printed to the server log and the answer is false: nothing was sent.
  */
-export async function sendEmail(options: EmailOptions): Promise<boolean> {
+export function sendEmail(options: EmailOptions): Promise<boolean> {
+  return keepAlive(deliver(options));
+}
+
+async function deliver(options: EmailOptions): Promise<boolean> {
   const fromEmail = process.env.FROM_EMAIL || process.env.SMTP_USER || "info@iwfindia.org";
   const fromAddress = `"ISLAH Welfare Foundation" <${fromEmail}>`;
 
@@ -75,7 +90,7 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
     const previewText = options.text || options.html.replace(/<[^>]*>?/gm, "").replace(/\s+/g, " ").trim();
     console.log(`Content Preview:\n${previewText.slice(0, 320)}...`);
     console.log("=======================================================\n");
-    return true;
+    return false;
   }
 
   try {
@@ -273,8 +288,7 @@ export async function sendReceiptEmail(
 
   // Only donors who asked for tax documentation (and gave a PAN) get tax wording.
   const taxRequested = Boolean(data.taxExemption && data.pan);
-  const siteUrl = (process.env.CLIENT_URL || "https://www.iwfindia.org").replace(/\/$/, "");
-  const verifyUrl = `${siteUrl}/verify?ref=${encodeURIComponent(data.receiptNo)}`;
+  const verifyUrl = siteUrl(`/verify?ref=${encodeURIComponent(data.receiptNo)}`);
   const formattedAmount = `₹${Number(data.amount).toLocaleString("en-IN")}`;
   const title = `${taxRequested ? "Donation Receipt & Tax Documentation Request" : "Donation Receipt"}: ${data.receiptNo} - ISLAH Welfare Foundation`;
   const preheader = `Thank you for your generous contribution of ${formattedAmount} towards ${data.purpose || data.cause}. Your receipt${cardBuffer ? " and acknowledgement card are" : " is"} attached.`;
@@ -357,7 +371,7 @@ export async function sendReceiptEmail(
 
     <p style="font-size: 13px; color: #64748b; line-height: 1.6;">
       You can independently verify this receipt anytime on our portal at 
-      <a href="${verifyUrl}" style="color: #f97316; font-weight: bold; text-decoration: none;">www.iwfindia.org/verify</a> 
+      <a href="${verifyUrl}" style="color: #f97316; font-weight: bold; text-decoration: none;">${siteAddress("/verify")}</a> 
       using receipt number <strong>${data.receiptNo}</strong>.
     </p>
 
@@ -758,7 +772,7 @@ export async function sendMembershipCardEmail(
 
     <p style="font-size: 13px; color: #64748b; line-height: 1.6;">
       You can view, verify, and download your high-resolution digital membership card anytime by logging in with your Member ID at 
-      <a href="https://www.iwfindia.org/membership" style="color: #f97316; font-weight: bold; text-decoration: none;">www.iwfindia.org/membership</a>.
+      <a href="${siteUrl("/my-account")}" style="color: #f97316; font-weight: bold; text-decoration: none;">${siteAddress("/my-account")}</a>.
     </p>
   `;
 
@@ -847,7 +861,7 @@ export async function sendAdminInboundNotificationEmail(
     </table>
 
     <div style="margin-top: 20px; text-align: center;">
-      <a href="https://cms.iwfindia.org" style="display: inline-block; background-color: #071527; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 12px; padding: 10px 24px; border-radius: 8px;">
+      <a href="${process.env.CMS_URL || process.env.ADMIN_URL || siteUrl()}" style="display: inline-block; background-color: #071527; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 12px; padding: 10px 24px; border-radius: 8px;">
         Open Staff Admin CMS
       </a>
     </div>

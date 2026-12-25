@@ -1,6 +1,7 @@
 import { getOrgProfile, shortPlace } from "./orgProfile.js";
 import PDFDocument from "pdfkit";
 import { SIGNATURE_PNG, SIGNATURE_RATIO } from "../assets/signature.js";
+import { siteAddress } from "../utils/siteUrl.js";
 
 export interface ReceiptPdfData {
   receiptNo: string;
@@ -210,13 +211,15 @@ export async function generateReceiptPdfBuffer(data: ReceiptPdfData): Promise<Bu
       doc.font("Helvetica").fontSize(7.5).fillColor(slateLight).text("Direct rural livelihood, healthcare or education intervention in Bihar", 100, rowY + 22);
 
       doc.fontSize(8.5).fillColor(slateDark).text(data.frequency || "One Time", 360, rowY + 10);
-      doc.font("Helvetica-Bold").text(`₹ ${data.amount.toLocaleString("en-IN")}`, 450, rowY + 10, { align: "right", width: 90 });
+      // The PDF's built-in font has no rupee sign.
+      const amount = `Rs. ${data.amount.toLocaleString("en-IN")}`;
+      doc.font("Helvetica-Bold").text(amount, 450, rowY + 10, { align: "right", width: 90 });
 
       // Table Total Row
       const totalRowY = rowY + 45;
       doc.rect(45, totalRowY, 505, 26).fill(lightBg);
       doc.font("Helvetica-Bold").fontSize(9).fillColor(navy).text("TOTAL DONATION RECEIVED:", 100, totalRowY + 8);
-      doc.fillColor(emerald).fontSize(11).text(`₹ ${data.amount.toLocaleString("en-IN")}`, 450, totalRowY + 7, { align: "right", width: 90 });
+      doc.fillColor(emerald).fontSize(11).text(amount, 450, totalRowY + 7, { align: "right", width: 90 });
 
       // Amount in Words
       const wordsY = totalRowY + 34;
@@ -251,7 +254,7 @@ export async function generateReceiptPdfBuffer(data: ReceiptPdfData): Promise<Bu
       doc.font("Helvetica-Bold").fontSize(8).fillColor(navy).text("VERIFICATION & AUDIT COMPLIANCE", 50, signY);
       doc.font("Helvetica").fontSize(7.5).fillColor(slateLight).text(
         `Receipt Hash / Token: ${data.receiptNo}\n` +
-        "Online Verification: Visit www.iwfindia.org/verify and enter the receipt number above to independently confirm authentic issuance.",
+        `Online Verification: Visit ${siteAddress("/verify")} and enter the receipt number above to independently confirm authentic issuance.`,
         50,
         signY + 12,
         { width: 300, lineGap: 2 }

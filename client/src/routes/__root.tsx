@@ -24,9 +24,11 @@ import PageTransition, { ScrollProgressBar } from "@/components/PageTransition";
 
 import { Toaster } from "@/components/ui/sonner";
 import { QuickMessageWidget } from "@/components/layout/QuickMessageWidget";
-import { useSiteSettings } from "@/hooks/useSiteSettings";
+import { DEFAULT_SOCIAL_LINKS, useSiteSettings } from "@/hooks/useSiteSettings";
 import { Header, Footer, NotificationTicker, UtilityBar } from "@/components/layout/SiteLayout";
 import { startPageContent } from "@/lib/pageContent/pageContent";
+import { SITE_URL } from "@/lib/siteUrl";
+import { CONTACT_DETAILS } from "@/content/siteContent";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -133,7 +135,12 @@ function ErrorComponent({ error, reset }: { error: any; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  head: ({ matches }) => {
+    // This page's own address. None on the 404 page (only this root matches there) and on the empty page
+    // that the browser fills in for patient pages.
+    const path = matches[matches.length - 1].pathname.replace(/(.)\/+$/, "$1");
+    const pageUrl = matches.length < 2 || path === "/patients/app-shell" ? undefined : `${SITE_URL}${path}`;
+    return {
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -147,15 +154,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "Islah Welfare Foundation — Empowering Communities" },
       { property: "og:description", content: "Empowering Lives Through Education, Healthcare, Livelihood & Emergency Relief with 80G Tax Exemption." },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://islahwelfare.org" },
-      { property: "og:image", content: "https://islahwelfare.org/og-cover.jpg" },
+      ...(pageUrl ? [{ property: "og:url", content: pageUrl }] : []),
+      { property: "og:image", content: `${SITE_URL}/og-cover.jpg` },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Islah Welfare Foundation — Empowering Communities" },
       { name: "twitter:description", content: "Dedicated to education, critical healthcare, livelihood, and community relief with 80G tax benefits." },
-      { name: "twitter:image", content: "https://islahwelfare.org/og-cover.jpg" },
+      { name: "twitter:image", content: `${SITE_URL}/og-cover.jpg` },
     ],
     links: [
-      { rel: "canonical", href: "https://islahwelfare.org" },
+      ...(pageUrl ? [{ rel: "canonical", href: pageUrl }] : []),
+      { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
@@ -169,34 +178,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@type": "NGO",
           "name": "Islah Welfare Foundation",
           "alternateName": "ISLAH",
-          "url": "https://islahwelfare.org",
-          "logo": "https://islahwelfare.org/logo.png",
+          "url": SITE_URL,
+          "logo": `${SITE_URL}/logo.png`,
           "description": "Registered non-profit organization in India working in healthcare, education, livelihood, emergency relief, and community welfare with 80G tax exemption.",
-          "taxID": "80G Certified Non-Profit",
           "address": {
             "@type": "PostalAddress",
             "addressLocality": "Darbhanga",
             "addressRegion": "Bihar",
-            "postalCode": "846004",
+            "postalCode": "847423",
             "addressCountry": "IN"
           },
           "contactPoint": {
             "@type": "ContactPoint",
-            "telephone": "+91-9811861633",
-            "contactType": "Customer Support",
-            "email": "contact@islahwelfare.org"
+            "telephone": CONTACT_DETAILS.phone,
+            "contactType": "customer support",
+            "email": CONTACT_DETAILS.email
           },
-          "sameAs": [
-            "https://www.facebook.com",
-            "https://twitter.com",
-            "https://www.instagram.com",
-            "https://www.linkedin.com",
-            "https://youtube.com"
-          ]
+          "sameAs": Object.entries(DEFAULT_SOCIAL_LINKS).filter(([k]) => k !== "whatsapp").map(([, href]) => href)
         }),
       },
     ],
-  }),
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,

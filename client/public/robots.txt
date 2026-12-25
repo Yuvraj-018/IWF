@@ -1,4 +1,4 @@
-# robots.txt for Islah Welfare Foundation (https://islahwelfare.org)
+# robots.txt for Islah Welfare Foundation
 
 # ── General Search Engine Crawlers (Googlebot, Bingbot, etc.) ──
 User-agent: *
@@ -27,5 +27,4 @@ Disallow: /membership
 Disallow: /members-and-donors
 Disallow: /admin/
 
-# ── Official Canonical Sitemap ──
-Sitemap: https://islahwelfare.org/sitemap.xml
+# The Sitemap line is added at build time (scripts/finish-build.mjs).

@@ -30,6 +30,7 @@ import {
   verifyPaymentController,
   handleWebhookController,
 } from "../controllers/paymentController.js";
+import { isEmailConfigured } from "../services/emailService.js";
 import { getPublicFinancialSummary } from "../controllers/transparencyController.js";
 import { orderRateLimiter, apiGlobalLimiter } from "../middlewares/rateLimiter.js";
 import { authenticate, requirePermission } from "../middlewares/rbac.js";
@@ -56,10 +57,7 @@ apiRouter.get("/health", (_req, res) => {
     database: dbStatus,
     services: {
       razorpayConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
-      emailConfigured: Boolean(
-        (process.env.SMTP_USER || process.env.GMAIL_USER) &&
-          (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD)
-      ),
+      emailConfigured: isEmailConfigured(),
       cloudStorageConfigured: Boolean(
         process.env.CLOUDFLARE_ACCOUNT_ID &&
           process.env.CLOUDFLARE_R2_ACCESS_KEY_ID &&

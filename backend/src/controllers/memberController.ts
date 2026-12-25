@@ -12,6 +12,7 @@ import { calculateMembershipExpiry, calculateMembershipRenewalExpiry } from "../
 import { Donation } from "../models/Donation.js";
 import { Application } from "../models/Application.js";
 import { sendMembershipCardEmail } from "../services/emailService.js";
+import { finishPaidMembership } from "../services/membershipPayment.js";
 import { sendOtp, verifyOtp } from "../services/otpService.js";
 import { OTP_PHONE_CHANGE_RULES, takeLimit, waitText } from "../services/sharedRateLimit.js";
 import {
@@ -776,6 +777,8 @@ export async function sendMemberOtp(req: Request, res: Response): Promise<void> 
       res.status(400).json({ success: false, message: "Enter your membership ID, mobile number or email." });
       return;
     }
+    // Paid for a membership but the browser closed before it was made: make it now.
+    await finishPaidMembership({ phone: identifier, email: identifier, memberNo: identifier });
     const member = await findMemberByIdentifier(String(identifier));
     if (!member) {
       // Not a member: a donor can still sign in with the mobile number or email they donated with.

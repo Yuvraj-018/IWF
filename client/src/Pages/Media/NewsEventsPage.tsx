@@ -16,6 +16,7 @@ import { ActionStrip } from "@/components/media/ActionStrip";
 import { StoryModal } from "@/components/media/StoryModal";
 import { MediaLayout } from "@/components/media/MediaLayout";
 import { NEWS_EVENTS_DATA } from "@/content/mediaContent";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import type { SuccessStoryItem } from "@/content/mediaContent";
 import {
   fetchNewsEvents,
@@ -25,6 +26,7 @@ import {
 } from "@/services/newsService";
 
 export function NewsEventsPage() {
+  const { contactDetails } = useSiteSettings();
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [activeStory, setActiveStory] = useState<SuccessStoryItem | null>(null);
@@ -387,19 +389,19 @@ export function NewsEventsPage() {
                   <div className="flex items-center gap-2">
                     <Mail className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                     <a
-                      href={`mailto:${NEWS_EVENTS_DATA.sidebarContact.email}`}
+                      href={`mailto:${contactDetails.email}`}
                       className="hover:text-white transition underline"
                     >
-                      {NEWS_EVENTS_DATA.sidebarContact.email}
+                      {contactDetails.email}
                     </a>
                   </div>
                   <div className="flex items-center gap-2">
                     <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                     <a
-                      href={`tel:${NEWS_EVENTS_DATA.sidebarContact.phone}`}
+                      href={`tel:${contactDetails.phone.replace(/\s+/g, "")}`}
                       className="hover:text-white transition"
                     >
-                      {NEWS_EVENTS_DATA.sidebarContact.phone}
+                      {contactDetails.phone}
                     </a>
                   </div>
                   <div className="flex items-center gap-2">

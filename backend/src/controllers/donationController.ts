@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { Donation } from "../models/Donation.js";
+import { Donation, type IDonation } from "../models/Donation.js";
 import { Patient } from "../models/Patient.js";
 import { Verification } from "../models/Verification.js";
 import { LedgerEntry } from "../models/LedgerEntry.js";
@@ -20,10 +20,11 @@ import {
   normalizeWorkArea,
 } from "../config/financeTaxonomy.js";
 import { checkSeparationOfDuties } from "../services/separationOfDuties.js";
-import { verifyToken } from "../utils/authUtils.js";
-import { sendReceiptEmail, sendAdminInboundNotificationEmail } from "../services/emailService.js";
+import type { RbacRequest } from "../middlewares/rbac.js";
+import { keepAlive } from "../utils/keepAlive.js";
+import { isEmailConfigured, sendReceiptEmail, sendAdminInboundNotificationEmail } from "../services/emailService.js";
 import { invalidateCache } from "../middlewares/cache.js";
-import { COUNTED_DONATIONS, donationPersonName, donationVisibility } from "../services/accountService.js";
+import { COUNTED_DONATIONS, accountRecords, donationPersonName, donationVisibility, maskName, realEmail } from "../services/accountService.js";
 import { groupDonationsByDonor } from "../services/communityDirectoryService.js";
 import { generateReceiptPdfBuffer } from "../services/receiptPdfService.js";
 import { projectDonor } from "../utils/piiFilter.js";
@@ -209,7 +210,7 @@ export async function createDonation(req: Request, res: Response): Promise<void>
 
     // Dispatch Official 80G Donation Receipt Email with PDF Attachment (Async, Non-blocking)
     if (trimmedEmail) {
-      sendReceiptEmail(trimmedEmail, {
+      keepAlive(sendReceiptEmail(trimmedEmail, {
         donorName: trimmedName,
         donorType: donorType || "Individual",
         email: trimmedEmail,
@@ -230,9 +231,9 @@ export async function createDonation(req: Request, res: Response): Promise<void>
         donationRef: donation.donationNo?.startsWith("ISLAH-DON") ? donation.donationNo : undefined,
         frequency: donation.frequency,
         purpose: typeof donation.metadata?.purpose === "string" ? donation.metadata.purpose : undefined,
-      }).then((sent) => {
-        if (sent) return Donation.updateOne({ _id: donation._id }, { $set: { receiptEmailSentAt: new Date() } });
-      })
+      }).then(async (sent) => {
+        if (sent) await Donation.updateOne({ _id: donation._id }, { $set: { receiptEmailSentAt: new Date() } });
+      }))
         .catch((e) => console.warn("Donation receipt email dispatch failed:", e));
 
       // Admin Alert
@@ -261,22 +262,31 @@ export async function createDonation(req: Request, res: Response): Promise<void>
   }
 }
 
+/** Signed-in staff who may see donations. A member's or donor's own login is not a staff login. */
+function staffMaySeeDonations(req: Request): boolean {
+  const permissions = (req as RbacRequest).adminUser?.permissionsSet;
+  return Boolean(permissions && ["*", "finance.donation:view", "finance.receipt:view"].some((p) => permissions.has(p)));
+}
+
+/** Unapproved manual entries, unfinished and failed payments have no valid receipt. */
+function hasReceipt(donation: Pick<IDonation, "approvalStatus" | "paymentStatus">): boolean {
+  return (
+    !["submitted", "rejected"].includes(donation.approvalStatus || "") &&
+    !["Pending", "Failed"].includes(donation.paymentStatus)
+  );
+}
+
 export async function getDonationByReceiptNo(req: Request, res: Response): Promise<void> {
   try {
     const { receiptNo } = req.params;
     const donation = await Donation.findOne({ receiptNo });
 
-    // Unapproved manual entries and failed payments have no valid receipt.
-    if (!donation || donation.approvalStatus === "submitted" || donation.approvalStatus === "rejected" ||
-        donation.paymentStatus === "Pending" || donation.paymentStatus === "Failed") {
+    if (!donation || !hasReceipt(donation)) {
       res.status(404).json({ success: false, message: "Donation receipt not found" });
       return;
     }
 
-    const authHeader = req.headers.authorization;
-    const isAdmin = authHeader ? verifyToken(authHeader).valid : false;
-
-    if (isAdmin) {
+    if (staffMaySeeDonations(req)) {
       res.json({ success: true, receipt: donation, isFullAdminAccess: true });
       return;
     }
@@ -284,7 +294,7 @@ export async function getDonationByReceiptNo(req: Request, res: Response): Promi
     // Mask sensitive PII for unauthenticated public lookups
     const maskedReceipt = {
       receiptNo: donation.receiptNo,
-      donorName: donation.donorName,
+      donorName: donationVisibility(donation) === "public" ? donation.donorName : maskName(donation.donorName),
       donorType: donation.donorType,
       email: maskEmail(donation.email),
       phone: maskPhone(donation.phone),
@@ -416,14 +426,25 @@ export async function listDonations(req: Request, res: Response): Promise<void> 
 }
 
 /**
- * Downloads official 80G Donation Receipt PDF on demand
+ * Donation receipt as PDF: for finance staff, or for the donor who is signed in to My Account.
+ * It carries the donor's phone, address and PAN, and receipt numbers are easy to guess.
  */
 export async function downloadReceiptPdf(req: Request, res: Response): Promise<void> {
   try {
     const { receiptNo } = req.params;
-    const donation = await Donation.findOne({ receiptNo });
+    let donation: IDonation | null | undefined;
+    if (staffMaySeeDonations(req)) {
+      donation = await Donation.findOne({ receiptNo });
+    } else {
+      const own = await accountRecords(req);
+      if (!own) {
+        res.status(401).json({ success: false, message: "Please sign in to download this receipt." });
+        return;
+      }
+      donation = own.donations.find((d) => d.receiptNo === receiptNo);
+    }
 
-    if (!donation) {
+    if (!donation || !hasReceipt(donation)) {
       res.status(404).json({ success: false, message: "Donation receipt not found" });
       return;
     }
@@ -451,7 +472,7 @@ export async function downloadReceiptPdf(req: Request, res: Response): Promise<v
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="ISLAH_Receipt_${donation.receiptNo}.pdf"`
+      `attachment; filename="ISLAH_Receipt_${donation.receiptNo.replace(/[^\w-]+/g, "-")}.pdf"`
     );
     res.setHeader("Content-Length", pdfBuffer.length);
     res.status(200).send(pdfBuffer);
@@ -478,12 +499,20 @@ export async function resendReceiptEmail(req: Request, res: Response): Promise<v
       return;
     }
 
-    if (!donation.email) {
+    const email = realEmail(donation.email);
+    if (!email) {
       res.status(400).json({ success: false, message: "No email address on record for this donation" });
       return;
     }
+    if (!isEmailConfigured()) {
+      res.status(503).json({
+        success: false,
+        message: "The receipt was not sent: email is not set up on this website yet. Download the PDF and share it with the donor.",
+      });
+      return;
+    }
 
-    const sent = await sendReceiptEmail(donation.email, {
+    const sent = await sendReceiptEmail(email, {
       donorName: donation.donorName,
       donorType: donation.donorType || "Individual",
       email: donation.email,
@@ -505,11 +534,18 @@ export async function resendReceiptEmail(req: Request, res: Response): Promise<v
       frequency: donation.frequency,
       purpose: typeof donation.metadata?.purpose === "string" ? donation.metadata.purpose : undefined,
     });
-    if (sent) await Donation.updateOne({ _id: donation._id }, { $set: { receiptEmailSentAt: new Date() } });
+    if (!sent) {
+      res.status(502).json({
+        success: false,
+        message: `The email to ${email} could not be sent. Please try again, or download the PDF and share it.`,
+      });
+      return;
+    }
+    await Donation.updateOne({ _id: donation._id }, { $set: { receiptEmailSentAt: new Date() } });
 
     res.json({
       success: true,
-      message: `Receipt #${donation.receiptNo} sent successfully to ${donation.email}`,
+      message: `Receipt #${donation.receiptNo} sent successfully to ${email}`,
     });
   } catch (error: any) {
     console.error("resendReceiptEmail error:", error);
@@ -778,9 +814,9 @@ export async function reviewManualDonation(req: Request, res: Response): Promise
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
-    const email = claimed.email || "";
-    if (email.includes("@") && !email.includes("offline-donor")) {
-      sendReceiptEmail(email, {
+    const email = realEmail(claimed.email);
+    if (email) {
+      keepAlive(sendReceiptEmail(email, {
         donorName: claimed.donorName,
         donorType: claimed.donorType,
         email,
@@ -799,9 +835,9 @@ export async function reviewManualDonation(req: Request, res: Response): Promise
         createdAt: claimed.createdAt,
         certificateNo,
         frequency: claimed.frequency,
-      }).then((sent) => {
-        if (sent) return Donation.updateOne({ _id: claimed._id }, { $set: { receiptEmailSentAt: new Date() } });
-      })
+      }).then(async (sent) => {
+        if (sent) await Donation.updateOne({ _id: claimed._id }, { $set: { receiptEmailSentAt: new Date() } });
+      }))
         .catch((e) => console.warn("Manual income receipt email error:", e));
     }
 

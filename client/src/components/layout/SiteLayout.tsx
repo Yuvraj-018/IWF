@@ -849,7 +849,7 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
               </div>
               <div className="flex gap-2 items-center">
                 <Globe className="w-4 h-4 text-brand-orange shrink-0" />
-                <a href="https://www.iwfindia.org" target="_blank" rel="noopener noreferrer" className="hover:text-brand-orange transition-colors notranslate" translate="no" dir="ltr">www.iwfindia.org</a>
+                <a href="/" className="hover:text-brand-orange transition-colors notranslate" translate="no" dir="ltr">{org.website}</a>
               </div>
             </div>
             <a

@@ -5,6 +5,8 @@ export interface CreateOrderParams {
   amount: number;
   receipt?: string;
   notes?: Record<string, any>;
+  /** The filled membership form: kept by the server in case the browser is closed right after paying. */
+  memberData?: VerifyPaymentParams["memberData"];
 }
 
 export interface CreateOrderResponse {

@@ -55,7 +55,7 @@ export default function RefundsManager() {
 
   const showNotification = (type: "success" | "error", text: string) => {
     setNotification({ type, text });
-    setTimeout(() => setNotification(null), 4000);
+    setTimeout(() => setNotification(null), type === "error" ? 12000 : 6000);
   };
 
   useEffect(() => {
@@ -101,9 +101,9 @@ export default function RefundsManager() {
           limit: 6,
         });
         if (res.success) {
-          // Exclude already fully refunded or failed
+          // Only money that was received and is not fully returned yet
           const eligible = (res.data || []).filter(
-            (d: any) => d.paymentStatus !== "Failed" && d.paymentStatus !== "Refunded"
+            (d: any) => d.paymentStatus === "Success" || d.paymentStatus === "Partially Refunded"
           );
           setDonationSearchResults(eligible);
         }
@@ -117,10 +117,15 @@ export default function RefundsManager() {
     return () => clearTimeout(timer);
   }, [donationSearch]);
 
+  // Part of it was returned before: the server refunds whatever is left.
+  const fullAmountOf = (donation: any) =>
+    donation.paymentStatus === "Partially Refunded"
+      ? ""
+      : String(donation.amount || (donation.amountPaise ? donation.amountPaise / 100 : 0));
+
   const handleSelectDonation = (donation: any) => {
     setSelectedDonation(donation);
-    const amount = donation.amount || (donation.amountPaise ? donation.amountPaise / 100 : 0);
-    setRefundAmountRupees(String(amount));
+    setRefundAmountRupees(fullAmountOf(donation));
     setRefundType("full");
   };
 
@@ -132,7 +137,7 @@ export default function RefundsManager() {
     }
 
     const amountNum = parseFloat(refundAmountRupees);
-    if (isNaN(amountNum) || amountNum <= 0) {
+    if (refundType === "partial" && (isNaN(amountNum) || amountNum <= 0)) {
       alert("Please enter a valid refund amount");
       return;
     }
@@ -141,7 +146,7 @@ export default function RefundsManager() {
       setProcessing(true);
       const res = await financeApi.processRefund({
         donationId: selectedDonation._id,
-        amount: amountNum,
+        amount: refundType === "partial" ? amountNum : undefined,
         reason: refundReason + (refundNotes ? ` - Notes: ${refundNotes}` : ""),
       });
 
@@ -154,6 +159,7 @@ export default function RefundsManager() {
       await loadRefunds();
     } catch (err: any) {
       showNotification("error", err.message || "Failed to process refund");
+      await loadRefunds();
     } finally {
       setProcessing(false);
     }
@@ -247,7 +253,7 @@ export default function RefundsManager() {
                   { id: "all", label: "All Refunds" },
                   { id: "processed", label: "Processed" },
                   { id: "requested", label: "Requested" },
-                  { id: "approved", label: "Approved" },
+                  { id: "failed", label: "Failed" },
                 ] as const
               ).map((tab) => (
                 <button
@@ -472,7 +478,7 @@ export default function RefundsManager() {
                           type="button"
                           onClick={() => {
                             setRefundType("full");
-                            setRefundAmountRupees(String(selectedDonation.amount));
+                            setRefundAmountRupees(fullAmountOf(selectedDonation));
                           }}
                           className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition cursor-pointer ${
                             refundType === "full" ? "bg-rose-600 text-white shadow-2xs" : "text-slate-600 hover:text-slate-900"
@@ -497,8 +503,9 @@ export default function RefundsManager() {
                       <input
                         type="number"
                         step="0.01"
-                        required
+                        required={refundType === "partial"}
                         disabled={refundType === "full"}
+                        placeholder={refundType === "full" ? "All that is left" : ""}
                         value={refundAmountRupees}
                         onChange={(e) => setRefundAmountRupees(e.target.value)}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-rose-500 font-mono font-bold disabled:opacity-75"
@@ -599,10 +606,21 @@ export default function RefundsManager() {
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-xs text-slate-500 font-medium">Status</span>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span
+                    className={`text-xs font-bold px-2 py-0.5 rounded-full border ${
+                      selectedRefund.status === "processed"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : selectedRefund.status === "failed"
+                        ? "bg-rose-50 text-rose-700 border-rose-200"
+                        : "bg-amber-50 text-amber-700 border-amber-200"
+                    }`}
+                  >
                     {selectedRefund.status.toUpperCase()}
                   </span>
                 </div>
+                {selectedRefund.failureReason && (
+                  <p className="text-xs text-rose-700">{selectedRefund.failureReason}</p>
+                )}
                 {selectedRefund.razorpayRefundId && (
                   <div className="flex justify-between items-center text-xs">
                     <span className="text-slate-500 font-medium">Gateway Refund ID</span>

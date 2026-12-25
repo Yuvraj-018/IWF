@@ -78,7 +78,7 @@ export async function openRazorpayModal(
       currency: options.currency || "INR",
       name: options.name || "ISLAH Welfare Foundation",
       description: options.description || "Donation & Social Impact Contribution",
-      image: "/favicon.ico",
+      image: "/logo.png",
       order_id: options.orderId,
       prefill: {
         name: options.prefill?.name || "",

@@ -82,8 +82,9 @@ export async function getBudgetVariance(req: Request, res: Response): Promise<vo
  */
 export async function getTax80GRegisterReport(req: Request, res: Response): Promise<void> {
   try {
-    const { from, to } = req.query;
+    const { fy, from, to } = req.query;
     const report = await generateTax80GRegister({
+      fy: fy ? String(fy) : undefined,
       from: from ? new Date(String(from)) : undefined,
       to: to ? new Date(String(to)) : undefined,
     });

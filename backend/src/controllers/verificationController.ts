@@ -1,11 +1,16 @@
 import { Request, Response } from "express";
 import { getOrgProfile } from "../services/orgProfile.js";
 import { Verification } from "../models/Verification.js";
-import { Donation } from "../models/Donation.js";
+import { Donation, type IDonation } from "../models/Donation.js";
 import { Member } from "../models/Member.js";
 import { Application } from "../models/Application.js";
 import { REGISTRATION_TITLE } from "../config/registrations.js";
+import { donationVisibility, maskName } from "../services/accountService.js";
 import { escapeRegex, maskPan } from "../utils/escapeRegex.js";
+
+/** Receipt numbers can be guessed, so a donor who did not choose to be named is shown as "A••••• K•••". */
+const donorNameFor = (donation: Pick<IDonation, "donorName" | "isPublicConsent" | "metadata">, name = donation.donorName) =>
+  donationVisibility(donation) === "public" ? name : maskName(name);
 
 type StatutoryDoc = { type: string; title: string; issuedTo: string; details: any };
 
@@ -48,6 +53,10 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
       if (details.pan) details.pan = maskPan(details.pan);
       delete details.email;
       delete details.phone;
+      const donation =
+        details.receiptNo && !details.memberNo
+          ? await Donation.findOne({ receiptNo: details.receiptNo }).select("donorName isPublicConsent metadata.recognition")
+          : null;
       res.json({
         success: true,
         verified: status === "Verified",
@@ -55,7 +64,7 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
           documentNo: doc.documentNo,
           documentType: doc.documentType,
           title: doc.title,
-          issuedTo: doc.issuedTo,
+          issuedTo: donation ? donorNameFor(donation, doc.issuedTo) : doc.issuedTo,
           issuer: doc.issuer,
           issueDate: doc.issueDate.toISOString().split("T")[0],
           validTill: doc.validTill ? doc.validTill.toISOString().split("T")[0] : null,
@@ -95,7 +104,7 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
           title: isCertQuery
             ? `Donor Appreciation Certificate - ${donation.financialType || "General"}`
             : `${donation.taxExemption ? "Donation Receipt (Tax Documentation Requested)" : "Donation Receipt"} - ₹${donation.amount}`,
-          issuedTo: donation.donorName,
+          issuedTo: donorNameFor(donation),
           issuer: "Islah Welfare Foundation (ISLAH)",
           issueDate: donation.createdAt.toISOString().split("T")[0],
           validTill: null,

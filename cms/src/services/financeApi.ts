@@ -958,8 +958,9 @@ export const financeApi = {
     return res.json();
   },
 
-  async getTax80GRegisterReport(params: { from?: string; to?: string } = {}) {
+  async getTax80GRegisterReport(params: { fy?: string; from?: string; to?: string } = {}) {
     const searchParams = new URLSearchParams();
+    if (params.fy) searchParams.set("fy", params.fy);
     if (params.from) searchParams.set("from", params.from);
     if (params.to) searchParams.set("to", params.to);
 

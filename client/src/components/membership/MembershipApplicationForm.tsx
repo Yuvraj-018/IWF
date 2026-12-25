@@ -617,10 +617,31 @@ export function MembershipApplicationForm({
       const { createPaymentOrder, verifyPayment } = await import("@/services/donationService");
       const { openRazorpayModal } = await import("@/utils/razorpay");
 
+      const memberData = {
+        name,
+        fullName: name,
+        category: effectiveTier,
+        amount: fee,
+        annualFee: tierConfig.amount,
+        membershipPeriod: years,
+        email,
+        phone,
+        mobile: isOrg ? v.repPhone : v.phone,
+        countryCode,
+        state: isOrg ? v.orgState : v.state,
+        district: isOrg ? v.orgCity : v.district,
+        address: isOrg ? v.orgAddress : v.fullAddress,
+        pincode: isOrg ? v.orgPin : v.pinCode,
+        consentDisplay: v.recognition,
+        isPublicConsent: v.recognition === "public",
+        metadata: payloadMetadata,
+      };
+
       // ── Step 1: Create Razorpay Order on Backend ──
       const orderData = await createPaymentOrder({
         amount: fee,
         receipt: `mem_${Date.now()}`,
+        memberData,
         notes: {
           category: effectiveTier,
           years: String(years),
@@ -704,26 +725,7 @@ export function MembershipApplicationForm({
         razorpay_order_id: paymentResult.razorpay_order_id,
         razorpay_payment_id: paymentResult.razorpay_payment_id,
         razorpay_signature: paymentResult.razorpay_signature,
-        memberData: {
-          name,
-          fullName: name,
-          category: effectiveTier,
-          amount: fee,
-          annualFee: tierConfig.amount,
-          membershipPeriod: years,
-          email,
-          phone,
-          mobile: isOrg ? v.repPhone : v.phone,
-          countryCode,
-          state: isOrg ? v.orgState : v.state,
-          district: isOrg ? v.orgCity : v.district,
-          address: isOrg ? v.orgAddress : v.fullAddress,
-          pincode: isOrg ? v.orgPin : v.pinCode,
-          consentDisplay: v.recognition,
-          isPublicConsent: v.recognition === "public",
-          photoUrl: uploadedPhotoUrl,
-          metadata: finalMetadata,
-        },
+        memberData: { ...memberData, photoUrl: uploadedPhotoUrl, metadata: finalMetadata },
       }).catch((verifyErr: any) => {
         const base = verifyErr?.message || "We could not confirm your membership.";
         throw new Error(
