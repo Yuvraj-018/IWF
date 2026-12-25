@@ -307,11 +307,6 @@ export function formatDisplayMonth(d: Date): string {
   return d.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 }
 
-/** "November 2026" — used on receipts. */
-export function formatLongMonth(d: Date): string {
-  return d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-}
-
 /**
  * Parses a stored validity value. Month values ("Oct 2027") mean the end of that
  * month; older full dates ("14 Apr 2026") are still accepted.

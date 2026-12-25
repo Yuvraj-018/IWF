@@ -31,6 +31,7 @@ export interface ReceiptData {
   period: number;
   /** Total amount paid for the whole period. */
   amount: number;
+  /** Day the payment was made, e.g. "7 November 2026". */
   date: string;
   validFrom: string;
   validTill: string;
@@ -95,7 +96,7 @@ export function renderMembershipReceiptPdf(
     top + 49,
     [
       ["Receipt No.", r.receiptNo],
-      ["Payment Month", r.date],
+      ["Payment Date", r.date],
     ],
     [
       ["Payment Status", r.paymentStatus ?? (paid ? "Successful" : "Pending confirmation")],

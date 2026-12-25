@@ -45,7 +45,6 @@ import {
   expiryMonthDate,
   formatDisplayDate,
   formatDisplayMonth,
-  formatLongMonth,
   isValidPhone,
   phoneError,
   type FormMode,
@@ -71,6 +70,7 @@ import {
 import { LockedName, useAccountName } from "@/components/forms/accountName";
 import { MemberCardViewer, type MemberCardData } from "./MemberCard";
 import { downloadReceiptPdf, type ReceiptData } from "./membershipReceipt";
+import { formatDocLongDate } from "@/components/documents/docUtils";
 
 // ============================================================================
 // Form state
@@ -778,7 +778,7 @@ export function MembershipApplicationForm({
           category: `${tierConfig.cardName} (${tierConfig.roleTitle})`,
           period: years,
           amount: fee,
-          date: formatLongMonth(validFromDate),
+          date: formatDocLongDate(new Date()),
           validFrom: formatDisplayMonth(validFromDate),
           validTill: formatDisplayMonth(validTillDate),
           type: "New Membership",
