@@ -84,7 +84,8 @@ export function Turnstile({
           action,
           cdata,
           theme,
-          size,
+          // The flexible box needs 300px; small phones get the compact one.
+          size: size === "flexible" && containerRef.current.clientWidth < 300 ? "compact" : size,
           callback: (receivedToken: string) => {
             if (isMounted) {
               setToken(receivedToken);
@@ -113,6 +114,11 @@ export function Turnstile({
       'script[src*="challenges.cloudflare.com/turnstile"]'
     );
 
+    const loadFailed = () => {
+      document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]')?.remove();
+      if (isMounted) onError?.("script-load-failed");
+    };
+
     if (window.turnstile) {
       renderWidget();
     } else if (!existingScript) {
@@ -123,9 +129,11 @@ export function Turnstile({
       script.onload = () => {
         renderWidget();
       };
+      script.onerror = loadFailed;
       document.head.appendChild(script);
     } else {
       existingScript.addEventListener("load", renderWidget);
+      existingScript.addEventListener("error", loadFailed);
     }
 
     return () => {

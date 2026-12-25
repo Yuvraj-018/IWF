@@ -18,7 +18,9 @@ import {
   setMemberPassword,
   updateMyMemberProfile,
 } from "../controllers/memberAccountController.js";
-import { accountLookupLimiter, memberLoginLimiter, membershipCheckLimiter, otpRateLimiter } from "../middlewares/rateLimiter.js";
+import { accountLookupLimiter, memberLoginLimiter, membershipCheckLimiter } from "../middlewares/rateLimiter.js";
+import { createTurnstileMiddleware } from "../middlewares/turnstile.js";
+import { otpSendNetworkLimiter, otpVerifyNetworkLimiter } from "../services/sharedRateLimit.js";
 import { cacheResponse } from "../middlewares/cache.js";
 import { authenticate, optionalAuthenticate, requirePermission } from "../middlewares/rbac.js";
 
@@ -37,12 +39,13 @@ memberRouter.get("/", cacheResponse(120, "members"), optionalAuthenticate, listM
 // or a staff login. The OTP goes to the member's registered mobile via APITxT (and email).
 memberRouter.get("/profile/:identifier", optionalAuthenticate, getMemberProfile);
 memberRouter.get("/status/:memberNo", optionalAuthenticate, checkMemberStatus);
-memberRouter.post("/send-otp", otpRateLimiter, sendMemberOtp);
+// Turnstile runs first, so a bot cannot use up the limits of real people.
+memberRouter.post("/send-otp", createTurnstileMiddleware({ action: "member_otp" }), otpSendNetworkLimiter, sendMemberOtp);
 // Membership form: stops an existing member from applying (and paying) for a second membership.
 memberRouter.post("/check-existing", membershipCheckLimiter, checkExistingMembership);
 // Donation and membership forms: one name per person (masked unless they are signed in).
 memberRouter.post("/account-lookup", accountLookupLimiter, lookupAccount);
-memberRouter.post("/verify-otp", verifyMemberOtp);
+memberRouter.post("/verify-otp", otpVerifyNetworkLimiter, verifyMemberOtp);
 
 // Member account (X-Member-Token from OTP or password sign-in)
 memberRouter.post("/login", memberLoginLimiter, memberPasswordLogin);

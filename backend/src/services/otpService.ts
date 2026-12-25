@@ -2,6 +2,7 @@ import crypto from "crypto";
 import mongoose from "mongoose";
 import { Otp } from "../models/Otp.js";
 import { sendOtpEmail } from "./emailService.js";
+import { OTP_DESTINATION_RULES, takeLimit, waitText } from "./sharedRateLimit.js";
 import { isSmsConfigured, sendOtpSms } from "./smsService.js";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
@@ -83,6 +84,24 @@ export async function sendOtp(input: SendOtpInput): Promise<SendOtpResult> {
     }
   }
 
+  // The same mobile or email can sit on several records, so it also has its own limit.
+  const phone = String(input.phone || "").replace(/\D/g, "").slice(-10);
+  const email = String(input.email || "").trim().toLowerCase();
+  const phoneWait = phone ? await takeLimit(`otp-to:${phone}`, OTP_DESTINATION_RULES) : 0;
+  const emailWait = email ? await takeLimit(`otp-to:${email}`, OTP_DESTINATION_RULES) : 0;
+  const smsAllowed = Boolean(phone) && !phoneWait;
+  const emailAllowed = Boolean(email) && !emailWait;
+  if ((phone || email) && !smsAllowed && !emailAllowed) {
+    const wait = Math.max(phoneWait, emailWait);
+    return {
+      success: false,
+      status: 429,
+      message: `Too many codes requested. Please try again in ${waitText(wait)}.`,
+      channels: [],
+      retryAfterSeconds: wait,
+    };
+  }
+
   const code = crypto.randomInt(100000, 1000000).toString();
   const inWindow = existing && now.getTime() - existing.windowStartedAt.getTime() < 60 * 60 * 1000;
   await Otp.findOneAndUpdate(
@@ -105,11 +124,11 @@ export async function sendOtp(input: SendOtpInput): Promise<SendOtpResult> {
 
   const channels: SendOtpResult["channels"] = [];
   const testMode = isOtpTestMode();
-  if (!testMode && input.phone && isSmsConfigured()) {
+  if (!testMode && input.phone && smsAllowed && isSmsConfigured()) {
     const sms = await sendOtpSms(input.countryCode, input.phone, code);
     if (sms.ok) channels.push("sms");
   }
-  if (!testMode && input.email) {
+  if (!testMode && input.email && emailAllowed) {
     const sent = await sendOtpEmail(input.email, code).catch(() => false);
     if (sent) channels.push("email");
   }

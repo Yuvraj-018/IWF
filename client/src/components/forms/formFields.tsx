@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import Turnstile from "@/components/common/Turnstile";
 import { toast } from "sonner";
 import { AlertCircle, Check, CheckCircle2, RefreshCw, Upload, X, FileText } from "lucide-react";
 import { blockNonDigitsOnKeyDown, sanitizeDigits } from "@/utils/formValidation";
@@ -573,6 +574,14 @@ export function FileUpload({
 // OTP verification block
 // ============================================================================
 
+export const SECURITY_CHECK_FAILED = "The security check could not load. Refresh the page, or turn off your ad blocker, and try again.";
+
+/** "25s", "12 min", "3 hr" */
+export function waitLabel(seconds: number): string {
+  if (seconds < 90) return `${seconds}s`;
+  return seconds < 3600 ? `${Math.ceil(seconds / 60)} min` : `${Math.ceil(seconds / 3600)} hr`;
+}
+
 export function OtpVerifier<V extends { success: boolean; message?: string }>({
   target,
   displayTarget,
@@ -587,8 +596,8 @@ export function OtpVerifier<V extends { success: boolean; message?: string }>({
   /** Human readable target. */
   displayTarget: string;
   verified: boolean;
-  /** Asks the server to send the code. */
-  onSend: () => Promise<{ success: boolean; message?: string; devHint?: string; retryAfterSeconds?: number }>;
+  /** Asks the server to send the code, with the Turnstile token. */
+  onSend: (turnstileToken: string) => Promise<{ success: boolean; message?: string; devHint?: string; retryAfterSeconds?: number }>;
   /** Asks the server to check the code. */
   onVerify: (code: string) => Promise<V>;
   onVerified: (result: V) => void;
@@ -600,6 +609,8 @@ export function OtpVerifier<V extends { success: boolean; message?: string }>({
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [humanToken, setHumanToken] = useState("");
+  const [humanReset, setHumanReset] = useState(0);
 
   useEffect(() => {
     if (timer <= 0) return;
@@ -612,14 +623,15 @@ export function OtpVerifier<V extends { success: boolean; message?: string }>({
     setSent(false);
     setCode("");
     setError(null);
+    setTimer(0);
   }, [target]);
 
   const send = async () => {
-    if (sending) return;
+    if (sending || !humanToken) return;
     setSending(true);
     setError(null);
     try {
-      const res = await onSend();
+      const res = await onSend(humanToken);
       setSent(true);
       setTimer(30);
       toast.success(res?.devHint ? `OTP sent. ${res.devHint}` : `OTP sent to ${displayTarget}`);
@@ -629,6 +641,9 @@ export function OtpVerifier<V extends { success: boolean; message?: string }>({
       if (wait > 0) setTimer(wait);
       setError(err?.message || "Could not send the OTP. Please try again.");
     } finally {
+      // Each token works once.
+      setHumanToken("");
+      setHumanReset((n) => n + 1);
       setSending(false);
     }
   };
@@ -675,13 +690,13 @@ export function OtpVerifier<V extends { success: boolean; message?: string }>({
         <button
           type="button"
           onClick={send}
-          disabled={sending || timer > 0}
+          disabled={sending || timer > 0 || !humanToken}
           className="px-3.5 py-1.5 rounded-lg bg-[#071527] hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold transition"
         >
           {sending ? (
             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
           ) : timer > 0 ? (
-            `Resend in ${timer}s`
+            `Resend in ${waitLabel(timer)}`
           ) : sent ? (
             "Resend OTP"
           ) : (
@@ -689,6 +704,20 @@ export function OtpVerifier<V extends { success: boolean; message?: string }>({
           )}
         </button>
       </div>
+      {timer <= 0 && (
+        <Turnstile
+          action="member_otp"
+          size="flexible"
+          className="!my-0"
+          resetSignal={humanReset}
+          onSuccess={setHumanToken}
+          onExpire={() => setHumanToken("")}
+          onError={() => {
+            setHumanToken("");
+            setError(SECURITY_CHECK_FAILED);
+          }}
+        />
+      )}
       {sent && (
         <div className="flex gap-2">
           <input

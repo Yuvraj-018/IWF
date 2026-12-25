@@ -39,6 +39,7 @@ import {
   verifyPhoneChangeOtp,
   type SupporterProfileData,
 } from "@/services/memberService";
+import Turnstile from "@/components/common/Turnstile";
 import { downloadDonationReceiptPdf } from "@/components/documents/donationReceipt";
 import { DonationCertificateViewer, type DonationCertificateData } from "@/components/documents/DonationCertificate";
 import { formatDocLongDate } from "@/components/documents/docUtils";
@@ -61,6 +62,8 @@ import {
   CheckboxRow,
   Field,
   OtpVerifier,
+  SECURITY_CHECK_FAILED,
+  waitLabel,
   PhoneInput,
   CityField,
   RadioPills,
@@ -145,6 +148,8 @@ export function MembershipStatusPortal() {
   const [otpStep, setOtpStep] = useState<"enter" | "code">("enter");
   const [otpCode, setOtpCode] = useState("");
   const [otpBusy, setOtpBusy] = useState(false);
+  const [humanToken, setHumanToken] = useState("");
+  const [humanReset, setHumanReset] = useState(0);
   const [otpSentTo, setOtpSentTo] = useState<{ phone?: string; email?: string; hint?: string } | null>(null);
   const [resendIn, setResendIn] = useState(0);
   const [lookupError, setLookupError] = useState<string | null>(null);
@@ -276,10 +281,14 @@ export function MembershipStatusPortal() {
 
   const sendLookupOtp = async () => {
     if (!queryValid || otpBusy || resendIn > 0) return;
+    if (!humanToken) {
+      setLookupError("Please complete the security check first.");
+      return;
+    }
     setOtpBusy(true);
     setLookupError(null);
     try {
-      const res = await sendMemberOtp(query.trim());
+      const res = await sendMemberOtp(query.trim(), humanToken);
       setOtpSentTo({ phone: res.maskedPhone, email: res.maskedEmail, hint: res.devHint });
       setOtpStep("code");
       setOtpCode("");
@@ -289,6 +298,9 @@ export function MembershipStatusPortal() {
       if (wait > 0) setResendIn(wait);
       setLookupError(err?.message || "Could not send the OTP. Please try again.");
     } finally {
+      // Each token works once.
+      setHumanToken("");
+      setHumanReset((n) => n + 1);
       setOtpBusy(false);
     }
   };
@@ -638,6 +650,23 @@ export function MembershipStatusPortal() {
 
   if (!member) {
     const sentTo = [otpSentTo?.phone, otpSentTo?.email].filter(Boolean).join(" and ");
+    const securityCheck = (
+      <Turnstile
+        action="member_otp"
+        size="flexible"
+        className="!my-0"
+        resetSignal={humanReset}
+        onSuccess={(token) => {
+          setHumanToken(token);
+          setLookupError((e) => (e === SECURITY_CHECK_FAILED ? null : e));
+        }}
+        onExpire={() => setHumanToken("")}
+        onError={() => {
+          setHumanToken("");
+          setLookupError(SECURITY_CHECK_FAILED);
+        }}
+      />
+    );
     const primaryBtn =
       "w-full h-12 rounded-xl bg-[#071527] hover:bg-[#0e2a4a] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer";
     const fieldInput =
@@ -736,6 +765,7 @@ export function MembershipStatusPortal() {
                 onChange={(e) => {
                   setQuery(e.target.value.trim());
                   setLookupError(null);
+                  setResendIn(0);
                 }}
                 onKeyDown={(e) => e.key === "Enter" && sendLookupOtp()}
                 placeholder="10-digit mobile number"
@@ -743,15 +773,16 @@ export function MembershipStatusPortal() {
               />
               <span className="block text-xs text-slate-500 mt-1.5">You can also use your membership ID or email.</span>
             </label>
+            {securityCheck}
             <button
               type="button"
               onClick={sendLookupOtp}
-              disabled={!queryValid || otpBusy || loading || resendIn > 0}
+              disabled={!queryValid || otpBusy || loading || resendIn > 0 || !humanToken}
               className={primaryBtn}
             >
               {(otpBusy || loading) && <RefreshCw className="w-4 h-4 animate-spin" />}
               <span>
-                {loading ? "Signing in…" : otpBusy ? "Sending OTP…" : resendIn > 0 ? `Try again in ${resendIn}s` : "Send OTP"}
+                {loading ? "Signing in…" : otpBusy ? "Sending OTP…" : resendIn > 0 ? `Try again in ${waitLabel(resendIn)}` : "Send OTP"}
               </span>
             </button>
           </div>
@@ -790,14 +821,15 @@ export function MembershipStatusPortal() {
               {(otpBusy || loading) && <RefreshCw className="w-4 h-4 animate-spin" />}
               <span>{loading ? "Signing in…" : otpBusy ? "Verifying…" : "Verify & sign in"}</span>
             </button>
+            {resendIn <= 0 && securityCheck}
             <div className="flex items-center justify-between text-sm">
               <button
                 type="button"
                 onClick={sendLookupOtp}
-                disabled={otpBusy || resendIn > 0}
+                disabled={otpBusy || resendIn > 0 || !humanToken}
                 className="font-semibold text-[#1c558c] hover:underline disabled:text-slate-400 disabled:no-underline cursor-pointer"
               >
-                {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend OTP"}
+                {resendIn > 0 ? `Resend in ${waitLabel(resendIn)}` : "Resend OTP"}
               </button>
               <button
                 type="button"
@@ -1441,7 +1473,7 @@ export function MembershipStatusPortal() {
                           target={contact.phone}
                           displayTarget={`${contact.countryCode} ${contact.phone}`}
                           verified={newPhoneVerified}
-                          onSend={() => sendPhoneChangeOtp(contact.phone, contact.countryCode)}
+                          onSend={(token) => sendPhoneChangeOtp(contact.phone, contact.countryCode, token)}
                           onVerify={(code) => verifyPhoneChangeOtp(contact.phone, code)}
                           onVerified={(res) => {
                             setPhoneProof(res.phoneProof || null);

@@ -63,20 +63,7 @@ export function createRateLimiter(options: RateLimitOptions) {
   };
 }
 
-/**
- * 1. Strict OTP Limiter:
- * Max 3 requests per 10 minutes per Identifier (Phone/Member ID) or IP.
- */
-export const otpRateLimiter = createRateLimiter({
-  windowMs: 10 * 60 * 1000,
-  max: 3,
-  message: "Too many OTP requests. For security reasons, please wait 10 minutes before trying again.",
-  keyGenerator: (req) => {
-    const identifier = (req.body?.identifier || req.body?.phone || req.body?.mobile || "").trim();
-    const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "unknown";
-    return identifier ? `otp_${identifier.toLowerCase()}` : `otp_ip_${ip}`;
-  },
-});
+// OTP limits are in services/sharedRateLimit.ts: they are kept in the database.
 
 /**
  * 2. Form Submissions Limiter (Contact, Applications, Donations):

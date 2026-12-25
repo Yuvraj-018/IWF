@@ -13,6 +13,7 @@ import { Donation } from "../models/Donation.js";
 import { Application } from "../models/Application.js";
 import { sendMembershipCardEmail } from "../services/emailService.js";
 import { sendOtp, verifyOtp } from "../services/otpService.js";
+import { OTP_PHONE_CHANGE_RULES, takeLimit, waitText } from "../services/sharedRateLimit.js";
 import {
   existingMembershipMessage,
   findExistingMembership,
@@ -749,6 +750,15 @@ export async function sendMemberOtp(req: Request, res: Response): Promise<void> 
       const digits = phoneDigits(phone);
       if (digits.length !== 10) {
         res.status(400).json({ success: false, message: "Enter a valid 10-digit mobile number." });
+        return;
+      }
+      const wait = await takeLimit(`otp-phone-change:${session.memberId}`, OTP_PHONE_CHANGE_RULES);
+      if (wait) {
+        res.status(429).json({
+          success: false,
+          message: `Too many codes requested. Please try again in ${waitText(wait)}.`,
+          retryAfterSeconds: wait,
+        });
         return;
       }
       const result = await sendOtp({

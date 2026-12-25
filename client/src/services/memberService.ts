@@ -339,10 +339,10 @@ export async function lookupAccount(
 }
 
 /** Sends an OTP to the registered mobile (and email) of the membership matching this ID, mobile or email. */
-export async function sendMemberOtp(identifier: string): Promise<OtpResponse> {
+export async function sendMemberOtp(identifier: string, turnstileToken: string): Promise<OtpResponse> {
   return apiRequest<OtpResponse>("/members/send-otp", {
     method: "POST",
-    body: JSON.stringify({ identifier }),
+    body: JSON.stringify({ identifier, turnstileToken }),
   });
 }
 
@@ -447,11 +447,11 @@ export async function updateMyMemberDetails(details: MemberEditableDetails) {
 }
 
 /** Sends an OTP to a new mobile number the signed-in member wants to use. */
-export async function sendPhoneChangeOtp(phone: string, countryCode = "+91"): Promise<OtpResponse> {
+export async function sendPhoneChangeOtp(phone: string, countryCode: string, turnstileToken: string): Promise<OtpResponse> {
   return apiRequest<OtpResponse>("/members/send-otp", {
     method: "POST",
     headers: memberHeaders(),
-    body: JSON.stringify({ purpose: "verify_phone", phone, countryCode }),
+    body: JSON.stringify({ purpose: "verify_phone", phone, countryCode, turnstileToken }),
   });
 }
 

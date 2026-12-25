@@ -11,6 +11,9 @@ process.env.JWT_SECRET = "local-test-secret-not-used-anywhere-else";
 process.env.RAZORPAY_KEY_ID = "rzp_test_local";
 process.env.RAZORPAY_KEY_SECRET = "local_secret";
 process.env.RAZORPAY_WEBHOOK_SECRET = "local_hook";
+process.env.OTP_TEST_MODE = "true"; // codes are printed, never sent
+process.env.APITXT_AUTH_KEY = "";
+process.env.TURNSTILE_SECRET_KEY = "1x0000000000000000000000000000000AA"; // Cloudflare's test key
 
 import crypto from "crypto";
 import type { AddressInfo } from "net";
@@ -37,6 +40,7 @@ function test(value: any, cond: any): boolean {
     if (op === "$nin") return !x.some((y: any) => test(value, y));
     if (op === "$ne") return !same(value, x);
     if (op === "$gte") return value != null && plain(value) >= plain(x);
+    if (op === "$gt") return value != null && plain(value) > plain(x);
     if (op === "$lt") return value != null && plain(value) < plain(x);
     if (op === "$exists") return (value !== undefined) === x;
     if (op === "$type") return x === "array" ? Array.isArray(value) : typeof value === x;
@@ -128,6 +132,11 @@ async function main() {
     async findOneAndUpdate(q, u, o: Doc = {}) {
       const { d, before } = upsert(this, q, u, o);
       return o.returnDocument === "after" ? (d ? pick(d, o.projection) : null) : before;
+    },
+    async deleteOne(q) {
+      const i = rows(this).findIndex((d) => matches(d, q));
+      if (i >= 0) rows(this).splice(i, 1);
+      return { acknowledged: true, deletedCount: i >= 0 ? 1 : 0 };
     },
     async countDocuments(q) {
       return rows(this).filter((d) => matches(d, q)).length;
@@ -376,6 +385,48 @@ async function main() {
   const r = oldProfile.data.member.receipt;
   check("old renewal gets its receipt from Razorpay", [r?.type, r?.amount, r?.years, r?.from?.slice(0, 7)], ["Renewal", 3600, 1, "2027-11"]);
   check("and it is kept", ((await Member.findById(old._id)) as any).lastPayment?.amount, 3600);
+
+  // ── OTP: Turnstile and limits kept in the database ──
+  const { clientNetwork, waitText } = await import("../services/sharedRateLimit.js");
+  const limits = () => (db.ratelimits ??= []);
+  const otp = async (identifier: string, from: string, turnstileToken: string | undefined = "demo-token", path = "send-otp", extra: Doc = {}, token = "") => {
+    const res = await fetch(`${base}/members/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": from, ...(token ? { "X-Member-Token": token } : {}) },
+      body: JSON.stringify({ identifier, turnstileToken, ...extra }),
+    });
+    return { status: res.status, ...((await res.json()) as Doc) } as any;
+  };
+  const cooled = () => (db.otps || []).forEach((o) => (o.lastSentAt = new Date(0)));
+  process.env.TURNSTILE_SECRET_KEY = "2x0000000000000000000000000000000AA"; // Cloudflare's always-fails key
+  check("no code without a Turnstile token", (await otp("9888888881", "20.0.0.1", "")).status, 400);
+  check("no code when Turnstile says no", (await otp("9888888881", "20.0.0.1")).status, 403);
+  check("refused bots use up nobody's limit", [limits().length, (db.otps || []).length], [0, 0]);
+  process.env.TURNSTILE_SECRET_KEY = "1x0000000000000000000000000000000AA";
+  const statuses: number[] = [];
+  for (let i = 0; i < 6; i++) {
+    cooled();
+    statuses.push((await otp(["9888888881", "ISLAH-GR-2026-900", "old@example.com"][i % 3], `20.0.1.${i}`)).status);
+  }
+  check("one person: 5 codes an hour, from any network and with any identifier", statuses, [200, 200, 200, 200, 200, 429]);
+  check("quick second request waits", [(await otp("9333333333", "20.0.2.1")).status, (await otp("9333333333", "20.0.2.2")).status], [200, 429]);
+  const wall: any[] = [];
+  for (let i = 0; i < 16; i++) wall.push(await otp(`90000000${10 + i}`, "20.0.3.1"));
+  check("one network trying many numbers is stopped", [wall[14].status, wall[15].status, wall[15].retryAfterSeconds > 0], [404, 429, true]);
+  const signedIn = await otp("9333333333", "20.0.2.3", "", "verify-otp", { code: "123456" });
+  check("the right code still signs in", [signedIn.status, Boolean(signedIn.token)], [200, true]);
+  const oldToken = signMemberSession(String(old._id), old.memberNo);
+  const changes: number[] = [];
+  for (let i = 0; i < 6; i++) changes.push((await otp("", `20.0.4.${i}`, "demo-token", "send-otp", { purpose: "verify_phone", phone: `700000000${i}` }, oldToken)).status);
+  check("a signed-in member cannot send codes to many numbers", changes, [200, 200, 200, 200, 200, 429]);
+  const guesses = [];
+  for (let i = 0; i < 41; i++) guesses.push((await otp("9888888881", "20.0.5.1", "", "verify-otp", { code: "000000" })).status);
+  check("wrong codes from one network are stopped", [guesses[39], guesses[40]], [400, 429]);
+  check("numbers and addresses are not stored in the counters", /9888888881|20\.0\./.test(JSON.stringify(limits())), false);
+  const net = (ip: string) => clientNetwork({ headers: { "x-forwarded-for": ip } } as any);
+  check("one IPv6 home counts as one network", [net("2401:4900:1c2a:0b3d:1:2:3:4") === net("2401:4900:1c2a:b3d::9"), net("2401:4900:1c2a:b3e::9") === net("2401:4900:1c2a:b3d::9"), net("::ffff:1.2.3.4")], [true, false, "1.2.3.4"]);
+  check("waiting time in words", [waitText(30), waitText(600), waitText(3500), waitText(9000)], ["30 seconds", "10 minutes", "59 minutes", "3 hours"]);
+  db.ratelimits = [];
 
   // ── Verification of registrations and expiry month ──
   await Application.create([
