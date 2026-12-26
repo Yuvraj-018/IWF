@@ -50,7 +50,7 @@ import {
   MEMBERSHIP_TIERS,
   computeValidTill,
   expiryMonthDate,
-  formatDisplayMonth,
+  formatDisplayDate,
   parseValidTill,
   startOfMonth,
   isValidPhone,
@@ -214,9 +214,9 @@ export function MembershipStatusPortal() {
         return;
       }
       const tier = normaliseTier(String(m.category));
-      const toMonth = (src: string) => {
+      const toDate = (src: string) => {
         const d = new Date(src);
-        return src && !isNaN(d.getTime()) ? formatDisplayMonth(d) : src;
+        return src && !isNaN(d.getTime()) ? formatDisplayDate(d) : src;
       };
       const found: MemberProfile = {
         id: m.memberNo,
@@ -224,11 +224,11 @@ export function MembershipStatusPortal() {
         tier,
         isOrganisation: tier === "Orange",
         status: m.status || "Active",
-        joined: toMonth(m.joined || m.validFrom || ""),
-        validFrom: toMonth(m.validFrom || m.joined || ""),
+        joined: toDate(m.joined || m.validFrom || ""),
+        validFrom: toDate(m.validFrom || m.joined || ""),
         validTill: (() => {
           const d = expiryMonthDate(m.validTill);
-          return d ? formatDisplayMonth(d) : m.validTill || "";
+          return d ? formatDisplayDate(d) : m.validTill || "";
         })(),
         countryCode: "+91",
         phone: m.phone || "",
@@ -528,8 +528,8 @@ export function MembershipStatusPortal() {
         );
       }
 
-      const validFrom = formatDisplayMonth(renewalDates.from);
-      const validTill = formatDisplayMonth(renewalDates.till);
+      const validFrom = formatDisplayDate(renewalDates.from);
+      const validTill = formatDisplayDate(renewalDates.till);
       const tierCfg = MEMBERSHIP_TIERS[targetTier];
       // The server issues the receipt number; the payment ID is the real reference if it is missing.
       const generatedReceiptNo = verifyData?.receiptNo || verifyData?.entity?.receiptNo || paidId;
@@ -864,7 +864,7 @@ export function MembershipStatusPortal() {
         period: paid.years,
         amount: paid.amount,
         date: formatDocLongDate(new Date(paid.paidOn)),
-        validFrom: formatDisplayMonth(new Date(paid.from)),
+        validFrom: formatDisplayDate(new Date(paid.from)),
         validTill: member.validTill,
         type: paid.type,
         paymentMode: /razorpay|online/i.test(paid.paymentMode || "") ? "Online" : paid.paymentMode,
@@ -1500,7 +1500,7 @@ export function MembershipStatusPortal() {
                   ["Period", `${years || "–"} year${years === 1 ? "" : "s"}`],
                   [
                     "New validity",
-                    `${formatDisplayMonth(renewalDates.from)} – ${formatDisplayMonth(renewalDates.till)}`,
+                    `${formatDisplayDate(renewalDates.from)} – ${formatDisplayDate(renewalDates.till)}`,
                   ],
                 ].map(([k, val]) => (
                   <div key={k} className="flex justify-between gap-2">

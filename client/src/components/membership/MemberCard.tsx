@@ -24,7 +24,7 @@ import {
   useSignatureDataUrl,
   SIGNATURE_RATIO,
 } from "@/components/documents/docUtils";
-import { FOUNDATION, MEMBERSHIP_TIERS, expiryMonthDate, type TierType } from "./membershipConfig";
+import { FOUNDATION, MEMBERSHIP_TIERS, expiryMonthDate, formatDisplayDate, type TierType } from "./membershipConfig";
 
 // ============================================================================
 // Types & palette
@@ -64,11 +64,11 @@ export function formatCardValidity(validFromRaw?: string, validTillRaw?: string)
   const dTill = expiryMonthDate(validTillRaw);
 
   const validFrom = fromValid
-    ? dFrom!.toLocaleDateString("en-GB", { month: "short", year: "numeric" })
-    : (validFromRaw ? validFromRaw.replace(/^\d{1,2}\s+/, "") : "");
+    ? formatDisplayDate(dFrom!)
+    : (validFromRaw || "");
 
   const validTill = dTill
-    ? dTill.toLocaleDateString("en-GB", { month: "short", year: "numeric" })
+    ? formatDisplayDate(dTill)
     : (validTillRaw || "");
 
   return { validFrom, validTill };

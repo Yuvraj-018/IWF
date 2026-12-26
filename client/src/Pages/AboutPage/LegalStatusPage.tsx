@@ -41,7 +41,6 @@ export default function LegalStatusPage() {
   const legalPage = settings.legal_page;
   // Certificate files uploaded in the CMS (Organisation & Documents); no file → no "View" button.
   const cert = (key: string) => org.certificates?.[key] || "";
-  const since = (date: string) => (date ? `Effective from ${formatOrgDate(date)}` : undefined);
   const [activeModal, setActiveModal] = useState<RoleType | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
@@ -67,7 +66,6 @@ export default function LegalStatusPage() {
       id: "reg12AB",
       title: "12A/12AB",
       code: org.registration12AB,
-      subtitle: since(org.registration12ABFrom),
       status: "Verified",
       action: "View Document",
       href: cert("reg12AB"),
@@ -78,7 +76,6 @@ export default function LegalStatusPage() {
       id: "approval80G",
       title: "80G Approval",
       code: org.approval80G,
-      subtitle: since(org.approval80GFrom),
       status: "Verified",
       action: "View Document",
       href: cert("approval80G"),

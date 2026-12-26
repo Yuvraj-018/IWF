@@ -449,8 +449,8 @@ async function main() {
   const vol = await call("GET", "/verify/islah-vol-2025-0001");
   check("approved volunteer verifies", [vol.verified, vol.data?.title, vol.data?.issuedTo], [true, "Registered Volunteer", "Imran Ali"]);
   check("pending volunteer and job applicant do not", [(await call("GET", "/verify/ISLAH-VOL-2025-0002")).status, (await call("GET", "/verify/ISLAH-CAR-2026-0001")).status], [404, 404]);
-  check("expiry saved at 23:59 UTC reads as that month", formatValidTill(new Date("2028-10-31T23:59:59.999Z")), "October 2028");
-  check("expiry saved in IST reads as that month", formatValidTill(new Date("2028-10-31T18:29:59.999Z")), "October 2028");
+  check("expiry saved at 23:59 UTC reads as the last day of that month", formatValidTill(new Date("2028-10-31T23:59:59.999Z")), "31 October 2028");
+  check("expiry saved in IST reads as the last day of that month", formatValidTill(new Date("2028-10-31T18:29:59.999Z")), "31 October 2028");
   check("a donation cannot be recorded without payment", (await call("POST", "/donations", { donorName: "x" })).status, 401);
 
   // Donors recorded without contact details share stand-in values and must stay separate people.

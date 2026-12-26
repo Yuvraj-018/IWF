@@ -285,6 +285,7 @@ export const FOUNDATION = {
 // Helpers
 // ============================================================================
 
+/** "14 Nov 2026" — used on the card, in receipts and in summaries. */
 export function formatDisplayDate(d: Date): string {
   return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
@@ -300,11 +301,6 @@ export function computeValidTill(from: Date, years: number): Date {
 /** First day of the month containing `d`. */
 export function startOfMonth(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), 1);
-}
-
-/** "Nov 2026" — used on the card and in summaries. */
-export function formatDisplayMonth(d: Date): string {
-  return d.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 }
 
 /**

@@ -20,9 +20,10 @@ export function isMembershipCurrent(member: Pick<IMember, "validTill" | "status"
 
 export function formatValidTill(validTill: Date | string | undefined): string {
   if (!validTill) return "";
-  // The month the validity ends in, not the raw instant: older records end a few hours into the next one.
+  // The last day of the month the validity ends in, not the raw instant: older records end a few hours into the next one.
   const { year, month } = expiryYearMonth(new Date(validTill));
-  return new Date(Date.UTC(year, month, 1)).toLocaleDateString("en-IN", {
+  return new Date(Date.UTC(year, month + 1, 0)).toLocaleDateString("en-IN", {
+    day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: "UTC",

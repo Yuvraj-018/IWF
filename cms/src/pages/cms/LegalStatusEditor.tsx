@@ -23,10 +23,10 @@ interface Card {
   code?: string;
 }
 
-const BUILT_IN: Array<Card & { field?: string; fromField?: string; check?: string }> = [
+const BUILT_IN: Array<Card & { field?: string; check?: string }> = [
   { id: "pan", title: "PAN", note: "", verified: true, hidden: false, field: "pan" },
-  { id: "reg12AB", title: "12A/12AB", note: "", verified: true, hidden: false, field: "reg12AB", fromField: "reg12ABFrom" },
-  { id: "approval80G", title: "80G Approval", note: "", verified: true, hidden: false, field: "approval80G", fromField: "approval80GFrom" },
+  { id: "reg12AB", title: "12A/12AB", note: "", verified: true, hidden: false, field: "reg12AB" },
+  { id: "approval80G", title: "80G Approval", note: "", verified: true, hidden: false, field: "approval80G" },
   { id: "darpan", title: "NGO DARPAN", note: "", verified: true, hidden: false, field: "darpan" },
   { id: "csr1", title: "CSR1-Registration", note: "", verified: true, hidden: false, field: "csr1", check: "CSR00012345" },
   { id: "tan", title: "TAN", note: "", verified: true, hidden: false, field: "tan", check: "BPL12345E" },
@@ -52,13 +52,13 @@ function mergeCards(saved: Partial<Card>[] | undefined): Card[] {
   const list = (Array.isArray(saved) ? saved : [])
     .filter((c) => c?.id)
     .map((c) => {
-      const { field: _f, fromField: _d, check: _c, ...base } = builtIn(c.id!) || {
+      const { field: _f, check: _c, ...base } = builtIn(c.id!) || {
         id: c.id!, title: "", note: "", verified: false, hidden: false, code: "",
       };
       return { ...base, ...c } as Card;
     });
   const missing = BUILT_IN.filter((b) => !list.some((c) => c.id === b.id)).map(
-    ({ field: _f, fromField: _d, check: _c, ...base }) => ({ ...base })
+    ({ field: _f, check: _c, ...base }) => ({ ...base })
   );
   return [...list, ...missing];
 }
@@ -231,18 +231,11 @@ export default function LegalStatusEditor({
                       onChange={(e) => (def?.field ? setField(def.field, e.target.value) : patch(i, { code: e.target.value }))}
                     />
                   </label>
-                  {def?.fromField && (
-                    <label className="block">
-                      <span className={caption}>Effective from</span>
-                      <input type="date" className={input} value={org[def.fromField] ?? ""} onChange={(e) => setField(def.fromField!, e.target.value)} />
-                    </label>
-                  )}
-                  <label className={`block ${def?.fromField ? "" : "sm:col-span-2"}`}>
+                  <label className="block sm:col-span-2">
                     <span className={caption}>Note (optional)</span>
                     <input
                       className={input}
                       value={c.note}
-                      placeholder={def?.fromField ? "Empty: shows the date" : ""}
                       onChange={(e) => patch(i, { note: e.target.value })}
                     />
                   </label>

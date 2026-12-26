@@ -7,6 +7,7 @@ import { Application } from "../models/Application.js";
 import { REGISTRATION_TITLE } from "../config/registrations.js";
 import { donationVisibility, maskName } from "../services/accountService.js";
 import { escapeRegex, maskPan } from "../utils/escapeRegex.js";
+import { istDay } from "../utils/dateUtils.js";
 
 /** Receipt numbers can be guessed, so a donor who did not choose to be named is shown as "A••••• K•••". */
 const donorNameFor = (donation: Pick<IDonation, "donorName" | "isPublicConsent" | "metadata">, name = donation.donorName) =>
@@ -66,7 +67,7 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
           title: doc.title,
           issuedTo: donation ? donorNameFor(donation, doc.issuedTo) : doc.issuedTo,
           issuer: doc.issuer,
-          issueDate: doc.issueDate.toISOString().split("T")[0],
+          issueDate: istDay(doc.issueDate),
           validTill: doc.validTill ? doc.validTill.toISOString().split("T")[0] : null,
           status,
           details,
@@ -106,7 +107,7 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
             : `${donation.taxExemption ? "Donation Receipt (Tax Documentation Requested)" : "Donation Receipt"} - ₹${donation.amount}`,
           issuedTo: donorNameFor(donation),
           issuer: "Islah Welfare Foundation (ISLAH)",
-          issueDate: donation.createdAt.toISOString().split("T")[0],
+          issueDate: istDay(donation.createdAt),
           validTill: null,
           status: donation.paymentStatus === "Success" ? "Verified" : donation.paymentStatus,
           details: {
@@ -139,7 +140,7 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
           title: `Official ${member.category} Membership Certificate`,
           issuedTo: member.name,
           issuer: "Islah Welfare Foundation (ISLAH)",
-          issueDate: member.validFrom.toISOString().split("T")[0],
+          issueDate: istDay(member.validFrom),
           validTill: member.validTill.toISOString().split("T")[0],
           status: expired ? "Expired" : member.status,
           details: {
@@ -167,7 +168,7 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
             title,
             issuedTo: application.organization || application.fullName,
             issuer: "Islah Welfare Foundation (ISLAH)",
-            issueDate: (application.approvedAt || application.updatedAt).toISOString().split("T")[0],
+            issueDate: istDay(application.approvedAt || application.updatedAt),
             validTill: null,
             status: "Verified",
             details: {},

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   AlertCircle,
+  ArrowLeft,
   BadgeCheck,
   Clock,
   RefreshCw,
@@ -9,9 +10,8 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
-import { Footer, Header, NotificationTicker, UtilityBar } from "@/components/layout/SiteLayout";
-import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
-import { Section } from "@/components/getInvolved/PageSections";
+import newLogo from "@/assets/new logo.png";
+import { TranslateButton } from "@/components/TranslateButton";
 import { Field, inputClass } from "@/components/forms/formFields";
 import { apiRequest } from "@/services/apiClient";
 import { ORG } from "@/components/documents/orgDetails";
@@ -91,6 +91,7 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+/** Opened from the homepage button and from links on receipts, so it stands alone without the site menu. */
 export default function VerifyPage() {
   const search = useSearch({ strict: false }) as { ref?: string };
   const navigate = useNavigate();
@@ -157,21 +158,41 @@ export default function VerifyPage() {
   );
 
   return (
-    <div className="min-h-screen bg-white text-slate-800 flex flex-col font-sans">
-      <NotificationTicker />
-      <UtilityBar />
-      <Header />
+    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans">
+      <header className="bg-white border-b border-slate-200">
+        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+          <Link to="/" className="flex items-center gap-3 min-w-0" aria-label="Islah Home">
+            <img src={newLogo} alt="Islah Logo" className="h-12 w-auto object-contain shrink-0" />
+            <span className="notranslate min-w-0" translate="no" dir="ltr">
+              <span className="block text-lg font-extrabold text-[#0b1f3b] tracking-wide leading-tight">ISLAH</span>
+              <span className="block text-[11px] text-slate-500 leading-tight">Welfare Foundation</span>
+            </span>
+          </Link>
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <TranslateButton />
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#0b1f3b] hover:text-brand-orange transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" /> <span className="hidden sm:inline">Back to website</span>
+              <span className="sm:hidden">Back</span>
+            </Link>
+          </div>
+        </div>
+      </header>
 
-      <main className="flex-grow">
-        <SubpageHeroCarousel
-          tag="DOCUMENT VERIFICATION"
-          title="Verify an ISLAH Document"
-          subtitle="Check that a donation receipt, donor certificate, membership, volunteer registration or statutory document was genuinely issued by ISLAH Welfare Foundation."
-          breadcrumbs={[{ label: "Verify a Document" }]}
-        />
-
-        <Section tone="muted">
+      <main className="flex-grow px-4 py-8">
           <div className="max-w-3xl mx-auto space-y-5">
+            <div className="text-center pb-1">
+              <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <ShieldCheck className="w-6 h-6" />
+              </span>
+              <h1 className="mt-3 text-2xl sm:text-3xl font-bold text-[#071527]">Verify an ISLAH Document</h1>
+              <p className="mt-2 text-sm text-slate-600 max-w-xl mx-auto">
+                Check that a certificate, donation receipt, membership, volunteer registration or statutory document was
+                genuinely issued by ISLAH Welfare Foundation.
+              </p>
+            </div>
             <form
               onSubmit={submit}
               className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6"
@@ -258,10 +279,11 @@ export default function VerifyPage() {
               </div>
             )}
           </div>
-        </Section>
       </main>
 
-      <Footer />
+      <footer className="border-t border-slate-200 bg-white px-4 py-4 text-center text-xs text-slate-500">
+        © {new Date().getFullYear()} {ORG.name}
+      </footer>
     </div>
   );
 }

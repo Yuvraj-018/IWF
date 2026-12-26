@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import { PatientCarousel as SharedPatientCarousel } from "@/components/healthcare/PatientCarousel";
-import {
+import { BadgeCheck,
   Phone, Mail, Facebook, Twitter, Instagram, Youtube, Linkedin,
   GraduationCap, HeartPulse, Users, Sprout, Wrench, Leaf,
   BookOpen, Stethoscope, Hand, MapPin,
@@ -258,6 +258,9 @@ function HeroSection({ lang }: LanguageProp) {
               </a>
               <a href="/donate" className="bg-[#f97316] hover:bg-orange-600 text-white font-bold px-6 py-2.5 rounded shadow transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider text-xs">
                 DONATE NOW
+              </a>
+              <a href="/verify" className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-[#0b1f3b] border border-[#0b1f3b] font-bold px-6 py-2.5 rounded shadow transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider text-xs">
+                <BadgeCheck className="w-4 h-4 text-emerald-600" /> VERIFY CERTIFICATE
               </a>
             </div>
           </div>

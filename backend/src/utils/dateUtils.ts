@@ -20,6 +20,11 @@ export function istYearMonth(date: Date): { year: number; month: number } {
   return { year: shifted.getUTCFullYear(), month: shifted.getUTCMonth() };
 }
 
+/** "2026-11-14": the calendar day of an instant, as seen in India. */
+export function istDay(date: Date): string {
+  return new Date(new Date(date).getTime() + IST_OFFSET_MS).toISOString().split("T")[0];
+}
+
 /** 23:59:59.999 IST on the last day of `month` (0–11; may overflow into other years). */
 export function endOfIstMonth(year: number, month: number): Date {
   // Date.UTC(year, month + 1, 0) is the last day of `month`; 18:29:59.999 UTC = 23:59:59.999 IST.

@@ -8,7 +8,7 @@ import {
   getNextReceiptNumber,
   getNextMemberNumber,
 } from "../utils/idGenerator.js";
-import { calculateMembershipExpiry, calculateMembershipRenewalExpiry } from "../utils/dateUtils.js";
+import { calculateMembershipExpiry, calculateMembershipRenewalExpiry, istDay } from "../utils/dateUtils.js";
 import { Donation } from "../models/Donation.js";
 import { Application } from "../models/Application.js";
 import { sendMembershipCardEmail } from "../services/emailService.js";
@@ -354,9 +354,9 @@ export async function checkMemberStatus(req: Request, res: Response): Promise<vo
         phone: member.phone,
         email: member.email,
         status: effectiveStatus,
-        validFrom: member.validFrom.toISOString().split("T")[0],
+        validFrom: istDay(member.validFrom),
         validTill: member.validTill.toISOString().split("T")[0],
-        joined: member.validFrom.toISOString().split("T")[0],
+        joined: istDay(member.validFrom),
         receiptNo: member.receiptNo,
         certificateNo: member.certificateNo || `CERT-${member.memberNo}`,
         consentDisplay: member.consentDisplay || "public",
@@ -439,7 +439,7 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
               documentType: "membership_certificate",
               title: "Membership card",
               issuedTo: member.name,
-              issueDate: isoDay(member.validFrom),
+              issueDate: istDay(member.validFrom),
               validTill: isoDay(member.validTill),
               status: isExpired ? "Expired" : member.status === "Active" ? "Verified" : member.status,
             },
@@ -452,7 +452,7 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
           documentType: "registration",
           title: REGISTRATION_TITLE[a.type],
           issuedTo: a.organization || a.fullName,
-          issueDate: isoDay(a.approvedAt || a.updatedAt),
+          issueDate: istDay(a.approvedAt || a.updatedAt),
           validTill: null,
           status: "Verified",
         })),
@@ -463,7 +463,7 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
           documentType: "programme_certificate",
           title: `Donor certificate - ${d.financialType || "General Donation"}`,
           issuedTo: d.donorName,
-          issueDate: isoDay(d.createdAt),
+          issueDate: istDay(d.createdAt),
           validTill: null,
           status: "Verified",
         })),
@@ -494,9 +494,9 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
             category: member.category,
             annualFee: member.annualFee,
             status: isExpired ? "Expired" : member.status,
-            validFrom: member.validFrom.toISOString().split("T")[0],
+            validFrom: istDay(member.validFrom),
             validTill: member.validTill.toISOString().split("T")[0],
-            joined: member.validFrom.toISOString().split("T")[0],
+            joined: istDay(member.validFrom),
             phone: member.phone,
             email: member.email,
             state: member.state,
@@ -618,7 +618,7 @@ export async function listMembers(req: Request, res: Response): Promise<void> {
         status: m.status,
         annualFee: m.annualFee,
         validTill: m.validTill.toISOString().split("T")[0],
-        joined: m.validFrom.toISOString().split("T")[0],
+        joined: istDay(m.validFrom),
         phone: canViewPii ? m.phone : isAdmin ? maskPhone(m.phone) : undefined,
         email: canViewPii ? m.email : (isAdmin ? maskEmail(m.email) : undefined),
         consentDisplay: memberVisibility(m),
