@@ -1,3 +1,4 @@
+import { validationMessage } from "../utils/validationMessage.js";
 import { Request, Response } from "express";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { NewsEvent, ContentStatus } from "../models/NewsEvent.js";
@@ -223,6 +224,11 @@ export async function createNewsEvent(req: Request, res: Response) {
       data: created,
     });
   } catch (err: any) {
+    const invalid = validationMessage(err);
+    if (invalid) {
+      res.status(400).json({ success: false, message: invalid });
+      return;
+    }
     console.error("createNewsEvent error:", err);
     res.status(500).json({ success: false, message: "Error creating news event" });
   }
@@ -280,6 +286,11 @@ export async function updateNewsEvent(req: Request, res: Response) {
     invalidateCache("news");
     res.json({ success: true, message: "News event updated successfully", data: item });
   } catch (err: any) {
+    const invalid = validationMessage(err);
+    if (invalid) {
+      res.status(400).json({ success: false, message: invalid });
+      return;
+    }
     console.error("updateNewsEvent error:", err);
     res.status(500).json({ success: false, message: "Error updating news event" });
   }

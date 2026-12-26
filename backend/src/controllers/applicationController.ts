@@ -140,7 +140,9 @@ export async function submitApplication(req: Request, res: Response): Promise<vo
       }).catch((e) => console.warn("Application email dispatch failed:", e));
 
       sendAdminInboundNotificationEmail(`New ${normalizedType.toUpperCase()} Application: ${trimmedName}`, {
-        category: normalizedType === "career" ? "Career" : normalizedType === "partner" ? "CSR / Partner" : "Volunteer",
+        department: application.type,
+        category:
+          normalizedType === "career" ? "Career" : ["partner", "sponsor"].includes(normalizedType) ? "CSR / Partner" : "Volunteer",
         title: `Inbound Submission: ${formattedAppId}`,
         items: [
           { label: "Applicant Name", value: trimmedName },

@@ -112,10 +112,6 @@ export default function PatientCaseDetails({
   const costTotal = value.costBreakdown.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
 
   const uploadDocument = async (i: number, file: File) => {
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("Please choose a file under 10 MB.");
-      return;
-    }
     setUploading(i);
     try {
       const res = await api.uploadSingleFile(file);

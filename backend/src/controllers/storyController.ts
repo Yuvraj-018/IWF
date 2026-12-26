@@ -1,3 +1,4 @@
+import { validationMessage } from "../utils/validationMessage.js";
 import { Request, Response } from "express";
 import { SuccessStory } from "../models/SuccessStory.js";
 import { invalidateCache } from "../middlewares/cache.js";
@@ -100,6 +101,11 @@ export async function createStory(req: Request, res: Response): Promise<void> {
 
     res.status(201).json({ success: true, message: "Success story created successfully", data: newStory });
   } catch (error: any) {
+    const invalid = validationMessage(error);
+    if (invalid) {
+      res.status(400).json({ success: false, message: invalid });
+      return;
+    }
     console.error("createStory error:", error);
     res.status(500).json({ success: false, message: error.message || "Failed to create story" });
   }
@@ -128,6 +134,11 @@ export async function updateStory(req: Request, res: Response): Promise<void> {
     invalidateCache("stories");
     res.json({ success: true, message: "Success story updated successfully", data: updated });
   } catch (error: any) {
+    const invalid = validationMessage(error);
+    if (invalid) {
+      res.status(400).json({ success: false, message: invalid });
+      return;
+    }
     console.error("updateStory error:", error);
     res.status(500).json({ success: false, message: error.message || "Failed to update story" });
   }

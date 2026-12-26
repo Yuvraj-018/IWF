@@ -1,3 +1,4 @@
+import { fitForUpload } from "../services/fitForUpload";
 import { useState, useEffect } from "react";
 import { api } from "../services/api";
 import {
@@ -187,10 +188,10 @@ export default function StoriesManager() {
     const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
     const token = localStorage.getItem("islah_admin_token");
     const fd = new FormData();
-    fd.append("file", file);
-    fd.append("folder", "islah/stories");
 
     try {
+      fd.append("file", await fitForUpload(file));
+      fd.append("folder", "islah/stories");
       const res = await fetch(`${API_BASE_URL}/upload/single`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },

@@ -201,7 +201,7 @@ export class FinanceDashboardService {
       totalAmount: { $sum: "$amount" },
       totalCount: { $sum: 1 },
       grossPaise: { $sum: { $ifNull: ["$grossPaise", { $ifNull: ["$amountPaise", { $multiply: ["$amount", 100] }] }] } },
-      feePaise: { $sum: { $add: [{ $ifNull: ["$feePaise", 0] }, { $ifNull: ["$taxOnFeePaise", 0] }] } },
+      feePaise: { $sum: { $ifNull: ["$feePaise", 0] } }, // GST is already inside the fee
       onlineAmount: {
         $sum: { $cond: [{ $regexMatch: { input: "$paymentMode", regex: onlineModesRegex } }, "$amount", 0] },
       },

@@ -5,12 +5,12 @@ import {
   verifyWebhookSignature,
 } from "../services/razorpayService.js";
 import { RAZORPAY_CONFIG, razorpayInstance } from "../config/razorpay.js";
-import { Donation } from "../models/Donation.js";
+import { Donation, type IDonation } from "../models/Donation.js";
 import { Patient } from "../models/Patient.js";
 import { Verification } from "../models/Verification.js";
 import { PaymentEvent } from "../models/PaymentEvent.js";
 import { LedgerEntry } from "../models/LedgerEntry.js";
-import { sendReceiptEmail } from "../services/emailService.js";
+import { isEmailConfigured, sendAdminInboundNotificationEmail, sendReceiptEmail } from "../services/emailService.js";
 import { accountNameFor } from "../services/accountService.js";
 import { invalidateCache } from "../middlewares/cache.js";
 import {
@@ -55,7 +55,33 @@ async function creditPatientOnce(donation: { _id: any; patientSlug?: string; amo
       { slug: donation.patientSlug },
       { $inc: { raisedAmount: Number(donation.amount), donorsCount: 1 } }
     );
+    invalidateCache("patients");
   }
+}
+
+/** Emails staff about an online donation once, whether the browser or Razorpay's webhook reports it first. */
+async function alertStaffOnce(donation: IDonation): Promise<void> {
+  if (!isEmailConfigured()) return;
+  const first = await Donation.updateOne(
+    { _id: donation._id, staffAlertedAt: { $exists: false } },
+    { $set: { staffAlertedAt: new Date() } }
+  );
+  if (first.modifiedCount !== 1) return;
+  const amount = `₹${Number(donation.amount).toLocaleString("en-IN")}`;
+  const sent = await sendAdminInboundNotificationEmail(`New Donation: ${amount} from ${donation.donorName}`, {
+    department: "donation",
+    category: "Donation",
+    title: `Donation Received - Receipt #${donation.receiptNo}`,
+    items: [
+      { label: "Donor Name", value: donation.donorName },
+      { label: "Amount", value: amount },
+      { label: "Cause / Purpose", value: donation.financialType },
+      { label: "Payment Mode", value: donation.paymentMode },
+      { label: "Receipt No", value: donation.receiptNo },
+      { label: "Payment ID", value: donation.razorpayPaymentId || "" },
+    ],
+  });
+  if (!sent) await Donation.updateOne({ _id: donation._id }, { $unset: { staffAlertedAt: 1 } });
 }
 
 /** Posts the ledger credit for a payment once; skips the counter when the entry already exists. */
@@ -386,6 +412,7 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
       }
 
       invalidateCache("community");
+      keepAlive(alertStaffOnce(savedEntity)).catch((e) => console.warn("Donation alert failed:", e));
 
       // Dispatch 80G Donation Receipt email with PDF Attachment
       // Retries reach this point too, so claim the "email sent" flag atomically before sending.
@@ -570,7 +597,8 @@ export async function handleWebhookController(req: Request, res: Response): Prom
           const amountInRupees = amountInPaise / 100;
           const feeInPaise = Number(payment.fee || 0);
           const taxInPaise = Number(payment.tax || 0);
-          const netInPaise = amountInPaise - feeInPaise - taxInPaise;
+          // Razorpay's fee already includes the GST in `tax`, so only the fee comes off.
+          const netInPaise = amountInPaise - feeInPaise;
           const donorName =
             notes.donorType === "Corporate"
               ? notes.donorName || "Supporter"
@@ -625,6 +653,7 @@ export async function handleWebhookController(req: Request, res: Response): Prom
 
           if (donation) {
             await creditPatientOnce(donation);
+            keepAlive(alertStaffOnce(donation)).catch((e) => console.warn("Donation alert failed:", e));
 
             await Verification.findOneAndUpdate(
               { documentNo: receiptNo },
@@ -682,7 +711,7 @@ export async function handleWebhookController(req: Request, res: Response): Prom
                 grossPaise,
                 feePaise: webhookFeePaise,
                 taxOnFeePaise: webhookTaxPaise,
-                netPaise: grossPaise - webhookFeePaise - webhookTaxPaise,
+                netPaise: grossPaise - webhookFeePaise, // the fee already includes GST
               },
             }
           );

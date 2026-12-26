@@ -1,3 +1,4 @@
+import { fitForUpload } from "./fitForUpload";
 import { apiCache, CacheOptions } from "./cache";
 import { apiFetch, API_BASE_URL, getAuthHeaders } from "./httpClient";
 
@@ -469,6 +470,15 @@ export const api = {
   },
 
   async uploadMedia(formData: FormData) {
+    const picked = formData.get("file");
+    if (picked instanceof File && picked.size > 0) {
+      try {
+        const fitted = await fitForUpload(picked);
+        if (fitted !== picked) formData.set("file", fitted);
+      } catch (err: any) {
+        return { success: false, message: err.message };
+      }
+    }
     const res = await fetch(`${API_BASE_URL}/media`, {
       method: "POST",
       headers: getHeaders(true),
@@ -483,7 +493,11 @@ export const api = {
 
   async uploadSingleFile(file: File): Promise<{ success: boolean; file?: { url: string }; message?: string }> {
     const fd = new FormData();
-    fd.append("file", file);
+    try {
+      fd.append("file", await fitForUpload(file));
+    } catch (err: any) {
+      return { success: false, message: err.message };
+    }
     const res = await fetch(`${API_BASE_URL}/upload/single`, {
       method: "POST",
       headers: getHeaders(true),

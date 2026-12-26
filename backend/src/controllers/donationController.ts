@@ -238,6 +238,7 @@ export async function createDonation(req: Request, res: Response): Promise<void>
 
       // Admin Alert
       sendAdminInboundNotificationEmail(`New Donation: ₹${Number(amount).toLocaleString("en-IN")} from ${trimmedName}`, {
+        department: "donation",
         category: "Donation",
         title: `Donation Received - Receipt #${receiptNo}`,
         items: [

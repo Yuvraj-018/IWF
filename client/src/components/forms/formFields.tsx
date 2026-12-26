@@ -1,3 +1,4 @@
+import { MAX_UPLOAD_MB, fitForUpload } from "@/utils/fitForUpload";
 import React, { useEffect, useRef, useState } from "react";
 import Turnstile from "@/components/common/Turnstile";
 import { toast } from "sonner";
@@ -441,7 +442,6 @@ export interface UploadedFile {
   file: File;
 }
 
-const MAX_FILE_MB = 5;
 
 export function FileUpload({
   value,
@@ -465,14 +465,17 @@ export function FileUpload({
   const docAccept = kinds.filter((t) => !t.startsWith("image/")).join(",");
   const split = Boolean(photoAccept && docAccept);
 
-  const handleFile = (file: File | undefined) => {
-    if (!file) return;
-    if (file.size > MAX_FILE_MB * 1024 * 1024) {
-      toast.error(`File is too large. Maximum size is ${MAX_FILE_MB} MB.`);
+  const handleFile = async (picked: File | undefined) => {
+    if (!picked) return;
+    if (imageOnly && !picked.type.startsWith("image/")) {
+      toast.error("Please upload an image file (JPG or PNG).");
       return;
     }
-    if (imageOnly && !file.type.startsWith("image/")) {
-      toast.error("Please upload an image file (JPG or PNG).");
+    let file: File;
+    try {
+      file = await fitForUpload(picked);
+    } catch (err: any) {
+      toast.error(err.message);
       return;
     }
     if (file.type.startsWith("image/")) {
@@ -543,7 +546,7 @@ export function FileUpload({
               <span>Photo</span>
             </button>
           </div>
-          <p className="text-[11px] text-slate-500 mt-1">Max {MAX_FILE_MB} MB</p>
+          <p className="text-[11px] text-slate-500 mt-1">Max {MAX_UPLOAD_MB} MB</p>
           <input
             ref={photoRef}
             type="file"
@@ -556,7 +559,7 @@ export function FileUpload({
         <button type="button" onClick={() => inputRef.current?.click()} className={pickButton}>
           <Upload className="w-4 h-4" />
           <span>Choose file</span>
-          <span className="text-slate-400">· max {MAX_FILE_MB} MB</span>
+          <span className="text-slate-400">· max {MAX_UPLOAD_MB} MB</span>
         </button>
       )}
       <input

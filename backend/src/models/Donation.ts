@@ -18,7 +18,9 @@ export interface IDonation extends Document {
   amount: number;
   amountPaise?: number;
   grossPaise?: number;
+  /** Razorpay's fee, GST included. */
   feePaise?: number;
+  /** The GST part of feePaise, for information only: never subtract it again. */
   taxOnFeePaise?: number;
   netPaise?: number;
   workAreaId?: string;
@@ -52,6 +54,8 @@ export interface IDonation extends Document {
   patientCreditedAt?: Date;
   /** Set once the receipt email has been sent, so retries never send it twice. */
   receiptEmailSentAt?: Date;
+  /** Staff were told about this online donation by email. */
+  staffAlertedAt?: Date;
   /** Set while a refund is being sent, so two clicks cannot send it twice. */
   refundLockedAt?: Date;
   websiteConsent?: string;
@@ -117,6 +121,7 @@ const DonationSchema = new Schema<IDonation>(
     razorpaySignature: { type: String },
     patientCreditedAt: { type: Date },
     receiptEmailSentAt: { type: Date },
+    staffAlertedAt: { type: Date },
     refundLockedAt: { type: Date },
     websiteConsent: { type: String },
     isPublicConsent: { type: Boolean, default: false },
@@ -138,9 +143,7 @@ DonationSchema.pre("save", function () {
     this.grossPaise = this.amountPaise;
   }
   if (!this.netPaise && this.grossPaise) {
-    const fee = this.feePaise || 0;
-    const tax = this.taxOnFeePaise || 0;
-    this.netPaise = this.grossPaise - fee - tax;
+    this.netPaise = this.grossPaise - (this.feePaise || 0);
   }
   if (!this.donationNo && this.receiptNo) {
     this.donationNo = this.receiptNo;

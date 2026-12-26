@@ -154,7 +154,7 @@ export const partnerFormConfig: WizardConfig = {
               notPrimaryDocument: true,
               label: "Organisation Logo",
               optional: true,
-              hint: "PNG, JPG or WebP, up to 5 MB. A transparent PNG works best.",
+              hint: "PNG, JPG or WebP, up to 4 MB. A transparent PNG works best.",
             },
             {
               key: "logoPermission",
@@ -346,7 +346,7 @@ export const partnerFormConfig: WizardConfig = {
         },
         {
           title: "Supporting documents",
-          desc: "Optional at the application stage. PDF, DOC or images up to 5 MB each.",
+          desc: "Optional at the application stage. PDF, DOC or images up to 4 MB each.",
           columns: 2,
           fields: [
             {
@@ -469,10 +469,10 @@ export const partnerFormConfig: WizardConfig = {
             {
               key: "logoFile",
               type: "file",
-              accept: "image/png,image/jpeg,image/webp,image/svg+xml",
+              accept: "image/png,image/jpeg,image/webp",
               imageOnly: true,
               label: "Organisation Logo",
-              hint: "PNG, JPG, WEBP or SVG, up to 5 MB. A transparent or white background works best.",
+              hint: "PNG, JPG or WEBP, up to 4 MB. A transparent or white background works best.",
               required: true,
               span: 2,
               visibleIf: (v) => Boolean(v.logoConsent),

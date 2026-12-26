@@ -114,10 +114,6 @@ export default function PoliciesEditor() {
   };
 
   const uploadPdf = async (file: File) => {
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("Please choose a PDF under 10 MB.");
-      return;
-    }
     setUploading(true);
     try {
       const res = await api.uploadSingleFile(file);

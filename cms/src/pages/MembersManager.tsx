@@ -1451,7 +1451,7 @@ export default function MembersManager() {
                           <div className="text-xs text-slate-700 font-bold">
                             {uploadingAvatar ? "Uploading to Cloudinary..." : "Click or drag & drop photo"}
                           </div>
-                          <p className="text-[10px] text-slate-400">PNG, JPG, WEBP up to 5MB</p>
+                          <p className="text-[10px] text-slate-400">PNG, JPG or WEBP. Large photos are resized.</p>
                         </div>
                       )}
                     </div>

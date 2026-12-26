@@ -84,10 +84,6 @@ export default function ContactOfficesEditor({
     const id = photoFor.current;
     const person = persons.find((p) => p.id === id);
     if (!person) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Please choose a photo under 5 MB.");
-      return;
-    }
     setUploadingId(id);
     try {
       const fd = new FormData();

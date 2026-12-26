@@ -5,6 +5,7 @@ import { api, fetchAllPages } from "../services/api";
 import Pagination from "../components/common/Pagination";
 import { usePagedList } from "../hooks/usePagedList";
 import { formatKolkataTime } from "../services/httpClient";
+import { getClientUrl } from "../services/config";
 import {
   Users,
   Award,
@@ -446,7 +447,7 @@ export default function LeadershipManager() {
           </h2>
           <p className="text-xs text-slate-500 mt-1">
             Dynamic control for all 4 leadership tiers displayed live on{" "}
-            <a href="https://iwf-delta.vercel.app/about/leadership" target="_blank" rel="noreferrer" className="text-orange-600 font-bold hover:underline inline-flex items-center gap-1">
+            <a href={`${getClientUrl()}/about/leadership`} target="_blank" rel="noreferrer" className="text-orange-600 font-bold hover:underline inline-flex items-center gap-1">
               /about/leadership <ExternalLink className="w-3 h-3" />
             </a>
           </p>

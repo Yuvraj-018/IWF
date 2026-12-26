@@ -19,7 +19,7 @@ export function globalErrorHandler(
       success: false,
       message:
         err.code === "LIMIT_FILE_SIZE"
-          ? "File is too large. Please upload a file under 10 MB."
+          ? "File is too large. Please upload a file under 4 MB."
           : err.message || "File could not be uploaded.",
     });
     return;

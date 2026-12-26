@@ -16,7 +16,7 @@ const ALLOWED_MIME_TYPES = [
 export const uploadMiddleware = multer({
   storage,
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10 MB maximum
+    fileSize: 4 * 1024 * 1024, // Vercel refuses requests over about 4.5 MB
   },
   fileFilter: (_req, file, cb) => {
     if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {

@@ -1,3 +1,4 @@
+import { validationMessage } from "../utils/validationMessage.js";
 import { Request, Response } from "express";
 import { CareerOpening } from "../models/CareerOpening.js";
 import { invalidateCache } from "../middlewares/cache.js";
@@ -106,6 +107,11 @@ export async function createCareerOpening(req: Request, res: Response): Promise<
 
     res.status(201).json({ success: true, message: "Career opening created successfully", data: newOpening });
   } catch (error: any) {
+    const invalid = validationMessage(error);
+    if (invalid) {
+      res.status(400).json({ success: false, message: invalid });
+      return;
+    }
     console.error("createCareerOpening error:", error);
     res.status(500).json({ success: false, message: error.message || "Failed to create opening" });
   }
@@ -128,6 +134,11 @@ export async function updateCareerOpening(req: Request, res: Response): Promise<
     invalidateCache("careers");
     res.json({ success: true, message: "Career opening updated successfully", data: updated });
   } catch (error: any) {
+    const invalid = validationMessage(error);
+    if (invalid) {
+      res.status(400).json({ success: false, message: invalid });
+      return;
+    }
     console.error("updateCareerOpening error:", error);
     res.status(500).json({ success: false, message: error.message || "Failed to update opening" });
   }

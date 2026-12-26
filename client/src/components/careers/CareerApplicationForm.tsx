@@ -258,7 +258,7 @@ export function CareerApplicationForm({
           label="Upload Resume"
           required
           error={errors.resume}
-          hint="PDF, DOC or DOCX — max 5 MB."
+          hint="PDF, DOC or DOCX — max 4 MB."
         >
           <FileUpload
             value={resume}
@@ -270,7 +270,7 @@ export function CareerApplicationForm({
             hasError={has("resume")}
           />
         </Field>
-        <Field name="photo" label="Your Photo" optional hint="JPG, PNG or WEBP — max 5 MB.">
+        <Field name="photo" label="Your Photo" optional hint="JPG, PNG or WEBP — max 4 MB.">
           <FileUpload
             value={photo}
             onChange={setPhoto}

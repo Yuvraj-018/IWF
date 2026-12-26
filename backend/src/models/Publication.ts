@@ -56,7 +56,7 @@ const PublicationSchema = new Schema<IPublication>(
     },
     authors: { type: String, default: "Islah Welfare Foundation Research Team" },
     date: { type: String, required: true },
-    summary: { type: String, required: true },
+    summary: { type: String, default: "" },
     coverUrl: { type: String, default: "" },
     downloadUrl: { type: String, required: true },
     fileSize: { type: String, default: "PDF" },

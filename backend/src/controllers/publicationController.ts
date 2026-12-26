@@ -1,3 +1,4 @@
+import { validationMessage } from "../utils/validationMessage.js";
 import { Request, Response } from "express";
 import { Publication, PUBLICATION_TYPES } from "../models/Publication.js";
 import { recordContentVersion } from "../models/ContentVersion.js";
@@ -161,6 +162,11 @@ export async function createPublication(req: Request, res: Response): Promise<vo
       data: newPub,
     });
   } catch (error: any) {
+    const invalid = validationMessage(error);
+    if (invalid) {
+      res.status(400).json({ success: false, message: invalid });
+      return;
+    }
     console.error("createPublication error:", error);
     res.status(500).json({ success: false, message: "Failed to create publication" });
   }
@@ -213,6 +219,11 @@ export async function updatePublication(req: Request, res: Response): Promise<vo
     invalidateCache("publications");
     res.json({ success: true, message: "Publication updated successfully", data: pub });
   } catch (error: any) {
+    const invalid = validationMessage(error);
+    if (invalid) {
+      res.status(400).json({ success: false, message: invalid });
+      return;
+    }
     console.error("updatePublication error:", error);
     res.status(500).json({ success: false, message: "Failed to update publication" });
   }

@@ -826,22 +826,40 @@ export async function sendOtpEmail(to: string, otp: string): Promise<boolean> {
 // TOUCHPOINT 7: FOUNDATION ADMIN INBOUND ALERT
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Which of the foundation's addresses gets the alert. Each one is a mailbox or an alias in Zoho Mail. */
+const ALERT_ADDRESS = {
+  donation: "donations@iwfindia.org",
+  volunteer: "volunteer@iwfindia.org",
+  mentor: "mentor@iwfindia.org",
+  partner: "partner@iwfindia.org",
+  sponsor: "sponsor@iwfindia.org",
+  career: "careers@iwfindia.org",
+} as const;
+
+/** Alerts carry what visitors typed into the website's forms. */
+const escapeHtml = (text: unknown) =>
+  String(text ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 export async function sendAdminInboundNotificationEmail(
   subject: string,
   details: {
+    /** Left out for general enquiries, which go to ADMIN_ALERT_EMAIL. */
+    department?: keyof typeof ALERT_ADDRESS;
     category: "Donation" | "Volunteer" | "Career" | "CSR / Partner" | "Contact" | "Tax Claim";
     title: string;
     items: { label: string; value: string }[];
   }
 ): Promise<boolean> {
-  const adminEmail = process.env.ADMIN_ALERT_EMAIL || process.env.SMTP_USER || "info@iwfindia.org";
+  const to = details.department
+    ? ALERT_ADDRESS[details.department]
+    : process.env.ADMIN_ALERT_EMAIL || process.env.SMTP_USER || "info@iwfindia.org";
 
   const rows = details.items
     .map(
       (item) => `
       <tr>
-        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-size: 12px; color: #64748b; font-weight: 600;">${item.label}:</td>
-        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-size: 12px; color: #071527; font-weight: 700; text-align: right;">${item.value}</td>
+        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-size: 12px; color: #64748b; font-weight: 600;">${escapeHtml(item.label)}:</td>
+        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-size: 12px; color: #071527; font-weight: 700; text-align: right;">${escapeHtml(item.value)}</td>
       </tr>`
     )
     .join("");
@@ -867,10 +885,10 @@ export async function sendAdminInboundNotificationEmail(
     </div>
   `;
 
-  const html = wrapEmailTemplate(`[ADMIN ALERT] ${subject}`, `New ${details.category} received on portal.`, bodyContent);
+  const html = wrapEmailTemplate(`[ADMIN ALERT] ${escapeHtml(subject)}`, `New ${details.category} received on portal.`, bodyContent);
 
   return sendEmail({
-    to: adminEmail,
+    to,
     subject: `[ADMIN ALERT] ${subject}`,
     html,
   });

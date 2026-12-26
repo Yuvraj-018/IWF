@@ -1,3 +1,4 @@
+import { validationMessage } from "../utils/validationMessage.js";
 import { Request, Response } from "express";
 import { readPagination, paginationMeta } from "../utils/pagination.js";
 import { Patient } from "../models/Patient.js";
@@ -72,6 +73,11 @@ export async function createPatient(req: Request, res: Response): Promise<void> 
     invalidateCache("patients");
     res.status(201).json({ success: true, message: "Patient case created", patient });
   } catch (error) {
+    const invalid = validationMessage(error);
+    if (invalid) {
+      res.status(400).json({ success: false, message: invalid });
+      return;
+    }
     console.error("createPatient error:", error);
     res.status(500).json({ success: false, message: "Internal server error" });
   }
@@ -96,6 +102,11 @@ export async function updatePatient(req: Request, res: Response): Promise<void> 
     invalidateCache("patients");
     res.json({ success: true, message: "Patient case updated", patient });
   } catch (error: any) {
+    const invalid = validationMessage(error);
+    if (invalid) {
+      res.status(400).json({ success: false, message: invalid });
+      return;
+    }
     console.error("updatePatient error:", error);
     res.status(500).json({ success: false, message: error.message || "Failed to update patient" });
   }
