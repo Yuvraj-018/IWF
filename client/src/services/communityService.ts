@@ -14,6 +14,7 @@ export interface CommunityPerson {
   title?: string;
   category?: string;
   bio?: string;
+  website?: string;
   member?: { memberNo?: string; category: string; since?: string; validTill?: string };
   donor?: { donations: number; level?: string; causes: string[]; since?: string };
   /** Approved volunteer or mentor. */

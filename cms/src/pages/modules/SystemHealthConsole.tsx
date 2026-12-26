@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../services/api";
+import PaymentSetupCard from "./PaymentSetupCard";
 
 export default function SystemHealthConsole({ subView }: { subView?: string }) {
   const [healthData, setHealthData] = useState<{
@@ -308,6 +309,8 @@ export default function SystemHealthConsole({ subView }: { subView?: string }) {
           </button>
         ))}
       </div>
+
+      {(activeTab === "overview" || activeTab === "payment") && <PaymentSetupCard />}
 
       {/* ── TAB CONTENT: SERVICES STATUS TABLE ── */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-6">

@@ -239,9 +239,9 @@ export async function updateApplicationStatus(req: Request, res: Response): Prom
       return;
     }
 
-    // Approved volunteers and mentors are listed on the community page from their application.
+    // Approved volunteers, mentors, partners and sponsors are listed on the community page from their application.
     let listing = "";
-    if (application.type === "volunteer" || application.type === "mentor") {
+    if (application.type !== "career") {
       invalidateCache("community");
       if (status === "Approved") {
         listing =

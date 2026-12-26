@@ -32,6 +32,7 @@ import {
 
 function CopyRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   const [copied, setCopied] = useState(false);
+  if (!value) return null;
   return (
     <div className="flex items-center justify-between gap-3 py-1.5 border-b border-slate-100 last:border-0 text-xs sm:text-[13px]">
       <span className="text-slate-500 shrink-0">{label}</span>

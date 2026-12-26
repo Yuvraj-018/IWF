@@ -6,7 +6,7 @@ import { Member } from "../models/Member.js";
 import { SiteSetting } from "../models/SiteSetting.js";
 import {
   COUNTED_DONATIONS,
-  applicationVisibility,
+  applicationVisibility, isOrganisationApplication,
   clearCopiedCardHide,
   donationPersonName,
   donationVisibility,
@@ -18,9 +18,9 @@ import {
 import { expiryYearMonth } from "../utils/dateUtils.js";
 
 /**
- * The people on the community pages, worked out from the membership, donation and approved volunteer and
- * mentor records each time, so the lists and the counts always agree and a person with several roles is in
- * each list. Cards staff add by hand (partners, others) come from the "community_directory" setting.
+ * The people on the community pages, worked out from the membership, donation and approved volunteer,
+ * mentor, partner and sponsor records each time, so the lists and the counts always agree and a person with
+ * several roles is in each list. Cards staff add by hand come from the "community_directory" setting.
  */
 
 export type Role = "member" | "donor" | "partner" | "volunteer" | "mentor";
@@ -35,8 +35,10 @@ export interface CommunityPerson {
   avatar?: string;
   /** Hand-made cards only. */
   title?: string;
+  /** Hand-made cards, and "Partner" or "Sponsor" for an approved application. */
   category?: string;
   bio?: string;
+  website?: string;
   manual?: boolean;
   member?: { memberNo?: string; category: string; since?: string; validTill?: string };
   donor?: { donations: number; level?: DonorLevel; causes: string[]; since?: string };
@@ -71,7 +73,7 @@ interface Source {
   /** Record id, hashed: safe to publish and stable however people are grouped. */
   id: string;
   number?: string;
-  kind: "member" | "donor" | "volunteer" | "mentor";
+  kind: "member" | "donor" | "volunteer" | "mentor" | "partner" | "sponsor";
   group: "person" | "organisation" | "anonymous-person" | "anonymous-organisation";
   phone: string;
   email: string;
@@ -122,8 +124,8 @@ function toSources(members: any[], donations: any[], applications: any[]): Sourc
       .map((a) => ({
         id: publicId(a._id),
         number: a.applicationId,
-        kind: a.type as "volunteer" | "mentor",
-        group: groupOf(false, applicationVisibility(a) === "anonymous"),
+        kind: a.type as "volunteer" | "mentor" | "partner" | "sponsor",
+        group: groupOf(isOrganisationApplication(a), applicationVisibility(a) === "anonymous"),
         phone: realPhone(a.phone),
         email: realEmail(a.email),
         at: new Date(a.approvedAt || a.updatedAt || a.createdAt),
@@ -171,9 +173,12 @@ function toPerson(group: Source[]): CommunityPerson & { latest: number } {
   const gifts = group.filter((s) => s.kind === "donor").map((s) => s.record);
   const member = memberSource?.record;
   const service = group.filter((s) => s.kind === "volunteer" || s.kind === "mentor");
+  const support = group.filter((s) => s.kind === "partner" || s.kind === "sponsor");
+  const partner = support[support.length - 1]?.record;
   const roles: Role[] = [
     ...(member ? ["member" as const] : []),
     ...(gifts.length ? ["donor" as const] : []),
+    ...(partner ? ["partner" as const] : []),
     ...(["volunteer", "mentor"] as const).filter((kind) => service.some((s) => s.kind === kind)),
   ];
   const person = {
@@ -198,16 +203,28 @@ function toPerson(group: Source[]): CommunityPerson & { latest: number } {
   const last = gifts[gifts.length - 1];
   const chosen = (key: string) => known([...gifts].reverse().find((d) => known(d.metadata?.[key]))?.metadata?.[key]);
   const name = organisation
-    ? chosen("displayOrgName") || member?.name || known(gifts[0]?.donorName)
+    ? chosen("displayOrgName") || member?.name || known(gifts[0]?.donorName) ||
+      known(partner?.formData?.displayName) || known(partner?.organization) || "Partner organisation"
     : // A display name was once asked for separately; it holds until the person edits their name.
-      member?.name || chosen("displayName") || gifts.map(donationPersonName).find(Boolean) || known(service[0]?.record.fullName) || "Supporter";
+      member?.name || chosen("displayName") || gifts.map(donationPersonName).find(Boolean) || known(service[0]?.record.fullName) ||
+      known(partner?.formData?.displayName) || known(partner?.fullName) || "Supporter";
+  const website = known(partner?.formData?.displayWebsite);
   const till = member?.validTill && expiryYearMonth(new Date(member.validTill));
 
   return {
     ...person,
     name,
     location: member ? place(member.district, member.state) : place(last?.city, last?.state),
-    avatar: known(member?.photoUrl) || (organisation ? chosen("orgLogoUrl") : "") || known([...gifts].reverse().find((d) => d.donorPhotoUrl)?.donorPhotoUrl) || undefined,
+    avatar: known(member?.photoUrl) || (organisation ? chosen("orgLogoUrl") : "") || known([...gifts].reverse().find((d) => d.donorPhotoUrl)?.donorPhotoUrl) ||
+      // The logo needs its own permission on the form.
+      (partner?.formData?.logoConsent ? known(partner.formData.documents?.logoFile?.url) : "") || undefined,
+    ...(partner
+      ? {
+          category: partner.type === "sponsor" ? "Sponsor" : "Partner",
+          ...(known(partner.formData?.displayDescription) ? { bio: known(partner.formData.displayDescription).slice(0, 300) } : {}),
+          ...(/^https?:\/\//i.test(website) ? { website } : {}),
+        }
+      : {}),
     ...(member
       ? {
           member: {
@@ -275,7 +292,11 @@ export function buildDirectory(
       hidden: c.isPublicConsent === false,
     }));
 
-  const all: CommunityPerson[] = [...people, ...manual];
+  // Staff may already have added a partner by hand: that card stays, and the partner is not listed twice.
+  const byHand = new Set(manual.filter((c) => c.roles.includes("partner")).map((c) => c.name.trim().toLowerCase()));
+  const listed = people.filter((p) => !(p.roles.length === 1 && p.roles[0] === "partner" && byHand.has(p.name.toLowerCase())));
+
+  const all: CommunityPerson[] = [...listed, ...manual];
   if (forStaff) return all;
   return all.filter((p) => !p.hidden).map(({ hidden: _h, totalDonated: _t, ...p }) => p);
 }
@@ -307,8 +328,10 @@ async function loadRecords(): Promise<[any[], any[], any[], DirectorySetting]> {
         "receiptNo donorName donorType phone email city state financialType amount donorPhotoUrl isPublicConsent createdAt metadata.recognition metadata.fullName metadata.displayName metadata.displayOrgName metadata.orgLogoUrl"
       )
       .lean(),
-    Application.find({ type: { $in: ["volunteer", "mentor"] }, status: "Approved" })
-      .select("applicationId type fullName phone email selectedSectors approvedAt createdAt updatedAt formData.recognition formData.ageGroup")
+    Application.find({ type: { $in: ["volunteer", "mentor", "partner", "sponsor"] }, status: "Approved" })
+      .select(
+        "applicationId type fullName organization phone email selectedSectors approvedAt createdAt updatedAt formData.recognition formData.ageGroup formData.partnerType formData.sponsorType formData.displayName formData.displayWebsite formData.displayDescription formData.logoConsent formData.documents.logoFile"
+      )
       .lean(),
     loadDirectorySetting(),
   ]);
@@ -319,7 +342,7 @@ export async function loadDirectory(forStaff = false): Promise<CommunityPerson[]
 }
 
 /**
- * Staff: takes a member, donor, volunteer or mentor off the community pages, or puts them back. Returns their name, or null
+ * Staff: takes a member, donor, volunteer, mentor, partner or sponsor off the community pages, or puts them back. Returns their name, or null
  * when they are not in the list. Showing someone also clears a hide made on any of their other records.
  */
 export async function setPersonHidden(id: string, hidden: boolean): Promise<string | null> {

@@ -77,6 +77,20 @@ export function verifyRazorpaySignature({
   }
 }
 
+/** A stand-in like "dummy_..." in the environment counts as not set: anyone could sign with a known word. */
+const realValue = (v?: string) => (v && !/^(https?:\/\/)?(dummy|replace|change|your|example)/i.test(v.trim()) ? v.trim() : "");
+const webhookSecret = () => realValue(process.env.RAZORPAY_WEBHOOK_SECRET);
+
+/** What staff see about the payment setup. Never the keys themselves. */
+export function paymentSetup(requestOrigin: string) {
+  const id = RAZORPAY_CONFIG.key_id;
+  return {
+    mode: !id || !RAZORPAY_CONFIG.key_secret ? "off" : id.startsWith("rzp_live_") ? "live" : "test",
+    webhookUrl: realValue(process.env.RAZORPAY_WEBHOOK_URL) || `${requestOrigin}/api/webhook/razorpay`,
+    webhookSecretSet: Boolean(webhookSecret()),
+  };
+}
+
 export function verifyWebhookSignature({
   body,
   signature,
@@ -86,7 +100,7 @@ export function verifyWebhookSignature({
 }): boolean {
   if (!body || !signature) return false;
 
-  const secret = process.env.RAZORPAY_WEBHOOK_SECRET || RAZORPAY_CONFIG.key_secret;
+  const secret = webhookSecret() || RAZORPAY_CONFIG.key_secret;
   if (!secret) return false;
 
   const bufferPayload = Buffer.isBuffer(body)

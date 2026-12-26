@@ -16,8 +16,9 @@ export const ORG = {
   registration12AB: "AABTI2820HE2026",
   registration12ABFrom: "2026-04-01",
   darpan: "BR/2016/0104660",
-  csr1: "CSR00012345",
-  tan: "BPL12345E",
+  // Entered in the CMS; nothing is shown until then.
+  csr1: "",
+  tan: "",
   registeredAddress: "Bathiya, Darbhanga, Bihar-847423, India",
   registeredOffice: "Bathiya, Darbhanga, Bihar",
   adminOffice: "B-144, Abul Fazal Enclave-II, Okhla, New Delhi, Delhi-110025",

@@ -364,6 +364,18 @@ async function main() {
   const donorMentor = await apply("mentor", "R. Singh", "9333333333", "public");
   await decide(donorMentor.applicationId, "Approved");
   check("a donor who becomes a mentor is one card", (await listed("Ravi K Singh"))?.roles, ["donor", "mentor"]);
+
+  // ── Approved partners and sponsors ──
+  const company = await apply("partner", "Contact Person", "9777777781", "public", {
+    partnerType: "Company / Corporate", displayName: "Acme Ltd", logoConsent: false, documents: { logoFile: { url: "https://e.com/logo.png" } },
+  });
+  await decide(company.applicationId, "Approved");
+  const acme = await listed("Acme Ltd");
+  check("approved company is listed under its display name", [acme?.roles, acme?.organisation, acme?.category], [["partner"], true, "Partner"]);
+  check("no contact person, and no logo without permission", /Contact Person|logo\.png/.test(JSON.stringify(await directory())), false);
+  const quiet = await apply("sponsor", "Quiet Sponsor", "9777777782", "anonymous", { sponsorType: "Individual Sponsor" });
+  await decide(quiet.applicationId, "Approved");
+  check("anonymous sponsor has no name on the site", await listed("Quiet Sponsor"), undefined);
   const sanaToken = signDonorSession({ phone: "9777777771" });
   const sanaProfile = await call("GET", "/members/profile/me", undefined, sanaToken);
   check("volunteer without donations has an account", [sanaProfile.data?.account, sanaProfile.data?.applications.map((a: any) => a.status)], [{ name: "Sana Khan", visibility: "public", canRename: true }, ["Approved"]]);

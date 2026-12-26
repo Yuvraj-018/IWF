@@ -26,6 +26,13 @@ import type { Pagination as PageMeta } from "../services/api";
 
 const PAGE_SIZE = 20;
 
+/** What the applicant chose on the form for the community page. It applies once they are approved. */
+const LISTING: Record<string, string> = {
+  public: "Show name on website",
+  private: "Keep off website",
+  anonymous: "Count without a name",
+};
+
 export default function ApplicationsManager({ initialTab }: { initialTab?: string } = {}) {
   const { can } = useAuth();
   const [apps, setApps] = useState<any[]>([]);
@@ -487,6 +494,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
                     </span>
                     {item.city && <span>📍 {item.city}, {item.state || ""}</span>}
                     {item.organization && <span>🏢 {item.organization}</span>}
+                    {LISTING[item.formData?.recognition] && <span>👁 {LISTING[item.formData.recognition]}</span>}
                   </div>
 
                   {item.message && (
@@ -705,6 +713,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
                     </span>
                     {item.city && <span>📍 {item.city}, {item.state || ""}</span>}
                     {item.organization && <span>🏢 {item.organization}</span>}
+                    {LISTING[item.formData?.recognition] && <span>👁 {LISTING[item.formData.recognition]}</span>}
                   </div>
 
                   {item.message && (

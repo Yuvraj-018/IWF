@@ -279,6 +279,12 @@ export const api = {
     return `${API_BASE_URL}/admin/audit-logs/export${q}`;
   },
 
+  // ── Razorpay mode, webhook address and last message ──
+  async getPaymentSetup() {
+    const res = await fetch(`${API_BASE_URL}/admin/payment-setup`, { headers: getHeaders() });
+    return res.json();
+  },
+
   // ── Live Backend System Health ──
   async getHealth(): Promise<{
     status: string;

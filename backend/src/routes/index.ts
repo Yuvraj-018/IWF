@@ -29,6 +29,7 @@ import {
   createOrderController,
   verifyPaymentController,
   handleWebhookController,
+  getPaymentSetup,
 } from "../controllers/paymentController.js";
 import { isEmailConfigured } from "../services/emailService.js";
 import { getPublicFinancialSummary } from "../controllers/transparencyController.js";
@@ -98,6 +99,7 @@ apiRouter.use("/admin/roles", roleRouter);
 apiRouter.use("/admin/audit-logs", auditRouter);
 apiRouter.use("/admin/access-requests", accessRequestRouter);
 apiRouter.get("/admin/dashboard-summary", authenticate, getDashboardSummary);
+apiRouter.get("/admin/payment-setup", authenticate, requirePermission("system.health:view"), getPaymentSetup);
 apiRouter.get("/admin/cms-summary", authenticate, requirePermission("cms.dashboard:view"), getCmsSummary);
 
 // Razorpay Direct Route Aliases (Preserved Exactly)

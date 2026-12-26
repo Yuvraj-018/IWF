@@ -196,6 +196,7 @@ export function PersonDetails({ person, onClose }: { person: CommunityPerson; on
     [
       ["Role", person.title],
       ["Area", !member && !donor ? person.category : ""],
+      ["Website", person.website],
       ["Location", person.location],
       ["Membership", member && cardLabel(member.category)],
       ["Membership ID", member?.memberNo],

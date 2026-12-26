@@ -57,8 +57,9 @@ export const ORG_DEFAULTS: OrgProfile = {
   approval80G: "AABTI2820HF2026",
   approval80GFrom: "2026-04-01",
   darpan: "BR/2016/0104660",
-  csr1: "CSR00012345",
-  tan: "BPL12345E",
+  // Entered in the CMS; nothing is shown until then.
+  csr1: "",
+  tan: "",
   bankAccountName: "Islah Welfare Foundation",
   bankAccountNo: "1004451030069725",
   bankAccountType: "Savings Account",
@@ -69,6 +70,9 @@ export const ORG_DEFAULTS: OrgProfile = {
   chequePayableTo: "ISLAH WELFARE FOUNDATION",
   certificates: {},
 };
+
+/** Cleared in the CMS means "not shown". The other details are printed on every receipt, so a blank keeps the last known one. */
+const CLEARABLE = /^(csr1|tan|darpan|bank\w+|chequePayableTo)$/;
 
 let cached: { at: number; value: OrgProfile } | null = null;
 const TTL_MS = 60_000;
@@ -88,7 +92,7 @@ export async function getOrgProfile(): Promise<OrgProfile> {
     const saved = ((profile as any)?.data || {}) as Partial<OrgProfile>;
     const info = ((contact as any)?.data || {}) as { primaryPhone?: string; primaryEmail?: string };
     const clean = Object.fromEntries(
-      Object.entries(saved).filter(([, v]) => v !== "" && v !== null && v !== undefined)
+      Object.entries(saved).filter(([k, v]) => v !== null && v !== undefined && (v !== "" || CLEARABLE.test(k)))
     ) as Partial<OrgProfile>;
     const value: OrgProfile = {
       ...ORG_DEFAULTS,

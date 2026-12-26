@@ -3,6 +3,7 @@ import {
   createRazorpayOrder,
   verifyRazorpaySignature,
   verifyWebhookSignature,
+  paymentSetup,
 } from "../services/razorpayService.js";
 import { RAZORPAY_CONFIG, razorpayInstance } from "../config/razorpay.js";
 import { Donation, type IDonation } from "../models/Donation.js";
@@ -730,5 +731,23 @@ export async function handleWebhookController(req: Request, res: Response): Prom
   } catch (error: any) {
     console.error("handleWebhookController error:", error);
     res.status(500).json({ success: false, message: "Webhook processing error" });
+  }
+}
+
+/** GET /api/admin/payment-setup: test or live mode, the webhook address, and when Razorpay last reported a payment. */
+export async function getPaymentSetup(req: Request, res: Response): Promise<void> {
+  try {
+    const protocol = String(req.headers["x-forwarded-proto"] || req.protocol).split(",")[0];
+    const last = await PaymentEvent.findOne({ eventType: "payment.captured", eventId: { $not: /^member_verify_/ } })
+      .sort({ _id: -1 })
+      .select("receivedAt status")
+      .lean();
+    res.json({
+      success: true,
+      data: { ...paymentSetup(`${protocol}://${req.get("host")}`), lastWebhookAt: last?.receivedAt || null },
+    });
+  } catch (error) {
+    console.error("getPaymentSetup error:", error);
+    res.status(500).json({ success: false, message: "Could not load the payment setup" });
   }
 }

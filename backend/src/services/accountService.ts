@@ -140,7 +140,14 @@ export function donationVisibility(d: Pick<IDonation, "isPublicConsent" | "metad
   return d.isPublicConsent ? "public" : "private";
 }
 
-/** What the volunteer or mentor form asked. Without an answer, or under 18, the name stays off the website. */
+/** A partner or sponsor application made for a company or institution, not for the applicant themselves. */
+export function isOrganisationApplication(a: Pick<IApplication, "type" | "formData" | "organization">): boolean {
+  if (a.type !== "partner" && a.type !== "sponsor") return false;
+  const applicant = a.formData?.partnerType || a.formData?.sponsorType;
+  return applicant ? !/^individual/i.test(applicant) : Boolean(a.organization);
+}
+
+/** What the application form asked. Without an answer, or under 18, the name stays off the website. */
 export function applicationVisibility(a: Pick<IApplication, "formData">): Visibility {
   if (a.formData?.ageGroup === "Under 18") return "private";
   const choice = a.formData?.recognition;
@@ -152,7 +159,7 @@ export function applicationVisibility(a: Pick<IApplication, "formData">): Visibi
 export interface AccountRecords {
   member: IMember | null;
   donations: IDonation[];
-  /** Volunteer and mentor applications that are open or approved. */
+  /** Volunteer, mentor, partner and sponsor applications that are open or approved. */
   applications: IApplication[];
 }
 
@@ -171,14 +178,18 @@ export async function accountRecords(req: Request): Promise<AccountRecords | nul
   const donations = or.length
     ? await Donation.find({ $or: or, donorType: organisation ? "Corporate" : { $ne: "Corporate" } }).sort({ createdAt: 1 })
     : [];
-  const applications =
-    or.length && !organisation
-      ? await Application.find({
-          $or: or,
-          type: { $in: ["volunteer", "mentor"] },
-          status: { $nin: ["Rejected", "Archived"] },
-        }).sort({ createdAt: 1 })
-      : [];
+  const allApplications = or.length
+    ? await Application.find({
+        $or: or,
+        type: { $in: ["volunteer", "mentor", "partner", "sponsor"] },
+        status: { $nin: ["Rejected", "Archived"] },
+      }).sort({ createdAt: 1 })
+    : [];
+  // A person's choice must not publish or hide the company they applied for, so the two stay apart.
+  // Someone whose only record is their company's application manages that one.
+  const personal = allApplications.filter((a) => !isOrganisationApplication(a));
+  const forCompany = organisation || (!member && !donations.length && !personal.length);
+  const applications = forCompany ? allApplications.filter(isOrganisationApplication) : personal;
 
   // A shared email (a family, say) can sit on another member's record; that one is not this person's.
   const otherPhones = [
