@@ -21,16 +21,28 @@ export const DEFAULT_DOCUMENTS = {
   "programme-agriculture": `${R2}/programs/agriculture_and_sustainable_livelihoods.pdf`,
 } as const;
 
-export type SiteDocumentKey = keyof typeof DEFAULT_DOCUMENTS;
+/** Pages with a file of their own; until it is uploaded they show the shared one. Keep in step with the CMS. */
+const FALLBACK = {
+  "get-involved-handbook": "volunteer-handbook",
+  "membership-handbook": "volunteer-handbook",
+  "mentor-handbook": "volunteer-handbook",
+  "partner-brochure": "foundation-brochure",
+  "sponsor-brochure": "foundation-brochure",
+} as const;
 
-/** Live URLs, updated in place when the CMS settings load (so non-React code can use docUrl too). */
-const live: Record<string, string> = { ...DEFAULT_DOCUMENTS };
+export type SiteDocumentKey = keyof typeof DEFAULT_DOCUMENTS | keyof typeof FALLBACK;
+type SavedDocuments = Record<string, { url?: string } | undefined>;
 
-export function docUrl(key: SiteDocumentKey): string {
-  return live[key] || DEFAULT_DOCUMENTS[key];
+export function resolveDocument(key: SiteDocumentKey, saved?: SavedDocuments): string {
+  const base = (FALLBACK as Record<string, string>)[key] || key;
+  return saved?.[key]?.url || saved?.[base]?.url || (DEFAULT_DOCUMENTS as Record<string, string>)[base];
 }
 
-export function applySiteDocuments(saved?: Record<string, { url?: string } | undefined>) {
-  if (!saved) return;
-  for (const [k, v] of Object.entries(saved)) if (v?.url) live[k] = v.url;
+/** Kept when the CMS settings load, so code outside React can use docUrl too. */
+let live: SavedDocuments = {};
+
+export const docUrl = (key: SiteDocumentKey): string => resolveDocument(key, live);
+
+export function applySiteDocuments(saved?: SavedDocuments) {
+  if (saved) live = saved;
 }

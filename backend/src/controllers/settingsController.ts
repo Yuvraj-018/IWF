@@ -95,6 +95,13 @@ export async function updateSetting(req: Request, res: Response): Promise<void> 
       res.status(400).json({ success: false, message: "Setting data must be an object" });
       return;
     }
+    if ((req as any).removedKeys?.length) {
+      res.status(400).json({
+        success: false,
+        message: "Nothing was saved: part of this change could not be stored. Reload the CMS page and try again.",
+      });
+      return;
+    }
     if (JSON.stringify(data).length > 200_000) {
       res.status(413).json({ success: false, message: "Setting is too large" });
       return;

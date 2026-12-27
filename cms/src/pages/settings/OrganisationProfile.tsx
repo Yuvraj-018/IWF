@@ -54,6 +54,8 @@ export default function OrganisationProfile() {
   const canEdit = can("cms.settings:edit");
   const canUpload = can("cms.media:create");
   const [profile, setProfile] = useState<Profile>({});
+  /** As last loaded or saved: only what differs from it is written, so other editors' changes are kept. */
+  const [loaded, setLoaded] = useState<Profile>({});
   const [docs, setDocs] = useState<Record<string, { url: string; title?: string }>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -63,6 +65,7 @@ export default function OrganisationProfile() {
       .getSettings({ force: true })
       .then((res: any) => {
         setProfile(res?.data?.org_profile || {});
+        setLoaded(res?.data?.org_profile || {});
         setDocs(res?.data?.site_documents || {});
       })
       .finally(() => setLoading(false));
@@ -74,10 +77,23 @@ export default function OrganisationProfile() {
     else throw new Error(res?.message || "Could not save");
   };
 
-  const saveProfile = async (next = profile) => {
+  const freshSettings = async () => {
+    const res: any = await api.getSettings({ force: true });
+    if (!res?.success) throw new Error("Could not load the current details. Nothing was saved.");
+    return res.data || {};
+  };
+
+  const saveProfile = async () => {
     setSaving(true);
     try {
+      const current: Profile = (await freshSettings()).org_profile || {};
+      const changed = Object.fromEntries(
+        Object.entries(profile).filter(([k, v]) => k !== "certificates" && v !== loaded[k]),
+      );
+      const next = { ...current, ...changed };
       await saveSetting("org_profile", next, "Organisation details saved. Receipts and the website use them within a minute.");
+      setProfile(next);
+      setLoaded(next);
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -86,15 +102,17 @@ export default function OrganisationProfile() {
   };
 
   const setCertificate = async (certKey: string, url: string) => {
-    const next = { ...profile, certificates: { ...(profile.certificates || {}), [certKey]: url } };
-    setProfile(next);
-    await saveProfile(next);
+    const current: Profile = (await freshSettings()).org_profile || {};
+    const certificates = { ...(current.certificates || {}), [certKey]: url };
+    await saveSetting("org_profile", { ...current, certificates }, "Certificate saved. The website shows it within a minute.");
+    // Fields being typed on this page stay as they are until "Save".
+    setProfile((p) => ({ ...p, certificates }));
   };
 
   const setDocument = async (key: string, title: string, url: string) => {
-    const next = { ...docs, [key]: { url, title } };
-    setDocs(next);
     try {
+      const next = { ...((await freshSettings()).site_documents || {}), [key]: { url, title } };
+      setDocs(next);
       await saveSetting("site_documents", next, `"${title}" updated on the website.`);
     } catch (e: any) {
       toast.error(e.message);
@@ -221,7 +239,7 @@ export default function OrganisationProfile() {
                       <ExternalLink className="w-3 h-3" /> Open current
                     </a>
                   ) : (
-                    <span className="text-[11px] text-amber-700">Not uploaded (link hidden)</span>
+                    <span className="text-[11px] text-amber-700">Not uploaded (the website uses its built-in file)</span>
                   )}
                   {canEdit && canUpload && (
                     <FilePickButtons

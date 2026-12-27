@@ -6,21 +6,24 @@ export interface SiteDocument {
   key: string;
   title: string;
   usedOn: string;
+  /** Shared file shown until this one is uploaded. Keep in step with FALLBACK in the client. */
+  fallback?: string;
 }
 
 export const SITE_DOCUMENTS: SiteDocument[] = [
-  { key: "annual-report-latest", title: "Latest annual report", usedOn: "Media Hub, About, policy pages" },
+  { key: "annual-report-latest", title: "Latest annual report", usedOn: "Policy pages that have no PDF of their own" },
   { key: "policies-compendium", title: "Statutory policies compendium", usedOn: "Policies (Download Complete Compendium)" },
-  { key: "foundation-brochure", title: "Foundation brochure / profile", usedOn: "Partner, Get Involved, Media Hub" },
-  { key: "focus-areas", title: "Focus areas — what we do", usedOn: "About › Overview, Media Hub" },
-  { key: "volunteer-handbook", title: "Get involved & volunteer handbook", usedOn: "Volunteer, Get Involved" },
+  { key: "foundation-brochure", title: "Foundation brochure / profile", usedOn: "Partner and Sponsor, until they have their own" },
+  { key: "focus-areas", title: "Focus areas — what we do", usedOn: "About › Overview" },
+  { key: "volunteer-handbook", title: "Volunteer handbook", usedOn: "Volunteer; the other Get Involved pages until they have their own" },
+  { key: "get-involved-handbook", title: "Get Involved handbook", usedOn: "Get Involved", fallback: "volunteer-handbook" },
+  { key: "membership-handbook", title: "Membership handbook", usedOn: "Membership", fallback: "volunteer-handbook" },
+  { key: "mentor-handbook", title: "Mentorship handbook", usedOn: "Mentor", fallback: "volunteer-handbook" },
+  { key: "partner-brochure", title: "Partnership brochure", usedOn: "Partner", fallback: "foundation-brochure" },
+  { key: "sponsor-brochure", title: "Sponsorship brochure", usedOn: "Sponsor", fallback: "foundation-brochure" },
+  { key: "support-options-brochure", title: "Support options brochure", usedOn: "Donate & Support" },
   { key: "banking-details", title: "Official banking & contact details", usedOn: "Donate" },
-  { key: "fundraising-guide", title: "Fundraising for community relief", usedOn: "Policies" },
-  { key: "programme-education", title: "Programme brochure — Education", usedOn: "Media Hub" },
-  { key: "programme-healthcare", title: "Programme brochure — Healthcare", usedOn: "Media Hub" },
-  { key: "programme-skills", title: "Programme brochure — Skills & livelihoods", usedOn: "Media Hub" },
-  { key: "programme-women", title: "Programme brochure — Women & youth", usedOn: "Media Hub" },
-  { key: "programme-agriculture", title: "Programme brochure — Agriculture", usedOn: "Media Hub" },
+  { key: "fundraising-guide", title: "Fundraising for community relief", usedOn: "Medical treatment policy" },
 ];
 
 /** Legal identifiers in the organisation profile that can carry an uploaded certificate. */

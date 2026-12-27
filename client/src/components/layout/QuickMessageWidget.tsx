@@ -106,7 +106,7 @@ export function QuickMessageWidget() {
   };
 
   return (
-    <>
+    <div data-site-part className="contents">
       {open && (
         <button
           type="button"
@@ -304,6 +304,6 @@ export function QuickMessageWidget() {
           <span className="hidden sm:inline text-sm font-semibold">{open ? "Close" : "Message us"}</span>
         </button>
       </div>
-    </>
+    </div>
   );
 }

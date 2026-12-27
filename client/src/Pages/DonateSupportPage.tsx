@@ -39,6 +39,7 @@ import {
 } from "@/components/getInvolved/PageSections";
 import { DONOR_TIERS, tierRangeText, type DonorTier } from "@/components/documents/donorTier";
 import { DONATION_FAQS, GENERAL_SUPPORT, SUPPORT_AREA_INFO } from "@/content/donationContent";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 
 /**
  * Donation & Support: explains where support goes and sends donors to the single
@@ -68,6 +69,7 @@ const outlineBtn =
 
 export default function DonateSupportPage() {
   const navigate = useNavigate();
+  const { settings } = useSiteSettings();
   const [brochureBusy, setBrochureBusy] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
@@ -77,6 +79,12 @@ export default function DonateSupportPage() {
   }, [navigate]);
 
   const downloadBrochure = async () => {
+    // A brochure uploaded in the CMS replaces the one made here from the options on this page.
+    const uploaded = settings.site_documents?.["support-options-brochure"]?.url;
+    if (uploaded) {
+      window.open(uploaded, "_blank", "noopener");
+      return;
+    }
     setBrochureBusy(true);
     try {
       const { downloadSupportOptionsBrochure } =

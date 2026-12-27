@@ -3,7 +3,7 @@ import { fetchSiteSettings } from "@/services/settingsService";
 /**
  * Page text and photos edited in the CMS (Website Pages › Edit text & photos).
  *
- * Each page's changes are one setting, "page_text_<page>": { text: { original: new }, images: { file: url } };
+ * Each page's changes are one setting, "page_text_<page>": { text: [[original, new]], images: [[file, url]] };
  * header, menu and footer are "page_text_site". The original wording stays in the code and is swapped in
  * the page after React has drawn it, so every section of every page can be edited without its own form.
  */
@@ -24,8 +24,9 @@ export function pageScope(pathname: string): string {
   return pathname.toLowerCase().replace(/^\/+|\/+$/g, "").replace(/[^a-z0-9]+/g, "_").slice(0, 48) || "home";
 }
 
-/** Header, menu, footer and floating buttons sit outside <main> and are the same on every page. */
-export const scopeOf = (el: Element) => (el.closest("main") ? pageScope(window.location.pathname) : SITE_SCOPE);
+/** Header, menu, footer and floating buttons are marked data-site-part and are the same on every page. */
+export const scopeOf = (el: Element) =>
+  el.closest("[data-site-part]") ? SITE_SCOPE : pageScope(window.location.pathname);
 
 /** Stable name of a picture built into the website: its file name without the build's hash. */
 export function imageKey(src: string): string | null {
@@ -111,11 +112,15 @@ export function setContent(next: Record<string, PageContent>) {
 }
 export const getContent = () => content;
 
+/** Pairs, because the server drops object keys with a full stop in them. Older records kept an object. */
+const toMap = (box: unknown): Record<string, string> =>
+  Array.isArray(box) ? Object.fromEntries(box) : ((box || {}) as Record<string, string>);
+
 function readContent(settings: Record<string, any>): Record<string, PageContent> {
   return Object.fromEntries(
     Object.entries(settings)
       .filter(([k, v]) => k.startsWith(PREFIX) && v && typeof v === "object")
-      .map(([k, v]) => [k.slice(PREFIX.length), v as PageContent]),
+      .map(([k, v]) => [k.slice(PREFIX.length), { text: toMap(v.text), images: toMap(v.images) }]),
   );
 }
 

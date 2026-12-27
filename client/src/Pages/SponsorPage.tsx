@@ -72,7 +72,7 @@ export default function SponsorPage() {
         >
           <HeroActions
             primary={{ label: "Sponsor a Programme", target: "sponsor-form" }}
-            brochure={{ label: "Programme Brochure (PDF)", href: docUrl("foundation-brochure") }}
+            brochure={{ label: "Programme Brochure (PDF)", href: docUrl("sponsor-brochure") }}
           />
         </SubpageHeroCarousel>
 

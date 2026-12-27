@@ -25,6 +25,8 @@ export interface ListCareersResponse {
     limit: number;
     pages: number;
   };
+  /** Values the open roles really have, for the filter lists. */
+  filters?: { locations: string[]; departments: string[]; experienceBands: string[] };
 }
 
 export async function fetchCareerOpenings(

@@ -7,6 +7,7 @@ import { Patient } from "../models/Patient.js";
 import { NewsEvent } from "../models/NewsEvent.js";
 import { Media } from "../models/Media.js";
 import { CareerOpening } from "../models/CareerOpening.js";
+import { careerViewFilter } from "./careerController.js";
 import { Publication } from "../models/Publication.js";
 import { SuccessStory } from "../models/SuccessStory.js";
 import { Contact } from "../models/Contact.js";
@@ -103,7 +104,7 @@ export async function getDashboardSummary(req: RbacRequest, res: Response): Prom
       Patient.countDocuments({ status: "Active" }),
       NewsEvent.countDocuments({}),
       Media.countDocuments({}),
-      CareerOpening.countDocuments({}),
+      CareerOpening.countDocuments(careerViewFilter("active")),
       Publication.countDocuments({}),
       SuccessStory.countDocuments({}),
       Contact.countDocuments({}),

@@ -56,6 +56,8 @@ export async function uploadToR2(
     folder?: string;
     originalName?: string;
     isPrivate?: boolean;
+    /** Staff put this file on the website: stored publicly whatever its name is. */
+    isPublic?: boolean;
     mimeType?: string;
   } = {}
 ): Promise<R2UploadResult> {
@@ -83,10 +85,11 @@ export async function uploadToR2(
   // (Photos, CVs, and Resumes are PUBLIC as requested, stored on public Cloudflare CDN)
   const isConfidential =
     options.isPrivate === true ||
-    folder.includes("pan") ||
-    folder.includes("tax-exemption") ||
-    folder.includes("confidential") ||
-    cleanBase.toLowerCase().includes("pan");
+    (options.isPublic !== true &&
+      (folder.includes("pan") ||
+        folder.includes("tax-exemption") ||
+        folder.includes("confidential") ||
+        cleanBase.toLowerCase().includes("pan")));
 
   const targetBucket = isConfidential ? privateBucket : publicBucket;
   const contentType = options.mimeType || getMimeType(filename);

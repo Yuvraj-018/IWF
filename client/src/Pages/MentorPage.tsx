@@ -118,7 +118,7 @@ export default function MentorPage() {
         >
           <HeroActions
             primary={{ label: "Become a Mentor", target: "mentor-form" }}
-            brochure={{ label: "Mentorship Handbook (PDF)", href: docUrl("volunteer-handbook") }}
+            brochure={{ label: "Mentorship Handbook (PDF)", href: docUrl("mentor-handbook") }}
           />
         </SubpageHeroCarousel>
 

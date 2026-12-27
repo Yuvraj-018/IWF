@@ -14,6 +14,7 @@ import newLogo from "@/assets/new logo.png";
 import { TranslateButton } from "@/components/TranslateButton";
 import { Field, inputClass } from "@/components/forms/formFields";
 import { apiRequest } from "@/services/apiClient";
+import { usePageHeading } from "@/hooks/usePageHeading";
 import { ORG } from "@/components/documents/orgDetails";
 
 interface VerifiedDocument {
@@ -95,6 +96,11 @@ function StatusBadge({ status }: { status: string }) {
 export default function VerifyPage() {
   const search = useSearch({ strict: false }) as { ref?: string };
   const navigate = useNavigate();
+  const heading = usePageHeading({
+    title: "Verify an ISLAH Document",
+    description:
+      "Check that a certificate, donation receipt, membership, volunteer registration or statutory document was genuinely issued by ISLAH Welfare Foundation.",
+  });
   const [query, setQuery] = useState(search.ref ?? "");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<VerifiedDocument | null>(null);
@@ -187,10 +193,9 @@ export default function VerifyPage() {
               <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <ShieldCheck className="w-6 h-6" />
               </span>
-              <h1 className="mt-3 text-2xl sm:text-3xl font-bold text-[#071527]">Verify an ISLAH Document</h1>
+              <h1 className="mt-3 text-2xl sm:text-3xl font-bold text-[#071527]">{heading.title}</h1>
               <p className="mt-2 text-sm text-slate-600 max-w-xl mx-auto">
-                Check that a certificate, donation receipt, membership, volunteer registration or statutory document was
-                genuinely issued by ISLAH Welfare Foundation.
+                {heading.description}
               </p>
             </div>
             <form

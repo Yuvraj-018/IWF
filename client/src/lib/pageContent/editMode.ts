@@ -24,7 +24,7 @@ function headingText(h: Element): string {
 const isShown = (el: Element) => (el as HTMLElement).getClientRects().length > 0;
 
 function sectionName(el: Element): string {
-  if (!el.closest("main")) return el.closest("footer") ? "Footer" : "Header and menu";
+  if (el.closest("[data-site-part]")) return el.closest("footer") ? "Footer" : "Header and menu";
   let box: Element | null = el;
   while (box && box.tagName !== "MAIN") {
     // The first heading of the nearest block that has one names the section.

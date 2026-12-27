@@ -7,7 +7,7 @@ import FilePickButtons from "../../components/common/FilePickButtons";
 import { SITE_DOCUMENTS } from "../../config/siteDocuments";
 import { SITE_PAGES } from "../../config/sitePages";
 
-/** The downloadable files this page links to. One file per document: replacing it here changes it everywhere. */
+/** The downloadable files this page links to. A document used on several pages changes on all of them. */
 export default function PageDocuments({
   pageId,
   documentKeys,
@@ -28,7 +28,7 @@ export default function PageDocuments({
       if (!fresh?.success) throw new Error("Could not load the current documents. Nothing was changed.");
       const res = await api.updateSetting("site_documents", { ...(fresh.data?.site_documents || {}), [key]: { url, title } });
       if (!res?.success) throw new Error(res?.message || "Could not save");
-      toast.success(`"${title}" updated on every page that uses it.`);
+      toast.success(`"${title}" updated. The website shows it within a minute.`);
       onSaved();
     } catch (e: any) {
       toast.error(e?.message || "Upload failed");
@@ -39,11 +39,12 @@ export default function PageDocuments({
     <section className="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
       <div>
         <h2 className="text-sm font-bold text-slate-900">Documents on this page</h2>
-        <p className="text-[11px] text-slate-500">Upload a new file to replace the download. It changes straight away.</p>
+        <p className="text-[11px] text-slate-500">Upload a new file to replace the download.</p>
       </div>
       <div className="divide-y divide-slate-100">
         {SITE_DOCUMENTS.filter((d) => documentKeys.includes(d.key)).map((d) => {
           const url = saved?.[d.key]?.url;
+          const shared = !url && d.fallback ? saved?.[d.fallback]?.url : undefined;
           const others = SITE_PAGES.filter((p) => p.id !== pageId && p.documents?.includes(d.key));
           return (
             <div key={d.key} className="py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2">
@@ -65,6 +66,10 @@ export default function PageDocuments({
                 {url ? (
                   <a href={url} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-emerald-700 inline-flex items-center gap-1">
                     <ExternalLink className="w-3 h-3" /> Open current
+                  </a>
+                ) : shared ? (
+                  <a href={shared} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-amber-700 inline-flex items-center gap-1">
+                    <ExternalLink className="w-3 h-3" /> Now showing: {SITE_DOCUMENTS.find((x) => x.key === d.fallback)?.title}
                   </a>
                 ) : (
                   <span className="text-[11px] text-slate-500">No file uploaded in the CMS</span>

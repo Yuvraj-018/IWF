@@ -180,6 +180,10 @@ export async function upsertMedia(req: Request, res: Response): Promise<void> {
           folder,
           originalName: file.originalname || `${key}.jpg`,
           isPrivate: false,
+          // Certificates and documents placed on a page are public. In the general library a file named
+          // like a PAN card stays private, but "company" or "expansion" is not one.
+          isPublic:
+            req.body.publish === "true" || !/(^|[^a-z])pan([ _-]?card)?([^a-z]|$)/i.test(file.originalname || ""),
           mimeType: file.mimetype,
         });
         finalUrl = r2Result.url;

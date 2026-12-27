@@ -3,6 +3,18 @@ import { Request, Response } from "express";
 import { CareerOpening } from "../models/CareerOpening.js";
 import { invalidateCache } from "../middlewares/cache.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
+import { istDay } from "../utils/dateUtils.js";
+
+/** The three CMS tabs. A role whose last date has passed leaves "active" by itself. */
+const VIEWS = ["active", "deactivated", "archived"] as const;
+type View = (typeof VIEWS)[number];
+
+export function careerViewFilter(view: View): Record<string, any> {
+  const today = istDay(new Date());
+  if (view === "active") return { status: "Active", lastDate: { $gte: today } };
+  if (view === "archived") return { status: "Archived" };
+  return { $and: [{ $or: [{ status: { $in: ["Closed", "Draft"] } }, { status: "Active", lastDate: { $lt: today } }] }] };
+}
 
 export async function listCareerOpenings(req: Request, res: Response): Promise<void> {
   try {
@@ -10,14 +22,15 @@ export async function listCareerOpenings(req: Request, res: Response): Promise<v
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 6)); // 6 per lot
     const skip = (page - 1) * limit;
 
-    const filter: any = {};
+    let filter: any = {};
     const isAdmin = Boolean((req as any).adminUser); // verified by optionalAuthenticate
 
-    // If not admin, only show active listings whose lastDate has not passed
-    if (!isAdmin && req.query.all !== "true") {
-      const today = new Date().toISOString().slice(0, 10);
-      filter.status = "Active";
-      filter.lastDate = { $gte: today };
+    // Visitors only ever see active roles whose last date has not passed.
+    const view = VIEWS.find((v) => v === req.query.view);
+    if (!isAdmin) {
+      filter = careerViewFilter("active");
+    } else if (view) {
+      filter = careerViewFilter(view);
     } else if (req.query.status) {
       filter.status = req.query.status;
     }
@@ -40,9 +53,22 @@ export async function listCareerOpenings(req: Request, res: Response): Promise<v
       ];
     }
 
-    const [openings, total] = await Promise.all([
+    const open = careerViewFilter("active");
+    const [openings, total, extra] = await Promise.all([
       CareerOpening.find(filter).sort({ order: 1, createdAt: -1 }).skip(skip).limit(limit),
       CareerOpening.countDocuments(filter),
+      isAdmin
+        ? Promise.all(VIEWS.map((v) => CareerOpening.countDocuments(careerViewFilter(v)))).then((n) => ({
+            counts: Object.fromEntries(VIEWS.map((v, i) => [v, n[i]])),
+          }))
+        : // The website's filter lists hold only values that open roles really have.
+          Promise.all([
+            CareerOpening.distinct("location", open),
+            CareerOpening.distinct("department", open),
+            CareerOpening.distinct("experienceBand", open),
+          ]).then(([locations, departments, experienceBands]) => ({
+            filters: { locations, departments, experienceBands },
+          })),
     ]);
 
     res.json({
@@ -54,6 +80,7 @@ export async function listCareerOpenings(req: Request, res: Response): Promise<v
         limit,
         pages: Math.ceil(total / limit) || 1,
       },
+      ...extra,
     });
   } catch (error) {
     console.error("listCareerOpenings error:", error);
@@ -123,7 +150,7 @@ export async function updateCareerOpening(req: Request, res: Response): Promise<
     const updated = await CareerOpening.findOneAndUpdate(
       { $or: [{ openingId: id }, { _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }] },
       { $set: req.body },
-      { returnDocument: 'after' }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!updated) {

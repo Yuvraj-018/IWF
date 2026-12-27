@@ -19,13 +19,13 @@ const BLOCKED_USER_AGENTS = [
  * In-place sanitization that mutates the existing object without reassigning getter properties.
  * Compatible with Express 5's read-only IncomingMessage.prototype.query getters.
  */
-function sanitizeInPlace(obj: any): void {
+function sanitizeInPlace(obj: any, removed?: string[]): void {
   if (!obj || typeof obj !== "object") return;
 
   if (Array.isArray(obj)) {
     for (let i = 0; i < obj.length; i++) {
       if (typeof obj[i] === "object") {
-        sanitizeInPlace(obj[i]);
+        sanitizeInPlace(obj[i], removed);
       }
     }
     return;
@@ -36,11 +36,12 @@ function sanitizeInPlace(obj: any): void {
     if (key.startsWith("$") || key.includes(".")) {
       console.warn(`[SECURITY] Stripped dangerous NoSQL key: "${key}"`);
       delete obj[key];
+      removed?.push(key);
       continue;
     }
     const val = obj[key];
     if (val && typeof val === "object") {
-      sanitizeInPlace(val);
+      sanitizeInPlace(val, removed);
     }
   }
 }
@@ -67,7 +68,10 @@ export function securitySanitizer(req: Request, res: Response, next: NextFunctio
 
     // 2. In-place NoSQL injection sanitization (never re-assigns getters like req.query in Express 5)
     if (req.body && typeof req.body === "object") {
-      sanitizeInPlace(req.body);
+      // Kept on the request, so a save can say that part of it was dropped instead of reporting success.
+      const removed: string[] = [];
+      sanitizeInPlace(req.body, removed);
+      if (removed.length) (req as any).removedKeys = removed;
     }
 
     if (req.query && typeof req.query === "object") {

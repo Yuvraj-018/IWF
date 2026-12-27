@@ -40,7 +40,11 @@ export default function LegalStatusPage() {
   const { statutoryReports: liveReports, org, settings } = useSiteSettings();
   const legalPage = settings.legal_page;
   // Certificate files uploaded in the CMS (Organisation & Documents); no file → no "View" button.
-  const cert = (key: string) => org.certificates?.[key] || "";
+  // Files in private storage open only for staff, so they are not offered here either.
+  const cert = (key: string) => {
+    const url = org.certificates?.[key] || "";
+    return url.startsWith("/api/upload/private") ? "" : url;
+  };
   const [activeModal, setActiveModal] = useState<RoleType | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 

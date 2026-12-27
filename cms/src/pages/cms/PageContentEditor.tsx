@@ -22,6 +22,12 @@ type Content = Record<string, { text?: Record<string, string>; images?: Record<s
 
 const idOf = (i: Pick<Item, "kind" | "scope" | "key">) => `${i.scope}|${i.kind}|${i.key}`;
 const SITE = "site";
+/**
+ * Saved as [original, new] pairs: a sentence or file name contains full stops, and the server drops
+ * object keys that do. Older records kept an object.
+ */
+const pairs = (box: unknown): Array<[string, string]> =>
+  Array.isArray(box) ? (box as Array<[string, string]>) : (Object.entries(box || {}) as Array<[string, string]>);
 /** Same rule as pageScope in the client. */
 const pageScope = (route: string) =>
   route.toLowerCase().replace(/^\/+|\/+$/g, "").replace(/[^a-z0-9]+/g, "_").slice(0, 48) || "home";
@@ -62,8 +68,8 @@ export default function PageContentEditor({
     const out: Record<string, string> = {};
     for (const s of [scope, SITE]) {
       const c = settings[`page_text_${s}`] || {};
-      for (const [k, v] of Object.entries(c.text || {})) out[`${s}|text|${k}`] = String(v);
-      for (const [k, v] of Object.entries(c.images || {})) out[`${s}|image|${k}`] = String(v);
+      for (const [k, v] of pairs(c.text)) out[`${s}|text|${k}`] = String(v);
+      for (const [k, v] of pairs(c.images)) out[`${s}|image|${k}`] = String(v);
     }
     return out;
   }, [settings, scope]);
@@ -157,8 +163,8 @@ export default function PageContentEditor({
       if (!fresh?.success) throw new Error("Could not load the current page. Nothing was saved.");
       for (const s of new Set(changed.map((id) => id.split("|")[0]))) {
         const current = fresh.data?.[`page_text_${s}`] || {};
-        const text: Record<string, string> = { ...(current.text || {}) };
-        const images: Record<string, string> = { ...(current.images || {}) };
+        const text: Record<string, string> = Object.fromEntries(pairs(current.text));
+        const images: Record<string, string> = Object.fromEntries(pairs(current.images));
         for (const id of changed) {
           const [itemScope, kind, ...rest] = id.split("|");
           if (itemScope !== s) continue;
@@ -168,10 +174,13 @@ export default function PageContentEditor({
           if (v && v !== key) box[key] = v;
           else delete box[key];
         }
-        const res = await api.updateSetting(`page_text_${s}`, { text, images });
+        const res = await api.updateSetting(`page_text_${s}`, {
+          text: Object.entries(text),
+          images: Object.entries(images),
+        });
         if (!res?.success) throw new Error(res?.message || "Could not save");
       }
-      toast.success("Saved. The website shows it within a few minutes.");
+      toast.success("Saved. The website shows it within a minute.");
       setValues({});
       onSaved();
     } catch (e: any) {

@@ -1,8 +1,13 @@
 import { Home, ChevronRight } from "lucide-react";
+import { usePageHeading } from "@/hooks/usePageHeading";
 import { MembershipStatusPortal } from "@/components/membership/MembershipStatusPortal";
 
 /** Login and account for members and donors: card, renewal, donations and receipts, own details. */
 export default function MemberAccountPage() {
+  const heading = usePageHeading({
+    title: "My Account",
+    description: "Your membership, donations, receipts and certificates in one place.",
+  });
   return (
     <main className="bg-slate-50 min-h-screen">
       {/* Slim title bar so the sign-in form / account is visible without scrolling */}
@@ -15,8 +20,8 @@ export default function MemberAccountPage() {
             <ChevronRight className="w-3 h-3" />
             <span className="text-brand-orange font-semibold">My Account</span>
           </nav>
-          <h1 className="text-2xl sm:text-3xl font-bold mt-2">My Account</h1>
-          <p className="text-sm text-white/70 mt-1.5">Your membership, donations, receipts and certificates in one place.</p>
+          <h1 className="text-2xl sm:text-3xl font-bold mt-2">{heading.title}</h1>
+          <p className="text-sm text-white/70 mt-1.5">{heading.description}</p>
         </div>
       </div>
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">

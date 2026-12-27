@@ -65,7 +65,7 @@ export default function GetInvolvedPage() {
               Choose How to Join <ArrowRight className="w-4 h-4" />
             </button>
             <a
-              href={docUrl("volunteer-handbook")}
+              href={docUrl("get-involved-handbook")}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-6 py-3 rounded-xl transition text-xs sm:text-sm uppercase tracking-wider"

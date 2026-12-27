@@ -8,6 +8,8 @@ export async function uploadPublicFile(file: File, key: string, title: string): 
   fd.append("category", "reports");
   fd.append("mediaType", file.type.startsWith("image/") ? "photo" : "document");
   fd.append("altText", title);
+  // Shown on the website, so never kept in private storage because of its file name.
+  fd.append("publish", "true");
   fd.append("file", file);
   const res = await api.uploadMedia(fd);
   const url = res?.data?.url;

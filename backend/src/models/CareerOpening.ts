@@ -18,7 +18,8 @@ export interface ICareerOpening extends Document {
   summary: string;
   responsibilities: string[];
   eligibility: string[];
-  status: "Active" | "Closed" | "Draft";
+  /** "Closed" is shown as Deactivated in the CMS. An Active role past its lastDate counts as deactivated too. */
+  status: "Active" | "Closed" | "Draft" | "Archived";
   order: number;
   createdAt: Date;
   updatedAt: Date;
@@ -54,7 +55,7 @@ const CareerOpeningSchema = new Schema<ICareerOpening>(
     eligibility: [{ type: String }],
     status: {
       type: String,
-      enum: ["Active", "Closed", "Draft"],
+      enum: ["Active", "Closed", "Draft", "Archived"],
       default: "Active",
       index: true,
     },

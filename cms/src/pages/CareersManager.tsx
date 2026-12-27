@@ -12,13 +12,39 @@ import {
   Loader2,
   X,
   Save,
+  Archive,
+  ArchiveRestore,
   CheckCircle,
+  PauseCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+
+type View = "active" | "deactivated" | "archived";
+const TABS: Array<{ id: View; label: string; hint: string }> = [
+  { id: "active", label: "Active", hint: "On the website now." },
+  { id: "deactivated", label: "Deactivated", hint: "Not on the website: switched off, or the last date has passed." },
+  { id: "archived", label: "Archived", hint: "Old roles kept for the record. Not on the website." },
+];
+const DEPARTMENTS = [
+  "Programmes", "Healthcare", "Education", "Finance", "Administration", "Operations",
+  "Monitoring & Evaluation", "Communications",
+];
+const EXPERIENCE_BANDS = ["Fresher / Intern", "1–2 Years", "2–5 Years", "5+ Years"];
+const ICONS: Record<string, string> = {
+  programme: "Team", field: "Field work", data: "Data", health: "Health", communication: "Communication", intern: "Internship",
+};
+/** Today's date in India, as "2026-12-27". */
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+const hasExpired = (c: { lastDate?: string }) => Boolean(c.lastDate && c.lastDate < today());
+const showDate = (d?: string) =>
+  d ? new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
 
 export default function CareersManager() {
   const [careers, setCareers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [view, setView] = useState<View>("active");
+  const [counts, setCounts] = useState<Partial<Record<View, number>>>({});
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -43,8 +69,11 @@ export default function CareersManager() {
   const loadCareers = async (p = 1, force = false) => {
     setLoading(true);
     try {
-      const res = await api.listCareers({ page: p, limit: 6, all: true }, { force });
+      let res = await api.listCareers({ page: p, limit: 6, view }, { force });
+      // The last role on this page was moved to another tab: show the page before it.
+      if (res.success && !res.data?.length && p > 1) res = await api.listCareers({ page: p - 1, limit: 6, view }, { force });
       if (res.success && res.data) {
+        setCounts(res.counts || {});
         setCareers(res.data);
         setPage(res.pagination?.page || 1);
         setTotalPages(res.pagination?.pages || 1);
@@ -58,7 +87,31 @@ export default function CareersManager() {
 
   useEffect(() => {
     loadCareers(page);
-  }, [page]);
+  }, [page, view]);
+
+  const openTab = (next: View) => {
+    if (next === view) return;
+    setPage(1);
+    setCareers([]);
+    setView(next);
+  };
+
+  const setStatus = async (item: any, status: "Active" | "Closed" | "Archived", done: string) => {
+    if (status === "Active" && hasExpired(item)) {
+      // It would leave the website again at once, so a new date is needed first.
+      openEditModal({ ...item, status: "Active" });
+      toast.info("The last date has passed. Choose a new one and save to put this role back on the website.");
+      return;
+    }
+    try {
+      const res = await api.updateCareer(item.openingId || item._id, { status });
+      if (!res.success) throw new Error(res.message || "Could not change this role");
+      toast.success(done);
+      loadCareers(page, true);
+    } catch (err: any) {
+      toast.error(err.message || "Could not change this role");
+    }
+  };
 
   const openAddModal = () => {
     setEditingId(null);
@@ -90,7 +143,7 @@ export default function CareersManager() {
       experience: item.experience,
       experienceBand: item.experienceBand,
       lastDate: item.lastDate,
-      reportsTo: item.reportsTo || "Programme Manager",
+      reportsTo: item.reportsTo || "",
       icon: item.icon || "programme",
       summary: item.summary,
       responsibilities: Array.isArray(item.responsibilities) ? item.responsibilities.join("\n") : "",
@@ -109,12 +162,8 @@ export default function CareersManager() {
 
     const payload = {
       ...formData,
-      responsibilities: formData.responsibilities
-        ? formData.responsibilities.split("\n").filter((l) => l.trim())
-        : [],
-      eligibility: formData.eligibility
-        ? formData.eligibility.split("\n").filter((l) => l.trim())
-        : [],
+      responsibilities: lines(formData.responsibilities),
+      eligibility: lines(formData.eligibility),
     };
 
     try {
@@ -197,6 +246,29 @@ export default function CareersManager() {
         </div>
       </div>
 
+      <div>
+        <div role="tablist" aria-label="Job openings" className="flex flex-wrap gap-2">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={view === t.id}
+              onClick={() => openTab(t.id)}
+              className={`px-4 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                view === t.id
+                  ? "bg-[#071527] text-white border-[#071527]"
+                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+              }`}
+            >
+              {t.label}
+              {counts[t.id] !== undefined && ` (${counts[t.id]})`}
+            </button>
+          ))}
+        </div>
+        <p className="text-[11px] text-slate-500 mt-2">{TABS.find((t) => t.id === view)?.hint}</p>
+      </div>
+
       {loading ? (
         <div className="p-16 flex flex-col items-center justify-center text-slate-500 gap-2 bg-white rounded-2xl border border-slate-200">
           <Loader2 className="w-7 h-7 animate-spin text-[#f97316]" />
@@ -204,7 +276,9 @@ export default function CareersManager() {
         </div>
       ) : careers.length === 0 ? (
         <div className="p-16 rounded-2xl bg-white border border-slate-200 text-center text-slate-500 text-xs shadow-xs">
-          No career openings found. Click "Post New Role" to create one.
+          {view === "active"
+            ? 'No role is on the website now. Click "Post New Role" to add one.'
+            : `No ${view} roles.`}
         </div>
       ) : (
         <div className="space-y-4">
@@ -221,12 +295,20 @@ export default function CareersManager() {
                     </span>
                     <span
                       className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
-                        c.status === "Active"
+                        view === "active"
                           ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                           : "bg-slate-100 text-slate-500"
                       }`}
                     >
-                      {c.status}
+                      {view === "active"
+                        ? "Active"
+                        : view === "archived"
+                          ? "Archived"
+                          : c.status === "Active"
+                            ? "Expired"
+                            : c.status === "Draft"
+                              ? "Draft"
+                              : "Deactivated"}
                     </span>
                   </div>
 
@@ -255,10 +337,43 @@ export default function CareersManager() {
 
                 <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
                   <span className="text-[11px] text-slate-400 font-mono">
-                    Last Date: {c.lastDate || "Open until filled"}
+                    Last Date: {showDate(c.lastDate)}
                   </span>
 
                   <div className="flex items-center gap-2">
+                    {view === "active" && (
+                      <button
+                        onClick={() => setStatus(c, "Closed", "Role deactivated. It is off the website within a minute.")}
+                        className="px-2.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                      >
+                        <PauseCircle className="w-3.5 h-3.5" /> Deactivate
+                      </button>
+                    )}
+                    {view === "deactivated" && (
+                      <button
+                        onClick={() => setStatus(c, "Active", "Role activated. It is on the website within a minute.")}
+                        className="px-2.5 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                      >
+                        <CheckCircle className="w-3.5 h-3.5" /> Activate
+                      </button>
+                    )}
+                    {view === "archived" ? (
+                      <button
+                        onClick={() => setStatus(c, "Closed", "Role moved to Deactivated.")}
+                        className="px-2.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                      >
+                        <ArchiveRestore className="w-3.5 h-3.5" /> Restore
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => setStatus(c, "Archived", "Role archived.")}
+                        className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+                        title="Archive"
+                        aria-label="Archive"
+                      >
+                        <Archive className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     <button
                       onClick={() => openEditModal(c)}
                       className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
@@ -343,12 +458,9 @@ export default function CareersManager() {
                       onChange={(e) => setFormData({ ...formData, department: e.target.value })}
                       className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-[#f97316]"
                     >
-                      <option value="Programmes">Programmes</option>
-                      <option value="Healthcare">Healthcare</option>
-                      <option value="Education">Education</option>
-                      <option value="Finance">Finance</option>
-                      <option value="Administration">Administration</option>
-                      <option value="Operations">Operations</option>
+                      {[...new Set([...DEPARTMENTS, formData.department])].map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -394,10 +506,57 @@ export default function CareersManager() {
                     <label className="block text-slate-700 font-bold mb-1">Application Deadline</label>
                     <input
                       type="date"
+                      required
                       value={formData.lastDate}
                       onChange={(e) => setFormData({ ...formData, lastDate: e.target.value })}
                       className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-[#f97316]"
                     />
+                  </div>
+                </div>
+
+                {hasExpired(formData) && formData.status === "Active" && (
+                  <p className="text-[11px] text-amber-700">
+                    This last date has passed, so the role is not on the website. Choose a later date to show it again.
+                  </p>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label htmlFor="job-band" className="block text-slate-700 font-bold mb-1">Experience Level (filter)</label>
+                    <select
+                      id="job-band"
+                      value={formData.experienceBand}
+                      onChange={(e) => setFormData({ ...formData, experienceBand: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-[#f97316]"
+                    >
+                      {EXPERIENCE_BANDS.map((b) => (
+                        <option key={b} value={b}>{b}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="job-reports" className="block text-slate-700 font-bold mb-1">Reports To</label>
+                    <input
+                      id="job-reports"
+                      type="text"
+                      value={formData.reportsTo}
+                      onChange={(e) => setFormData({ ...formData, reportsTo: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-[#f97316]"
+                      placeholder="e.g. Programme Manager"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="job-icon" className="block text-slate-700 font-bold mb-1">Icon</label>
+                    <select
+                      id="job-icon"
+                      value={formData.icon}
+                      onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-[#f97316]"
+                    >
+                      {Object.entries(ICONS).map(([k, label]) => (
+                        <option key={k} value={k}>{label}</option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
@@ -412,6 +571,34 @@ export default function CareersManager() {
                     placeholder="Brief overview of key responsibilities and mission alignment..."
                   />
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="job-responsibilities" className="block text-slate-700 font-bold mb-1">Responsibilities</label>
+                    <textarea
+                      id="job-responsibilities"
+                      rows={6}
+                      value={formData.responsibilities}
+                      onChange={(e) => setFormData({ ...formData, responsibilities: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-[#f97316]"
+                      placeholder={"One point per line, e.g.\nMaintain day-to-day accounts\nPrepare monthly reports"}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="job-eligibility" className="block text-slate-700 font-bold mb-1">Eligibility</label>
+                    <textarea
+                      id="job-eligibility"
+                      rows={6}
+                      value={formData.eligibility}
+                      onChange={(e) => setFormData({ ...formData, eligibility: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 outline-none focus:border-[#f97316]"
+                      placeholder={"One point per line, e.g.\nB.Com or equivalent\nWorking knowledge of Tally"}
+                    />
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Each line becomes one point on the website. A list left empty is not shown.
+                </p>
               </div>
 
               <div className="flex items-center justify-end gap-3 p-5 sm:p-6 pt-3 border-t border-slate-200 shrink-0">

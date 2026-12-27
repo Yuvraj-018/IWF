@@ -294,14 +294,11 @@ export const SITE_PAGES: SitePage[] = [
         title: "Work-area headline figures",
         fields: [
           { key: "educationChildren", label: "Education: children reached" },
-          { key: "educationSchools", label: "Education: schools" },
           { key: "healthPeople", label: "Health: people treated" },
-          { key: "healthCamps", label: "Health: camps" },
           { key: "womenEmpowered", label: "Women empowered" },
-          { key: "selfHelpGroups", label: "Self-help groups" },
           { key: "youthTrained", label: "Youth trained" },
+          { key: "farmersSupported", label: "Farmers supported" },
           { key: "treesPlanted", label: "Trees planted" },
-          { key: "cleanWaterPoints", label: "Clean water points" },
           { key: "reliefFamilies", label: "Relief: families helped" },
         ],
       },
@@ -321,7 +318,7 @@ export const SITE_PAGES: SitePage[] = [
   ),
   {
     id: "get-involved",
-    documents: ["volunteer-handbook"],
+    documents: ["get-involved-handbook"],
     title: "Get Involved",
     route: "/get-involved",
     group: "Get Involved",
@@ -356,7 +353,7 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "membership",
-    documents: ["volunteer-handbook"],
+    documents: ["membership-handbook"],
     title: "Membership",
     route: "/membership",
     group: "Get Involved",
@@ -364,7 +361,7 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "partner",
-    documents: ["foundation-brochure"],
+    documents: ["partner-brochure"],
     title: "Partner With Us",
     route: "/partner",
     group: "Get Involved",
@@ -372,7 +369,7 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "mentor",
-    documents: ["volunteer-handbook"],
+    documents: ["mentor-handbook"],
     title: "Become a Mentor",
     route: "/mentor",
     group: "Get Involved",
@@ -380,7 +377,7 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "sponsor",
-    documents: ["foundation-brochure"],
+    documents: ["sponsor-brochure"],
     title: "Sponsor a Programme",
     route: "/sponsor",
     group: "Get Involved",
@@ -388,6 +385,7 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "donate-and-support",
+    documents: ["support-options-brochure"],
     title: "Donation & Support",
     route: "/donate-and-support",
     group: "Get Involved",
@@ -427,7 +425,6 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     id: "media-hub",
-    documents: ["annual-report-latest", "foundation-brochure", "focus-areas", "programme-education", "programme-healthcare", "programme-skills", "programme-women", "programme-agriculture"],
     title: "Media Hub",
     route: "/media",
     group: "Media",

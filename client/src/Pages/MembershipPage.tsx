@@ -67,7 +67,7 @@ export default function MembershipPage() {
         >
           <HeroActions
             primary={{ label: "Become a Member", target: "membership-form" }}
-            brochure={{ label: "Membership Handbook (PDF)", href: docUrl("volunteer-handbook") }}
+            brochure={{ label: "Membership Handbook (PDF)", href: docUrl("membership-handbook") }}
           />
         </SubpageHeroCarousel>
 

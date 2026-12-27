@@ -214,7 +214,7 @@ export function NotificationTicker() {
   const loopItems = [...items, ...items];
 
   return (
-    <div className="bg-gradient-to-r from-[#0f1b2d] via-[#1c558c] to-[#2b88d8] text-white py-2 overflow-hidden flex items-center relative select-none border-b border-white/10 shadow-sm group">
+    <div data-site-part className="bg-gradient-to-r from-[#0f1b2d] via-[#1c558c] to-[#2b88d8] text-white py-2 overflow-hidden flex items-center relative select-none border-b border-white/10 shadow-sm group">
       <div className="bg-red-600 text-[10px] uppercase px-2 py-0.5 rounded font-black tracking-wider shadow z-10 shrink-0 ml-4 mr-4 animate-pulse">
         NEW
       </div>
@@ -321,7 +321,7 @@ export function Header() {
   };
 
   return (
-    <>
+    <div data-site-part className="contents">
       {/* White Branding Logo Banner (Scrolls away) */}
       <div className="bg-white py-4 border-b border-gray-100 relative z-30">
         <div className="max-w-7xl mx-auto px-4 md:px-6 flex items-center justify-center relative">
@@ -624,7 +624,7 @@ export function Header() {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -656,7 +656,7 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
   ];
 
   return (
-    <footer className="w-full">
+    <footer data-site-part className="w-full">
       {/* 6 Core Values Strip */}
       <div className="bg-[#07162c] text-white border-t border-b border-white/10 py-5 px-4 md:px-8">
         <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 lg:divide-x divide-white/10 gap-3 lg:gap-0">

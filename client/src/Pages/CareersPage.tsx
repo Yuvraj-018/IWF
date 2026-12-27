@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchCareerOpenings } from "@/services/careerService";
+import { fetchCareerOpenings, type ListCareersResponse } from "@/services/careerService";
 import {
   ArrowRight,
   BarChart3,
@@ -128,9 +128,7 @@ function FilterSelect({
   );
 }
 
-const STANDARD_LOCATIONS = ["Darbhanga, Bihar", "Patna, Bihar", "New Delhi", "Lucknow, UP", "Remote"];
-const STANDARD_DEPARTMENTS = ["Programmes", "Healthcare", "Education", "Operations", "Finance & Admin", "Monitoring & Evaluation"];
-const STANDARD_EXPERIENCES = ["Fresher / Intern", "1–2 Years", "2–5 Years", "5+ Years"];
+const EXPERIENCE_ORDER = ["Fresher / Intern", "1–2 Years", "2–5 Years", "5+ Years"];
 
 export default function CareersPage() {
   const { contactDetails, socialLinks } = useSiteSettings();
@@ -149,9 +147,15 @@ export default function CareersPage() {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [applyFor, setApplyFor] = useState<string | undefined>();
 
-  const locations = STANDARD_LOCATIONS;
-  const departments = STANDARD_DEPARTMENTS;
-  const experiences = STANDARD_EXPERIENCES;
+  const [filters, setFilters] = useState<ListCareersResponse["filters"]>();
+  const locations = filters?.locations ?? [];
+  const departments = filters?.departments ?? [];
+  const experiences = EXPERIENCE_ORDER.filter((b) => filters?.experienceBands.includes(b));
+  /** A new filter starts again from the first page. */
+  const choose = (set: (v: string) => void) => (v: string) => {
+    set(v);
+    setPage(1);
+  };
 
   // Fetch dynamic openings from backend with 6-per-lot pagination
   useEffect(() => {
@@ -166,6 +170,7 @@ export default function CareersPage() {
     }).then((res) => {
       if (!cancelled && res.success && res.data) {
         setOpenings(res.data);
+        if (res.filters) setFilters(res.filters);
         setTotalPages(res.pagination?.pages || 1);
         setTotalRoles(res.pagination?.total || 0);
         // Details stay closed until a role is chosen; close them if that role is no longer listed.
@@ -289,19 +294,19 @@ export default function CareersPage() {
               <span className="text-xs sm:text-sm font-semibold text-slate-700">Filter:</span>
               <FilterSelect
                 value={location}
-                onChange={setLocation}
+                onChange={choose(setLocation)}
                 options={locations}
                 allLabel="All Locations"
               />
               <FilterSelect
                 value={department}
-                onChange={setDepartment}
+                onChange={choose(setDepartment)}
                 options={departments}
                 allLabel="All Departments"
               />
               <FilterSelect
                 value={experience}
-                onChange={setExperience}
+                onChange={choose(setExperience)}
                 options={experiences}
                 allLabel="All Experience"
               />
@@ -446,7 +451,7 @@ export default function CareersPage() {
               <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
                 <Search className="w-6 h-6 text-slate-400 mx-auto" />
                 <p className="text-sm text-slate-700 mt-2">
-                  {openings.length
+                  {filtersActive
                     ? "No roles match these filters."
                     : "There are no open positions right now."}
                 </p>
@@ -485,11 +490,16 @@ export default function CareersPage() {
                       {detail.experience}
                     </span>
                   </div>
+                  {detail.summary && (
+                    <p className="mt-3 text-xs sm:text-sm text-slate-700 leading-relaxed">{detail.summary}</p>
+                  )}
                   <div className="grid md:grid-cols-2 gap-5 mt-4">
                     {[
                       ["Responsibilities", detail.responsibilities],
                       ["Eligibility", detail.eligibility],
-                    ].map(([heading, items]) => (
+                    ]
+                      .filter(([, items]) => items?.length)
+                      .map(([heading, items]) => (
                       <div key={heading as string}>
                         <h4 className="text-sm font-semibold text-[#071527]">
                           {heading as string}
@@ -525,7 +535,9 @@ export default function CareersPage() {
                       ["Experience", detail.experience],
                       ["Employment Type", detail.type],
                       ["Last Date to Apply", formatLastDate(detail.lastDate)],
-                    ].map(([k, val]) => (
+                    ]
+                      .filter(([, val]) => val)
+                      .map(([k, val]) => (
                       <div key={k}>
                         <dt className="text-slate-500">{k}</dt>
                         <dd className="font-medium text-[#071527]">{val}</dd>

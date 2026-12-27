@@ -249,7 +249,7 @@ function RootComponent() {
       </div>
 
       {/* Sticky Social Links Sidebar on Right Edge */}
-      {!isStandalone && <div className="floating-social-sidebar fixed right-0 top-[62%] -translate-y-1/2 z-50 hidden sm:flex flex-col shadow-2xl rounded-l-xl overflow-hidden select-none">
+      {!isStandalone && <div data-site-part className="floating-social-sidebar fixed right-0 top-[62%] -translate-y-1/2 z-50 hidden sm:flex flex-col shadow-2xl rounded-l-xl overflow-hidden select-none">
         {[
           { Icon: Facebook, color: "bg-[#1877f2] hover:bg-[#166fe5]", href: socialLinks.facebook || "https://www.facebook.com/islahindia/", name: "Facebook" },
           { Icon: Twitter, color: "bg-[#1da1f2] hover:bg-[#0d95e8]", href: socialLinks.twitter || "https://x.com/islahindia/", name: "Twitter / X" },

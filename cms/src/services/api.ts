@@ -811,12 +811,11 @@ export const api = {
   },
 
   // ── Careers & Job Openings ──
-  async listCareers(params: { page?: number; limit?: number; all?: boolean; status?: string } = {}, options?: CacheOptions) {
+  async listCareers(params: { page?: number; limit?: number; view?: "active" | "deactivated" | "archived" } = {}, options?: CacheOptions) {
     const query = new URLSearchParams();
+    if (params.view) query.set("view", params.view);
     if (params.page) query.set("page", String(params.page));
     if (params.limit) query.set("limit", String(params.limit));
-    if (params.all) query.set("all", "true");
-    if (params.status) query.set("status", params.status);
 
     const q = query.toString() ? `?${query.toString()}` : "";
     const cacheKey = `careers_${q}`;

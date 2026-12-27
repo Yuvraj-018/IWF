@@ -79,7 +79,7 @@ export default function PartnerPage() {
         >
           <HeroActions
             primary={{ label: "Partner With ISLAH", target: "partner-form" }}
-            brochure={{ label: "Partnership Brochure (PDF)", href: docUrl("foundation-brochure") }}
+            brochure={{ label: "Partnership Brochure (PDF)", href: docUrl("partner-brochure") }}
           />
         </SubpageHeroCarousel>
 
@@ -228,7 +228,7 @@ export default function PartnerPage() {
               </p>
             </div>
             <a
-              href={docUrl("foundation-brochure")}
+              href={docUrl("partner-brochure")}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand-orange hover:bg-orange-600 text-white text-xs sm:text-sm font-bold shadow-md shadow-brand-orange/20 transition cursor-pointer shrink-0"

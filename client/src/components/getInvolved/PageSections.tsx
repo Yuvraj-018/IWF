@@ -1,4 +1,3 @@
-import { docUrl } from "@/content/siteDocuments";
 import React from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, FileText, type LucideIcon } from "lucide-react";
@@ -236,16 +235,6 @@ export function FinalCta({
 }
 
 /** Hero action buttons used inside SubpageHeroCarousel. */
-/** Official brochures opened from the Get Involved hero sections. */
-export const BROCHURES = {
-  get getInvolved() {
-    return docUrl("volunteer-handbook");
-  },
-  get organisation() {
-    return docUrl("foundation-brochure");
-  },
-};
-
 export const HERO_PRIMARY_BTN =
   "inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand-orange hover:bg-orange-600 text-white font-semibold text-sm transition-all active:scale-95";
 export const HERO_SECONDARY_BTN =

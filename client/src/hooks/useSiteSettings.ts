@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { fetchSiteSettings, type SiteSettingsData } from "@/services/settingsService";
 import { CONTACT_DETAILS } from "@/content/siteContent";
 import { applyOrgProfile, buildOrg } from "@/components/documents/orgDetails";
-import { applySiteDocuments, DEFAULT_DOCUMENTS, type SiteDocumentKey } from "@/content/siteDocuments";
+import { applySiteDocuments, resolveDocument, type SiteDocumentKey } from "@/content/siteDocuments";
 import { applyImpactFigures } from "@/content/impactFigures";
 
 export const DEFAULT_SOCIAL_LINKS = {
@@ -61,7 +61,7 @@ export function useSiteSettings() {
     /** Legal & contact details (CMS › Organisation & Documents), with built-in values until loaded. */
     org: buildOrg(settings.org_profile, settings.contact_info, settings.contact_offices?.offices),
     /** URL of a downloadable document (CMS › Organisation & Documents). */
-    docUrl: (key: SiteDocumentKey): string => settings.site_documents?.[key]?.url || DEFAULT_DOCUMENTS[key],
+    docUrl: (key: SiteDocumentKey): string => resolveDocument(key, settings.site_documents),
     /** A master impact figure (CMS › Impact Figures), or the fallback when none is saved. */
     figure: (id: string, fallback = ""): string => {
       const v = (settings as { impact_figures?: Record<string, string> }).impact_figures?.[id];
