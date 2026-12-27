@@ -4,6 +4,10 @@ import { escapeRegex } from "../utils/escapeRegex.js";
 import { invalidateCache } from "../middlewares/cache.js";
 import { applicationVisibility } from "../services/accountService.js";
 import { Application } from "../models/Application.js";
+import { applicationFilter, applicationSummary, applicationsCsv, careersOnly, EXPORT_LIMIT } from "../services/applicationReport.js";
+import { logAudit } from "../services/auditService.js";
+import { holds, type RbacRequest } from "../middlewares/rbac.js";
+import { istDay } from "../utils/dateUtils.js";
 import {
   sendInboundApplicationAcknowledgementEmail,
   sendAdminInboundNotificationEmail,
@@ -169,19 +173,7 @@ export async function submitApplication(req: Request, res: Response): Promise<vo
 
 export async function listApplications(req: Request, res: Response): Promise<void> {
   try {
-    const { type, status, archived, search } = req.query;
-    const query: Record<string, any> = {};
-    if (type) query.type = type;
-    if (status) {
-      // "Pending,Under Review" → either status
-      const list = String(status).split(",").map((x) => x.trim()).filter(Boolean);
-      query.status = list.length > 1 ? { $in: list } : list[0];
-    } else if (archived === "true") query.status = "Archived";
-    else if (archived === "false") query.status = { $ne: "Archived" };
-    if (search && String(search).trim()) {
-      const rx = { $regex: escapeRegex(String(search).trim()), $options: "i" };
-      query.$or = [{ fullName: rx }, { email: rx }, { phone: rx }, { applicationId: rx }, { organization: rx }];
-    }
+    const query = applicationFilter(req);
 
     const paging = readPagination(req);
     if (!paging) {
@@ -197,6 +189,40 @@ export async function listApplications(req: Request, res: Response): Promise<voi
     res.json({ success: true, count: applications.length, data: applications, pagination: paginationMeta(paging, total) });
   } catch (error) {
     console.error("listApplications error:", error);
+    res.status(500).json({ success: false, message: "Internal server error" });
+  }
+}
+
+/** Counts by status and position for the chosen filters, with the values the filter lists offer. */
+export async function getApplicationSummary(req: Request, res: Response): Promise<void> {
+  try {
+    res.json({ success: true, data: await applicationSummary(req) });
+  } catch (error) {
+    console.error("getApplicationSummary error:", error);
+    res.status(500).json({ success: false, message: "Internal server error" });
+  }
+}
+
+/** Every application that matches the filters, as a spreadsheet file (opens in Excel). */
+export async function exportApplications(req: RbacRequest, res: Response): Promise<void> {
+  try {
+    const query = applicationFilter(req);
+    const rows = await Application.find(query).sort({ createdAt: -1 }).limit(EXPORT_LIMIT + 1).lean();
+    if (rows.length > EXPORT_LIMIT) {
+      res.status(400).json({
+        success: false,
+        message: `More than ${EXPORT_LIMIT} applications match. Choose a shorter period and download it in parts.`,
+      });
+      return;
+    }
+    const csv = applicationsCsv(rows, { showIdentity: holds(req.adminUser, "membership.application:view_pii") });
+    await logAudit({ req, action: "application.export", resourceType: "application", after: { filters: req.query, rows: rows.length } });
+    const kind = careersOnly(req) ? "career" : String(req.query.type || "all").replace(/[^a-z]/gi, "");
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="applications-${kind}-${istDay(new Date())}.csv"`);
+    res.send(csv);
+  } catch (error) {
+    console.error("exportApplications error:", error);
     res.status(500).json({ success: false, message: "Internal server error" });
   }
 }
@@ -224,8 +250,9 @@ export async function updateApplicationStatus(req: Request, res: Response): Prom
       return;
     }
 
-    const application = await Application.findByIdAndUpdate(
-      id,
+    const application = await Application.findOneAndUpdate(
+      // HR staff can only change job applications.
+      { _id: id, ...(holds((req as RbacRequest).adminUser, "membership.application:review") ? {} : { type: "career" as const }) },
       {
         status,
         ...(status === "Approved" ? { approvedAt: new Date() } : {}),

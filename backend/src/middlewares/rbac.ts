@@ -253,6 +253,19 @@ export async function optionalAuthenticate(req: RbacRequest, _res: Response, nex
   next();
 }
 
+/** Does this signed-in user hold the permission? */
+export function holds(user: AdminUserContext | undefined, permissionKey: string): boolean {
+  return Boolean(user && (user.permissionsSet.has("*") || user.permissionsSet.has(permissionKey)));
+}
+
+/** Passes with any one of the permissions. Without one, it is refused (and logged) like requirePermission. */
+export function requireAnyPermission(...permissionKeys: string[]) {
+  return (req: RbacRequest, res: Response, next: NextFunction): Promise<void> => {
+    const held = permissionKeys.find((k) => holds(req.adminUser, k));
+    return requirePermission(held || permissionKeys[0])(req, res, next);
+  };
+}
+
 /**
  * Middleware factory requiring a specific permission key (e.g. "finance.expense:approve")
  * Honors RBAC_ENFORCEMENT_MODE: "off" | "report" | "enforce"

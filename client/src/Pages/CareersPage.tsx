@@ -527,6 +527,16 @@ export default function CareersPage() {
                   >
                     Apply Now <ArrowRight className="w-4 h-4" />
                   </button>
+                  {detail.advertPdf && (
+                    <a
+                      href={detail.advertPdf}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition"
+                    >
+                      <FileText className="w-4 h-4 text-brand-orange" /> View Advertisement (PDF)
+                    </a>
+                  )}
                   <dl className="mt-4 space-y-2.5 text-xs sm:text-sm">
                     {[
                       ["Department", detail.department],

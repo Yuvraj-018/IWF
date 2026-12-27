@@ -49,6 +49,25 @@ export async function fetchAllPages(
   return { ...first, data, count: data.length };
 }
 
+/** What a list of applications can be narrowed by. Dates are "YYYY-MM-DD", India time. */
+export interface ApplicationFilters {
+  status?: string;
+  search?: string;
+  position?: string;
+  qualification?: string;
+  experience?: string;
+  state?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface ApplicationSummary {
+  total: number;
+  byStatus: Record<string, number>;
+  byPosition: Array<{ position: string; total: number; statuses: Record<string, number> }>;
+  options: { positions: string[]; qualifications: string[]; experiences: string[]; states: string[] };
+}
+
 export const api = {
   // ── Cache Controls ──
   invalidateCache(tag?: string) {
@@ -737,7 +756,7 @@ export const api = {
 
   // ── Inbound Applications (Cached: 3 mins) ──
   async listApplications(
-    typeOrParams?: string | ({ type?: string; status?: string; archived?: boolean; search?: string } & PageQuery),
+    typeOrParams?: string | (ApplicationFilters & { type?: string; archived?: boolean } & PageQuery),
     options?: CacheOptions
   ) {
     const params = typeof typeOrParams === "string" ? { type: typeOrParams } : typeOrParams || {};
@@ -756,6 +775,28 @@ export const api = {
       apiCache.set(cacheKey, data, 3 * 60 * 1000, "applications");
     }
     return data;
+  },
+
+  /** Counts by status and position for the filters, and the values each filter can take. */
+  async getApplicationSummary(params: ApplicationFilters & { type?: string }, options?: CacheOptions): Promise<ApplicationSummary | null> {
+    const q = toQuery({ ...params });
+    const cacheKey = `applications_summary_${q}`;
+    if (!options?.force) {
+      const cached = apiCache.get<ApplicationSummary>(cacheKey);
+      if (cached) return cached;
+    }
+    const res = await fetch(`${API_BASE_URL}/applications/summary${q}`, { headers: getHeaders() });
+    const data = await res.json();
+    if (!res.ok || !data.success) return null;
+    apiCache.set(cacheKey, data.data, 3 * 60 * 1000, "applications");
+    return data.data;
+  },
+
+  /** Every application that matches the filters, as a CSV file. */
+  async exportApplications(params: ApplicationFilters & { type?: string; archived?: boolean }): Promise<Blob> {
+    const res = await fetch(`${API_BASE_URL}/applications/export${toQuery({ ...params })}`, { headers: getHeaders() });
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || "Could not download the applications");
+    return res.blob();
   },
 
   async updateApplicationStatus(id: string, status: string) {
@@ -1007,31 +1048,6 @@ export const api = {
     return data;
   },
 
-  // ── Tax Exemption (80G) Claims / Inbound Donations ──
-  async listTaxExemptions(params: { page?: number; limit?: number; search?: string; taxExemption?: string } = {}, options?: CacheOptions) {
-    const query = new URLSearchParams();
-    if (params.taxExemption && params.taxExemption !== "all") {
-      query.set("taxExemption", params.taxExemption);
-    }
-    if (params.page) query.set("page", String(params.page));
-    if (params.limit) query.set("limit", String(params.limit || 50));
-    if (params.search) query.set("search", params.search);
-
-    const q = `?${query.toString()}`;
-    const cacheKey = `tax_exemptions_${q}`;
-
-    if (!options?.force) {
-      const cached = apiCache.get(cacheKey);
-      if (cached) return cached;
-    }
-
-    const res = await fetch(`${API_BASE_URL}/donations${q}`, { headers: getHeaders() });
-    const data = await res.json();
-    if (res.ok) {
-      apiCache.set(cacheKey, data, 2 * 60 * 1000, "tax_exemptions");
-    }
-    return data;
-  },
 
   // ── Inbound Contact Inquiries ──
   async listContacts(

@@ -54,7 +54,9 @@ export const PERMISSIONS: PermissionDefinition[] = [
   { key: "cms.media:edit", module: "cms", resource: "media", action: "edit", name: "Edit Media", description: "Edit media albums and metadata" },
   { key: "cms.media:delete", module: "cms", resource: "media", action: "delete", name: "Delete Media", description: "Delete media items and albums" },
 
-  { key: "cms.career:view", module: "cms", resource: "career", action: "view", name: "View Careers", description: "View career openings and applications" },
+  { key: "cms.career:view", module: "cms", resource: "career", action: "view", name: "View Careers", description: "View career openings" },
+  { key: "cms.career_application:view", module: "cms", resource: "career_application", action: "view", name: "View Job Applications", description: "View, filter and download the applications received for jobs, with resumes and contact details" },
+  { key: "cms.career_application:review", module: "cms", resource: "career_application", action: "review", name: "Review Job Applications", description: "Change the status of job applications (shortlist, approve, reject)" },
   { key: "cms.career:create", module: "cms", resource: "career", action: "create", name: "Create Career", description: "Create career openings" },
   { key: "cms.career:edit", module: "cms", resource: "career", action: "edit", name: "Edit Career", description: "Edit career openings" },
   { key: "cms.career:delete", module: "cms", resource: "career", action: "delete", name: "Delete Career", description: "Delete career openings" },
@@ -222,7 +224,7 @@ export const PERMISSIONS: PermissionDefinition[] = [
 export const ALL_PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);
 
 /**
- * 13 Seeded System Roles
+ * 14 Seeded System Roles
  * System roles are pre-seeded, editable in permissions, but protected from deletion.
  */
 export const SYSTEM_ROLES: SystemRoleDefinition[] = [
@@ -315,6 +317,17 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
       "cms.contact:view", "cms.contact:edit",
       "cms.media:view", "cms.media:create",
       "comms.broadcast:view", "comms.broadcast:create",
+    ],
+  },
+  {
+    key: "hr_manager",
+    name: "HR / Establishment",
+    description: "Job openings and the applications received for them: post roles, shortlist, download reports. No access to other applications or finance.",
+    permissions: [
+      "cms.dashboard:view",
+      "cms.career:view", "cms.career:create", "cms.career:edit", "cms.career:publish",
+      "cms.career_application:view", "cms.career_application:review",
+      "cms.media:view", "cms.media:create",
     ],
   },
   {

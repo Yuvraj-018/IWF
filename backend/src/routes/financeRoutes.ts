@@ -44,13 +44,14 @@ import {
   getTax80GRegisterReport,
   exportFinancialReport,
 } from "../controllers/reportController.js";
+import { correct80GPan, set80GCertificate } from "../controllers/tax80gController.js";
 import {
   publishSnapshot,
   listSnapshots,
   toggleSnapshotPublish,
   getPublicFinancialSummary,
 } from "../controllers/transparencyController.js";
-import { authenticate, optionalAuthenticate, requirePermission, requireReauth } from "../middlewares/rbac.js";
+import { authenticate, optionalAuthenticate, requireAnyPermission, requirePermission, requireReauth } from "../middlewares/rbac.js";
 import { getTaxonomy } from "../config/financeTaxonomy.js";
 
 export const financeRouter = Router();
@@ -288,9 +289,11 @@ financeRouter.get(
 financeRouter.get(
   "/reports/80g-register",
   authenticate,
-  requirePermission("finance.report:view"),
+  requireAnyPermission("finance.report:view", "finance.donation:view"),
   getTax80GRegisterReport
 );
+financeRouter.post("/80g/certificates", authenticate, requirePermission("finance.receipt:edit"), set80GCertificate);
+financeRouter.patch("/80g/:id/pan", authenticate, requirePermission("finance.receipt:edit"), correct80GPan);
 financeRouter.get(
   "/reports/export",
   authenticate,

@@ -18,6 +18,17 @@ function getHeaders(isFormData = false): HeadersInit {
   return headers;
 }
 
+export interface Register80GFilters {
+  fy?: string;
+  from?: string;
+  to?: string;
+  certificate?: "" | "issued" | "pending";
+  pan?: "" | "valid" | "missing";
+  search?: string;
+  /** Donations whose donor did not ask for 80G. */
+  notAsked?: boolean;
+}
+
 export interface TaxonomyItem {
   code: string;
   name: string;
@@ -958,17 +969,30 @@ export const financeApi = {
     return res.json();
   },
 
-  async getTax80GRegisterReport(params: { fy?: string; from?: string; to?: string } = {}) {
+  async getTax80GRegisterReport(params: Register80GFilters = {}) {
     const searchParams = new URLSearchParams();
-    if (params.fy) searchParams.set("fy", params.fy);
-    if (params.from) searchParams.set("from", params.from);
-    if (params.to) searchParams.set("to", params.to);
+    for (const [key, value] of Object.entries(params)) if (value) searchParams.set(key, String(value));
 
     const res = await fetch(`${API_BASE_URL}/finance/reports/80g-register?${searchParams.toString()}`, {
       headers: getHeaders(),
     });
-    if (!res.ok) throw new Error("Failed to load 80G tax exemption register");
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || "Failed to load 80G tax exemption register");
     return res.json();
+  },
+
+  /** Marks the 80G certificate of these donations as issued, or as pending again. */
+  async set80GCertificate(body: { ids: string[]; issued: boolean; number?: string; issuedOn?: string }): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE_URL}/finance/80g/certificates`, { method: "POST", headers: getHeaders(), body: JSON.stringify(body) });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.message || "Could not save the certificate status");
+    return data;
+  },
+
+  async correct80GPan(id: string, pan: string): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE_URL}/finance/80g/${id}/pan`, { method: "PATCH", headers: getHeaders(), body: JSON.stringify({ pan }) });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.message || "Could not save the PAN");
+    return data;
   },
 
   /**
@@ -981,7 +1005,7 @@ export const financeApi = {
     from?: string;
     to?: string;
     workAreaId?: string;
-  }): Promise<Blob> {
+  } & Register80GFilters): Promise<Blob> {
     const searchParams = new URLSearchParams();
     searchParams.set("reportType", params.reportType);
     searchParams.set("format", params.format);
@@ -989,6 +1013,9 @@ export const financeApi = {
     if (params.from) searchParams.set("from", params.from);
     if (params.to) searchParams.set("to", params.to);
     if (params.workAreaId) searchParams.set("workAreaId", params.workAreaId);
+    for (const key of ["certificate", "pan", "search", "notAsked"] as const) {
+      if (params[key]) searchParams.set(key, String(params[key]));
+    }
 
     const res = await fetch(`${API_BASE_URL}/finance/reports/export?${searchParams.toString()}`, {
       headers: getHeaders(),

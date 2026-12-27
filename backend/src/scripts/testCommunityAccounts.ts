@@ -346,7 +346,7 @@ async function main() {
     let out: any;
     const doc: any = await Application.findOne({ applicationId: id });
     const reply = { json: (b: any) => (out = b), status: () => reply } as any;
-    await updateApplicationStatus({ params: { id: String(doc._id) }, body: { status } } as any, reply);
+    await updateApplicationStatus({ params: { id: String(doc._id) }, body: { status }, adminUser: { permissionsSet: new Set(["*"]) } } as any, reply);
     return out.message;
   };
   const listed = async (name: string) => (await directory()).data.find((p: any) => p.name === name);

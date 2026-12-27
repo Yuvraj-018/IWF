@@ -564,6 +564,14 @@ export default function App() {
             }
           />
           <Route
+            path="/careers/applications"
+            element={
+              <ProtectedRoute anyOf={["cms.career_application:view", "membership.application:view"]} moduleName="Job Applications">
+                <CareersManager section="applications" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/publications"
             element={
               <ProtectedRoute permission="cms.publication:view" moduleName="Publications">

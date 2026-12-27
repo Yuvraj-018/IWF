@@ -4,7 +4,20 @@ import { Role } from "../models/Role.js";
 import { Admin } from "../models/Admin.js";
 import { RbacRequest, invalidateRoleCache } from "../middlewares/rbac.js";
 import { logAudit, getActor } from "../services/auditService.js";
-import { PERMISSIONS, ALL_PERMISSION_KEYS } from "../config/permissions.js";
+import { PERMISSIONS, ALL_PERMISSION_KEYS, SYSTEM_ROLES } from "../config/permissions.js";
+
+/** Adds system roles introduced by an update (such as HR). Existing roles are left exactly as they are. */
+let systemRolesChecked = false;
+async function addMissingSystemRoles(): Promise<void> {
+  if (systemRolesChecked) return;
+  const existing = new Set(await Role.distinct("key"));
+  const missing = SYSTEM_ROLES.filter((r) => !existing.has(r.key));
+  for (const role of missing) {
+    await Role.updateOne({ key: role.key }, { $setOnInsert: { ...role, isSystem: true } }, { upsert: true });
+  }
+  if (missing.length) invalidateRoleCache();
+  systemRolesChecked = true;
+}
 
 /**
  * 1. List All Roles with Active Assignment Counts
@@ -12,6 +25,7 @@ import { PERMISSIONS, ALL_PERMISSION_KEYS } from "../config/permissions.js";
 export async function listRoles(req: RbacRequest, res: Response): Promise<void> {
   try {
     const paging = readPagination(req);
+    await addMissingSystemRoles();
     const [roles, total, counts] = await Promise.all([
       paging
         ? Role.find({}).sort({ isSystem: -1, name: 1 }).skip(paging.skip).limit(paging.limit).lean()

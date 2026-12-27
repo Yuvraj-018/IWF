@@ -24,6 +24,8 @@ export interface CareerOpening {
   summary: string;
   responsibilities: string[];
   eligibility: string[];
+  /** Optional advertisement (PDF) uploaded in the CMS. */
+  advertPdf?: string;
 }
 
 export const CAREER_OPENINGS: CareerOpening[] = [];

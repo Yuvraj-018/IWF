@@ -8,6 +8,7 @@ import { uploadSingleFile } from "@/services/uploadService";
 import { blockNumbersOnKeyDown, sanitizeName } from "@/utils/formValidation";
 import {
   CheckboxRow,
+  CityField,
   Field,
   FileUpload,
   PhoneInput,
@@ -19,6 +20,9 @@ import {
 } from "@/components/forms/formFields";
 import { EMAIL_RE, QUALIFICATIONS, isValidPhone, phoneError } from "@/components/forms/formRules";
 import { GENERAL_APPLICATION } from "@/content/careerOpenings";
+import { INDIAN_STATES } from "@/content/locations";
+
+const OUTSIDE_INDIA = "Outside India";
 
 const EXPERIENCE = [
   "Fresher",
@@ -36,7 +40,8 @@ const EMPTY = {
   email: "",
   qualification: "",
   experience: "",
-  location: "",
+  state: "",
+  city: "",
   position: "",
   declaration: false,
 };
@@ -82,7 +87,8 @@ export function CareerApplicationForm({
     if (!EMAIL_RE.test(v.email.trim())) e.email = "Enter a valid email address.";
     if (!v.qualification) e.qualification = "Select your qualification.";
     if (!v.experience) e.experience = "Select your experience.";
-    if (v.location.trim().length < 2) e.location = "Enter your current location.";
+    if (!v.state) e.state = "Select the state you live in.";
+    if (v.city.trim().length < 2) e.city = "Enter the city or district you live in.";
     if (!resume) e.resume = "Please upload your resume (PDF, DOC or DOCX).";
     if (!v.declaration) e.declaration = "Required";
     return e;
@@ -113,7 +119,8 @@ export function CareerApplicationForm({
         email: v.email.trim(),
         phone: v.phone,
         countryCode: v.countryCode,
-        city: v.location.trim(),
+        city: v.city.trim(),
+        state: v.state,
         message: v.position,
         resumeUrl: file.url,
         turnstileToken: token,
@@ -121,7 +128,7 @@ export function CareerApplicationForm({
           position: v.position,
           qualification: v.qualification,
           experience: v.experience,
-          currentLocation: v.location.trim(),
+          currentLocation: `${v.city.trim()}, ${v.state}`,
           cvFileUrl: file.url,
           cvFileName: resume!.name,
           resume: { name: resume!.name, url: file.url },
@@ -243,14 +250,25 @@ export function CareerApplicationForm({
             hasError={has("experience")}
           />
         </Field>
-        <Field name="location" label="Current Location" required error={errors.location}>
-          <input
-            type="text"
-            value={v.location}
-            maxLength={80}
-            onChange={(e) => set("location", e.target.value)}
-            placeholder="City, State"
-            className={inputClass(has("location"))}
+        <Field name="state" label="Current State" required error={errors.state}>
+          <SelectInput
+            value={v.state}
+            onChange={(x) => {
+              if (x !== v.state) set("city", "");
+              set("state", x);
+            }}
+            options={[...INDIAN_STATES, OUTSIDE_INDIA]}
+            placeholder="Select state / UT"
+            hasError={has("state")}
+          />
+        </Field>
+        <Field name="city" label="Current City / District" required error={errors.city}>
+          <CityField
+            state={v.state}
+            isIndia={v.state !== OUTSIDE_INDIA}
+            value={v.city}
+            onChange={(x) => set("city", x.slice(0, 80))}
+            hasError={has("city")}
           />
         </Field>
         <Field

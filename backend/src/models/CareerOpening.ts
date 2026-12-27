@@ -18,6 +18,8 @@ export interface ICareerOpening extends Document {
   summary: string;
   responsibilities: string[];
   eligibility: string[];
+  /** Optional advertisement (PDF) that visitors can download. */
+  advertPdf?: string;
   /** "Closed" is shown as Deactivated in the CMS. An Active role past its lastDate counts as deactivated too. */
   status: "Active" | "Closed" | "Draft" | "Archived";
   order: number;
@@ -53,6 +55,8 @@ const CareerOpeningSchema = new Schema<ICareerOpening>(
     summary: { type: String, required: true },
     responsibilities: [{ type: String }],
     eligibility: [{ type: String }],
+    // Shown as a link on the website, so only a web address is accepted.
+    advertPdf: { type: String, default: "", match: /^$|^https?:\/\/\S+$|^\/uploads\/\S+$/ },
     status: {
       type: String,
       enum: ["Active", "Closed", "Draft", "Archived"],

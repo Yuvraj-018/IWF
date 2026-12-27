@@ -15,9 +15,15 @@ import {
   Archive,
   ArchiveRestore,
   CheckCircle,
+  FileText,
   PauseCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import FilePickButtons from "../components/common/FilePickButtons";
+import { uploadPublicFile } from "../services/uploadPublicFile";
+import ApplicationsManager from "./ApplicationsManager";
 
 type View = "active" | "deactivated" | "archived";
 const TABS: Array<{ id: View; label: string; hint: string }> = [
@@ -40,7 +46,12 @@ const showDate = (d?: string) =>
   d ? new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—";
 const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
 
-export default function CareersManager() {
+/** Job openings, and the applications received for them (`section="applications"`). */
+export default function CareersManager({ section = "openings" }: { section?: "openings" | "applications" }) {
+  const { can, hasAny } = useAuth();
+  const navigate = useNavigate();
+  const showsApplications = section === "applications";
+  const canSeeApplications = hasAny(["cms.career_application:view", "membership.application:view"]);
   const [careers, setCareers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<View>("active");
@@ -63,6 +74,7 @@ export default function CareersManager() {
     summary: "",
     responsibilities: "",
     eligibility: "",
+    advertPdf: "",
     status: "Active",
   });
 
@@ -86,8 +98,22 @@ export default function CareersManager() {
   };
 
   useEffect(() => {
-    loadCareers(page);
-  }, [page, view]);
+    if (!showsApplications) loadCareers(page);
+  }, [page, view, showsApplications]);
+
+  const uploadAdvert = async (file: File) => {
+    if (file.type !== "application/pdf") {
+      toast.error("Please choose a PDF file.");
+      return;
+    }
+    try {
+      const url = await uploadPublicFile(file, `job-advert-${Date.now()}`, `${formData.title || "Job"} advertisement`);
+      setFormData((f) => ({ ...f, advertPdf: url }));
+      toast.success("PDF attached. Save the role to put it on the website.");
+    } catch (err: any) {
+      toast.error(err.message || "Upload failed");
+    }
+  };
 
   const openTab = (next: View) => {
     if (next === view) return;
@@ -128,6 +154,7 @@ export default function CareersManager() {
       summary: "",
       responsibilities: "",
       eligibility: "",
+      advertPdf: "",
       status: "Active",
     });
     setIsModalOpen(true);
@@ -148,6 +175,7 @@ export default function CareersManager() {
       summary: item.summary,
       responsibilities: Array.isArray(item.responsibilities) ? item.responsibilities.join("\n") : "",
       eligibility: Array.isArray(item.eligibility) ? item.eligibility.join("\n") : "",
+      advertPdf: item.advertPdf || "",
       status: item.status || "Active",
     });
     setIsModalOpen(true);
@@ -220,13 +248,15 @@ export default function CareersManager() {
                 Careers &amp; Job Openings
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Manage positions and openings published on the public careers portal
+                {showsApplications
+                  ? "Applications sent from the website's careers page: review, report and download"
+                  : "Manage positions and openings published on the public careers portal"}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className={`${showsApplications ? "hidden" : "flex"} items-center gap-2.5`}>
           <button
             onClick={() => loadCareers(page, true)}
             disabled={loading}
@@ -246,6 +276,28 @@ export default function CareersManager() {
         </div>
       </div>
 
+      {canSeeApplications && can("cms.career:view") && (
+        <nav aria-label="Careers" className="flex gap-6 border-b border-slate-200">
+          {[
+            { label: "Job Openings", path: "/careers", on: !showsApplications },
+            { label: "Applications Received", path: "/careers/applications", on: showsApplications },
+          ].map((t) => (
+            <button
+              key={t.path}
+              type="button"
+              aria-current={t.on ? "page" : undefined}
+              onClick={() => navigate(t.path)}
+              className={`pb-2.5 -mb-px text-sm font-bold border-b-2 transition cursor-pointer ${
+                t.on ? "border-[#f97316] text-[#071527]" : "border-transparent text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {showsApplications ? <ApplicationsManager careersOnly /> : (<>
       <div>
         <div role="tablist" aria-label="Job openings" className="flex flex-wrap gap-2">
           {TABS.map((t) => (
@@ -418,6 +470,8 @@ export default function CareersManager() {
           )}
         </div>
       )}
+
+      </>)}
 
       {/* ── ADD / EDIT MODAL ── */}
       {isModalOpen && (
@@ -599,6 +653,24 @@ export default function CareersManager() {
                 <p className="text-[11px] text-slate-500">
                   Each line becomes one point on the website. A list left empty is not shown.
                 </p>
+
+                <div>
+                  <span className="block text-slate-700 font-bold mb-1">Advertisement PDF (optional)</span>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {formData.advertPdf && (
+                      <>
+                        <a href={formData.advertPdf} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline">
+                          <FileText className="w-3.5 h-3.5" /> Open attached PDF
+                        </a>
+                        <button type="button" onClick={() => setFormData({ ...formData, advertPdf: "" })} className="text-[11px] font-bold text-rose-700 hover:underline cursor-pointer">
+                          Remove
+                        </button>
+                      </>
+                    )}
+                    <FilePickButtons pdfOnly replace={!!formData.advertPdf} onFile={uploadAdvert} />
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">Up to 4 MB. Visitors can open it from the job details.</p>
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-3 p-5 sm:p-6 pt-3 border-t border-slate-200 shrink-0">

@@ -7,7 +7,25 @@ import {
   generateTax80GRegister,
   generateReportCSV,
   generateReportPDF,
+  type Register80GParams,
 } from "../services/reportService.js";
+import { holds, type RbacRequest } from "../middlewares/rbac.js";
+import { istDayRange } from "../utils/dateUtils.js";
+
+/** Period, certificate status, PAN and search, as chosen on the 80G register. */
+function register80GParams(req: RbacRequest): Register80GParams {
+  const { fy, from, to, certificate, pan, search, notAsked } = req.query;
+  const days = istDayRange(from, to);
+  return {
+    fy: fy ? String(fy) : undefined,
+    ...days,
+    certificate: certificate === "issued" || certificate === "pending" ? certificate : undefined,
+    pan: pan === "missing" || pan === "valid" ? pan : undefined,
+    search: typeof search === "string" ? search : undefined,
+    notAsked: notAsked === "true",
+    maskPan: !holds(req.adminUser, "finance.report:view") && !holds(req.adminUser, "finance.donation:view_pii"),
+  };
+}
 
 /**
  * 1. Income by Source Report
@@ -82,12 +100,7 @@ export async function getBudgetVariance(req: Request, res: Response): Promise<vo
  */
 export async function getTax80GRegisterReport(req: Request, res: Response): Promise<void> {
   try {
-    const { fy, from, to } = req.query;
-    const report = await generateTax80GRegister({
-      fy: fy ? String(fy) : undefined,
-      from: from ? new Date(String(from)) : undefined,
-      to: to ? new Date(String(to)) : undefined,
-    });
+    const report = await generateTax80GRegister(register80GParams(req));
     res.json({ success: true, data: report });
   } catch (error: any) {
     console.error("getTax80GRegisterReport error:", error);
@@ -126,7 +139,7 @@ export async function exportFinancialReport(req: Request, res: Response): Promis
         break;
       case "80g-register":
       default:
-        reportData = await generateTax80GRegister(filter);
+        reportData = await generateTax80GRegister(register80GParams(req));
         break;
     }
 
@@ -148,7 +161,7 @@ export async function exportFinancialReport(req: Request, res: Response): Promis
       "Content-Disposition",
       `attachment; filename="${reportType || "financial-report"}-${Date.now()}.csv"`
     );
-    res.send(csvContent);
+    res.send("\uFEFF" + csvContent); // the mark makes Excel read Hindi names correctly
   } catch (error: any) {
     console.error("exportFinancialReport error:", error);
     res.status(500).json({ success: false, message: "Failed to export report", error: error.message });

@@ -42,6 +42,8 @@ export interface IDonation extends Document {
   taxExemption: boolean;
   pan?: string;
   panFileUrl?: string;
+  /** The 80G certificate (Form 10BE) given to the donor. Absent while it is pending. */
+  certificate80G?: { number?: string; issuedOn: Date; by?: string; at?: Date };
   donorPhotoUrl?: string;
   patientSlug?: string;
   paymentMode: "Online" | "Bank Transfer" | "Cheque" | "Cash";
@@ -107,6 +109,13 @@ const DonationSchema = new Schema<IDonation>(
     taxExemption: { type: Boolean, default: false },
     pan: { type: String },
     panFileUrl: { type: String },
+    certificate80G: {
+      type: new Schema(
+        { number: { type: String }, issuedOn: { type: Date, required: true }, by: { type: String }, at: { type: Date } },
+        { _id: false }
+      ),
+      default: undefined,
+    },
     donorPhotoUrl: { type: String },
     patientSlug: { type: String },
     paymentMode: { type: String, enum: ["Online", "Bank Transfer", "Cheque", "Cash"], default: "Online" },

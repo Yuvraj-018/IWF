@@ -15,7 +15,7 @@ export async function seedRbac(): Promise<{
 }> {
   console.log("🚀 [RBAC SEED] Starting idempotent RBAC seeding and migration...");
 
-  // 1. Seed or update all 13 system roles
+  // 1. Seed or update all system roles
   let seededRoles = 0;
   for (const roleDef of SYSTEM_ROLES) {
     await Role.findOneAndUpdate(

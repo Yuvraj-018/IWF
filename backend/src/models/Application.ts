@@ -55,4 +55,7 @@ const ApplicationSchema = new Schema<IApplication>(
   { timestamps: true }
 );
 
+// CMS lists and reports: by type and status, newest first.
+ApplicationSchema.index({ type: 1, status: 1, createdAt: -1 });
+
 export const Application = mongoose.model<IApplication>("Application", ApplicationSchema);

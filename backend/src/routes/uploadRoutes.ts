@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type NextFunction, type Response } from "express";
 import { uploadMiddleware } from "../middlewares/upload.js";
 import {
   uploadSingleFile,
@@ -7,7 +7,7 @@ import {
   getPrivateFile,
 } from "../controllers/uploadController.js";
 import { uploadRateLimiter } from "../middlewares/rateLimiter.js";
-import { authenticate, requirePermission } from "../middlewares/rbac.js";
+import { authenticate, holds, requirePermission, type RbacRequest } from "../middlewares/rbac.js";
 
 export const uploadRouter = Router();
 
@@ -23,17 +23,26 @@ uploadRouter.post(
   uploadMultipleFiles
 );
 
+/** Private files are for staff who may see applicants' documents. HR staff can open what came with a job application. */
+function mayOpenPrivateFile(req: RbacRequest, res: Response, next: NextFunction) {
+  const fromPath = (req.params as Record<string, unknown>).filePath;
+  const key = (Array.isArray(fromPath) ? fromPath.join("/") : String(fromPath || req.query.key || "")).replace(/^\/?(api\/upload\/private\/)?/, "");
+  const isJobFile = key.startsWith("islah/applications/career/") && !key.includes("..");
+  if (isJobFile && holds(req.adminUser, "cms.career_application:view")) return next();
+  return requirePermission("membership.application:view_pii")(req, res, next);
+}
+
 // View/Download confidential document from islah-private-docs via expiring signed URL (Admin authenticated)
 uploadRouter.get(
   "/private",
   authenticate,
-  requirePermission("membership.application:view_pii"),
+  mayOpenPrivateFile,
   getPrivateFile
 );
 uploadRouter.get(
   "/private/*filePath",
   authenticate,
-  requirePermission("membership.application:view_pii"),
+  mayOpenPrivateFile,
   getPrivateFile
 );
 

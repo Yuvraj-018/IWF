@@ -39,15 +39,15 @@ async function runTestSuite() {
   // -------------------------------------------------------------------------
   console.log("📋 [SUITE 1] Database Seeding & Idempotency");
   const firstSeed = await seedRbac();
-  assert(firstSeed.seededRoles === 13, "First seed correctly synchronizes 13 system roles");
+  assert(firstSeed.seededRoles === SYSTEM_ROLES.length, "First seed correctly synchronizes all system roles");
 
   const roleCountAfterFirst = await Role.countDocuments({ isSystem: true });
-  assert(roleCountAfterFirst === 13, "Exactly 13 system roles exist in Role collection");
+  assert(roleCountAfterFirst === SYSTEM_ROLES.length, "Exactly the system roles exist in Role collection");
 
   const secondSeed = await seedRbac();
-  assert(secondSeed.seededRoles === 13, "Second seed is idempotent and executes cleanly");
+  assert(secondSeed.seededRoles === SYSTEM_ROLES.length, "Second seed is idempotent and executes cleanly");
   const roleCountAfterSecond = await Role.countDocuments({ isSystem: true });
-  assert(roleCountAfterSecond === 13, "Role count remains strictly 13 after re-seeding (no duplicates)");
+  assert(roleCountAfterSecond === SYSTEM_ROLES.length, "Role count stays the same after re-seeding (no duplicates)");
 
   // -------------------------------------------------------------------------
   // TEST SUITE 2: System Role Permissions

@@ -20,10 +20,11 @@ import { Expense } from "../models/Expense.js";
 /** Items waiting for a staff decision, per queue (what the dashboard's Pending Approvals lists). */
 async function countApprovalQueue() {
   const waiting = { $in: ["Pending", "Under Review"] as Array<"Pending" | "Under Review"> };
-  const [membership, volunteers, partners, news, updates, documents, expenses, volunteersOnRecord] = await Promise.all([
+  const [membership, volunteers, partners, careers, news, updates, documents, expenses, volunteersOnRecord] = await Promise.all([
     Member.countDocuments({ status: "Pending" }),
     Application.countDocuments({ type: { $in: ["volunteer", "mentor"] }, status: waiting }),
     Application.countDocuments({ type: { $in: ["partner", "sponsor"] }, status: waiting }),
+    Application.countDocuments({ type: "career", status: waiting }),
     NewsEvent.countDocuments({ status: "submitted" }),
     ProgrammeUpdate.countDocuments({ status: "submitted" }),
     Publication.countDocuments({ approvalStatus: "pending" }),
@@ -32,7 +33,10 @@ async function countApprovalQueue() {
   ]);
   const content = news + updates + documents;
   return {
-    queue: { membership, volunteers, partners, content, expenses, total: membership + volunteers + partners + content + expenses },
+    queue: {
+      membership, volunteers, partners, careers, content, expenses,
+      total: membership + volunteers + partners + careers + content + expenses,
+    },
     volunteersOnRecord,
   };
 }

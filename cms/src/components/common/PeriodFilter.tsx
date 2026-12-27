@@ -52,10 +52,13 @@ export default function PeriodFilter({
   value,
   onChange,
   size = "sm",
+  align = "right",
 }: {
   value: Period;
   onChange: (p: Period) => void;
   size?: "sm" | "md";
+  /** The side of the button the menu lines up with. */
+  align?: "left" | "right";
 }) {
   const [open, setOpen] = useState(false);
   const [from, setFrom] = useState(value.from);
@@ -98,7 +101,7 @@ export default function PeriodFilter({
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1.5 w-60 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-50" role="listbox">
+        <div className={`absolute ${align === "left" ? "left-0" : "right-0"} mt-1.5 w-60 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-50`} role="listbox">
           {periodPresets().map((p) => (
             <button
               key={p.label}

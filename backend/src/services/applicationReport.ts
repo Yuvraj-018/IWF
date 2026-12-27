@@ -1,0 +1,155 @@
+import type { Request } from "express";
+import { Application } from "../models/Application.js";
+import { holds, type RbacRequest } from "../middlewares/rbac.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
+import { istDay, istDayRange } from "../utils/dateUtils.js";
+import { csvFile } from "../utils/csv.js";
+
+/** Largest download in one go; the reply must stay under Vercel's size limit. */
+export const EXPORT_LIMIT = 5000;
+
+const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+
+/** HR staff work with job applications only. Everyone else who may see applications sees every type. */
+export const careersOnly = (req: Request): boolean => !holds((req as RbacRequest).adminUser, "membership.application:view");
+
+/**
+ * The database filter for ?type, status ("Pending,Under Review"), archived, search, position, qualification,
+ * experience, state, from and to. The list, the figures and the download all use it, so they always agree.
+ */
+export function applicationFilter(req: Request, leaveOut: Array<"status"> = []): Record<string, any> {
+  const q = req.query;
+  const and: Record<string, any>[] = [];
+
+  if (careersOnly(req)) and.push({ type: "career" });
+  if (text(q.type)) and.push({ type: text(q.type) });
+
+  if (!leaveOut.includes("status")) {
+    const statuses = text(q.status).split(",").map((s) => s.trim()).filter(Boolean);
+    if (statuses.length) and.push({ status: { $in: statuses } });
+    else if (q.archived === "true") and.push({ status: "Archived" });
+    else if (q.archived === "false") and.push({ status: { $ne: "Archived" } });
+  }
+
+  // A job application's position is also its message, which older ones may have on its own.
+  const position = text(q.position);
+  if (position) and.push({ $or: [{ "formData.position": position }, { "formData.position": null, message: position }] });
+  if (text(q.qualification)) and.push({ "formData.qualification": text(q.qualification) });
+  if (text(q.experience)) and.push({ "formData.experience": text(q.experience) });
+
+  // Before the form asked for the state separately, it was typed into the city box ("Darbhanga, Bihar").
+  const state = text(q.state);
+  if (state) and.push({ $or: [{ state }, { state: { $in: [null, ""] }, city: { $regex: escapeRegex(state), $options: "i" } }] });
+
+  const { from, to } = istDayRange(q.from, q.to);
+  if (from || to) and.push({ createdAt: { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) } });
+
+  const search = text(q.search);
+  if (search) {
+    const rx = { $regex: escapeRegex(search), $options: "i" };
+    and.push({ $or: [{ fullName: rx }, { email: rx }, { phone: rx }, { applicationId: rx }, { organization: rx }] });
+  }
+  return and.length ? { $and: and } : {};
+}
+
+/** Figures for the chosen filters (whatever the status), and the values each filter list can offer. */
+export async function applicationSummary(req: Request) {
+  const type = careersOnly(req) ? "career" : text(req.query.type);
+  const ofType: Record<string, any> = type ? { type } : {};
+  const [groups, positions, messages, qualifications, experiences, states] = await Promise.all([
+    Application.aggregate<{ _id: { position: string | null; status: string }; count: number }>([
+      { $match: applicationFilter(req, ["status"]) },
+      { $group: { _id: { position: { $ifNull: ["$formData.position", "$message"] }, status: "$status" }, count: { $sum: 1 } } },
+    ]),
+    Application.distinct("formData.position", ofType),
+    type === "career" ? Application.distinct("message", { type, "formData.position": null }) : Promise.resolve([]),
+    Application.distinct("formData.qualification", ofType),
+    Application.distinct("formData.experience", ofType),
+    Application.distinct("state", ofType),
+  ]);
+
+  const byStatus: Record<string, number> = {};
+  const byPosition = new Map<string, { position: string; total: number; statuses: Record<string, number> }>();
+  for (const { _id, count } of groups) {
+    byStatus[_id.status] = (byStatus[_id.status] || 0) + count;
+    if (type !== "career") continue;
+    const position = _id.position || "Not given";
+    const row = byPosition.get(position) || { position, total: 0, statuses: {} };
+    row.total += count;
+    row.statuses[_id.status] = (row.statuses[_id.status] || 0) + count;
+    byPosition.set(position, row);
+  }
+
+  const list = (...values: unknown[][]) =>
+    [...new Set(values.flat().filter((v): v is string => typeof v === "string" && v.trim() !== ""))].sort();
+  return {
+    total: Object.values(byStatus).reduce((a, b) => a + b, 0),
+    byStatus,
+    byPosition: [...byPosition.values()].sort((a, b) => b.total - a.total || a.position.localeCompare(b.position)),
+    options: {
+      positions: list(positions, messages),
+      qualifications: list(qualifications),
+      experiences: list(experiences),
+      states: list(states),
+    },
+  };
+}
+
+/** Form answers that have a column of their own, or are files and technical details. */
+const NOT_EXTRA = new Set([
+  "position", "qualification", "experience", "currentLocation", "cvFileUrl", "cvFileName", "resume", "photoUrl",
+  "documents", "reviewNotes", "fullName", "name", "email", "phone", "countryCode", "city", "state",
+  "organization", "organisation", "message", "declaration", "turnstileToken",
+]);
+const IDENTITY = /^(pan|aadhaar|aadhar)(card|no|number)?$/i;
+
+const heading = (key: string) =>
+  key.replace(/[_-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+
+function plain(value: unknown): string {
+  if (Array.isArray(value)) return value.map(plain).filter(Boolean).join("; ");
+  if (value === true) return "Yes";
+  if (value === false) return "No";
+  return value === null || value === undefined || typeof value === "object" ? "" : String(value);
+}
+
+const fileLink = (url: unknown) => (!url ? "" : /^https?:\/\//.test(String(url)) ? String(url) : "On file in the CMS");
+
+/** One row per application and one column per answer, ready for filters and pivot tables in Excel. */
+export function applicationsCsv(rows: any[], { showIdentity }: { showIdentity: boolean }): string {
+  const hasCareers = rows.some((r) => r.type === "career");
+  const extraKeys = new Set<string>();
+  for (const row of rows) {
+    for (const [key, value] of Object.entries(row.formData || {})) {
+      if (NOT_EXTRA.has(key) || (IDENTITY.test(key) && !showIdentity) || !plain(value)) continue;
+      extraKeys.add(key);
+    }
+  }
+  const extras = [...extraKeys];
+  const columns: Array<[string, (r: any) => unknown]> = [
+    ["Application ID", (r) => r.applicationId],
+    ["Type", (r) => heading(String(r.type || ""))],
+    ["Date", (r) => istDay(r.createdAt)],
+    ["Status", (r) => r.status],
+    ...(hasCareers
+      ? ([
+          ["Position", (r) => r.formData?.position || (r.type === "career" ? r.message : "")],
+          ["Qualification", (r) => r.formData?.qualification],
+          ["Experience", (r) => r.formData?.experience],
+        ] as Array<[string, (r: any) => unknown]>)
+      : []),
+    ["Name", (r) => r.fullName],
+    ["Email", (r) => r.email],
+    // Brackets keep Excel from reading +91 as a formula.
+    ["Phone", (r) => `(${r.countryCode || "+91"}) ${r.phone}`],
+    ["City", (r) => r.city],
+    ["State", (r) => r.state],
+    ["Organisation", (r) => r.organization],
+    ["Work areas", (r) => plain([...(r.selectedSectors || []), ...(r.subclassifications || [])])],
+    ["Message", (r) => (r.type === "career" ? "" : r.message)],
+    ["Resume", (r) => fileLink(r.resumeUrl || r.formData?.cvFileUrl || r.formData?.resume?.url)],
+    ["Review notes", (r) => r.formData?.reviewNotes],
+    ...extras.map((key): [string, (r: any) => unknown] => [heading(key), (r) => plain(r.formData?.[key])]),
+  ];
+  return csvFile(columns.map(([title]) => title), rows.map((row) => columns.map(([, value]) => plain(value(row)))));
+}

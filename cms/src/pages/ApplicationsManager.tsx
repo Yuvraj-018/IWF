@@ -22,9 +22,14 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import Pagination from "../components/common/Pagination";
-import type { Pagination as PageMeta } from "../services/api";
+import ApplicationFilterBar from "../components/applications/ApplicationFilters";
+import CareerReport from "../components/applications/CareerReport";
+import Tax80GRegister from "../components/finance/Tax80GRegister";
+import type { ApplicationFilters, ApplicationSummary, Pagination as PageMeta } from "../services/api";
 
 const PAGE_SIZE = 20;
+/** Tabs without the application filters above the list. */
+const OTHER_LISTS = ["tax_exemption", "contact_inquiries", "archived"];
 
 /** What the applicant chose on the form for the community page. It applies once they are approved. */
 const LISTING: Record<string, string> = {
@@ -33,13 +38,21 @@ const LISTING: Record<string, string> = {
   anonymous: "Count without a name",
 };
 
-export default function ApplicationsManager({ initialTab }: { initialTab?: string } = {}) {
-  const { can } = useAuth();
+/**
+ * All applications and enquiries, one tab per kind.
+ * With `careersOnly` it is the "Applications Received" section of the Careers page: job applications with a
+ * report by position, and nothing else.
+ */
+export default function ApplicationsManager({ initialTab, careersOnly }: { initialTab?: string; careersOnly?: boolean } = {}) {
+  const { can, hasAny } = useAuth();
+  const canReview = (type: string) =>
+    can("membership.application:review") || (type === "career" && can("cms.career_application:review"));
+  const [filters, setFilters] = useState<ApplicationFilters>({});
+  const [summary, setSummary] = useState<ApplicationSummary | null>(null);
   const [apps, setApps] = useState<any[]>([]);
-  const [taxRequests, setTaxRequests] = useState<any[]>([]);
   const [contacts, setContacts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTabState] = useState(initialTab || "all");
+  const [activeTab, setActiveTabState] = useState(careersOnly ? "career" : initialTab || "all");
 
   useEffect(() => {
     if (initialTab) {
@@ -59,11 +72,24 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
   // Changing tab starts from page 1 of each list (batched with the tab change: one fetch).
   const setActiveTab = (tab: string) => {
     setActiveTabState(tab);
+    setFilters((f) => (Object.keys(f).length ? {} : f)); // same object when empty, so nothing is fetched twice
     setPage(1);
     setPage2(1);
   };
 
+  const changeFilters = (next: ApplicationFilters) => {
+    setFilters(next);
+    setPage(1);
+  };
+
+  const listType = activeTab === "all" ? undefined : activeTab;
+  const loadSummary = async (force = false) => {
+    if (OTHER_LISTS.includes(activeTab)) return;
+    setSummary(await api.getApplicationSummary({ ...filters, status: undefined, type: listType }, { force }).catch(() => null));
+  };
+
   const loadArchiveCounts = async (force = false) => {
+    if (careersOnly) return;
     try {
       const [a, c] = await Promise.all([
         api.listApplications({ archived: true, limit: 1 }, { force }),
@@ -80,11 +106,8 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
     setLoading(true);
     try {
       if (activeTab === "tax_exemption") {
-        const res = await api.listTaxExemptions({ page, limit: PAGE_SIZE }, { force });
-        if (res.success && res.data) {
-          setTaxRequests(res.data);
-          setMeta(res.pagination || null);
-        }
+        // Tax80GRegister loads its own list.
+        setMeta(null);
       } else if (activeTab === "contact_inquiries") {
         const res = await api.listContacts({ page, limit: PAGE_SIZE, archived: false }, { force });
         if (res.success && res.data) {
@@ -105,12 +128,13 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
           setMeta2(contactsRes.pagination || null);
         }
       } else {
-        const typeFilter = activeTab === "all" ? undefined : activeTab;
-        const appsRes = await api.listApplications({ type: typeFilter, archived: false, page, limit: PAGE_SIZE }, { force });
-        if (appsRes.success && appsRes.data) {
-          setApps(appsRes.data);
-          setMeta(appsRes.pagination || null);
-        }
+        const appsRes = await api.listApplications(
+          { ...filters, type: listType, archived: filters.status ? undefined : false, page, limit: PAGE_SIZE },
+          { force }
+        );
+        if (!appsRes.success) throw new Error(appsRes.message || "Failed to load applications");
+        setApps(appsRes.data || []);
+        setMeta(appsRes.pagination || null);
       }
     } catch (err: any) {
       toast.error(err.message || "Failed to load submissions");
@@ -121,7 +145,11 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
 
   useEffect(() => {
     loadData(false);
-  }, [activeTab, page, page2]);
+  }, [activeTab, page, page2, filters]);
+
+  useEffect(() => {
+    loadSummary();
+  }, [activeTab, filters]);
 
   useEffect(() => {
     loadArchiveCounts(false);
@@ -138,6 +166,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
         }
         setApps(apps.map((a) => (a._id === id ? { ...a, status: newStatus } : a)));
         loadArchiveCounts(true);
+        loadSummary(true);
       } else {
         toast.error(res.message || "Failed to update status");
       }
@@ -188,7 +217,8 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
   };
 
   // Active vs Archived sets
-  const activeApps = apps.filter((item) => item.status !== "Archived");
+  const activeApps = filters.status === "Archived" ? apps : apps.filter((item) => item.status !== "Archived");
+  const filtering = Object.values(filters).some(Boolean);
   const archivedApps = apps.filter((item) => item.status === "Archived");
   const activeContacts = contacts.filter((c) => c.status !== "Archived");
   const archivedContacts = contacts.filter((c) => c.status === "Archived");
@@ -197,7 +227,8 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
     m ? <Pagination page={m.page} pages={m.pages} total={m.total} limit={m.limit} onPageChange={onChange} /> : null;
 
   return (
-    <div className="space-y-6 max-w-6xl">
+    <div className={careersOnly ? "space-y-4" : "space-y-6 max-w-6xl"}>
+      {!careersOnly && (<>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-black text-slate-900">Inbound Applications &amp; Forms Hub</h2>
@@ -219,6 +250,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
             onClick={() => {
               loadData(true);
               loadArchiveCounts(true);
+              loadSummary(true);
             }}
             disabled={loading}
             className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold border border-slate-200 transition cursor-pointer disabled:opacity-50 shadow-2xs"
@@ -242,7 +274,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
           { id: "tax_exemption", label: "Tax Exemption (80G)", icon: Receipt, badgeColor: "text-amber-500" },
           { id: "contact_inquiries", label: "Contact Inquiries", icon: MessageSquare, badgeColor: "text-blue-500" },
           { id: "archived", label: "Archived", icon: Archive, badgeColor: "text-amber-600", count: totalArchivedCount },
-        ].map((t) => {
+        ].filter((t) => t.id !== "tax_exemption" || hasAny(["finance.report:view", "finance.donation:view"])).map((t) => {
           const Icon = (t as any).icon;
           const isActive = activeTab === t.id;
           return (
@@ -271,98 +303,29 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
         })}
       </div>
 
+      </>)}
+
+      {careersOnly && <CareerReport summary={summary} onPick={(pick) => changeFilters({ ...filters, ...pick })} />}
+      {!OTHER_LISTS.includes(activeTab) && (
+        <ApplicationFilterBar
+          key={activeTab}
+          type={listType}
+          value={filters}
+          onChange={changeFilters}
+          summary={summary}
+          withArchived={careersOnly}
+        />
+      )}
+
       {/* Loading state */}
-      {loading ? (
+      {loading && activeTab !== "tax_exemption" ? (
         <div className="p-16 flex flex-col items-center justify-center text-slate-400 gap-2">
           <Loader2 className="w-6 h-6 animate-spin text-orange-500" />
           <p className="text-xs">Fetching inbound submissions...</p>
         </div>
       ) : activeTab === "tax_exemption" ? (
         /* ── TAX EXEMPTION (80G) DONATION CLAIMS ── */
-        taxRequests.length === 0 ? (
-          <div className="p-16 rounded-2xl bg-white border border-slate-200 text-center text-slate-500 text-xs">
-            No 80G tax exemption requests found.
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {taxRequests.map((d) => (
-              <div
-                key={d._id}
-                className="p-5 rounded-2xl bg-white border border-slate-200/90 flex flex-col md:flex-row md:items-center justify-between gap-4 group hover:border-slate-300 transition shadow-xs"
-              >
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1">
-                      <Receipt className="w-3 h-3" />
-                      80G Tax Exemption
-                    </span>
-                    <span className="text-[11px] font-mono text-emerald-600 font-bold">
-                      ₹{Number(d.amount).toLocaleString("en-IN")}
-                    </span>
-                    <span className="text-[11px] font-mono text-slate-500">#{d.receiptNo}</span>
-                    <span className="text-[11px] text-slate-500 flex items-center gap-1">
-                      <Calendar className="w-3 h-3 text-slate-400" />
-                      <span>{new Date(d.createdAt).toLocaleDateString()}</span>
-                    </span>
-                  </div>
-
-                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <span>{d.donorName}</span>
-                    <span className="text-xs text-slate-500 font-normal">({d.donorType || "Individual"})</span>
-                  </h3>
-
-                  <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
-                    <span className="flex items-center gap-1">
-                      <Mail className="w-3.5 h-3.5 text-slate-400" />
-                      <a href={`mailto:${d.email}`} className="hover:text-amber-600">{d.email}</a>
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Phone className="w-3.5 h-3.5 text-slate-500" />
-                      <span>{d.countryCode || "+91"} {d.phone}</span>
-                    </span>
-                    {d.city && <span>📍 {d.city}, {d.state || ""}</span>}
-                  </div>
-
-                  {/* PAN Details */}
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <div className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-xs font-mono text-amber-800 flex items-center gap-1.5">
-                      <CreditCard className="w-3.5 h-3.5 text-amber-600" />
-                      <span>PAN: {d.pan || "Not Provided"}</span>
-                    </div>
-
-                    {d.panFileUrl && (
-                      <a
-                        href={getDocDownloadUrl(d.panFileUrl, true)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-[#ea580c] text-xs font-bold transition border border-orange-200"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>View / Download PAN Card (Secure)</span>
-                      </a>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex md:flex-col items-center md:items-end justify-between gap-2 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-slate-200">
-                  <span
-                    className={`px-3 py-1 rounded-xl text-xs font-bold ${
-                      d.paymentStatus === "Success"
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                        : d.paymentStatus === "Failed"
-                        ? "bg-rose-50 text-rose-700 border border-rose-200"
-                        : "bg-slate-100 text-slate-700"
-                    }`}
-                  >
-                    Payment: {d.paymentStatus}
-                  </span>
-                  <span className="text-[11px] text-slate-500">{d.financialType}</span>
-                </div>
-              </div>
-            ))}
-            {pager(meta, setPage)}
-          </div>
-        )
+        <Tax80GRegister />
       ) : activeTab === "contact_inquiries" ? (
         /* ── INBOUND CONTACT INQUIRIES (ACTIVE ONLY) ── */
         activeContacts.length === 0 ? (
@@ -477,7 +440,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
                     <span className="text-[11px] font-mono text-slate-500">{item.applicationId || item._id}</span>
                     <span className="text-[11px] text-slate-500 flex items-center gap-1">
                       <Calendar className="w-3 h-3 text-slate-500" />
-                      <span>{new Date(item.createdAt).toLocaleDateString()}</span>
+                      <span>{new Date(item.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</span>
                     </span>
                   </div>
 
@@ -492,7 +455,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
                       <Phone className="w-3.5 h-3.5 text-slate-400" />
                       <span>{item.countryCode || "+91"} {item.phone}</span>
                     </span>
-                    {item.city && <span>📍 {item.city}, {item.state || ""}</span>}
+                    {item.city && <span>📍 {[item.city, item.state].filter(Boolean).join(", ")}</span>}
                     {item.organization && <span>🏢 {item.organization}</span>}
                     {LISTING[item.formData?.recognition] && <span>👁 {LISTING[item.formData.recognition]}</span>}
                   </div>
@@ -551,7 +514,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
 
                 {/* Restore / Status Actions */}
                 <div className="flex md:flex-col items-center md:items-end justify-between gap-2 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-slate-200">
-                  {can("membership.application:review") ? (
+                  {canReview(item.type) ? (
                     <>
                       <button
                         onClick={() => handleApplicationStatus(item._id, "Pending")}
@@ -662,11 +625,13 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
               )}
             </div>
             <p className="text-sm font-bold text-slate-900">
-              {archivedAppsTotal > 0
+              {filtering
+                ? "No applications match these filters."
+                : archivedAppsTotal > 0
                 ? "No active pending applications in this category"
                 : "No applications found in this category."}
             </p>
-            {archivedAppsTotal > 0 && (
+            {archivedAppsTotal > 0 && !filtering && (
               <>
                 <p className="text-xs text-slate-500 max-w-sm mx-auto">
                   {archivedAppsTotal} submission{archivedAppsTotal > 1 ? "s have" : " has"} been archived and moved out of this active queue.
@@ -696,7 +661,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
                     <span className="text-[11px] font-mono text-slate-500">{item.applicationId || item._id}</span>
                     <span className="text-[11px] text-slate-500 flex items-center gap-1">
                       <Calendar className="w-3 h-3 text-slate-400" />
-                      <span>{new Date(item.createdAt).toLocaleDateString()}</span>
+                      <span>{new Date(item.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</span>
                     </span>
                   </div>
 
@@ -711,12 +676,27 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
                       <Phone className="w-3.5 h-3.5 text-slate-400" />
                       <span>{item.countryCode || "+91"} {item.phone}</span>
                     </span>
-                    {item.city && <span>📍 {item.city}, {item.state || ""}</span>}
+                    {item.city && <span>📍 {[item.city, item.state].filter(Boolean).join(", ")}</span>}
                     {item.organization && <span>🏢 {item.organization}</span>}
                     {LISTING[item.formData?.recognition] && <span>👁 {LISTING[item.formData.recognition]}</span>}
                   </div>
 
-                  {item.message && (
+                  {item.type === "career" ? (
+                    <dl className="flex flex-wrap gap-x-5 gap-y-1 text-xs">
+                      {[
+                        ["Applied for", item.formData?.position || item.message],
+                        ["Qualification", item.formData?.qualification],
+                        ["Experience", item.formData?.experience],
+                      ]
+                        .filter(([, v]) => v)
+                        .map(([k, v]) => (
+                          <div key={k} className="flex gap-1.5">
+                            <dt className="text-slate-500">{k}:</dt>
+                            <dd className="font-semibold text-slate-800">{v}</dd>
+                          </div>
+                        ))}
+                    </dl>
+                  ) : item.message && (
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 mt-2 text-xs text-slate-700">
                       <span className="text-slate-500 font-semibold mr-1.5">Note:</span>
                       <span className="italic">"{item.message}"</span>
@@ -770,7 +750,7 @@ export default function ApplicationsManager({ initialTab }: { initialTab?: strin
 
                 {/* Status Action */}
                 <div className="flex md:flex-col items-center md:items-end justify-between gap-2 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-slate-200">
-                  {can("membership.application:review") ? (
+                  {canReview(item.type) ? (
                     <select
                       value={item.status || "Pending"}
                       onChange={(e) => handleApplicationStatus(item._id, e.target.value)}

@@ -3,11 +3,13 @@ import {
   submitApplication,
   listApplications,
   updateApplicationStatus,
+  getApplicationSummary,
+  exportApplications,
 } from "../controllers/applicationController.js";
 import { formSubmissionLimiter } from "../middlewares/rateLimiter.js";
 import { honeypotCheck } from "../middlewares/honeypot.js";
 import { createTurnstileMiddleware } from "../middlewares/turnstile.js";
-import { authenticate, requirePermission } from "../middlewares/rbac.js";
+import { authenticate, requireAnyPermission } from "../middlewares/rbac.js";
 
 export const applicationRouter = Router();
 
@@ -20,17 +22,15 @@ applicationRouter.post(
   submitApplication
 );
 
-// Protected Admin Application Operations
-applicationRouter.get(
-  "/",
-  authenticate,
-  requirePermission("membership.application:view"),
-  listApplications
-);
+// Protected Admin Application Operations. HR staff ("cms.career_application") get job applications only.
+const mayView = requireAnyPermission("membership.application:view", "cms.career_application:view");
+applicationRouter.get("/", authenticate, mayView, listApplications);
+applicationRouter.get("/summary", authenticate, mayView, getApplicationSummary);
+applicationRouter.get("/export", authenticate, mayView, exportApplications);
 
 applicationRouter.patch(
   "/:id/status",
   authenticate,
-  requirePermission("membership.application:review"),
+  requireAnyPermission("membership.application:review", "cms.career_application:review"),
   updateApplicationStatus
 );

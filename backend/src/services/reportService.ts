@@ -8,6 +8,8 @@ import { WorkArea } from "../models/WorkArea.js";
 import { Refund } from "../models/Refund.js";
 import { isValidPan } from "../utils/pan.js";
 import { getOrgProfile } from "./orgProfile.js";
+import { csvCell } from "../utils/csv.js";
+import { istDay } from "../utils/dateUtils.js";
 
 export interface ReportFilterParams {
   fy?: string;
@@ -15,6 +17,24 @@ export interface ReportFilterParams {
   to?: Date;
   workAreaId?: string;
 }
+
+export interface Register80GParams extends ReportFilterParams {
+  /** Certificate given to the donor or not. Leave out for both. */
+  certificate?: "issued" | "pending";
+  /** "missing": only donations without a valid PAN. */
+  pan?: "missing" | "valid";
+  search?: string;
+  /** Donations whose donor did not ask for 80G, so that a PAN sent later can be added. */
+  notAsked?: boolean;
+  /** Hide most of each PAN, for staff who may see donations but not donor details. */
+  maskPan?: boolean;
+}
+
+/** Donations that count for 80G: money received and kept, and approved when entered by hand. */
+export const RECEIVED_DONATION: Record<string, any> = {
+  paymentStatus: { $in: ["Success", "Partially Refunded"] },
+  approvalStatus: { $nin: ["submitted", "rejected"] },
+};
 
 export const WORK_AREA_NAMES: Record<string, string> = {
   EDU: "Education & Learning",
@@ -283,13 +303,12 @@ function financialYearRange(fy: string): { from: Date; to: Date } | null {
  * Donations for which a tax receipt was asked and the money was received and kept: unfinished, unapproved
  * and fully refunded ones are left out, partly refunded ones count with what is left. A donation without a
  * valid PAN is listed but not added up, because it cannot be reported for 80G.
+ *
+ * The counts (issued, pending, PAN missing) cover the whole period; the rows and the eligible total follow
+ * the certificate, PAN and search filters.
  */
-export async function generateTax80GRegister(params: ReportFilterParams) {
-  const query: any = {
-    taxExemption: true,
-    paymentStatus: { $in: ["Success", "Partially Refunded"] },
-    approvalStatus: { $nin: ["submitted", "rejected"] },
-  };
+export async function generateTax80GRegister(params: Register80GParams) {
+  const query: any = { ...RECEIVED_DONATION, taxExemption: params.notAsked ? { $ne: true } : true };
 
   const range = params.from || params.to ? { from: params.from, to: params.to } : params.fy ? financialYearRange(params.fy) : null;
   if (range) {
@@ -299,7 +318,7 @@ export async function generateTax80GRegister(params: ReportFilterParams) {
   }
 
   const org = await getOrgProfile();
-  const donations = await Donation.find(query).sort({ createdAt: -1 });
+  const donations = await Donation.find(query).sort({ createdAt: -1 }).lean();
   const partly = donations.filter((d) => d.paymentStatus === "Partially Refunded").map((d) => d._id);
   const refunded = new Map<string, number>();
   if (partly.length) {
@@ -308,28 +327,46 @@ export async function generateTax80GRegister(params: ReportFilterParams) {
     }
   }
 
-  let totalEligiblePaise = 0;
-  let missingPanCount = 0;
-
-  const records = donations.map((d) => {
+  const all = donations.map((d) => {
     const paise = (d.amountPaise || Math.round((d.amount || 0) * 100)) - (refunded.get(String(d._id)) || 0);
     const hasPan = isValidPan(d.pan);
-    if (hasPan) totalEligiblePaise += paise;
-    else missingPanCount++;
+    const typedPan = String(d.pan || "").trim().toUpperCase();
+    const shownPan = params.maskPan && typedPan ? `${typedPan.slice(0, 2)}******${typedPan.slice(-2)}` : typedPan;
+    const cert = d.certificate80G;
 
     return {
+      id: String(d._id),
       receiptNo: d.receiptNo,
       date: d.receivedDate || d.createdAt,
       donorName: d.donorName,
-      pan: hasPan ? d.pan!.trim().toUpperCase() : "PAN missing",
+      email: d.email,
+      phone: [d.countryCode, d.phone].filter(Boolean).join(" "),
+      pan: hasPan ? shownPan : typedPan ? `${shownPan} (not valid)` : "PAN missing",
+      panValid: hasPan,
       donorType: d.donorType || "Individual",
       amountRupees: paise / 100,
       financialType: d.financialType,
       paymentMode: d.paymentMode,
       paymentStatus: d.paymentStatus,
       address: [d.address, d.city, d.state, d.pincode].filter(Boolean).join(", ") || "India",
+      certificateStatus: cert?.issuedOn ? ("Issued" as const) : ("Pending" as const),
+      certificateNumber: cert?.number || "",
+      certificateDate: cert?.issuedOn ? istDay(cert.issuedOn) : "",
+      certificateBy: cert?.by || "",
     };
   });
+
+  const needle = (params.search || "").trim().toLowerCase();
+  const records = all.filter(
+    (r) =>
+      (!params.certificate || (params.certificate === "issued") === (r.certificateStatus === "Issued")) &&
+      (!params.pan || (params.pan === "valid") === r.panValid) &&
+      (!needle || [r.donorName, r.receiptNo, r.email, r.phone, r.pan, r.certificateNumber].some((v) => String(v).toLowerCase().includes(needle)))
+  );
+  const eligible = records.filter((r) => r.panValid);
+  const issued = all.filter((r) => r.certificateStatus === "Issued");
+  const pending = all.filter((r) => r.certificateStatus === "Pending");
+  const rupees = (rows: typeof all) => Math.round(rows.reduce((sum, r) => sum + r.amountRupees * 100, 0)) / 100;
 
   return {
     reportType: "Statutory 80G Tax Exemption Register",
@@ -339,18 +376,22 @@ export async function generateTax80GRegister(params: ReportFilterParams) {
       pan: org.pan,
       reg80G: org.approval80G,
     },
-    totalEligibleDonationsCount: donations.length - missingPanCount,
-    totalEligibleAmountRupees: totalEligiblePaise / 100,
-    missingPanCount,
+    period: range ? { from: range.from ? istDay(range.from) : "", to: range.to ? istDay(range.to) : "" } : undefined,
+    filters: { certificate: params.certificate, pan: params.pan },
+    totalEligibleDonationsCount: eligible.length,
+    totalEligibleAmountRupees: rupees(eligible),
+    missingPanCount: records.length - eligible.length,
+    summary: {
+      total: all.length,
+      totalRupees: rupees(all),
+      issued: issued.length,
+      issuedRupees: rupees(issued),
+      pending: pending.length,
+      pendingRupees: rupees(pending),
+      missingPan: all.filter((r) => !r.panValid).length,
+    },
     records,
   };
-}
-
-/** One CSV cell: quotes inside are kept, and a text starting with = + - @ is not run as a formula by Excel. */
-function csvCell(value: unknown): string {
-  if (typeof value === "number") return String(value);
-  const text = String(value ?? "").replace(/"/g, '""');
-  return `"${/^[=+\-@\t]/.test(text) ? `'${text}` : text}"`;
 }
 
 /**
@@ -359,12 +400,14 @@ function csvCell(value: unknown): string {
 export function generateReportCSV(reportData: any): string {
   if (reportData.records) {
     // 80G Register
-    const header = "Receipt No,Date,Donor Name,PAN,Donor Type,Amount (INR),Cause,Payment Mode,Status,Address\n";
+    const header =
+      "Receipt No,Date,Donor Name,PAN,Donor Type,Amount (INR),Cause,Payment Mode,Status,Address,Email,Phone," +
+      "80G Certificate,Certificate No,Certificate Date,Section,80G Registration No\n";
     const rows = reportData.records
       .map((r: any) =>
         [
           r.receiptNo,
-          new Date(r.date).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }),
+          istDay(r.date),
           r.donorName,
           r.pan,
           r.donorType,
@@ -373,6 +416,13 @@ export function generateReportCSV(reportData: any): string {
           r.paymentMode,
           r.paymentStatus,
           r.address,
+          r.email,
+          r.phone ? `(${r.phone})` : "", // brackets keep Excel from reading +91 as a formula
+          r.certificateStatus,
+          r.certificateNumber,
+          r.certificateDate,
+          "80G",
+          reportData.institution?.reg80G,
         ]
           .map(csvCell)
           .join(",")
@@ -432,11 +482,12 @@ function pdfTable(report: any): { rows: any[]; columns: PdfColumn[] } {
       rows: report.records,
       columns: [
         { title: "No.", width: 30, value: (_r, i) => String(i + 1) },
-        { title: "Receipt No.", width: 95, value: (r) => r.receiptNo },
-        { title: "Date", width: 60, value: (r) => indianDate(r.date) },
-        { title: "Donor", width: 165, value: (r) => r.donorName },
-        { title: "PAN", width: 80, value: (r) => r.pan },
-        { title: "Amount", width: 85, right: true, value: (r) => money(r.amountRupees) },
+        { title: "Receipt No.", width: 92, value: (r) => r.receiptNo },
+        { title: "Date", width: 58, value: (r) => indianDate(r.date) },
+        { title: "Donor", width: 120, value: (r) => r.donorName },
+        { title: "PAN", width: 75, value: (r) => r.pan },
+        { title: "Amount", width: 75, right: true, value: (r) => money(r.amountRupees) },
+        { title: "Certificate", width: 65, value: (r) => r.certificateStatus },
       ],
     };
   }
@@ -521,7 +572,12 @@ export async function generateReportPDF(reportData: any): Promise<Buffer> {
 
       doc.font("Helvetica-Bold").fillColor("#0f172a").fontSize(14).text(reportData.reportType, left, 118);
       doc.font("Helvetica").fillColor("#64748b").fontSize(9).text(
-        [reportData.fy ? `Financial year ${reportData.fy}` : "", `Printed on ${indianDate(new Date())}`].filter(Boolean).join("   |   "),
+        [
+          reportData.fy ? `Financial year ${reportData.fy}` : "",
+          !reportData.fy && reportData.period?.from ? `${indianDate(reportData.period.from)} to ${indianDate(reportData.period.to || new Date())}` : "",
+          reportData.filters?.certificate ? `Certificates ${reportData.filters.certificate}` : "",
+          `Printed on ${indianDate(new Date())}`,
+        ].filter(Boolean).join("   |   "),
         left,
         137
       );

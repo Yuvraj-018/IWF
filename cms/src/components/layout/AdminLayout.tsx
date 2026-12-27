@@ -46,6 +46,15 @@ interface AdminLayoutProps {
   children: ReactNode;
 }
 
+/** Where each kind of application is reviewed. */
+const APPLICATION_PAGES: Record<string, string> = {
+  career: "/careers/applications",
+  volunteer: "/volunteers/applications",
+  mentor: "/volunteers/mentor-applications",
+  partner: "/partners/enquiries",
+  sponsor: "/partners/sponsors-enquiries",
+};
+
 export default function AdminLayout({ children }: AdminLayoutProps) {
   const { user, logout, can } = useAuth();
   const location = useLocation();
@@ -102,8 +111,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       if (document.visibilityState === "hidden") return;
       try {
         const [appsRes, contactsRes, accessRes] = await Promise.all([
-          api.listApplications({ status: "Pending,Under Review", page: 1, limit: 40 }, { force: true }),
-          api.listContacts({ page: 1, limit: 10, archived: false }, { force: true }),
+          // Only what this person may see: a refused request is written to the activity log each time.
+          can("membership.application:view") || can("cms.career_application:view")
+            ? api.listApplications({ status: "Pending,Under Review", page: 1, limit: 40 }, { force: true })
+            : null,
+          can("cms.contact:view") ? api.listContacts({ page: 1, limit: 10, archived: false }, { force: true }) : null,
           api.listAccessRequests({ status: "pending", page: 1, limit: 1 }).catch(() => null),
         ]);
 
@@ -310,6 +322,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         { group: "Content Libraries", label: "Patient Appeals", path: "/patients", permission: "cms.patient:view" },
         { group: "Content Libraries", label: "Leadership Profiles", path: "/leadership", permission: "cms.settings:view" },
         { group: "Content Libraries", label: "Careers", path: "/careers", permission: "cms.career:view" },
+        { group: "Content Libraries", label: "Job Applications", path: "/careers/applications", permission: "cms.career_application:view", orPermission: "membership.application:view" },
         { group: "Content Libraries", label: "ISLAH Community Display", path: "/members", permission: "community.directory:view" },
         { group: "Content Libraries", label: "Website Enquiries", path: "/applications", permission: "cms.contact:view" },
         // Shown on every page.
@@ -433,7 +446,9 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const navSections = rawNavSections
     .map((sec) => ({
       ...sec,
-      subItems: sec.subItems.filter((sub) => can(sub.permission)),
+      subItems: sec.subItems.filter(
+        (sub: { permission: string; orPermission?: string }) => can(sub.permission) || (sub.orPermission ? can(sub.orPermission) : false)
+      ),
     }))
     .filter((sec) => sec.subItems.length > 0);
 
@@ -777,7 +792,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                         return (
                           <Link
                             key={item._id}
-                            to="/membership/applications"
+                            to={APPLICATION_PAGES[item.type] || "/applications"}
                             onClick={() => handleNotificationClick(item._id)}
                             style={{ backgroundColor: isRead ? "#ffffff" : "#fffaf5" }}
                             className="p-3.5 hover:bg-slate-50 transition flex items-start gap-3 block text-left"
@@ -809,7 +824,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
                   <div className="p-2.5 bg-slate-50 border-t border-slate-100 text-center">
                     <Link
-                      to="/membership/applications"
+                      to={can("membership.application:view") ? "/applications" : "/careers/applications"}
                       onClick={() => setNotificationsOpen(false)}
                       className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] transition block py-1"
                     >

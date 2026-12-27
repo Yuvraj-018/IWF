@@ -68,7 +68,8 @@ export default function DashboardOverview() {
       try {
         const [stats, fin, inits] = await Promise.all([
           api.getDashboardStats({ force: true, from: period.from, to: period.to }),
-          financeApi.getFinancialDashboardOverview({ from: period.from, to: period.to, interval: period.interval }),
+          // Staff without finance access still get everything else on this page.
+          financeApi.getFinancialDashboardOverview({ from: period.from, to: period.to, interval: period.interval }).catch(() => null),
           api.listInitiatives().catch(() => null),
         ]);
         if (!alive) return;
@@ -112,9 +113,9 @@ export default function DashboardOverview() {
 
   // Items waiting for a staff decision, counted by the backend per queue.
   const queue = {
-    membership: 0, volunteers: 0, partners: 0, content: 0, expenses: 0, total: 0,
+    membership: 0, volunteers: 0, partners: 0, careers: 0, content: 0, expenses: 0, total: 0,
     ...(dbStats?.approvalQueue || {}),
-  } as Record<"membership" | "volunteers" | "partners" | "content" | "expenses" | "total", number>;
+  } as Record<"membership" | "volunteers" | "partners" | "careers" | "content" | "expenses" | "total", number>;
   const net = Number(financeData?.monthlyFinancialSummary?.netBalance ?? 0);
 
   // 1. Donations and expenses per day / week / month of the selected period
@@ -546,7 +547,7 @@ export default function DashboardOverview() {
 
           <div className="space-y-2.5 my-2">
             {/* Item 1: Membership Applications */}
-            <Link to="/membership/applications" className="flex items-center justify-between p-2 rounded-md hover:bg-slate-50 transition">
+            <Link to="/membership" className="flex items-center justify-between p-2 rounded-md hover:bg-slate-50 transition">
               <div className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center">
                   <Users className="w-3.5 h-3.5" />
@@ -581,6 +582,19 @@ export default function DashboardOverview() {
               </div>
               <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center shadow-2xs ${queue.partners ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-400"}`}>
                 {queue.partners}
+              </span>
+            </Link>
+
+            {/* Job applications from the Careers page */}
+            <Link to="/careers/applications" className="flex items-center justify-between p-2 rounded-md hover:bg-slate-50 transition">
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <FileCheck2 className="w-3.5 h-3.5" />
+                </div>
+                <span className="text-xs font-semibold text-slate-700">Career Applications</span>
+              </div>
+              <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center shadow-2xs ${queue.careers ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-400"}`}>
+                {queue.careers}
               </span>
             </Link>
 

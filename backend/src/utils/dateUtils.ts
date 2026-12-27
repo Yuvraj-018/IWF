@@ -25,6 +25,18 @@ export function istDay(date: Date): string {
   return new Date(new Date(date).getTime() + IST_OFFSET_MS).toISOString().split("T")[0];
 }
 
+/**
+ * First and last moment, in India, of the days "2026-04-01" to "2026-04-30".
+ * Either side may be missing. Anything that is not such a date is ignored.
+ */
+export function istDayRange(from: unknown, to: unknown): { from?: Date; to?: Date } {
+  const at = (day: unknown, time: string) => {
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(day ?? "")) ? new Date(`${day}T${time}+05:30`) : null;
+    return date && !Number.isNaN(date.getTime()) ? date : undefined;
+  };
+  return { from: at(from, "00:00:00"), to: at(to, "23:59:59.999") };
+}
+
 /** 23:59:59.999 IST on the last day of `month` (0–11; may overflow into other years). */
 export function endOfIstMonth(year: number, month: number): Date {
   // Date.UTC(year, month + 1, 0) is the last day of `month`; 18:29:59.999 UTC = 23:59:59.999 IST.

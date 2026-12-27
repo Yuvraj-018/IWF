@@ -21,8 +21,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { financeApi } from "../../services/financeApi";
-import Pagination from "../../components/common/Pagination";
-import { usePagedList } from "../../hooks/usePagedList";
+import Tax80GRegister from "../../components/finance/Tax80GRegister";
 
 type ReportType =
   | "80g-register"
@@ -69,14 +68,12 @@ export default function FinancialReportsManager() {
   }, []);
 
   const loadActiveReport = async () => {
+    if (activeReport === "80g-register") return; // Tax80GRegister loads its own
     try {
       setLoading(true);
       let res: any = null;
 
       switch (activeReport) {
-        case "80g-register":
-          res = await financeApi.getTax80GRegisterReport({ fy: selectedFy });
-          break;
         case "income-source":
           res = await financeApi.getIncomeBySourceReport({ fy: selectedFy });
           break;
@@ -174,7 +171,6 @@ export default function FinancialReportsManager() {
     }
   };
 
-  const recordsPaged = usePagedList(reportData?.records ?? [], 25, reportData);
   return (
     <div className="space-y-6">
       {/* Toast Notification */}
@@ -206,25 +202,30 @@ export default function FinancialReportsManager() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {/* Export CSV */}
-            <button
-              onClick={() => handleExport("csv")}
-              disabled={exporting !== null}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 rounded-xl text-sm font-bold shadow-2xs transition disabled:opacity-50 cursor-pointer"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-              <span>{exporting === "csv" ? "Exporting CSV..." : "Export Excel/CSV"}</span>
-            </button>
+            {/* The 80G register has its own downloads, which follow its filters. */}
+            {activeReport !== "80g-register" && (
+              <>
+                {/* Export CSV */}
+                <button
+                  onClick={() => handleExport("csv")}
+                  disabled={exporting !== null}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 rounded-xl text-sm font-bold shadow-2xs transition disabled:opacity-50 cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                  <span>{exporting === "csv" ? "Exporting CSV..." : "Export Excel/CSV"}</span>
+                </button>
 
-            {/* Export PDF */}
-            <button
-              onClick={() => handleExport("pdf")}
-              disabled={exporting !== null}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 rounded-xl text-sm font-bold shadow-2xs transition disabled:opacity-50 cursor-pointer"
-            >
-              <FileText className="w-4 h-4 text-rose-600" />
-              <span>{exporting === "pdf" ? "Rendering PDF..." : "Export PDF"}</span>
-            </button>
+                {/* Export PDF */}
+                <button
+                  onClick={() => handleExport("pdf")}
+                  disabled={exporting !== null}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 rounded-xl text-sm font-bold shadow-2xs transition disabled:opacity-50 cursor-pointer"
+                >
+                  <FileText className="w-4 h-4 text-rose-600" />
+                  <span>{exporting === "pdf" ? "Rendering PDF..." : "Export PDF"}</span>
+                </button>
+              </>
+            )}
 
             {/* Publish Snapshot Button */}
             <button
@@ -241,7 +242,7 @@ export default function FinancialReportsManager() {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-6 pt-6 border-t border-slate-100">
           {(
             [
-              { id: "80g-register", label: "80G Tax Register", desc: "Statutory donor compliance" },
+              { id: "80g-register", label: "80G Tax Register", desc: "Certificates issued & pending" },
               { id: "income-source", label: "Income by Source", desc: "Online, offline & grants" },
               { id: "expenditure-sector", label: "Sector Spending", desc: "8 Work areas breakdown" },
               { id: "income-vs-expenditure", label: "Income vs Expense", desc: "Net surplus / deficit" },
@@ -270,7 +271,7 @@ export default function FinancialReportsManager() {
       {/* Main Report Container */}
       <div className="bg-white border border-slate-200/90 rounded-2xl shadow-2xs overflow-hidden">
         {/* Controls Bar */}
-        <div className="p-4 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-4">
+        <div className={`${activeReport === "80g-register" ? "hidden" : "flex"} p-4 border-b border-slate-100 bg-slate-50/60 flex-wrap items-center justify-between gap-4`}>
           <div className="flex items-center gap-3">
             <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
               {reportData?.reportType || "Generating Report..."}
@@ -316,7 +317,11 @@ export default function FinancialReportsManager() {
         </div>
 
         {/* Dynamic Report Content */}
-        {loading ? (
+        {activeReport === "80g-register" ? (
+          <div className="p-4 sm:p-6">
+            <Tax80GRegister />
+          </div>
+        ) : loading ? (
           <div className="p-16 text-center text-slate-400">
             <RefreshCw className="w-8 h-8 animate-spin text-emerald-600 mx-auto mb-3" />
             <p className="text-sm font-medium text-slate-600">Computing ledger aggregations...</p>
@@ -354,59 +359,7 @@ export default function FinancialReportsManager() {
                   </div>
                 </div>
               )}
-              {reportData.totalEligibleAmountRupees !== undefined && (
-                <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-xl">
-                  <span className="text-xs font-semibold text-slate-500">80G Eligible Donations</span>
-                  <div className="text-xl font-black font-mono text-emerald-700 mt-1">
-                    ₹ {Number(reportData.totalEligibleAmountRupees).toLocaleString("en-IN")}
-                  </div>
-                  {reportData.missingPanCount > 0 && (
-                    <p className="text-[11px] text-rose-700 mt-1">
-                      {reportData.missingPanCount} without PAN, not added up
-                    </p>
-                  )}
-                </div>
-              )}
             </div>
-
-            {/* View 1: 80G Tax Exemption Register */}
-            {activeReport === "80g-register" && reportData.records && (
-              <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-2xs">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-[11px] font-bold text-slate-700 uppercase tracking-wider border-b border-slate-200">
-                    <tr>
-                      <th className="py-3 px-4">Receipt No</th>
-                      <th className="py-3 px-4">Date</th>
-                      <th className="py-3 px-4">Donor Name</th>
-                      <th className="py-3 px-4">Donor PAN</th>
-                      <th className="py-3 px-4 text-right">Amount (₹)</th>
-                      <th className="py-3 px-4">Purpose</th>
-                      <th className="py-3 px-4">Payment Mode</th>
-                      <th className="py-3 px-4">Address</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {recordsPaged.pageItems.map((r: any) => (
-                      <tr key={r.receiptNo} className="hover:bg-slate-50/80 transition">
-                        <td className="py-3 px-4 font-mono font-bold text-emerald-700">{r.receiptNo}</td>
-                        <td className="py-3 px-4 text-slate-600 font-medium">
-                          {new Date(r.date).toLocaleDateString("en-IN")}
-                        </td>
-                        <td className="py-3 px-4 text-slate-900 font-bold">{r.donorName}</td>
-                        <td className="py-3 px-4 font-mono text-slate-600">{r.pan}</td>
-                        <td className="py-3 px-4 text-right font-mono font-black text-slate-900">
-                          ₹ {Number(r.amountRupees).toLocaleString("en-IN")}
-                        </td>
-                        <td className="py-3 px-4 text-slate-600 font-medium">{r.financialType}</td>
-                        <td className="py-3 px-4 text-slate-500">{r.paymentMode}</td>
-                        <td className="py-3 px-4 text-slate-500 truncate max-w-xs">{r.address}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <Pagination page={recordsPaged.page} pages={recordsPaged.pages} total={recordsPaged.total} limit={recordsPaged.limit} onPageChange={recordsPaged.setPage} className="px-4 pb-4" />
-              </div>
-            )}
 
             {/* View 2: Income by Source */}
             {activeReport === "income-source" && reportData.sources && (
