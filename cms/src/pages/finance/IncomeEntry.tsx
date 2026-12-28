@@ -1,21 +1,14 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, Clock, Heart, Loader2, X, XCircle } from "lucide-react";
-import { financeApi, FinanceTaxonomy, FinancialDashboardOverviewData } from "../../services/financeApi";
+import { financeApi, FinancialDashboardOverviewData } from "../../services/financeApi";
 import { useAuth } from "../../context/AuthContext";
 import { Link } from "react-router-dom";
+import { EvidenceField, EvidenceLinks, InitiativeSelect, useFinanceTaxonomy } from "../../components/finance/FinanceFields";
 
 const inputCls =
   "w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none";
 const labelCls = "text-[11px] font-bold text-slate-700";
-
-function useTaxonomy(): FinanceTaxonomy | null {
-  const [taxonomy, setTaxonomy] = useState<FinanceTaxonomy | null>(null);
-  useEffect(() => {
-    financeApi.getTaxonomy().then(setTaxonomy).catch(() => setTaxonomy(null));
-  }, []);
-  return taxonomy;
-}
 
 function formatINR(val: number): string {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(val || 0);
@@ -26,7 +19,7 @@ function formatINR(val: number): string {
  * finance user approves it before a receipt number or ledger entry is created.
  */
 export function RecordIncomeModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
-  const taxonomy = useTaxonomy();
+  const taxonomy = useFinanceTaxonomy();
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
     donorName: "",
@@ -40,6 +33,8 @@ export function RecordIncomeModal({ onClose, onSuccess }: { onClose: () => void;
     receivedDate: new Date().toISOString().slice(0, 10),
     incomeHead: "individual_donation",
     workAreaId: "GEN",
+    initiativeId: "",
+    evidenceUrls: [] as string[],
     office: "",
     financialType: "General Donation",
     isPublicConsent: false,
@@ -71,6 +66,8 @@ export function RecordIncomeModal({ onClose, onSuccess }: { onClose: () => void;
         receivedDate: form.receivedDate,
         incomeHead: form.incomeHead,
         workAreaId: form.workAreaId,
+        initiativeId: form.initiativeId || undefined,
+        evidenceUrls: form.evidenceUrls,
         office: form.office || undefined,
         financialType: form.financialType,
         isPublicConsent: form.isPublicConsent,
@@ -162,15 +159,19 @@ export function RecordIncomeModal({ onClose, onSuccess }: { onClose: () => void;
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className={labelCls}>Sector / Fund</label>
-              <select value={form.workAreaId} onChange={(e) => set({ workAreaId: e.target.value })} className={inputCls}>
+              <select value={form.workAreaId} onChange={(e) => set({ workAreaId: e.target.value, initiativeId: "" })} className={inputCls}>
                 <option value="GEN">General fund (not tied to a sector)</option>
                 {(taxonomy?.workAreas || []).map((w) => (
                   <option key={w.code} value={w.code}>{w.name} ({w.code})</option>
                 ))}
               </select>
+            </div>
+            <div>
+              <label className={labelCls}>Initiative</label>
+              <InitiativeSelect taxonomy={taxonomy} workArea={form.workAreaId} value={form.initiativeId} onChange={(initiativeId) => set({ initiativeId })} className={inputCls} />
             </div>
             <div>
               <label className={labelCls}>Receiving Office</label>
@@ -197,6 +198,8 @@ export function RecordIncomeModal({ onClose, onSuccess }: { onClose: () => void;
               <input value={form.pan} onChange={(e) => set({ pan: e.target.value.toUpperCase() })} className={`${inputCls} uppercase font-mono`} />
             </div>
           </div>
+
+          <EvidenceField label="Proof (cheque photo, bank slip, letter)" urls={form.evidenceUrls} onChange={(evidenceUrls) => set({ evidenceUrls })} />
 
           <div>
             <label className={labelCls}>Notes</label>
@@ -228,7 +231,7 @@ export function ReceiptBreakdown({ kpis }: { kpis: FinancialDashboardOverviewDat
   const items = [
     { label: "Gross received", value: kpis.grossReceived?.formatted ?? "₹ 0", hint: "Before gateway charges" },
     { label: "Gateway fees & GST", value: kpis.gatewayFees?.formatted ?? "₹ 0", hint: "Deducted by Razorpay" },
-    { label: "Net received", value: kpis.netReceived?.formatted ?? "₹ 0", hint: "Gross minus fees, not a bank balance" },
+    { label: "Net received", value: kpis.netReceived?.formatted ?? "₹ 0", hint: kpis.partRefunds?.amountPaise ? `Gross minus fees and ${kpis.partRefunds.formatted} refunded, not a bank balance` : "Gross minus fees, not a bank balance" },
     {
       label: "Manual entries awaiting approval",
       value: String(kpis.manualAwaitingApproval?.count ?? 0),
@@ -296,6 +299,35 @@ export function AttentionChecks({ checks }: { checks?: FinancialDashboardOvervie
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Newest approved progress reports, so spending is read next to the work done. */
+export function RecentProgrammeUpdates({ updates }: { updates?: FinancialDashboardOverviewData["recentProgrammeUpdates"] }) {
+  if (!updates?.length) return null;
+  const day = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200/90 p-4">
+      <div className="flex items-center justify-between gap-3 mb-2">
+        <h3 className="text-xs font-bold text-slate-800">Recently approved programme updates</h3>
+        <Link to="/programmes/initiatives" className="text-[11px] font-bold text-[#c2410c] hover:underline">
+          All initiatives
+        </Link>
+      </div>
+      <ul className="divide-y divide-slate-100 text-xs">
+        {updates.map((u) => (
+          <li key={u.id} className="py-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+            <span className="font-semibold text-slate-900">
+              {u.title} <span className="font-normal text-slate-500">{u.workArea}</span>
+            </span>
+            <span className="text-slate-600">
+              {day(u.periodFrom)} to {day(u.periodTo)} · {u.reached.toLocaleString("en-IN")} people
+              {typeof u.progressPct === "number" ? ` · ${u.progressPct}% done` : ""} · {u.onWebsite ? "on the website" : "internal"}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -373,7 +405,10 @@ export function ManualIncomeApprovals({ onChange }: { onChange?: () => void }) {
             <tbody>
               {rows.map((r) => (
                 <tr key={r._id} className="border-t border-amber-200/60">
-                  <td className="py-2 pr-3 font-semibold text-slate-800">{r.donorName}</td>
+                  <td className="py-2 pr-3 font-semibold text-slate-800">
+                    {r.donorName}
+                    <div>{r.evidenceUrls?.length ? <EvidenceLinks urls={r.evidenceUrls} /> : <span className="text-[10px] font-normal text-slate-500">No proof attached</span>}</div>
+                  </td>
                   <td className="py-2 pr-3 font-bold">{formatINR(r.amount)}</td>
                   <td className="py-2 pr-3">{r.paymentMode}<div className="font-mono text-[10px] text-slate-500">{r.transactionId}</div></td>
                   <td className="py-2 pr-3">{r.incomeHead?.replace(/_/g, " ")}<div className="text-[10px] text-slate-500">{r.workAreaId}{r.office ? ` · ${r.office}` : ""}</div></td>

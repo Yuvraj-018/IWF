@@ -7,7 +7,7 @@ import {
   getPrivateFile,
 } from "../controllers/uploadController.js";
 import { uploadRateLimiter } from "../middlewares/rateLimiter.js";
-import { authenticate, holds, requirePermission, type RbacRequest } from "../middlewares/rbac.js";
+import { authenticate, holds, requireAnyPermission, requirePermission, type RbacRequest } from "../middlewares/rbac.js";
 
 export const uploadRouter = Router();
 
@@ -23,12 +23,15 @@ uploadRouter.post(
   uploadMultipleFiles
 );
 
-/** Private files are for staff who may see applicants' documents. HR staff can open what came with a job application. */
+/** Private files are for staff who may see applicants' documents. HR staff can open what came with a job application, finance staff bills and receipts. */
 function mayOpenPrivateFile(req: RbacRequest, res: Response, next: NextFunction) {
   const fromPath = (req.params as Record<string, unknown>).filePath;
   const key = (Array.isArray(fromPath) ? fromPath.join("/") : String(fromPath || req.query.key || "")).replace(/^\/?(api\/upload\/private\/)?/, "");
   const isJobFile = key.startsWith("islah/applications/career/") && !key.includes("..");
   if (isJobFile && holds(req.adminUser, "cms.career_application:view")) return next();
+  if (key.startsWith("islah/finance/") && !key.includes("..")) {
+    return requireAnyPermission("finance.donation:view", "finance.expense:view")(req, res, next);
+  }
   return requirePermission("membership.application:view_pii")(req, res, next);
 }
 

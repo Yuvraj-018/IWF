@@ -11,7 +11,8 @@ export interface IBankStatement extends Document {
   updatedAt: Date;
 }
 
-export type StatementMatchStatus = "unmatched" | "matched" | "suggested" | "ignored";
+/** partial: some of the money is matched. review: somebody is looking into it. */
+export type StatementMatchStatus = "unmatched" | "matched" | "partial" | "suggested" | "review" | "ignored";
 
 export interface IBankStatementLine extends Document {
   statementId: Types.ObjectId;
@@ -23,6 +24,13 @@ export interface IBankStatementLine extends Document {
   balancePaise?: number;
   matchStatus: StatementMatchStatus;
   matchedLedgerEntryId?: Types.ObjectId;
+  /** Every ledger entry matched so far, when one bank line covers several. */
+  matchedEntryIds?: Types.ObjectId[];
+  matchedPaise?: number;
+  /** A credit from Razorpay: one transfer for many online payments. */
+  settlementId?: Types.ObjectId;
+  reviewedBy?: string;
+  reviewedAt?: Date;
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -51,11 +59,16 @@ const BankStatementLineSchema = new Schema<IBankStatementLine>(
     balancePaise: { type: Number },
     matchStatus: {
       type: String,
-      enum: ["unmatched", "matched", "suggested", "ignored"],
+      enum: ["unmatched", "matched", "partial", "suggested", "review", "ignored"],
       default: "unmatched",
       index: true,
     },
     matchedLedgerEntryId: { type: Schema.Types.ObjectId, ref: "LedgerEntry" },
+    matchedEntryIds: { type: [Schema.Types.ObjectId], ref: "LedgerEntry", default: undefined },
+    matchedPaise: { type: Number },
+    settlementId: { type: Schema.Types.ObjectId, ref: "Settlement" },
+    reviewedBy: { type: String },
+    reviewedAt: { type: Date },
     notes: { type: String },
   },
   { timestamps: true }

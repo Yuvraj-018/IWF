@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   FileText,
   Download,
@@ -20,7 +20,9 @@ import {
   X,
   Sparkles,
 } from "lucide-react";
-import { financeApi } from "../../services/financeApi";
+import { financeApi, FinanceScope, ReportFilters } from "../../services/financeApi";
+import { ScopeFilters, financialYears } from "../../components/finance/FinanceFields";
+import ReportView from "../../components/finance/ReportView";
 import Tax80GRegister from "../../components/finance/Tax80GRegister";
 
 type ReportType =
@@ -32,8 +34,17 @@ type ReportType =
 
 export default function FinancialReportsManager() {
   const [activeReport, setActiveReport] = useState<ReportType>("80g-register");
-  const [selectedFy, setSelectedFy] = useState("2026-27");
-  const [selectedSector, setSelectedSector] = useState("all");
+  const [selectedFy, setSelectedFy] = useState(() => financialYears(1)[0]);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [scope, setScope] = useState<FinanceScope>({});
+  const [loadError, setLoadError] = useState("");
+  const latestLoad = useRef(0);
+  // Budgets are set for a whole year and a whole work area, so that report takes only the year.
+  const byDates = selectedFy === "custom" && activeReport !== "budget-variance";
+  const fy = selectedFy === "custom" ? financialYears(1)[0] : selectedFy;
+  const filters: ReportFilters =
+    activeReport === "budget-variance" ? { fy } : { ...scope, ...(byDates && (from || to) ? { from, to } : { fy }) };
   const [reportData, setReportData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState<"csv" | "pdf" | null>(null);
@@ -61,7 +72,7 @@ export default function FinancialReportsManager() {
 
   useEffect(() => {
     loadActiveReport();
-  }, [activeReport, selectedFy, selectedSector]);
+  }, [activeReport, JSON.stringify(filters)]);
 
   useEffect(() => {
     loadSnapshots();
@@ -69,34 +80,18 @@ export default function FinancialReportsManager() {
 
   const loadActiveReport = async () => {
     if (activeReport === "80g-register") return; // Tax80GRegister loads its own
+    const load = ++latestLoad.current;
+    setLoading(true);
+    setLoadError("");
     try {
-      setLoading(true);
-      let res: any = null;
-
-      switch (activeReport) {
-        case "income-source":
-          res = await financeApi.getIncomeBySourceReport({ fy: selectedFy });
-          break;
-        case "expenditure-sector":
-          res = await financeApi.getExpenditureBySectorReport({
-            workAreaId: selectedSector === "all" ? undefined : selectedSector,
-          });
-          break;
-        case "income-vs-expenditure":
-          res = await financeApi.getIncomeVsExpenditureReport({ fy: selectedFy });
-          break;
-        case "budget-variance":
-          res = await financeApi.getBudgetVarianceReport(selectedFy);
-          break;
-      }
-
-      if (res && res.success) {
-        setReportData(res.data);
-      }
+      const res = await financeApi.getReport(activeReport, filters);
+      if (load === latestLoad.current) setReportData(res.data);
     } catch (err: any) {
-      console.warn("Report loading error:", err);
+      if (load !== latestLoad.current) return;
+      setReportData(null);
+      setLoadError(err.message);
     } finally {
-      setLoading(false);
+      if (load === latestLoad.current) setLoading(false);
     }
   };
 
@@ -117,14 +112,13 @@ export default function FinancialReportsManager() {
       const blob = await financeApi.exportReport({
         reportType: activeReport,
         format,
-        fy: selectedFy,
-        workAreaId: selectedSector === "all" ? undefined : selectedSector,
+        ...filters,
       });
 
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${activeReport}-${selectedFy}-${Date.now()}.${format}`;
+      a.download = `${activeReport}-${filters.fy || [from, to].filter(Boolean).join("-to-")}.${format}`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
@@ -251,7 +245,10 @@ export default function FinancialReportsManager() {
           ).map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveReport(tab.id)}
+              onClick={() => {
+                setReportData(null);
+                setActiveReport(tab.id);
+              }}
               className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                 activeReport === tab.id
                   ? "bg-emerald-50/70 border-emerald-300 text-emerald-950 shadow-2xs"
@@ -274,45 +271,33 @@ export default function FinancialReportsManager() {
         <div className={`${activeReport === "80g-register" ? "hidden" : "flex"} p-4 border-b border-slate-100 bg-slate-50/60 flex-wrap items-center justify-between gap-4`}>
           <div className="flex items-center gap-3">
             <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-              {reportData?.reportType || "Generating Report..."}
+              {reportData?.reportType || "Report"}
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Financial Year Selector */}
-            <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
-              <Calendar className="w-3.5 h-3.5 text-slate-500" />
-              <span>Fiscal Year:</span>
-              <select
-                value={selectedFy}
-                onChange={(e) => setSelectedFy(e.target.value)}
-                className="bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs text-slate-800 font-medium focus:outline-none focus:border-emerald-500 shadow-2xs"
-              >
-                <option value="2026-27">FY 2026-27 (Current)</option>
-                <option value="2025-26">FY 2025-26</option>
-                <option value="2024-25">FY 2024-25</option>
-                <option value="2023-24">FY 2023-24</option>
-              </select>
-            </div>
-
-            {/* Sector Selector (only for Sector report) */}
-            {activeReport === "expenditure-sector" && (
-              <select
-                value={selectedSector}
-                onChange={(e) => setSelectedSector(e.target.value)}
-                className="bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs text-slate-800 font-medium focus:outline-none focus:border-emerald-500 shadow-2xs"
-              >
-                <option value="all">All 8 Sectors</option>
-                <option value="EDU">Education (EDU)</option>
-                <option value="HLT">Healthcare (HLT)</option>
-                <option value="WYE">Women & Youth (WYE)</option>
-                <option value="SLE">Livelihoods (SLE)</option>
-                <option value="SJL">Social Justice (SJL)</option>
-                <option value="AGR">Agriculture (AGR)</option>
-                <option value="ENV">Environment (ENV)</option>
-                <option value="HRR">Emergency Relief (HRR)</option>
-              </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Period"
+              value={selectedFy}
+              onChange={(e) => setSelectedFy(e.target.value)}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white text-slate-800 font-medium"
+            >
+              {financialYears().map((y, n) => (
+                <option key={y} value={y}>
+                  FY {y}
+                  {n === 0 ? " (Current)" : ""}
+                </option>
+              ))}
+              {activeReport !== "budget-variance" && <option value="custom">Choose dates…</option>}
+            </select>
+            {byDates && (
+              <>
+                <input type="date" aria-label="From" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+                <span className="text-xs text-slate-500">to</span>
+                <input type="date" aria-label="To" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+              </>
             )}
+            {activeReport !== "budget-variance" && <ScopeFilters value={scope} onChange={setScope} />}
           </div>
         </div>
 
@@ -324,207 +309,16 @@ export default function FinancialReportsManager() {
         ) : loading ? (
           <div className="p-16 text-center text-slate-400">
             <RefreshCw className="w-8 h-8 animate-spin text-emerald-600 mx-auto mb-3" />
-            <p className="text-sm font-medium text-slate-600">Computing ledger aggregations...</p>
+            <p className="text-sm font-medium text-slate-600">Preparing the report…</p>
           </div>
         ) : !reportData ? (
           <div className="p-16 text-center text-slate-400">
             <AlertCircle className="w-8 h-8 text-slate-400 mx-auto mb-3" />
-            <p className="text-sm font-medium text-slate-600">No financial records found for this period.</p>
+            <p className="text-sm font-medium text-slate-600">{loadError || "Nothing to show for this period."}</p>
           </div>
         ) : (
           <div className="p-6 space-y-6">
-            {/* Top Summary KPI Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {reportData.totalIncomeRupees !== undefined && (
-                <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-xl">
-                  <span className="text-xs font-semibold text-slate-500">Total Income</span>
-                  <div className="text-xl font-black font-mono text-emerald-700 mt-1">
-                    ₹ {Number(reportData.totalIncomeRupees).toLocaleString("en-IN")}
-                  </div>
-                </div>
-              )}
-              {reportData.totalExpenditureRupees !== undefined && (
-                <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-xl">
-                  <span className="text-xs font-semibold text-slate-500">Total Expenditure</span>
-                  <div className="text-xl font-black font-mono text-amber-700 mt-1">
-                    ₹ {Number(reportData.totalExpenditureRupees).toLocaleString("en-IN")}
-                  </div>
-                </div>
-              )}
-              {reportData.netSurplusRupees !== undefined && (
-                <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-xl">
-                  <span className="text-xs font-semibold text-slate-500">Net Reserve Surplus</span>
-                  <div className="text-xl font-black font-mono text-teal-700 mt-1">
-                    ₹ {Number(reportData.netSurplusRupees).toLocaleString("en-IN")}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* View 2: Income by Source */}
-            {activeReport === "income-source" && reportData.sources && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-[11px] font-bold text-slate-700 uppercase tracking-wider border-b border-slate-200">
-                      <tr>
-                        <th className="py-3 px-4">Source</th>
-                        <th className="py-3 px-4">Count</th>
-                        <th className="py-3 px-4 text-right">Volume (₹)</th>
-                        <th className="py-3 px-4 text-right">Share %</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {reportData.sources.map((s: any) => (
-                        <tr key={s.source} className="hover:bg-slate-50/80 transition">
-                          <td className="py-3 px-4 text-slate-900 font-bold">{s.source}</td>
-                          <td className="py-3 px-4 text-slate-600 font-mono font-medium">{s.count}</td>
-                          <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700">
-                            ₹ {Number(s.amountRupees).toLocaleString("en-IN")}
-                          </td>
-                          <td className="py-3 px-4 text-right font-mono text-slate-600 font-medium">{s.percentage}%</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Monthly Breakdown */}
-                {reportData.monthlyTrend && (
-                  <div className="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-3">
-                    <span className="text-xs font-bold text-slate-800">Monthly Inflow Trend</span>
-                    <div className="space-y-2">
-                      {reportData.monthlyTrend.map((m: any) => (
-                        <div key={m.month} className="flex justify-between items-center text-xs">
-                          <span className="font-mono text-slate-600 font-medium">{m.month}</span>
-                          <span className="font-mono font-bold text-emerald-700">
-                            ₹ {Number(m.amountRupees).toLocaleString("en-IN")}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* View 3: Sector Expenditure */}
-            {activeReport === "expenditure-sector" && reportData.sectors && (
-              <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-2xs">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-[11px] font-bold text-slate-700 uppercase tracking-wider border-b border-slate-200">
-                    <tr>
-                      <th className="py-3 px-4">Sector Name</th>
-                      <th className="py-3 px-4">Code</th>
-                      <th className="py-3 px-4">Vouchers</th>
-                      <th className="py-3 px-4 text-right">Incurred Spend (₹)</th>
-                      <th className="py-3 px-4 text-right">Share %</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {reportData.sectors.map((sec: any) => (
-                      <tr key={sec.code} className="hover:bg-slate-50/80 transition">
-                        <td className="py-3 px-4 text-slate-900 font-bold">{sec.name}</td>
-                        <td className="py-3 px-4 font-mono font-bold text-emerald-700">{sec.code}</td>
-                        <td className="py-3 px-4 text-slate-600 font-mono font-medium">{sec.voucherCount}</td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-amber-700">
-                          ₹ {Number(sec.spentRupees).toLocaleString("en-IN")}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono text-slate-600 font-medium">{sec.percentage}%</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* View 4: Income vs Expenditure */}
-            {activeReport === "income-vs-expenditure" && reportData.monthlyBreakdown && (
-              <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-2xs">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-[11px] font-bold text-slate-700 uppercase tracking-wider border-b border-slate-200">
-                    <tr>
-                      <th className="py-3 px-4">Month</th>
-                      <th className="py-3 px-4 text-right">Income (₹)</th>
-                      <th className="py-3 px-4 text-right">Expenditure (₹)</th>
-                      <th className="py-3 px-4 text-right">Net Surplus (₹)</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {reportData.monthlyBreakdown.map((m: any) => (
-                      <tr key={m.month} className="hover:bg-slate-50/80 transition">
-                        <td className="py-3 px-4 font-mono font-bold text-slate-900">{m.month}</td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700">
-                          ₹ {Number(m.incomeRupees).toLocaleString("en-IN")}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-amber-700">
-                          ₹ {Number(m.expenseRupees).toLocaleString("en-IN")}
-                        </td>
-                        <td
-                          className={`py-3 px-4 text-right font-mono font-bold ${
-                            m.netSurplusRupees >= 0 ? "text-teal-700" : "text-rose-600"
-                          }`}
-                        >
-                          ₹ {Number(m.netSurplusRupees).toLocaleString("en-IN")}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* View 5: Budget vs Actual Variance */}
-            {activeReport === "budget-variance" && reportData.sectors && (
-              <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-2xs">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-[11px] font-bold text-slate-700 uppercase tracking-wider border-b border-slate-200">
-                    <tr>
-                      <th className="py-3 px-4">Sector</th>
-                      <th className="py-3 px-4 text-right">Allocated (₹)</th>
-                      <th className="py-3 px-4 text-right">Spent (₹)</th>
-                      <th className="py-3 px-4 text-right">Remaining (₹)</th>
-                      <th className="py-3 px-4 text-right">Utilization %</th>
-                      <th className="py-3 px-4 text-center">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {reportData.sectors.map((sec: any) => (
-                      <tr key={sec.workAreaId} className="hover:bg-slate-50/80 transition">
-                        <td className="py-3 px-4 text-slate-900 font-bold">
-                          {sec.name} <span className="text-slate-500 text-[10px] font-medium">({sec.workAreaId})</span>
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono text-slate-600 font-medium">
-                          ₹ {Number(sec.allocatedRupees).toLocaleString("en-IN")}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-amber-700">
-                          ₹ {Number(sec.spentRupees).toLocaleString("en-IN")}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700">
-                          ₹ {Number(sec.remainingRupees).toLocaleString("en-IN")}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">
-                          {sec.utilizationPercentage}%
-                        </td>
-                        <td className="py-3 px-4 text-center">
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                              sec.status === "within_budget"
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                : sec.status === "near_limit"
-                                ? "bg-amber-50 text-amber-700 border border-amber-200"
-                                : "bg-rose-50 text-rose-700 border border-rose-200"
-                            }`}
-                          >
-                            {sec.status.replace("_", " ").toUpperCase()}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            <ReportView type={activeReport} data={reportData} />
           </div>
         )}
       </div>
@@ -604,7 +398,7 @@ export default function FinancialReportsManager() {
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div className="flex items-center gap-2.5">
                 <Globe className="w-5 h-5 text-teal-600" />
-                <h3 className="text-lg font-bold text-slate-900">Publish Financial Disclosure</h3>
+                <h3 className="text-lg font-bold text-slate-900">Generate a Financial Summary</h3>
               </div>
               <button
                 onClick={() => setIsPublishModalOpen(false)}
@@ -622,10 +416,12 @@ export default function FinancialReportsManager() {
                   onChange={(e) => setSnapshotFy(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-teal-500"
                 >
-                  <option value="2026-27">FY 2026-27 (Current)</option>
-                  <option value="2025-26">FY 2025-26 (Audited)</option>
-                  <option value="2024-25">FY 2024-25</option>
-                  <option value="2023-24">FY 2023-24</option>
+                  {financialYears().map((y, n) => (
+                    <option key={y} value={y}>
+                      FY {y}
+                      {n === 0 ? " (Current)" : ""}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -633,7 +429,7 @@ export default function FinancialReportsManager() {
                 <label className="block text-xs font-bold text-slate-700 mb-1">Snapshot Title</label>
                 <input
                   type="text"
-                  placeholder={`e.g. FY ${snapshotFy} Audited Financial & Impact Summary`}
+                  placeholder={`Financial Summary FY ${snapshotFy}`}
                   value={snapshotTitle}
                   onChange={(e) => setSnapshotTitle(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-teal-500"
@@ -641,10 +437,10 @@ export default function FinancialReportsManager() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Statutory Audit Notes</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Note for visitors (optional)</label>
                 <textarea
                   rows={3}
-                  placeholder="Audited by Chartered Accountants in accordance with Indian Trust Act & 80G provisions."
+                  placeholder="For example: figures are provisional until the audit is complete."
                   value={snapshotNotes}
                   onChange={(e) => setSnapshotNotes(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-900 focus:outline-none focus:border-teal-500 placeholder-slate-400"
@@ -652,9 +448,8 @@ export default function FinancialReportsManager() {
               </div>
 
               <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl text-xs text-teal-900 space-y-1">
-                <span className="font-bold text-teal-900">Zero PII Guarantee:</span>
-                <p className="text-[11px] text-teal-700">
-                  This publishing action only releases aggregate financial volume and sector breakdown percentages. Individual donor names, PANs, phone numbers, and patient medical files are strictly shielded.
+                <p className="text-[11px] text-teal-800">
+                  This makes a draft with total figures only, no donor names or personal details. Check it in the list, then press Publish to show it on the website.
                 </p>
               </div>
 
@@ -671,7 +466,7 @@ export default function FinancialReportsManager() {
                   disabled={publishing}
                   className="px-5 py-2 bg-[#f97316] hover:bg-[#ea580c] text-white shadow-2xs rounded-xl text-xs font-bold shadow-md transition disabled:opacity-50 flex items-center gap-2 cursor-pointer"
                 >
-                  {publishing ? "Publishing Snapshot..." : "Publish Live to Website"}
+                  {publishing ? "Preparing…" : "Make the draft"}
                 </button>
               </div>
             </form>

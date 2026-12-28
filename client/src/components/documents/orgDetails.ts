@@ -11,9 +11,9 @@ export const ORG = {
   regDate: "2015-04-01",
   regAuthority: "Sub Registrar, Darbhanga, Bihar",
   pan: "AABTI2820H",
-  approval80G: "AABTI2820HF2026",
+  approval80G: "AABTI2820HF20261",
   approval80GFrom: "2026-04-01",
-  registration12AB: "AABTI2820HE2026",
+  registration12AB: "AABTI2820HE20261",
   registration12ABFrom: "2026-04-01",
   darpan: "BR/2016/0104660",
   // Entered in the CMS; nothing is shown until then.

@@ -1,7 +1,9 @@
 // IWF/cms/src/services/financeApi.ts
 // Typed API client for Financial Reporting & Accounting Engine
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+import { fitForUpload } from "./fitForUpload";
+
+export const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 function getHeaders(isFormData = false): HeadersInit {
   const token = localStorage.getItem("islah_admin_token");
@@ -16,6 +18,37 @@ function getHeaders(isFormData = false): HeadersInit {
   }
 
   return headers;
+}
+
+/** Every request with the same error handling: the server's own message, or a plain one. */
+async function request(path: string, init: { method?: string; body?: unknown } = {}): Promise<any> {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    method: init.method || "GET",
+    headers: getHeaders(),
+    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) throw new Error(data?.message || "The server did not answer. Please try again.");
+  return data;
+}
+
+function query(params: object): string {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "" && v !== "all") q.set(k, String(v));
+  return q.size ? `?${q}` : "";
+}
+
+/** Work area, initiative and office: narrows the finance dashboard and every report. */
+export interface FinanceScope {
+  workAreaId?: string;
+  initiativeId?: string;
+  office?: string;
+}
+
+export interface ReportFilters extends FinanceScope {
+  fy?: string;
+  from?: string;
+  to?: string;
 }
 
 export interface Register80GFilters {
@@ -41,11 +74,14 @@ export interface FinanceTaxonomy {
   expenseHeads: TaxonomyItem[];
   offices: TaxonomyItem[];
   fundingSources: TaxonomyItem[];
+  initiatives: Array<{ id: string; name: string; workArea: string }>;
+  /** ISLAH's bank account as saved in the CMS, e.g. "Bihar Gramin Bank, A/c ending 9725". */
+  bankAccount: string;
 }
 
 let taxonomyCache: FinanceTaxonomy | null = null;
 
-export interface OverviewQueryParams {
+export interface OverviewQueryParams extends FinanceScope {
   from?: string;
   to?: string;
   interval?: "daily" | "weekly" | "monthly";
@@ -70,6 +106,7 @@ export interface FinancialDashboardOverviewData {
     receiptsIssued: { count: number; deliveryRate: number | null; delta: number | null };
     grossReceived?: { amountPaise: number; formatted: string };
     gatewayFees?: { amountPaise: number; formatted: string };
+    partRefunds?: { amountPaise: number; formatted: string };
     netReceived?: { amountPaise: number; formatted: string };
     manualAwaitingApproval?: { count: number; amount: number; formatted: string };
   };
@@ -133,6 +170,17 @@ export interface FinancialDashboardOverviewData {
     netBalance: number;
     formattedNetBalance: string;
   };
+  recentProgrammeUpdates?: Array<{
+    id: string;
+    title: string;
+    workArea: string;
+    periodFrom: string;
+    periodTo: string;
+    reached: number;
+    progressPct?: number;
+    onWebsite: boolean;
+    approvedAt?: string;
+  }>;
   recentActivity: Array<{
     id: string;
     type: string;
@@ -267,6 +315,8 @@ export interface BudgetOverview {
     remaining: number;
     utilization: number;
     status: string;
+    /** False until someone enters a budget for this work area and year. */
+    isSet: boolean;
   }>;
 }
 
@@ -431,6 +481,7 @@ export const financeApi = {
     incomeHead?: string;
     office?: string;
     receivedDate?: string;
+    evidenceUrls?: string[];
     taxExemption?: boolean;
     isPublicConsent?: boolean;
     notes?: string;
@@ -770,7 +821,7 @@ export const financeApi = {
   /**
    * Confirm Match
    */
-  async confirmStatementMatch(payload: { lineId: string; ledgerEntryId: string }) {
+  async confirmStatementMatch(payload: { lineId: string; ledgerEntryId?: string; settlementId?: string; note?: string }) {
     const res = await fetch(`${API_BASE_URL}/finance/reconciliation/match`, {
       method: "POST",
       headers: getHeaders(),
@@ -781,6 +832,51 @@ export const financeApi = {
       throw new Error(data.message || "Failed to confirm match");
     }
     return data;
+  },
+
+  /** Marks a bank line as being looked into, with the reason. */
+  async reviewStatementLine(payload: { lineId: string; note: string }) {
+    return request("/finance/reconciliation/review", { method: "POST", body: payload });
+  },
+
+  // ── Online payments (Razorpay) ──
+  async getPaymentAttempts(params: { status?: string; kind?: string; search?: string; from?: string; to?: string; page?: number; limit?: number }) {
+    return request(`/finance/online/attempts${query(params)}`);
+  },
+  async checkPaymentAttempt(orderId: string): Promise<{ paid: boolean; message: string }> {
+    return request(`/finance/online/attempts/${encodeURIComponent(orderId)}/check`, { method: "POST", body: {} });
+  },
+  async getSettlements(page = 1) {
+    return request(`/finance/online/settlements${query({ page, limit: 20 })}`);
+  },
+  async fetchSettlements(): Promise<{ message: string }> {
+    return request("/finance/online/settlements/fetch", { method: "POST", body: {} });
+  },
+  async getDisputes() {
+    return request("/finance/online/disputes");
+  },
+  async getMissingMembershipFees(): Promise<{ data: { count: number; amountRupees: number } }> {
+    return request("/finance/online/membership-fees");
+  },
+  async addMissingMembershipFees(): Promise<{ message: string }> {
+    return request("/finance/online/membership-fees", { method: "POST", body: {} });
+  },
+
+  /** Changes a returned voucher and sends it for review again. */
+  async correctExpense(id: string, payload: object): Promise<{ message: string }> {
+    return request(`/finance/expenses/${id}`, { method: "PATCH", body: payload });
+  },
+
+  /** A bill, cheque photo or bank slip. Kept private: only finance staff can open it. */
+  async uploadEvidence(file: File): Promise<string> {
+    const fd = new FormData();
+    fd.append("folder", "islah/finance/confidential");
+    fd.append("isPrivate", "true");
+    fd.append("file", await fitForUpload(file));
+    const res = await fetch(`${API_BASE_URL}/upload/single`, { method: "POST", headers: getHeaders(true), body: fd });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.file?.url) throw new Error(data?.message || "The file could not be uploaded");
+    return data.file.url;
   },
 
   /**
@@ -922,51 +1018,8 @@ export const financeApi = {
   /**
    * Financial Reports Suite
    */
-  async getIncomeBySourceReport(params: { fy?: string; from?: string; to?: string } = {}) {
-    const searchParams = new URLSearchParams();
-    if (params.fy) searchParams.set("fy", params.fy);
-    if (params.from) searchParams.set("from", params.from);
-    if (params.to) searchParams.set("to", params.to);
-
-    const res = await fetch(`${API_BASE_URL}/finance/reports/income-source?${searchParams.toString()}`, {
-      headers: getHeaders(),
-    });
-    if (!res.ok) throw new Error("Failed to load income by source report");
-    return res.json();
-  },
-
-  async getExpenditureBySectorReport(params: { workAreaId?: string; from?: string; to?: string } = {}) {
-    const searchParams = new URLSearchParams();
-    if (params.workAreaId) searchParams.set("workAreaId", params.workAreaId);
-    if (params.from) searchParams.set("from", params.from);
-    if (params.to) searchParams.set("to", params.to);
-
-    const res = await fetch(`${API_BASE_URL}/finance/reports/expenditure-sector?${searchParams.toString()}`, {
-      headers: getHeaders(),
-    });
-    if (!res.ok) throw new Error("Failed to load expenditure report");
-    return res.json();
-  },
-
-  async getIncomeVsExpenditureReport(params: { fy?: string; from?: string; to?: string } = {}) {
-    const searchParams = new URLSearchParams();
-    if (params.fy) searchParams.set("fy", params.fy);
-    if (params.from) searchParams.set("from", params.from);
-    if (params.to) searchParams.set("to", params.to);
-
-    const res = await fetch(`${API_BASE_URL}/finance/reports/income-vs-expenditure?${searchParams.toString()}`, {
-      headers: getHeaders(),
-    });
-    if (!res.ok) throw new Error("Failed to load income vs expenditure statement");
-    return res.json();
-  },
-
-  async getBudgetVarianceReport(fy: string = "2025-26") {
-    const res = await fetch(`${API_BASE_URL}/finance/reports/budget-variance?fy=${fy}`, {
-      headers: getHeaders(),
-    });
-    if (!res.ok) throw new Error("Failed to load budget variance report");
-    return res.json();
+  async getReport(type: "income-source" | "expenditure-sector" | "income-vs-expenditure" | "budget-variance", filters: ReportFilters = {}) {
+    return request(`/finance/reports/${type}${query(filters)}`);
   },
 
   async getTax80GRegisterReport(params: Register80GFilters = {}) {
@@ -1001,19 +1054,14 @@ export const financeApi = {
   async exportReport(params: {
     reportType: string;
     format: "csv" | "pdf";
-    fy?: string;
-    from?: string;
-    to?: string;
-    workAreaId?: string;
-  } & Register80GFilters): Promise<Blob> {
+  } & ReportFilters & Register80GFilters): Promise<Blob> {
     const searchParams = new URLSearchParams();
     searchParams.set("reportType", params.reportType);
     searchParams.set("format", params.format);
     if (params.fy) searchParams.set("fy", params.fy);
     if (params.from) searchParams.set("from", params.from);
     if (params.to) searchParams.set("to", params.to);
-    if (params.workAreaId) searchParams.set("workAreaId", params.workAreaId);
-    for (const key of ["certificate", "pan", "search", "notAsked"] as const) {
+    for (const key of ["workAreaId", "initiativeId", "office", "certificate", "pan", "search", "notAsked"] as const) {
       if (params[key]) searchParams.set(key, String(params[key]));
     }
 

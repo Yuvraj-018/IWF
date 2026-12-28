@@ -3,7 +3,6 @@ import mongoose from "mongoose";
 import { connectDB } from "../config/db.js";
 import { WorkArea } from "../models/WorkArea.js";
 import { ExpenseHead } from "../models/ExpenseHead.js";
-import { BankAccount } from "../models/BankAccount.js";
 
 dotenv.config();
 
@@ -149,24 +148,7 @@ export async function seedFinanceTaxonomy(): Promise<void> {
   }
   console.log(`✓ ${SEED_EXPENSE_HEADS.length} Expense Heads verified/upserted.`);
 
-  // 3. Seed Primary Bank Account
-  console.log("-> Seeding Primary Foundation Bank Account...");
-  const existingPrimary = await BankAccount.findOne({ isPrimary: true });
-  if (!existingPrimary) {
-    await BankAccount.create({
-      bankName: "State Bank of India",
-      accountNumberMasked: "******4567",
-      ifsc: "SBIN0001234",
-      branch: "Main Branch, Darbhanga",
-      type: "current",
-      openingBalancePaise: 50000000, // ₹ 5,00,000 opening balance
-      currentBalancePaise: 50000000,
-      isPrimary: true,
-    });
-    console.log("✓ Primary Bank Account created (SBI).");
-  } else {
-    console.log(`✓ Primary Bank Account already configured (${existingPrimary.bankName}).`);
-  }
+  // The bank account is not seeded: the first bank statement uses the one saved in the CMS.
 
   console.log("🎉 Finance Master Taxonomy Seeding completed successfully!");
 }

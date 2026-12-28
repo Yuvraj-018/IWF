@@ -39,6 +39,8 @@ export interface IDonation extends Document {
   approvalStatus?: "submitted" | "approved" | "rejected";
   approval?: { by?: string; at?: Date; comments?: string };
   submittedBy?: string;
+  /** Proof of a hand-entered receipt: cheque photo, deposit slip, bank advice. */
+  evidenceUrls?: string[];
   taxExemption: boolean;
   pan?: string;
   panFileUrl?: string;
@@ -106,6 +108,7 @@ const DonationSchema = new Schema<IDonation>(
       comments: { type: String },
     },
     submittedBy: { type: String },
+    evidenceUrls: { type: [String], default: undefined },
     taxExemption: { type: Boolean, default: false },
     pan: { type: String },
     panFileUrl: { type: String },

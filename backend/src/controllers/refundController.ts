@@ -1,87 +1,14 @@
 import { Request, Response } from "express";
 import { Types } from "mongoose";
 import { Refund, type IRefund } from "../models/Refund.js";
-import { Donation, type IDonation } from "../models/Donation.js";
-import { LedgerEntry } from "../models/LedgerEntry.js";
-import { Verification } from "../models/Verification.js";
-import { getNextRefundNo, getNextTransactionNo, getCurrentFinancialYear } from "../utils/idGenerator.js";
+import { Donation } from "../models/Donation.js";
+import { getNextRefundNo } from "../utils/idGenerator.js";
 import { RefundRefusedError, findRazorpayRefund, refundRazorpayPayment } from "../services/razorpayService.js";
-import { getActor, logAudit } from "../services/auditService.js";
+import { getActor } from "../services/auditService.js";
+import { REFUND_LOCK_MS, completeRefund } from "../services/refundService.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 
-const LOCK_MS = 2 * 60 * 1000;
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN")}`;
-
-/** The refund really happened: record it, update the donation, post the ledger and revoke the receipt if nothing is left. */
-async function completeRefund(
-  req: Request,
-  donation: IDonation,
-  refund: IRefund,
-  razorpayRefundId: string | undefined,
-  adminUser: string
-): Promise<void> {
-  refund.status = "processed";
-  refund.approvedBy = adminUser;
-  refund.failureReason = undefined;
-  if (razorpayRefundId) refund.razorpayRefundId = razorpayRefundId;
-  await refund.save();
-
-  const done = await Refund.find({ donationId: donation._id, status: { $in: ["processed", "approved"] } }).select("amountPaise");
-  const donPaise = donation.amountPaise || Math.round((donation.amount || 0) * 100);
-  const isFullRefund = done.reduce((sum, r) => sum + r.amountPaise, 0) >= donPaise;
-  donation.paymentStatus = isFullRefund ? "Refunded" : "Partially Refunded";
-  await donation.save();
-
-  await logAudit({
-    req,
-    action: "finance.refund:process",
-    resourceType: "refund",
-    resourceId: refund._id.toString(),
-    after: { refundNo: refund.refundNo, donationId: donation._id.toString(), amountPaise: refund.amountPaise, reason: refund.reason },
-    reason: `Refund ${refund.refundNo} processed by ${adminUser}`,
-  });
-
-  // Dual-entry Ledger Post: Reversal Debit
-  try {
-    const now = new Date();
-    const idempotencyKey = `rfnd_debit_${refund.refundNo}`;
-    if (!(await LedgerEntry.exists({ idempotencyKey }))) {
-      await LedgerEntry.create({
-        entryNo: await getNextTransactionNo(now.getFullYear()),
-        effectiveDate: now,
-        postedAt: now,
-        fy: getCurrentFinancialYear(),
-        month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
-        direction: "debit",
-        amountPaise: refund.amountPaise,
-        type: "refund",
-        head: `Refund - ${donation.financialType || "Donation"}`,
-        sourceType: "refund",
-        sourceId: refund._id,
-        workAreaId: donation.workAreaId || "GEN",
-        initiativeId: donation.initiativeId,
-        fundType: "general",
-        paymentMethod: donation.paymentMode,
-        idempotencyKey,
-        createdBy: adminUser,
-      });
-    }
-  } catch (ledgerErr) {
-    console.warn("Refund ledger entry creation warning:", ledgerErr);
-  }
-
-  // Nothing left of the donation: its receipt and certificate no longer verify.
-  if (isFullRefund) {
-    await Verification.updateMany(
-      { documentNo: { $in: [donation.receiptNo, donation.certificateNo].filter(Boolean) as string[] } },
-      {
-        status: "Revoked",
-        "details.revokedAt": new Date(),
-        "details.revocationReason": `Full refund processed under ${refund.refundNo}: ${refund.reason}`,
-      }
-    );
-  }
-}
 
 /**
  * 1. Process Donation Refund (Full or Partial)
@@ -117,7 +44,7 @@ export async function createRefund(req: Request, res: Response): Promise<void> {
             _id: String(donationId),
             paymentStatus: { $in: ["Success", "Partially Refunded"] },
             approvalStatus: { $nin: ["submitted", "rejected"] },
-            $or: [{ refundLockedAt: { $exists: false } }, { refundLockedAt: { $lt: new Date(Date.now() - LOCK_MS) } }],
+            $or: [{ refundLockedAt: { $exists: false } }, { refundLockedAt: { $lt: new Date(Date.now() - REFUND_LOCK_MS) } }],
           },
           { $set: { refundLockedAt: new Date() } },
           { new: true }
@@ -149,7 +76,7 @@ export async function createRefund(req: Request, res: Response): Promise<void> {
     if (paymentId) {
       const recovered: IRefund[] = [];
       for (const open of await Refund.find({ donationId: donation._id, status: "requested" })) {
-        if (Date.now() - open.createdAt.getTime() < LOCK_MS) {
+        if (Date.now() - open.createdAt.getTime() < REFUND_LOCK_MS) {
           res.status(409).json({
             success: false,
             message: `Razorpay may still be working on ${open.refundNo}. Please wait two minutes, then try again.`,
@@ -168,7 +95,7 @@ export async function createRefund(req: Request, res: Response): Promise<void> {
           return;
         }
         if (sent) {
-          await completeRefund(req, donation, open, sent.id, adminUser);
+          await completeRefund(donation, open, sent.id, adminUser, req);
           recovered.push(open);
         } else {
           open.status = "failed";
@@ -241,7 +168,7 @@ export async function createRefund(req: Request, res: Response): Promise<void> {
       }
     }
 
-    await completeRefund(req, donation, refund, razorpayRefundId, adminUser);
+    await completeRefund(donation, refund, razorpayRefundId, adminUser, req);
 
     res.status(201).json({
       success: true,

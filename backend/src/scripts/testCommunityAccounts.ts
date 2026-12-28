@@ -262,7 +262,7 @@ async function main() {
   let dir = await directory();
   const asha = dir.data.find((p: any) => p.name === "Asha Verma");
   check("member and donor in one card with both roles", asha?.roles, ["member", "donor"]);
-  check("public donations add up (3000 + 4000 + 500)", [asha?.donor.donations, asha?.donor.level], [3, "Silver"]);
+  check("public donations counted (3000, 4000, 500), level by the largest one", [asha?.donor.donations, asha?.donor.level], [3, "General"]);
   check("counts come from the same list", dir.counts, { total: 4, members: 1, donors: 3, partners: 0, volunteers: 1 });
   const anon = dir.data.find((p: any) => p.anonymous);
   check("anonymous card has no details", Object.keys(anon).sort(), ["anonymous", "donor", "id", "name", "roles"]);

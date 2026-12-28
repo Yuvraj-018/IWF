@@ -27,7 +27,8 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { financeApi, ExpenseItem, FinanceTaxonomy } from "../../services/financeApi";
+import { financeApi, ExpenseItem } from "../../services/financeApi";
+import { EvidenceField, EvidenceLinks, InitiativeSelect, financialYears, useFinanceTaxonomy } from "../../components/finance/FinanceFields";
 import { useAuth } from "../../context/AuthContext";
 import { PiiField } from "../../components/common/PiiField";
 
@@ -51,25 +52,10 @@ const WORK_AREA_NAMES: Record<string, string> = {
   HRR: "Humanitarian Relief",
 };
 
-/** Current Indian FY first, then the two before it, e.g. ["2026-27", "2025-26", "2024-25"]. */
-function recentFinancialYears(): string[] {
-  const now = new Date();
-  const start = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
-  return [0, 1, 2].map((i) => `${start - i}-${String(start - i + 1).slice(-2)}`);
-}
-
 const LEGACY_EXPENSE_HEADS = ["Medical Support", "Programme Activities", "Administration", "Travel & Logistics", "Others"];
 
-function useExpenseClassifications() {
-  const [taxonomy, setTaxonomy] = useState<FinanceTaxonomy | null>(null);
-  useEffect(() => {
-    financeApi.getTaxonomy().then(setTaxonomy).catch(() => setTaxonomy(null));
-  }, []);
-  return taxonomy;
-}
-
 export default function ExpensesManager() {
-  const taxonomy = useExpenseClassifications();
+  const taxonomy = useFinanceTaxonomy();
   const expenseHeadNames = [
     ...(taxonomy?.expenseHeads.map((h) => h.name) || []),
     ...LEGACY_EXPENSE_HEADS,
@@ -100,6 +86,7 @@ export default function ExpensesManager() {
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState<ExpenseItem | null>(null);
   const [payingExpense, setPayingExpense] = useState<ExpenseItem | null>(null);
+  const [correcting, setCorrecting] = useState<ExpenseItem | null>(null);
 
   const fetchExpenses = async () => {
     setLoading(true);
@@ -145,6 +132,11 @@ export default function ExpensesManager() {
     } catch (err: any) {
       toast.error(err.message || "Failed to update review status");
     }
+  };
+
+  const askAndReview = (id: string, action: "return" | "reject") => {
+    const comments = window.prompt(action === "return" ? "What has to be corrected in this voucher?" : "Why is this voucher rejected?")?.trim();
+    if (comments) handleReview(id, action, comments);
   };
 
   return (
@@ -208,7 +200,7 @@ export default function ExpensesManager() {
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
           <p className="text-xs text-slate-500 font-medium">Paid &amp; Ledgered</p>
           <h3 className="text-xl font-black text-emerald-700 mt-1">{formatINR(stats.paidAmount)}</h3>
-          <p className="text-[10px] text-emerald-800 font-medium mt-0.5">Debited to SBI Account</p>
+          <p className="text-[10px] text-emerald-800 font-medium mt-0.5">Paid from the bank account</p>
         </div>
       </div>
 
@@ -295,7 +287,7 @@ export default function ExpensesManager() {
             className="w-full py-2 px-3 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-purple-500/30"
           >
             <option value="all">All Fiscal Years</option>
-            {recentFinancialYears().map((y, i) => (
+            {financialYears().map((y, i) => (
               <option key={y} value={y}>FY {y}{i === 0 ? " (Current)" : ""}</option>
             ))}
           </select>
@@ -524,7 +516,41 @@ export default function ExpensesManager() {
                 <p className="text-[10px] text-slate-400 font-medium">Description / Justification</p>
                 <p className="text-slate-700 mt-0.5 leading-relaxed">{selectedExpense.description}</p>
               </div>
+              {selectedExpense.initiativeId && (
+                <div>
+                  <p className="text-[10px] text-slate-400 font-medium">Initiative</p>
+                  <p className="font-bold text-slate-800 mt-0.5">
+                    {taxonomy?.initiatives.find((i) => i.id === selectedExpense.initiativeId)?.name || selectedExpense.initiativeId}
+                  </p>
+                </div>
+              )}
+              <div>
+                <p className="text-[10px] text-slate-400 font-medium">Bill / invoice files</p>
+                {selectedExpense.evidenceUrls?.length ? <EvidenceLinks urls={selectedExpense.evidenceUrls} /> : <p className="text-slate-500">No file attached</p>}
+              </div>
             </div>
+
+            {(selectedExpense.status === "returned" || selectedExpense.status === "rejected") && (
+              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2 text-xs text-amber-900">
+                <p>
+                  <b>{selectedExpense.approval?.reviewedBy || "The reviewer"}:</b> {selectedExpense.approval?.comments}
+                </p>
+                {selectedExpense.status === "returned" &&
+                  (currentUser && [currentUser.name, currentUser.email].includes(selectedExpense.createdBy) ? (
+                    <button
+                      onClick={() => {
+                        setCorrecting(selectedExpense);
+                        setSelectedExpense(null);
+                      }}
+                      className="px-4 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white font-bold cursor-pointer"
+                    >
+                      Correct and send again
+                    </button>
+                  ) : (
+                    <p>{selectedExpense.createdBy} can correct it and send it again.</p>
+                  ))}
+              </div>
+            )}
 
             {/* Review Workflow Controls */}
             {selectedExpense.status === "submitted" && (
@@ -569,14 +595,14 @@ export default function ExpensesManager() {
                         Approve Voucher
                       </button>
                       <button
-                        onClick={() => handleReview(selectedExpense._id, "return", "Missing legible invoice copy")}
+                        onClick={() => askAndReview(selectedExpense._id, "return")}
                         disabled={!canApprove}
                         className="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Return for Edit
                       </button>
                       <button
-                        onClick={() => handleReview(selectedExpense._id, "reject", "Expense out of policy")}
+                        onClick={() => askAndReview(selectedExpense._id, "reject")}
                         disabled={!canApprove}
                         className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
@@ -648,11 +674,16 @@ export default function ExpensesManager() {
       )}
 
       {/* ── ADD EXPENSE VOUCHER MODAL ── */}
-      {isAddExpenseOpen && (
+      {(isAddExpenseOpen || correcting) && (
         <AddExpenseVoucherModal
-          onClose={() => setIsAddExpenseOpen(false)}
+          returned={correcting || undefined}
+          onClose={() => {
+            setIsAddExpenseOpen(false);
+            setCorrecting(null);
+          }}
           onSuccess={() => {
             setIsAddExpenseOpen(false);
+            setCorrecting(null);
             fetchExpenses();
           }}
         />
@@ -673,6 +704,7 @@ function RecordPaymentModal({
   onClose: () => void;
   onSuccess: () => void;
 }) {
+  const taxonomy = useFinanceTaxonomy();
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     paymentDate: new Date().toISOString().split("T")[0],
@@ -723,7 +755,7 @@ function RecordPaymentModal({
             <input
               type="text"
               readOnly
-              value="SBI Current Account (*****1092) - Main Foundation Fund"
+              value={taxonomy?.bankAccount || "ISLAH bank account"}
               className="w-full mt-1 px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-700"
             />
           </div>
@@ -792,27 +824,31 @@ function RecordPaymentModal({
 // ADD EXPENSE VOUCHER MODAL
 // ─────────────────────────────────────────────────────────────
 function AddExpenseVoucherModal({
+  returned,
   onClose,
   onSuccess,
 }: {
+  /** A voucher sent back for correction: the form opens with its details. */
+  returned?: ExpenseItem;
   onClose: () => void;
   onSuccess: () => void;
 }) {
-  const taxonomy = useExpenseClassifications();
+  const taxonomy = useFinanceTaxonomy();
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
-    date: new Date().toISOString().split("T")[0],
-    amount: "",
-    head: "",
-    workAreaId: "GEN",
-    office: "",
-    fundingSource: "general",
-    initiativeId: "",
-    payeeName: "",
+    date: (returned?.date || new Date().toISOString()).slice(0, 10),
+    amount: returned ? String(returned.amount) : "",
+    head: returned?.head || "",
+    workAreaId: returned?.workAreaId || "GEN",
+    office: returned?.office || "",
+    fundingSource: returned?.fundingSource || "general",
+    initiativeId: returned?.initiativeId || "",
+    payeeName: returned?.payee.name || "",
     payeePan: "",
-    invoiceRef: "",
-    description: "",
+    invoiceRef: returned?.invoiceRef || "",
+    description: returned?.description || "",
     paymentMethod: "Bank Transfer",
+    evidenceUrls: returned?.evidenceUrls || [],
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -824,7 +860,7 @@ function AddExpenseVoucherModal({
 
     setSubmitting(true);
     try {
-      await financeApi.addExpense({
+      const voucher = {
         date: formData.date,
         amount: Number(formData.amount),
         head: formData.head,
@@ -837,7 +873,10 @@ function AddExpenseVoucherModal({
         paymentMethod: formData.paymentMethod,
         office: formData.office || undefined,
         fundingSource: formData.fundingSource,
-      });
+        evidenceUrls: formData.evidenceUrls,
+      };
+      if (returned) await financeApi.correctExpense(returned._id, voucher);
+      else await financeApi.addExpense(voucher);
 
       toast.success("Expense voucher submitted for review!");
       onSuccess();
@@ -850,15 +889,17 @@ function AddExpenseVoucherModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-200 animate-in zoom-in-95 duration-150">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-200 max-h-[92vh] overflow-y-auto animate-in zoom-in-95 duration-150">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
               <PlusCircle className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Add Expense Voucher</h3>
-              <p className="text-[11px] text-slate-500">Dual-entry voucher submission with multi-tier approval</p>
+              <h3 className="text-base font-bold text-slate-900">{returned ? `Correct voucher ${returned.expenseNo}` : "Add Expense Voucher"}</h3>
+              <p className="text-[11px] text-slate-500">
+                {returned?.approval?.comments ? `To correct: ${returned.approval.comments}` : "Another finance user approves it before it is paid."}
+              </p>
             </div>
           </div>
           <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
@@ -910,7 +951,7 @@ function AddExpenseVoucherModal({
               <label className="text-[11px] font-bold text-slate-700">Work Area Allocation *</label>
               <select
                 value={formData.workAreaId}
-                onChange={(e) => setFormData({ ...formData, workAreaId: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, workAreaId: e.target.value, initiativeId: "" })}
                 className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-purple-500 focus:outline-none"
               >
                 <option value="GEN">General / Administrative (GEN)</option>
@@ -970,7 +1011,7 @@ function AddExpenseVoucherModal({
               <label className="text-[11px] font-bold text-slate-700">Payee PAN (optional)</label>
               <input
                 type="text"
-                placeholder="ABCPE1234F"
+                placeholder={returned ? "Leave empty to keep the saved PAN" : "ABCPE1234F"}
                 value={formData.payeePan}
                 onChange={(e) => setFormData({ ...formData, payeePan: e.target.value.toUpperCase() })}
                 className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono uppercase focus:ring-2 focus:ring-purple-500 focus:outline-none"
@@ -990,13 +1031,13 @@ function AddExpenseVoucherModal({
               />
             </div>
             <div>
-              <label className="text-[11px] font-bold text-slate-700">Specific Initiative / Case</label>
-              <input
-                type="text"
-                placeholder="e.g. Emergency Patient Fund"
+              <label className="text-[11px] font-bold text-slate-700">Initiative</label>
+              <InitiativeSelect
+                taxonomy={taxonomy}
+                workArea={formData.workAreaId}
                 value={formData.initiativeId}
-                onChange={(e) => setFormData({ ...formData, initiativeId: e.target.value })}
-                className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-purple-500 focus:outline-none"
+                onChange={(initiativeId) => setFormData({ ...formData, initiativeId })}
+                className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-purple-500 focus:outline-none"
               />
             </div>
           </div>
@@ -1012,6 +1053,8 @@ function AddExpenseVoucherModal({
               className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-purple-500 focus:outline-none"
             />
           </div>
+
+          <EvidenceField label="Bill / invoice files" urls={formData.evidenceUrls} onChange={(evidenceUrls) => setFormData((f) => ({ ...f, evidenceUrls }))} />
 
           <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
             <button

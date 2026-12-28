@@ -157,6 +157,13 @@ const TEXT_PAGES: Array<[route: string, group: PageGroup, title?: string]> = [
   ["/programs/women-empowerment/womens-rights", "Programme pages"],
   ["/programs/women-empowerment/youth-career-entrepreneurship", "Programme pages"],
   ["/campaign", "Programmes", "Campaigns"],
+  ["/campaign/shiksha-na-ruke", "Programme pages", "Campaign: Shiksha Na Ruke"],
+  ["/campaign/har-pal-anmol-hai", "Programme pages", "Campaign: Har Pal Anmol Hai"],
+  ["/campaign/pari-ki-udaan", "Programme pages", "Campaign: Pari Ki Udaan"],
+  ["/campaign/swabhimaan", "Programme pages", "Campaign: Swabhimaan"],
+  ["/campaign/taiyyari-kal-ki", "Programme pages", "Campaign: Taiyyari Kal Ki"],
+  // "*": opened with a published patient; its wording is shared by every patient page.
+  ["/patients/*", "Programmes", "Patient appeal pages"],
   ["/media/latest-updates", "Media", "Latest Updates"],
   ["/media/press-releases", "Media", "Press Releases"],
   ["/media/impact-statistics", "Media", "Impact Statistics"],
@@ -527,7 +534,7 @@ export const SITE_PAGES: SitePage[] = [
   },
   ...TEXT_PAGES.map(
     ([route, group, title]): SitePage => ({
-      id: route.replace(/^\//, "").replace(/\//g, "-"),
+      id: route.replace(/^\/|\/\*$/g, "").replace(/\//g, "-"),
       title: title || titleFromRoute(route),
       route,
       group,

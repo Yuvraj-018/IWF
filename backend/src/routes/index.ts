@@ -22,6 +22,8 @@ import { roleRouter } from "./roleRoutes.js";
 import { auditRouter } from "./auditRoutes.js";
 import { accessRequestRouter } from "./accessRequests.js";
 import { programmeRouter } from "./programmeRoutes.js";
+import { listPublicProgrammes } from "../controllers/programmeController.js";
+import { cacheResponse } from "../middlewares/cache.js";
 import { broadcastRouter } from "./broadcastRoutes.js";
 import { volunteerRouter } from "./volunteerRoutes.js";
 import { partnerRouter } from "./partnerRoutes.js";
@@ -109,3 +111,5 @@ apiRouter.post("/webhook/razorpay", handleWebhookController);
 
 // Public Financial Transparency Summary (No Auth, Zero PII, Preserved Exactly)
 apiRouter.get("/public/transparency/financial-summary", getPublicFinancialSummary);
+// Published initiatives and their approved progress updates, for the work-area pages
+apiRouter.get("/public/programmes", cacheResponse(60, "programmes"), listPublicProgrammes);

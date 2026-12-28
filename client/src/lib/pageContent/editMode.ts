@@ -1,4 +1,4 @@
-import { getContent, imageKey, originalImage, originalText, setContent, tidy } from "./pageContent";
+import { getContent, imageKey, originalHint, originalImage, originalText, setContent, tidy } from "./pageContent";
 
 /**
  * Runs only when a page is open inside the CMS page editor (?cms-edit=1 in a frame).
@@ -59,10 +59,17 @@ export async function startEditMode(settings: Record<string, any>) {
 
   const editable = (t: string) => t.length > 1 && siteText.has(t) && !elsewhere.has(t);
   const textItem = (n: Text): EditableItem | null => {
+    // Lists of states or countries would only bury the page's own wording.
+    if ((n.parentElement?.closest("select")?.options.length ?? 0) > 15) return null;
     const found = originalText(n);
     const key = found && tidy(found.original);
     if (!found || !key || !editable(key)) return null;
     return { kind: "text", scope: found.scope, key, section: sectionName(n.parentElement!) };
+  };
+  const hintItem = (el: Element): EditableItem | null => {
+    const found = originalHint(el);
+    const key = found && tidy(found.original);
+    return found && key && editable(key) ? { kind: "text", scope: found.scope, key, section: sectionName(el) } : null;
   };
   const imageItem = (img: HTMLImageElement): EditableItem | null => {
     const found = originalImage(img);
@@ -92,6 +99,7 @@ export async function startEditMode(settings: Record<string, any>) {
       const n = w.currentNode;
       if (n instanceof Text) push(textItem(n));
       else if (n instanceof HTMLImageElement) push(imageItem(n));
+      else if (n instanceof Element && n.hasAttribute("placeholder")) push(hintItem(n));
     }
     const body = JSON.stringify(items);
     if (body === last) return;
@@ -122,6 +130,7 @@ export async function startEditMode(settings: Record<string, any>) {
           target = n.parentElement;
           return true;
         });
+      if (!target && e.data.kind === "text") target = [...document.querySelectorAll("[placeholder]")].find((el) => same(hintItem(el)) && isShown(el)) || null;
       document.querySelectorAll(".cms-focus").forEach((el) => el.classList.remove("cms-focus"));
       if (target) {
         (target as Element).classList.add("cms-focus");
@@ -137,7 +146,7 @@ export async function startEditMode(settings: Record<string, any>) {
       const el = e.target as Element;
       if (el.closest("a")) e.preventDefault();
       if (el.closest("a")) e.stopPropagation();
-      let item: EditableItem | null = el instanceof HTMLImageElement ? imageItem(el) : null;
+      let item: EditableItem | null = el instanceof HTMLImageElement ? imageItem(el) : hintItem(el);
       if (!item) {
         const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
         while (!item && w.nextNode()) item = textItem(w.currentNode as Text);

@@ -24,13 +24,35 @@ import Pagination from "../../components/common/Pagination";
 
 const LINES_PER_PAGE = 25;
 
+const STATUS_LABEL: Record<string, string> = {
+  unmatched: "Unmatched",
+  suggested: "Suggested",
+  partial: "Partly matched",
+  review: "Under review",
+  matched: "Matched",
+  ignored: "Ignored",
+};
+
+const lineRupees = (line: any): number => (line.creditPaise || line.debitPaise) / 100;
+const rupees = (n: number) => `₹ ${n.toLocaleString("en-IN")}`;
+
+function ReviewedBy({ line }: { line: any }) {
+  if (!line.reviewedBy) return null;
+  return (
+    <p className="text-[11px] text-slate-600">
+      {line.reviewedBy}
+      {line.reviewedAt && `, ${new Date(line.reviewedAt).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}`}
+    </p>
+  );
+}
+
 export default function ReconciliationManager() {
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState<string>("");
   const [statements, setStatements] = useState<any[]>([]);
   const [selectedStatementId, setSelectedStatementId] = useState<string>("");
 
-  const [activeTab, setActiveTab] = useState<"all" | "unmatched" | "suggested" | "matched" | "ignored">("unmatched");
+  const [activeTab, setActiveTab] = useState<"all" | "unmatched" | "suggested" | "partial" | "review" | "matched" | "ignored">("unmatched");
   const [searchQuery, setSearchQuery] = useState("");
   const [lines, setLines] = useState<any[]>([]);
   const [linesPage, setLinesPage] = useState(1);
@@ -191,14 +213,22 @@ export default function ReconciliationManager() {
     }
   };
 
-  const handleConfirmMatch = async (ledgerEntryId: string) => {
+  const handleConfirmMatch = async (cand: any) => {
     if (!selectedLine) return;
+    // An entry bigger than the bank line needs a reason, for example bank charges.
+    const over = Math.round((cand.amountRupees - (lineRupees(selectedLine) - (selectedLine.matchedPaise || 0) / 100)) * 100) / 100;
+    let note: string | undefined;
+    if (over > 0 && !cand.settlementId) {
+      note = prompt(`${cand.entryNo} is ${rupees(over)} more than this bank line. Why? (for example: bank charges)`)?.trim();
+      if (!note) return;
+    }
     try {
-      await financeApi.confirmStatementMatch({
+      const res = await financeApi.confirmStatementMatch({
         lineId: selectedLine._id,
-        ledgerEntryId,
+        ...(cand.settlementId ? { settlementId: cand.settlementId } : { ledgerEntryId: cand.ledgerEntryId }),
+        note,
       });
-      showNotification("success", "Transaction line matched & reconciled with ledger!");
+      showNotification("success", res.message || "The bank line is matched.");
       await loadLines();
     } catch (err: any) {
       showNotification("error", err.message || "Failed to confirm match");
@@ -213,6 +243,19 @@ export default function ReconciliationManager() {
       await loadLines();
     } catch (err: any) {
       showNotification("error", err.message || "Failed to unmatch line");
+    }
+  };
+
+  const handleReviewLine = async () => {
+    if (!selectedLine) return;
+    const note = prompt("What has to be checked about this bank line?")?.trim();
+    if (!note) return;
+    try {
+      await financeApi.reviewStatementLine({ lineId: selectedLine._id, note });
+      showNotification("success", "The bank line is under review.");
+      await loadLines();
+    } catch (err: any) {
+      showNotification("error", err.message || "The bank line could not be changed");
     }
   };
 
@@ -279,18 +322,6 @@ export default function ReconciliationManager() {
     } finally {
       setSavingDirectIncome(false);
     }
-  };
-
-  // Helper sample CSV for quick testing in UI
-  const fillSampleCsv = () => {
-    const today = new Date().toISOString().split("T")[0];
-    const sample = `Txn Date,Description,Ref No,Debit,Credit,Balance
-${today},UPI/P2A/512948291039/Donation for Healthcare,UPI512948291039,,50000.00,1050000.00
-${today},Razorpay Payout Settlement UTR789218201,UTR789218201,,3245200.00,4295200.00
-${today},NEFT/VND/MED98210/Apollo Pharmacy Bulk Supplies,NEFTMED98210,12500.00,,4282700.00
-${today},Direct Deposit Cash CDM Cash Deposit Branch,CDM90812,,25000.00,4307700.00
-${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,4307582.00`;
-    setUploadCsvText(sample);
   };
 
   return (
@@ -432,11 +463,13 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
           {/* Filter Bar & Tabs */}
           <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3">
             {/* Tabs */}
-            <div className="flex items-center gap-1.5 p-1 bg-white rounded-xl border border-slate-200">
+            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-white rounded-xl border border-slate-200">
               {(
                 [
                   { id: "unmatched", label: "Unmatched", count: summary.counts?.unmatched },
                   { id: "suggested", label: "Suggested", count: summary.counts?.suggested },
+                  { id: "partial", label: "Partly matched", count: summary.counts?.partial },
+                  { id: "review", label: "Under review", count: summary.counts?.review },
                   { id: "matched", label: "Matched", count: summary.counts?.matched },
                   { id: "ignored", label: "Ignored", count: summary.counts?.ignored },
                   { id: "all", label: "All Lines", count: summary.counts?.all },
@@ -523,12 +556,14 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               : line.matchStatus === "suggested"
                               ? "bg-cyan-50 text-cyan-700 border border-cyan-200"
+                              : line.matchStatus === "partial"
+                              ? "bg-violet-50 text-violet-700 border border-violet-200"
                               : line.matchStatus === "ignored"
                               ? "bg-slate-100 text-slate-600 border border-slate-200"
                               : "bg-amber-50 text-amber-700 border border-amber-200"
                           }`}
                         >
-                          {line.matchStatus.toUpperCase()}
+                          {STATUS_LABEL[line.matchStatus] || line.matchStatus}
                         </span>
                       </div>
 
@@ -578,7 +613,7 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
                       : "bg-amber-50 text-amber-700 border border-amber-200"
                   }`}
                 >
-                  {selectedLine.matchStatus.toUpperCase()}
+                  {STATUS_LABEL[selectedLine.matchStatus] || selectedLine.matchStatus}
                 </span>
               </div>
 
@@ -636,8 +671,11 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
                     {selectedLine.matchedLedgerEntryId && (
                       <div className="text-xs font-mono text-slate-700 bg-white p-2 rounded border border-slate-200 mt-2">
                         Ledger ID: {typeof selectedLine.matchedLedgerEntryId === "object" ? selectedLine.matchedLedgerEntryId.entryNo || selectedLine.matchedLedgerEntryId._id : selectedLine.matchedLedgerEntryId}
+                        {selectedLine.matchedEntryIds?.length > 1 && ` and ${selectedLine.matchedEntryIds.length - 1} more`}
                       </div>
                     )}
+                    {selectedLine.settlementId && <p className="text-xs text-slate-700">Razorpay transfer. {selectedLine.notes}</p>}
+                    <ReviewedBy line={selectedLine} />
                   </div>
 
                   <button
@@ -651,6 +689,22 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
               ) : (
                 /* State 2: Unmatched or Suggested */
                 <div className="space-y-4">
+                  {(selectedLine.matchStatus === "partial" || selectedLine.matchStatus === "review") && (
+                    <div className="p-3 rounded-xl bg-violet-50 border border-violet-200 text-xs text-violet-900 space-y-1">
+                      <p className="font-semibold">{selectedLine.notes}</p>
+                      <ReviewedBy line={selectedLine} />
+                      {selectedLine.matchStatus === "partial" && (
+                        <>
+                          <p>
+                            {rupees((selectedLine.matchedPaise || 0) / 100)} of {rupees(lineRupees(selectedLine))} is matched. Add the next entry below.
+                          </p>
+                          <button onClick={handleUnmatch} className="font-bold underline cursor-pointer">
+                            Undo the match
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
                       <Link2 className="w-3.5 h-3.5 text-emerald-600" />
@@ -671,7 +725,7 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
                     <div className="space-y-2.5 max-h-[260px] overflow-y-auto">
                       {candidates.map((cand) => (
                         <div
-                          key={cand.ledgerEntryId}
+                          key={cand.ledgerEntryId || cand.settlementId}
                           className="p-3 bg-white border border-slate-200 hover:border-emerald-300 rounded-xl space-y-2 transition shadow-2xs"
                         >
                           <div className="flex items-center justify-between">
@@ -695,11 +749,12 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
                           </div>
 
                           <button
-                            onClick={() => handleConfirmMatch(cand.ledgerEntryId)}
-                            className="w-full py-1.5 bg-[#f97316] hover:bg-[#ea580c] text-white rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+                            onClick={() => handleConfirmMatch(cand)}
+                            disabled={cand.reconciliationStatus === "reconciled"}
+                            className="w-full py-1.5 bg-[#f97316] hover:bg-[#ea580c] disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-default text-white rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
                           >
                             <Check className="w-3.5 h-3.5" />
-                            <span>Confirm Match & Reconcile</span>
+                            <span>{cand.reconciliationStatus === "reconciled" ? "Already matched with another line" : "Confirm Match & Reconcile"}</span>
                           </button>
                         </div>
                       ))}
@@ -708,7 +763,7 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
 
                   {/* Actions for Unmatched Lines */}
                   <div className="pt-4 border-t border-slate-100 space-y-2">
-                    {selectedLine.creditPaise > 0 && (
+                    {selectedLine.creditPaise > 0 && selectedLine.matchStatus !== "partial" && (
                       <button
                         onClick={() => {
                           setDirectIncomeDonor((prev) => ({
@@ -724,6 +779,14 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
                       </button>
                     )}
 
+                    {selectedLine.matchStatus !== "review" && selectedLine.matchStatus !== "partial" && (
+                      <button
+                        onClick={handleReviewLine}
+                        className="w-full py-2 px-4 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition cursor-pointer"
+                      >
+                        Put under review
+                      </button>
+                    )}
                     <button
                       onClick={handleIgnoreLine}
                       className="w-full py-2 px-4 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 rounded-xl text-xs font-semibold transition cursor-pointer"
@@ -771,6 +834,7 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
                   onChange={(e) => setSelectedAccountId(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-500"
                 >
+                  {bankAccounts.length === 0 && <option value="">Account saved in Organisation &amp; Documents</option>}
                   {bankAccounts.map((a) => (
                     <option key={a._id} value={a._id}>
                       {a.bankName} ({a.accountNumberMasked}) {a.isPrimary ? "• Primary" : ""}
@@ -781,14 +845,20 @@ ${today},Bank Maintenance & Consolidated SMS Alert Charges,CHG9921,118.00,,43075
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-bold text-slate-700">Paste Bank Statement CSV Text</label>
-                  <button
-                    type="button"
-                    onClick={fillSampleCsv}
-                    className="text-[11px] text-emerald-600 hover:underline font-bold"
-                  >
-                    + Paste Sample SBI / HDFC CSV
-                  </button>
+                  <label className="block text-xs font-bold text-slate-700">Bank statement (CSV)</label>
+                  <label className="text-[11px] text-emerald-700 hover:underline font-bold cursor-pointer">
+                    Choose the CSV file
+                    <input
+                      type="file"
+                      accept=".csv,text/csv"
+                      className="sr-only"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) setUploadCsvText(await file.text());
+                      }}
+                    />
+                  </label>
                 </div>
                 <textarea
                   rows={8}

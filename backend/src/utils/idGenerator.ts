@@ -1,32 +1,25 @@
-import { Verification } from "../models/Verification.js";
-import { Donation } from "../models/Donation.js";
-import { Member } from "../models/Member.js";
 import { getNextSequence } from "../models/Counter.js";
+import { istYearMonth } from "./dateUtils.js";
 
 /**
  * Utility to generate formatted reference numbers for ISLAH
  */
 
-/** Indian financial year (April–March) a date falls in, e.g. "2025-26". */
+/** Indian financial year (April–March, India time) a date falls in, e.g. "2025-26". */
 export function financialYearOf(date: Date): string {
-  const y = date.getFullYear();
-  const startYear = date.getMonth() >= 3 ? y : y - 1;
+  const { year, month } = istYearMonth(date);
+  const startYear = month >= 3 ? year : year - 1;
   return `${startYear}-${String(startYear + 1).slice(-2)}`;
 }
 
 /** "YYYY-MM" month key used by the ledger. */
 export function monthKeyOf(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  const { year, month } = istYearMonth(date);
+  return `${year}-${String(month + 1).padStart(2, "0")}`;
 }
 
 export function getCurrentFinancialYear(): string {
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth(); // 0-indexed, 3 = April
-  // Indian Financial Year: April 1 to March 31
-  const startYear = currentMonth >= 3 ? currentYear : currentYear - 1;
-  const endYearShort = String(startYear + 1).slice(-2);
-  return `${startYear}-${endYearShort}`;
+  return financialYearOf(new Date());
 }
 
 export function generateReceiptNumber(seq: number, year?: number): string {

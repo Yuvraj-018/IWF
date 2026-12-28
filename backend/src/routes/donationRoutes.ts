@@ -1,6 +1,6 @@
 import { Router } from "express";
 import {
-  createDonation,
+  createManualDonation,
   getDonationByReceiptNo,
   listDonations,
   downloadReceiptPdf,
@@ -13,7 +13,8 @@ export const donationRouter = Router();
 // Recording a donation WITHOUT payment is staff-only. The website donates through Razorpay
 // (/verify-payment), which checks the payment first. This was public before, which let anyone create a
 // "Success" donation with a receipt, and so also a name for somebody else's mobile number.
-donationRouter.post("/", authenticate, requirePermission("finance.donation:create"), createDonation);
+// A second finance user approves the entry before a receipt is issued.
+donationRouter.post("/", authenticate, requirePermission("finance.donation:create"), createManualDonation);
 // Anyone may look a receipt up (masked); staff see the full record.
 donationRouter.get("/:receiptNo", optionalAuthenticate, getDonationByReceiptNo);
 // Staff, or the donor signed in to My Account.
@@ -24,7 +25,7 @@ donationRouter.post(
   "/manual",
   authenticate,
   requirePermission("finance.donation:create"),
-  createDonation
+  createManualDonation
 );
 donationRouter.get(
   "/",

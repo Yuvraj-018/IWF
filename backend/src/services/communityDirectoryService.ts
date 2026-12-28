@@ -239,7 +239,7 @@ function toPerson(group: Source[]): CommunityPerson & { latest: number } {
       ? {
           donor: {
             donations: gifts.length,
-            level: donorLevelFor(person.totalDonated),
+            level: donorLevelFor(Math.max(...gifts.map((d) => Number(d.amount) || 0))),
             causes: [...new Set(gifts.map((d) => known(d.financialType)).filter(Boolean))] as string[],
             since: new Date(gifts[0].createdAt).toISOString(),
           },

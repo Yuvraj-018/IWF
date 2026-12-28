@@ -1,14 +1,10 @@
 import { Request, Response } from "express";
 import { Donation, type IDonation } from "../models/Donation.js";
-import { Patient } from "../models/Patient.js";
 import { Verification } from "../models/Verification.js";
 import { LedgerEntry } from "../models/LedgerEntry.js";
 import {
-  generateReceiptNumber,
-  getNextReceiptNumber,
   getNextReceiptNo,
   getNextTransactionNo,
-  getCurrentFinancialYear,
   financialYearOf,
   monthKeyOf,
 } from "../utils/idGenerator.js";
@@ -22,13 +18,13 @@ import {
 import { checkSeparationOfDuties } from "../services/separationOfDuties.js";
 import type { RbacRequest } from "../middlewares/rbac.js";
 import { keepAlive } from "../utils/keepAlive.js";
-import { isEmailConfigured, sendReceiptEmail, sendAdminInboundNotificationEmail } from "../services/emailService.js";
-import { invalidateCache } from "../middlewares/cache.js";
+import { isEmailConfigured, sendReceiptEmail } from "../services/emailService.js";
 import { COUNTED_DONATIONS, accountRecords, donationPersonName, donationVisibility, maskName, realEmail } from "../services/accountService.js";
 import { groupDonationsByDonor } from "../services/communityDirectoryService.js";
 import { generateReceiptPdfBuffer } from "../services/receiptPdfService.js";
 import { projectDonor } from "../utils/piiFilter.js";
 import { readPagination, paginationMeta } from "../utils/pagination.js";
+import { evidenceLinks } from "../utils/evidenceLinks.js";
 import { getActor, logAudit } from "../services/auditService.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { isValidPan } from "../utils/pan.js";
@@ -48,219 +44,6 @@ function maskPhone(phone: string): string {
 function maskPan(pan?: string): string {
   if (!pan || pan.length < 5) return "*****";
   return `${pan.slice(0, 5)}****${pan.slice(-1)}`;
-}
-
-export async function createDonation(req: Request, res: Response): Promise<void> {
-  try {
-    const {
-      donorName,
-      donorType,
-      email,
-      phone,
-      countryCode,
-      address,
-      city,
-      state,
-      pincode,
-      financialType,
-      frequency,
-      amount,
-      taxExemption,
-      pan,
-      patientSlug,
-      paymentMode,
-    } = req.body;
-
-    const trimmedName = typeof donorName === "string" ? donorName.trim() : "";
-    const trimmedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
-    const trimmedPhone = typeof phone === "string" ? phone.trim().replace(/[\s-]/g, "") : "";
-
-    if (!trimmedName || !trimmedEmail || !trimmedPhone || !amount || !financialType) {
-      res.status(400).json({ success: false, message: "Missing required donation fields" });
-      return;
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(trimmedEmail)) {
-      res.status(400).json({ success: false, message: "A valid email address is required" });
-      return;
-    }
-
-    const phoneRegex = /^[0-9+]{8,15}$/;
-    if (!phoneRegex.test(trimmedPhone)) {
-      res.status(400).json({ success: false, message: "A valid contact phone number is required" });
-      return;
-    }
-
-    if (taxExemption && !isValidPan(pan)) {
-      res.status(400).json({ success: false, message: "A valid 10-character PAN is required for 80G tax exemption" });
-      return;
-    }
-
-    const receiptNo = await getNextReceiptNumber();
-    const certificateNo = receiptNo.replace(/RCPT|REC/i, "CERT");
-    const isPublicConsent = req.body.websiteConsent === "Yes" || Boolean(req.body.isPublicConsent);
-
-    const donation = new Donation({
-      receiptNo,
-      certificateNo,
-      donorName: trimmedName,
-      donorType: donorType || "Individual",
-      email: trimmedEmail,
-      phone: trimmedPhone,
-      countryCode: countryCode || "+91",
-      address: address || (city ? `${city}, ${state || ""} - ${pincode || ""}`.trim() : "Online Supporter"),
-      city: city || "Not Specified",
-      state: state || "Not Specified",
-      pincode: pincode || "000000",
-      financialType,
-      frequency: frequency || "One Time",
-      amount: Number(amount),
-      taxExemption: Boolean(taxExemption),
-      pan: pan ? pan.toUpperCase() : undefined,
-      donorPhotoUrl: req.body.donorPhotoUrl,
-      patientSlug,
-      paymentMode: paymentMode || "Online",
-      paymentStatus: "Success", // In sandbox/mock or after gateway capture
-      websiteConsent: req.body.websiteConsent || "Yes",
-      isPublicConsent,
-    });
-
-    await donation.save();
-
-    // Automatically post to append-only LedgerEntry
-    try {
-      const fy = getCurrentFinancialYear();
-      const now = new Date();
-      const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-      const ledgerEntryNo = await getNextTransactionNo();
-      const amountInPaise = Math.round(Number(amount) * 100);
-      await LedgerEntry.create({
-        entryNo: ledgerEntryNo,
-        effectiveDate: now,
-        postedAt: now,
-        fy,
-        month,
-        direction: "credit",
-        amountPaise: amountInPaise,
-        type: "donation",
-        head: financialType || "General Donation",
-        sourceType: "donation",
-        sourceId: donation._id,
-        workAreaId: req.body.workAreaId || "HLT",
-        fundType: req.body.fundType || "general",
-        paymentMethod: paymentMode || "Online",
-        idempotencyKey: `don_rcpt_${receiptNo}`,
-        createdBy: "donation_controller",
-      });
-    } catch (ledgerErr) {
-      console.warn("Ledger entry recording warning in createDonation:", ledgerErr);
-    }
-
-    // If donation was for an urgent patient, increment raisedAmount and donorsCount
-    if (patientSlug) {
-      await Patient.findOneAndUpdate(
-        { slug: patientSlug },
-        { $inc: { raisedAmount: Number(amount), donorsCount: 1 } }
-      );
-    }
-
-    // Auto-create document verification record for this receipt
-    await Verification.findOneAndUpdate(
-      { documentNo: receiptNo },
-      {
-        documentNo: receiptNo,
-        documentType: "donation_receipt",
-        title: `80G Donation Receipt - ${financialType}`,
-        issuedTo: donorName,
-        issueDate: new Date(),
-        status: "Verified",
-        details: {
-          amount: Number(amount),
-          pan: pan ? pan.toUpperCase() : undefined,
-          financialType,
-          receiptNo,
-          certificateNo,
-        },
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-
-    // Auto-create document verification record for Donor Certificate
-    await Verification.findOneAndUpdate(
-      { documentNo: certificateNo },
-      {
-        documentNo: certificateNo,
-        documentType: "programme_certificate",
-        title: `Donor Appreciation Certificate - ${financialType}`,
-        issuedTo: donorName,
-        issueDate: new Date(),
-        status: "Verified",
-        details: {
-          amount: Number(amount),
-          financialType,
-          receiptNo,
-          certificateNo,
-        },
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-
-    invalidateCache("community");
-
-    // Dispatch Official 80G Donation Receipt Email with PDF Attachment (Async, Non-blocking)
-    if (trimmedEmail) {
-      keepAlive(sendReceiptEmail(trimmedEmail, {
-        donorName: trimmedName,
-        donorType: donorType || "Individual",
-        email: trimmedEmail,
-        phone: trimmedPhone,
-        address: donation.address,
-        city: donation.city,
-        state: donation.state,
-        pincode: donation.pincode,
-        receiptNo,
-        amount: Number(amount),
-        cause: financialType,
-        paymentMode: donation.paymentMode,
-        pan: donation.pan,
-        taxExemption: donation.taxExemption,
-        transactionId: donation.transactionId,
-        createdAt: donation.createdAt,
-        certificateNo: donation.certificateNo,
-        donationRef: donation.donationNo?.startsWith("ISLAH-DON") ? donation.donationNo : undefined,
-        frequency: donation.frequency,
-        purpose: typeof donation.metadata?.purpose === "string" ? donation.metadata.purpose : undefined,
-      }).then(async (sent) => {
-        if (sent) await Donation.updateOne({ _id: donation._id }, { $set: { receiptEmailSentAt: new Date() } });
-      }))
-        .catch((e) => console.warn("Donation receipt email dispatch failed:", e));
-
-      // Admin Alert
-      sendAdminInboundNotificationEmail(`New Donation: ₹${Number(amount).toLocaleString("en-IN")} from ${trimmedName}`, {
-        department: "donation",
-        category: "Donation",
-        title: `Donation Received - Receipt #${receiptNo}`,
-        items: [
-          { label: "Donor Name", value: trimmedName },
-          { label: "Amount", value: `₹${Number(amount).toLocaleString("en-IN")}` },
-          { label: "Cause / Purpose", value: financialType },
-          { label: "Payment Mode", value: donation.paymentMode },
-          { label: "80G Tax Exemption", value: donation.pan ? `Claimed (PAN: ${donation.pan})` : "General Contribution" },
-          { label: "Receipt No", value: receiptNo },
-        ],
-      }).catch((e) => console.warn("Admin donation alert failed:", e));
-    }
-
-    res.status(201).json({
-      success: true,
-      message: "Donation recorded successfully",
-      receipt: donation,
-    });
-  } catch (error) {
-    console.error("createDonation error:", error);
-    res.status(500).json({ success: false, message: "Internal server error" });
-  }
 }
 
 /** Signed-in staff who may see donations. A member's or donor's own login is not a staff login. */
@@ -590,6 +373,7 @@ export async function createManualDonation(req: Request, res: Response): Promise
       taxExemption = true,
       pan,
       notes,
+      evidenceUrls,
       isPublicConsent = false,
     } = req.body;
 
@@ -662,6 +446,7 @@ export async function createManualDonation(req: Request, res: Response): Promise
       websiteConsent: isPublicConsent ? "Yes" : "No",
       isPublicConsent: Boolean(isPublicConsent),
       notes,
+      evidenceUrls: evidenceLinks(evidenceUrls),
     });
 
     await donation.save();
@@ -695,7 +480,7 @@ export async function listPendingManualDonations(req: Request, res: Response): P
     const data = await Donation.find({ approvalStatus: status })
       .sort({ createdAt: -1 })
       .limit(100)
-      .select("donorName donorType amount paymentMode transactionId financialType incomeHead office workAreaId receivedDate submittedBy approval notes createdAt")
+      .select("donorName donorType amount paymentMode transactionId financialType incomeHead office workAreaId receivedDate submittedBy approval notes evidenceUrls initiativeId createdAt")
       .lean();
     res.json({ success: true, data });
   } catch (error: any) {
@@ -912,7 +697,7 @@ export async function listReceipts(req: Request, res: Response): Promise<void> {
 
     const formatted = donations.map((d) => ({
       receiptNo: d.receiptNo,
-      certificateNo: d.certificateNo || `CERT-${d.receiptNo}`,
+      certificateNo: d.paymentStatus === "Success" ? d.certificateNo || d.receiptNo.replace(/RCPT|REC/i, "CERT") : "",
       donorName: d.donorName,
       email: d.email,
       phone: d.phone,

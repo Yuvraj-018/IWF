@@ -559,13 +559,13 @@ export default function DashboardOverview() {
               </span>
             </Link>
 
-            {/* Item 2: Volunteer Applications */}
+            {/* Item 2: Volunteer & Mentor Applications */}
             <Link to="/volunteers/applications" className="flex items-center justify-between p-2 rounded-md hover:bg-slate-50 transition">
               <div className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-md bg-orange-50 text-orange-600 flex items-center justify-center">
                   <Heart className="w-3.5 h-3.5" />
                 </div>
-                <span className="text-xs font-semibold text-slate-700">Volunteer Applications</span>
+                <span className="text-xs font-semibold text-slate-700">Volunteer &amp; Mentor Applications</span>
               </div>
               <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center shadow-2xs ${queue.volunteers ? "bg-orange-500 text-white" : "bg-slate-100 text-slate-400"}`}>
                 {queue.volunteers}

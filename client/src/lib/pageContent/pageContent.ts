@@ -15,13 +15,30 @@ export interface PageContent {
 export const SITE_SCOPE = "site";
 const PREFIX = "page_text_";
 /** Never touched: form values, code, drawings, and anything marked data-no-edit. */
-const SKIP = "script,style,textarea,select,option,svg,[contenteditable],[data-no-edit]";
+const SKIP = "script,style,textarea,svg,option:not([value]),[contenteditable],[data-no-edit]";
+const HINTS = "input[placeholder],textarea[placeholder]";
 
 export const tidy = (s: string) => s.replace(/\s+/g, " ").trim();
 
+/** Second addresses of the same page: an edit made on one shows on the other. */
+const SAME_PAGE: Record<string, string> = {
+  "/annual-reports": "/media/annual-reports",
+  "/gallery": "/media/gallery",
+  "/outcomes": "/media/outcomes",
+  "/success-stories": "/media/success-stories",
+  "/latest-updates": "/media/latest-updates",
+  "/press-releases": "/media/press-releases",
+  "/impact-statistics": "/media/impact-statistics",
+  "/media/news-and-events": "/news-and-events",
+  "/members-and-donors": "/about/community",
+};
+
 /** "/about/legal-status" → "about_legal_status". Keep in step with pageScope in the CMS. */
 export function pageScope(pathname: string): string {
-  return pathname.toLowerCase().replace(/^\/+|\/+$/g, "").replace(/[^a-z0-9]+/g, "_").slice(0, 48) || "home";
+  const path = pathname.toLowerCase().replace(/\/+$/, "");
+  // All patient pages share one set of wording; the patients themselves come from the database.
+  const page = path.startsWith("/patients/") ? "/patients" : SAME_PAGE[path] || path;
+  return page.replace(/^\/+|\/+$/g, "").replace(/[^a-z0-9]+/g, "_").slice(0, 48) || "home";
 }
 
 /** Header, menu, footer and floating buttons are marked data-site-part and are the same on every page. */
@@ -39,6 +56,7 @@ export function imageKey(src: string): string | null {
 
 let content: Record<string, PageContent> = {};
 const seenText = new WeakMap<Text, { original: string; applied: string; scope: string }>();
+const seenHint = new WeakMap<Element, { original: string; applied: string; scope: string }>();
 const seenImage = new WeakMap<HTMLImageElement, { original: string; applied: string; scope: string }>();
 
 /** The wording in the code for a piece of text on the page, whatever it reads now. */
@@ -48,6 +66,15 @@ export function originalText(node: Text): { original: string; scope: string } | 
   const seen = seenText.get(node);
   if (seen && seen.applied === node.data) return seen;
   return { original: node.data, scope: scopeOf(parent) };
+}
+
+/** The grey hint inside an empty form box. */
+export function originalHint(el: Element): { original: string; scope: string } | null {
+  if (!el.matches(HINTS) || el.closest("[data-no-edit]")) return null;
+  const now = el.getAttribute("placeholder") || "";
+  const seen = seenHint.get(el);
+  if (seen && seen.applied === now) return seen;
+  return { original: now, scope: scopeOf(el) };
 }
 
 export function originalImage(img: HTMLImageElement): { original: string; scope: string } | null {
@@ -83,6 +110,16 @@ function applyText(node: Text) {
   if (next !== node.data) node.data = next;
 }
 
+function applyHint(el: Element) {
+  if (!seenHint.has(el) && !takenOver(el)) return;
+  const found = originalHint(el);
+  if (!found) return;
+  const { original, scope } = found;
+  const next = content[scope]?.text?.[tidy(original)] || original;
+  if (next !== original || seenHint.has(el)) seenHint.set(el, { original, applied: next, scope });
+  if (next !== el.getAttribute("placeholder")) el.setAttribute("placeholder", next);
+}
+
 function applyImage(img: HTMLImageElement) {
   if (!seenImage.has(img) && !takenOver(img)) return;
   const found = originalImage(img);
@@ -99,11 +136,13 @@ function applyTo(root: Node) {
   if (root instanceof Text) return applyText(root);
   if (!(root instanceof Element)) return;
   if (root instanceof HTMLImageElement) return applyImage(root);
+  if (root.matches(HINTS)) return applyHint(root);
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
   while (walker.nextNode()) nodes.push(walker.currentNode as Text);
   nodes.forEach(applyText);
   root.querySelectorAll("img").forEach(applyImage);
+  root.querySelectorAll(HINTS).forEach(applyHint);
 }
 
 export function setContent(next: Record<string, PageContent>) {
@@ -153,7 +192,7 @@ export async function startPageContent() {
     childList: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ["src"],
+    attributeFilter: ["src", "placeholder"],
   });
   setContent(saved);
   void finishWaiting();

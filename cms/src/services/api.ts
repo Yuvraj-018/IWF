@@ -636,6 +636,12 @@ export const api = {
   },
 
   // ── Patients CMS (Cached: 5 mins) ──
+  /** A patient whose page is on the website now; asked without the sign-in, so drafts are left out. */
+  async firstPublishedPatient(): Promise<string> {
+    const res = await fetch(`${API_BASE_URL}/patients?page=1&limit=1`).then((r) => r.json()).catch(() => null);
+    return res?.data?.[0]?.slug || "";
+  },
+
   async listPatients(options?: CacheOptions, params: PageQuery = {}) {
     const q = toQuery({ ...params });
     const cacheKey = `patients_list_${q}`;

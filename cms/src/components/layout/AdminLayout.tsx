@@ -342,6 +342,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       prefix: "/finance",
       subItems: [
         { label: "Donation Management", path: "/finance", permission: "finance.donation:view" },
+        { label: "Online Payments", path: "/finance/online", permission: "finance.donation:view" },
         { label: "Transactions Register", path: "/finance/transactions", permission: "finance.donation:view" },
         { label: "Expenses & Budget", path: "/finance/expenses", permission: "finance.expense:view" },
         { label: "Bank Reconciliation", path: "/finance/reconciliation", permission: "finance.reconciliation:view" },

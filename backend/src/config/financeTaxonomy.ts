@@ -81,6 +81,21 @@ export function normalizeWorkArea(value: unknown): string {
   return WORK_AREA_CODES.has(code) ? code : GENERAL_FUND.code;
 }
 
+/** Every stored value that means this work area: older codes too, and for GEN also "nothing chosen". */
+export function workAreaValues(value: unknown): (string | null)[] {
+  const code = normalizeWorkArea(value);
+  const older = Object.keys(LEGACY_WORK_AREA_ALIASES).filter((k) => LEGACY_WORK_AREA_ALIASES[k] === code);
+  return [code, ...older, ...(code === GENERAL_FUND.code ? [null, ""] : [])];
+}
+
+export function workAreaName(code: string): string {
+  return [...WORK_AREAS, GENERAL_FUND].find((w) => w.code === code)?.name || `Work Area ${code}`;
+}
+
+export function expenseHeadName(code?: string): string {
+  return EXPENSE_HEADS.find((h) => h.code === code)?.name || code || "Not classified";
+}
+
 export function isIncomeHead(value: unknown): boolean {
   return INCOME_HEAD_CODES.has(String(value || ""));
 }

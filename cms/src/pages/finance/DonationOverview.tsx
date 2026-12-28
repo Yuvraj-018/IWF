@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -41,11 +41,13 @@ import {
   Cell,
 } from "recharts";
 import { toast } from "sonner";
+import { ScopeFilters } from "../../components/finance/FinanceFields";
 import DeltaBadge from "../../components/common/DeltaBadge";
-import { ManualIncomeApprovals, ReceiptBreakdown, AttentionChecks, RecordIncomeModal } from "./IncomeEntry";
+import { ManualIncomeApprovals, ReceiptBreakdown, AttentionChecks, RecentProgrammeUpdates, RecordIncomeModal } from "./IncomeEntry";
 import {
   financeApi,
   FinancialDashboardOverviewData,
+  FinanceScope,
 } from "../../services/financeApi";
 
 // Formatting helper for currency in INR
@@ -165,10 +167,14 @@ export default function DonationOverview() {
   const [isIssueReceiptOpen, setIsIssueReceiptOpen] = useState(false);
 
   // Load Data directly from backend
+  const [scope, setScope] = useState<FinanceScope>({});
+  const latestLoad = useRef(0);
   const loadDashboard = async (from = fromDate, to = toDate, interval = trendInterval) => {
+    const load = ++latestLoad.current;
     setLoading(true);
     try {
-      const res = await financeApi.getFinancialDashboardOverview({ from, to, interval });
+      const res = await financeApi.getFinancialDashboardOverview({ from, to, interval, ...scope });
+      if (load !== latestLoad.current) return;
       if (res.success && res.data) {
         setDashboardData(res.data);
       }
@@ -182,7 +188,7 @@ export default function DonationOverview() {
 
   useEffect(() => {
     loadDashboard(fromDate, toDate, trendInterval);
-  }, [fromDate, toDate, trendInterval]);
+  }, [fromDate, toDate, trendInterval, scope]);
 
   // Handle Preset Select
   const handleSelectPreset = (preset: string, start: string, end: string) => {
@@ -354,9 +360,11 @@ export default function DonationOverview() {
             LEFT & CENTER COLUMN (9 Columns on xl)
             ══════════════════════════════════════════════════════════ */}
         <div className="xl:col-span-9 space-y-5">
+          <ScopeFilters value={scope} onChange={setScope} />
           <ManualIncomeApprovals onChange={() => loadDashboard()} />
           <ReceiptBreakdown kpis={kpis} />
           <AttentionChecks checks={dashboardData.checks} />
+          <RecentProgrammeUpdates updates={dashboardData.recentProgrammeUpdates} />
 
           {/* 1. TOP 5 KPI STAT CARDS */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">

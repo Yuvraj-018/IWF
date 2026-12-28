@@ -3,7 +3,9 @@ import { BankStatement, BankStatementLine, IBankStatement, IBankStatementLine } 
 import { LedgerEntry, ILedgerEntry } from "../models/LedgerEntry.js";
 import { Donation } from "../models/Donation.js";
 import { Expense } from "../models/Expense.js";
+import { Settlement } from "../models/Settlement.js";
 import { Verification } from "../models/Verification.js";
+import { findSettlementFor, matchSettlement, unmatchSettlement } from "./settlementService.js";
 import {
   getNextReceiptNo,
   getNextTransactionNo,
@@ -344,6 +346,14 @@ export async function runAutoMatching(statementId?: string): Promise<{
     const windowEnd = new Date(lineDate.getTime() + 5 * 24 * 60 * 60 * 1000);
 
     if (line.creditPaise > 0) {
+      // Razorpay pays many online donations in one transfer, so that is looked at first.
+      const settlement = await findSettlementFor(line);
+      if (settlement) {
+        await matchSettlement(line, settlement, "auto_matcher");
+        matchedCount++;
+        continue;
+      }
+
       // 1. Credit Match (Donations / Incomes)
       let matchedLedger: any = null;
 
@@ -371,11 +381,13 @@ export async function runAutoMatching(statementId?: string): Promise<{
         }
       }
 
-      // Rule 1B: Exact amount + Date proximity (±5 days)
+      // Rule 1B: Exact amount + Date proximity (±5 days). Not for payments taken by Razorpay: they reach
+      // the bank inside a settlement, so a cash deposit of the same amount is other money.
       if (!matchedLedger) {
         const candidateEntries = await LedgerEntry.find({
           direction: "credit",
           amountPaise: line.creditPaise,
+          idempotencyKey: { $not: /^rzp_pay_/ },
           "reconciliation.status": "unreconciled",
           effectiveDate: { $gte: windowStart, $lte: windowEnd },
         }).limit(2);
@@ -482,17 +494,24 @@ export async function runAutoMatching(statementId?: string): Promise<{
   };
 }
 
+const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN")}`;
+/** Differences up to ₹1 count as the same amount. */
+const SAME_PAISE = 100;
+
 /**
- * Manually confirm or link a statement line with a specific ledger entry
+ * Links a bank line with a ledger entry. One line may cover several entries (two cheques paid in together):
+ * it stays "partial" until they add up. An entry that is larger than what the bank shows needs a note.
  */
 export async function confirmLineMatch({
   lineId,
   ledgerEntryId,
   adminUser = "admin",
+  note = "",
 }: {
   lineId: string | Types.ObjectId;
   ledgerEntryId: string | Types.ObjectId;
   adminUser?: string;
+  note?: string;
 }): Promise<IBankStatementLine> {
   const line = await BankStatementLine.findById(lineId);
   if (!line) throw new Error("Bank statement line not found");
@@ -508,16 +527,29 @@ export async function confirmLineMatch({
     throw new MatchError(`${ledgerEntry.entryNo} is already matched with another bank line. Unmatch that one first.`);
   }
 
-  // Validate amount consistency
-  const targetPaise = line.creditPaise > 0 ? line.creditPaise : line.debitPaise;
-  if (Math.abs(targetPaise - ledgerEntry.amountPaise) > 100) {
-    // allow ₹1 tolerance for bank charges
-    console.warn(`Amount divergence warning: line ${targetPaise} vs ledger ${ledgerEntry.amountPaise}`);
+  if (line.settlementId || line.matchStatus === "matched") {
+    throw new MatchError("This bank line is already matched. Unmatch it first.");
   }
 
-  line.matchStatus = "matched";
+  const targetPaise = line.creditPaise > 0 ? line.creditPaise : line.debitPaise;
+  const before = line.matchStatus === "partial" ? line.matchedEntryIds || [] : [];
+  if (before.some((id) => String(id) === String(ledgerEntry._id))) {
+    throw new MatchError(`${ledgerEntry.entryNo} is already part of this bank line.`);
+  }
+  const matchedPaise = (before.length ? line.matchedPaise || 0 : 0) + ledgerEntry.amountPaise;
+  const over = matchedPaise - targetPaise;
+  if (over > SAME_PAISE && !note) {
+    throw new MatchError(`The entry is ${rupees(over)} more than the bank line. Write a note saying why (for example bank charges), then match it.`);
+  }
+
+  const done = over >= -SAME_PAISE;
+  line.matchStatus = done ? "matched" : "partial";
   line.matchedLedgerEntryId = ledgerEntry._id as Types.ObjectId;
-  line.notes = `Manually confirmed by ${adminUser}`;
+  line.matchedEntryIds = [...before, ledgerEntry._id as Types.ObjectId];
+  line.matchedPaise = matchedPaise;
+  line.reviewedBy = adminUser;
+  line.reviewedAt = new Date();
+  line.notes = note || (done ? `Manually confirmed by ${adminUser}` : `${rupees(-over)} still to be matched`);
   await line.save();
 
   await markLedgerReconciled(ledgerEntry._id, {
@@ -543,8 +575,11 @@ export async function unmatchLine({
   const line = await BankStatementLine.findById(lineId);
   if (!line) throw new Error("Bank statement line not found");
 
-  if (line.matchedLedgerEntryId) {
-    await markLedgerUnreconciled(line.matchedLedgerEntryId, {
+  await unmatchSettlement(line);
+  const matched = line.matchedEntryIds?.length ? line.matchedEntryIds : line.matchedLedgerEntryId ? [line.matchedLedgerEntryId] : [];
+  // A suggestion was never a match: the entry may belong to another bank line by now.
+  for (const id of ["matched", "partial"].includes(line.matchStatus) ? matched : []) {
+    await markLedgerUnreconciled(id, {
       "reconciliation.status": "unreconciled",
       $unset: {
         "reconciliation.bankLineId": "",
@@ -556,9 +591,39 @@ export async function unmatchLine({
 
   line.matchStatus = "unmatched";
   line.matchedLedgerEntryId = undefined;
+  line.matchedEntryIds = undefined;
+  line.matchedPaise = undefined;
+  line.reviewedBy = adminUser;
+  line.reviewedAt = new Date();
   line.notes = `Unmatched by ${adminUser}`;
   await line.save();
 
+  return line;
+}
+
+/** Marks a bank line as being looked into, with a note for the next person. */
+export async function setLineUnderReview({ lineId, note, adminUser }: { lineId: string; note: string; adminUser: string }) {
+  const line = await BankStatementLine.findOneAndUpdate(
+    { _id: lineId, matchStatus: { $in: ["unmatched", "suggested", "review"] } },
+    { $set: { matchStatus: "review", notes: note.slice(0, 500), reviewedBy: adminUser, reviewedAt: new Date() } },
+    { new: true }
+  );
+  if (!line) throw new MatchError("Only a bank line that is not matched yet can be put under review.");
+  return line;
+}
+
+/** Staff chose the settlement themselves. */
+export async function confirmSettlementMatch({ lineId, settlementId, adminUser }: { lineId: string; settlementId: string; adminUser: string }) {
+  const [line, settlement] = await Promise.all([BankStatementLine.findById(lineId), Settlement.findById(settlementId)]);
+  if (!line || !settlement) throw new MatchError("The bank line or the settlement was not found.");
+  if (["matched", "partial"].includes(line.matchStatus)) throw new MatchError("This bank line is already matched. Unmatch it first.");
+  if (Math.abs(line.creditPaise - settlement.amountPaise) > SAME_PAISE) {
+    throw new MatchError(`The settlement is ${rupees(settlement.amountPaise)}, but the bank line is ${rupees(line.creditPaise)}.`);
+  }
+  if (settlement.bankLineId && String(settlement.bankLineId) !== String(line._id)) {
+    throw new MatchError("This settlement is already matched with another bank line. Unmatch that one first.");
+  }
+  await matchSettlement(line, settlement, adminUser);
   return line;
 }
 
@@ -596,6 +661,9 @@ export async function recordDirectIncomeFromLine({
   const line = await BankStatementLine.findById(lineId);
   if (!line) throw new Error("Bank statement line not found");
   if (line.creditPaise <= 0) throw new Error("Only credit statement lines can be recorded as direct income");
+  if (["matched", "partial"].includes(line.matchStatus)) {
+    throw new MatchError("This bank line is already matched, so it cannot be recorded as new income too.");
+  }
 
   const currentYear = new Date().getFullYear();
   const receiptNo = await getNextReceiptNo(currentYear);
@@ -707,15 +775,34 @@ export async function findCandidatesForLine(lineId: string | Types.ObjectId): Pr
   const windowStart = new Date(line.date.getTime() - 15 * 24 * 60 * 60 * 1000);
   const windowEnd = new Date(line.date.getTime() + 15 * 24 * 60 * 60 * 1000);
 
+  // Payments taken by Razorpay are not offered: they reach the bank inside a settlement, listed below.
   const query: any = {
     direction,
     effectiveDate: { $gte: windowStart, $lte: windowEnd },
+    idempotencyKey: { $not: /^rzp_pay_/ },
   };
 
   // Fetch entries
   const entries = await LedgerEntry.find(query).sort({ effectiveDate: -1 }).limit(20);
 
-  return entries.map((entry) => {
+  // Razorpay transfers not yet found in the bank, near the same day.
+  const settlements = line.creditPaise > 0
+    ? await Settlement.find({ bankLineId: { $exists: false }, settledAt: { $gte: windowStart, $lte: windowEnd } }).sort({ settledAt: -1 }).limit(10)
+    : [];
+  const transfers = settlements.map((s) => ({
+    settlementId: s._id,
+    entryNo: s.settlementId,
+    date: s.settledAt,
+    amountPaise: s.amountPaise,
+    amountRupees: s.amountPaise / 100,
+    head: `Razorpay settlement${s.utr ? ` (UTR ${s.utr})` : ""}`,
+    type: "settlement",
+    reconciliationStatus: "unreconciled",
+    confidence: (s.amountPaise === targetPaise ? "high" : "low") as "high" | "medium" | "low",
+    score: s.amountPaise === targetPaise ? 90 : 10,
+  }));
+
+  const scored = entries.map((entry) => {
     let confidence: "high" | "medium" | "low" = "low";
     let score = 0;
 
@@ -744,4 +831,5 @@ export async function findCandidatesForLine(lineId: string | Types.ObjectId): Pr
       score,
     };
   });
+  return [...transfers, ...scored].sort((a, b) => b.score - a.score);
 }

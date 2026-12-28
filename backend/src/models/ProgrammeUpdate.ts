@@ -16,10 +16,17 @@ export interface IProgrammeUpdate extends Document {
   sectorCode: string;
   periodFrom: Date;
   periodTo: Date;
+  /** What was planned for the period, next to what was done. */
+  activitiesPlanned?: string;
   activities: string;
   outputs: string;
   outcomes: string;
   beneficiariesReached: number;
+  /** How the people reached were counted, e.g. attendance register, once per person. */
+  countingMethod?: string;
+  /** Targets of the period and the result against each. */
+  targetsResults?: string;
+  lessonsLearned?: string;
   progressPct?: number;
   location?: string;
   challenges?: string;
@@ -47,10 +54,14 @@ const ProgrammeUpdateSchema = new Schema<IProgrammeUpdate>(
     sectorCode: { type: String, required: true, uppercase: true },
     periodFrom: { type: Date, required: true },
     periodTo: { type: Date, required: true },
+    activitiesPlanned: { type: String, trim: true },
     activities: { type: String, required: true, trim: true },
     outputs: { type: String, default: "", trim: true },
     outcomes: { type: String, default: "", trim: true },
     beneficiariesReached: { type: Number, default: 0, min: 0 },
+    countingMethod: { type: String, trim: true },
+    targetsResults: { type: String, trim: true },
+    lessonsLearned: { type: String, trim: true },
     progressPct: { type: Number, min: 0, max: 100 },
     location: { type: String, trim: true },
     challenges: { type: String, trim: true },

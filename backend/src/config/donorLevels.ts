@@ -1,5 +1,5 @@
 /**
- * Donor recognition levels by total amount given.
+ * Donor recognition levels, by the largest single donation so far.
  * Must match client/src/components/documents/donorTier.ts.
  */
 const LEVELS = [
@@ -11,6 +11,6 @@ const LEVELS = [
 
 export type DonorLevel = (typeof LEVELS)[number]["level"];
 
-export function donorLevelFor(total: number): DonorLevel {
-  return LEVELS.find((l) => total >= l.min)?.level ?? "General";
+export function donorLevelFor(amount: number): DonorLevel {
+  return LEVELS.find((l) => amount >= l.min)?.level ?? "General";
 }

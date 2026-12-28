@@ -4,7 +4,8 @@ import { PublicSnapshot } from "../models/PublicSnapshot.js";
 import { LedgerEntry } from "../models/LedgerEntry.js";
 import { Donation } from "../models/Donation.js";
 import { Expense } from "../models/Expense.js";
-import { WORK_AREA_NAMES } from "../services/reportService.js";
+import { normalizeWorkArea, workAreaName } from "../config/financeTaxonomy.js";
+import { INCOME_TYPES, financialYearRange } from "../services/reportService.js";
 import { getActor, logAudit } from "../services/auditService.js";
 import { ProgrammeUpdate } from "../models/ProgrammeUpdate.js";
 
@@ -14,11 +15,8 @@ function fyRange(fy: string): { from: Date; to: Date } | null {
   const m = FY_PATTERN.exec(fy);
   if (!m) return null;
   const start = Number(m[1]);
-  if (Number(m[2]) !== (start + 1) % 100) return null;
-  return { from: new Date(start, 3, 1, 0, 0, 0, 0), to: new Date(start + 1, 2, 31, 23, 59, 59, 999) };
+  return Number(m[2]) === (start + 1) % 100 ? financialYearRange(fy) : null;
 }
-
-const INCOME_TYPES = ["donation", "manual_income", "membership_fee"];
 
 /**
  * 1. Generate a transparency snapshot (draft) from the ledger for one financial year.
@@ -59,7 +57,16 @@ export async function publishSnapshot(req: Request, res: Response): Promise<void
                     ],
                   },
                 },
-                refundsPaise: { $sum: { $cond: [{ $eq: ["$type", "refund"] }, "$amountPaise", 0] } },
+                // A refund the bank turned down comes back as a credit.
+                refundsPaise: {
+                  $sum: {
+                    $cond: [
+                      { $eq: ["$type", "refund"] },
+                      { $cond: [{ $eq: ["$direction", "debit"] }, "$amountPaise", { $multiply: ["$amountPaise", -1] }] },
+                      0,
+                    ],
+                  },
+                },
               },
             },
           ],
@@ -81,7 +88,7 @@ export async function publishSnapshot(req: Request, res: Response): Promise<void
     const sectorSpend = sectorRows
       .map((r: any) => ({
         workAreaId: r._id,
-        name: WORK_AREA_NAMES[r._id] || (r._id === "GEN" ? "General / Administrative" : `Work Area ${r._id}`),
+        name: normalizeWorkArea(r._id) === "GEN" ? "General / Administrative" : workAreaName(normalizeWorkArea(r._id)),
         amountRupees: r.spentPaise / 100,
         percentage: totalExpenditurePaise > 0 ? Math.round((r.spentPaise / totalExpenditurePaise) * 100) : 0,
       }))

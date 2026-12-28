@@ -1,4 +1,4 @@
-import { currentOrgProfile, shortPlace } from "./orgProfile.js";
+import { getOrgProfile } from "./orgProfile.js";
 import nodemailer from "nodemailer";
 import { keepAlive } from "../utils/keepAlive.js";
 import { siteAddress, siteUrl } from "../utils/siteUrl.js";
@@ -114,8 +114,8 @@ async function deliver(options: EmailOptions): Promise<boolean> {
 /**
  * Responsive HTML Email Layout Wrapper matching ISLAH Welfare Foundation Branding
  */
-export function wrapEmailTemplate(title: string, preheaderText: string, bodyContent: string): string {
-  const org = currentOrgProfile(); // legal & contact details from the CMS
+export async function wrapEmailTemplate(title: string, preheaderText: string, bodyContent: string): Promise<string> {
+  const org = await getOrgProfile(); // legal & contact details from the CMS
   return `
 <!DOCTYPE html>
 <html lang="en">
@@ -189,7 +189,8 @@ export function wrapEmailTemplate(title: string, preheaderText: string, bodyCont
           <tr>
             <td style="background-color: #071527; padding: 24px 32px; text-align: center; color: #94a3b8; font-size: 11px; line-height: 1.6;">
               <div style="color: #cbd5e1; font-weight: 600; margin-bottom: 6px;">
-                Registered Office: ${org.registeredAddress} | Administrative Office: ${shortPlace(org.adminOffice)}
+                Registered Office: ${org.registeredAddress}<br>
+                Administrative Office: ${org.adminOffice}
               </div>
               <div>
                 Phone: <a href="tel:${org.phone.replace(/\s+/g, "")}" style="color: #f97316; text-decoration: none; font-weight: bold;">${org.phone}</a> &nbsp;•&nbsp; 
@@ -382,7 +383,7 @@ export async function sendReceiptEmail(
     </div>
   `;
 
-  const html = wrapEmailTemplate(title, preheader, bodyContent);
+  const html = await wrapEmailTemplate(title, preheader, bodyContent);
 
   const attachments: EmailAttachment[] = [];
   if (pdfBuffer) {
@@ -510,7 +511,7 @@ export async function sendInboundApplicationAcknowledgementEmail(
     </p>
   `;
 
-  const html = wrapEmailTemplate(title, preheader, bodyContent);
+  const html = await wrapEmailTemplate(title, preheader, bodyContent);
 
   return sendEmail({
     to,
@@ -578,11 +579,11 @@ export async function sendContactAcknowledgementEmail(
     </p>
 
     <p style="font-size: 13px; color: #64748b; line-height: 1.6;">
-      For emergency medical interventions or immediate ambulance dispatch in our operational villages, please call our 24x7 community hotline directly at <strong style="color: #f97316;">+91 92588 95224</strong>.
+      For emergency medical interventions or immediate ambulance dispatch in our operational villages, please call us directly at <strong style="color: #f97316;">${(await getOrgProfile()).phone}</strong>.
     </p>
   `;
 
-  const html = wrapEmailTemplate(title, preheader, bodyContent);
+  const html = await wrapEmailTemplate(title, preheader, bodyContent);
 
   return sendEmail({
     to,
@@ -705,7 +706,7 @@ export async function sendApplicationStatusUpdateEmail(
     </p>
   `;
 
-  const html = wrapEmailTemplate(title, preheader, bodyContent);
+  const html = await wrapEmailTemplate(title, preheader, bodyContent);
 
   return sendEmail({
     to,
@@ -776,7 +777,7 @@ export async function sendMembershipCardEmail(
     </p>
   `;
 
-  const html = wrapEmailTemplate(title, preheader, bodyContent);
+  const html = await wrapEmailTemplate(title, preheader, bodyContent);
 
   return sendEmail({
     to,
@@ -813,7 +814,7 @@ export async function sendOtpEmail(to: string, otp: string): Promise<boolean> {
     </div>
   `;
 
-  const html = wrapEmailTemplate(title, preheader, bodyContent);
+  const html = await wrapEmailTemplate(title, preheader, bodyContent);
 
   return sendEmail({
     to,
@@ -885,7 +886,7 @@ export async function sendAdminInboundNotificationEmail(
     </div>
   `;
 
-  const html = wrapEmailTemplate(`[ADMIN ALERT] ${escapeHtml(subject)}`, `New ${details.category} received on portal.`, bodyContent);
+  const html = await wrapEmailTemplate(`[ADMIN ALERT] ${escapeHtml(subject)}`, `New ${details.category} received on portal.`, bodyContent);
 
   return sendEmail({
     to,

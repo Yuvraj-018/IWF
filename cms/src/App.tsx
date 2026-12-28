@@ -42,6 +42,7 @@ import ProgrammesDashboard from "./pages/programmes/ProgrammesDashboard";
 import DonationOverview from "./pages/finance/DonationOverview";
 import DonorDirectory from "./pages/community/DonorDirectory";
 import TransactionsManager from "./pages/finance/TransactionsManager";
+import OnlinePayments from "./pages/finance/OnlinePayments";
 import ReconciliationManager from "./pages/finance/ReconciliationManager";
 import RefundsManager from "./pages/finance/RefundsManager";
 import ReceiptsManager from "./pages/finance/ReceiptsManager";
@@ -203,6 +204,14 @@ export default function App() {
             element={
               <ProtectedRoute permission="finance.expense:view" moduleName="Expenses Ledger">
                 <ExpensesManager />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/finance/online"
+            element={
+              <ProtectedRoute permission="finance.donation:view" moduleName="Online Payments">
+                <OnlinePayments />
               </ProtectedRoute>
             }
           />

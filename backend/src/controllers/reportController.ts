@@ -8,6 +8,7 @@ import {
   generateReportCSV,
   generateReportPDF,
   type Register80GParams,
+  type ReportFilterParams,
 } from "../services/reportService.js";
 import { holds, type RbacRequest } from "../middlewares/rbac.js";
 import { istDayRange } from "../utils/dateUtils.js";
@@ -27,73 +28,35 @@ function register80GParams(req: RbacRequest): Register80GParams {
   };
 }
 
-/**
- * 1. Income by Source Report
- */
-export async function getIncomeBySource(req: Request, res: Response): Promise<void> {
-  try {
-    const { fy, from, to } = req.query;
-    const report = await generateIncomeBySourceReport({
-      fy: fy ? String(fy) : undefined,
-      from: from ? new Date(String(from)) : undefined,
-      to: to ? new Date(String(to)) : undefined,
-    });
-    res.json({ success: true, data: report });
-  } catch (error: any) {
-    console.error("getIncomeBySource error:", error);
-    res.status(500).json({ success: false, message: "Failed to generate report", error: error.message });
-  }
+const chosen = (value: unknown) => (typeof value === "string" && value && value !== "all" ? value : undefined);
+
+/** Period, work area, initiative and office, the same for the screen and the downloads. A date range wins over the year. */
+function reportFilters(req: Request): ReportFilterParams {
+  const { fy, from, to, workAreaId, initiativeId, office } = req.query;
+  const days = istDayRange(from, to);
+  return {
+    fy: days.from || days.to ? undefined : chosen(fy),
+    ...days,
+    workAreaId: chosen(workAreaId),
+    initiativeId: chosen(initiativeId),
+    office: chosen(office),
+  };
 }
 
-/**
- * 2. Expenditure by Work Area Report
- */
-export async function getExpenditureBySector(req: Request, res: Response): Promise<void> {
-  try {
-    const { workAreaId, from, to } = req.query;
-    const report = await generateExpenditureBySectorReport({
-      workAreaId: workAreaId ? String(workAreaId) : undefined,
-      from: from ? new Date(String(from)) : undefined,
-      to: to ? new Date(String(to)) : undefined,
-    });
-    res.json({ success: true, data: report });
-  } catch (error: any) {
-    console.error("getExpenditureBySector error:", error);
-    res.status(500).json({ success: false, message: "Failed to generate report", error: error.message });
-  }
-}
+const reportRoute = (name: string, generate: (filters: ReportFilterParams) => Promise<unknown>) =>
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      res.json({ success: true, data: await generate(reportFilters(req)) });
+    } catch (error: any) {
+      console.error(`${name} report error:`, error);
+      res.status(500).json({ success: false, message: "Failed to generate report", error: error.message });
+    }
+  };
 
-/**
- * 3. Income vs Expenditure Statement
- */
-export async function getIncomeVsExpenditure(req: Request, res: Response): Promise<void> {
-  try {
-    const { fy, from, to } = req.query;
-    const report = await generateIncomeVsExpenditureReport({
-      fy: fy ? String(fy) : undefined,
-      from: from ? new Date(String(from)) : undefined,
-      to: to ? new Date(String(to)) : undefined,
-    });
-    res.json({ success: true, data: report });
-  } catch (error: any) {
-    console.error("getIncomeVsExpenditure error:", error);
-    res.status(500).json({ success: false, message: "Failed to generate report", error: error.message });
-  }
-}
-
-/**
- * 4. Budget vs Actual Variance Report
- */
-export async function getBudgetVariance(req: Request, res: Response): Promise<void> {
-  try {
-    const { fy = "2025-26" } = req.query;
-    const report = await generateBudgetVarianceReport(String(fy));
-    res.json({ success: true, data: report });
-  } catch (error: any) {
-    console.error("getBudgetVariance error:", error);
-    res.status(500).json({ success: false, message: "Failed to generate variance report", error: error.message });
-  }
-}
+export const getIncomeBySource = reportRoute("Income", generateIncomeBySourceReport);
+export const getExpenditureBySector = reportRoute("Expenditure", generateExpenditureBySectorReport);
+export const getIncomeVsExpenditure = reportRoute("Income and expenditure", generateIncomeVsExpenditureReport);
+export const getBudgetVariance = reportRoute("Budget", ({ fy }) => generateBudgetVarianceReport(fy));
 
 /**
  * 5. Statutory 80G Tax Exemption Register
@@ -113,15 +76,8 @@ export async function getTax80GRegisterReport(req: Request, res: Response): Prom
  */
 export async function exportFinancialReport(req: Request, res: Response): Promise<void> {
   try {
-    const { reportType, format = "csv", fy, from, to, workAreaId } = req.query;
-
-    const filter = {
-      fy: fy ? String(fy) : undefined,
-      from: from ? new Date(String(from)) : undefined,
-      to: to ? new Date(String(to)) : undefined,
-      workAreaId: workAreaId ? String(workAreaId) : undefined,
-    };
-
+    const { reportType, format = "csv" } = req.query;
+    const filter = reportFilters(req);
     let reportData: any = null;
 
     switch (reportType) {
@@ -135,7 +91,7 @@ export async function exportFinancialReport(req: Request, res: Response): Promis
         reportData = await generateIncomeVsExpenditureReport(filter);
         break;
       case "budget-variance":
-        reportData = await generateBudgetVarianceReport(filter.fy || "2025-26");
+        reportData = await generateBudgetVarianceReport(filter.fy);
         break;
       case "80g-register":
       default:

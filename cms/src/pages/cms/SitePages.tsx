@@ -46,7 +46,7 @@ export default function SitePages() {
                         </Link>
                         <p className="text-[11px] font-mono text-slate-400">{p.route}</p>
                       </div>
-                      {siteUrl && (
+                      {siteUrl && !p.route.endsWith("*") && (
                         <a href={`${siteUrl}${p.route}`} target="_blank" rel="noreferrer" title="Open on website" className="text-slate-400 hover:text-[#f97316] p-1">
                           <ExternalLink className="w-3.5 h-3.5" />
                         </a>

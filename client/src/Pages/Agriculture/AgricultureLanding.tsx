@@ -30,6 +30,7 @@ import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import heroImg from "@/assets/sector_agriculture_1.png";
 import { useMedia } from "@/services/mediaService";
+import InitiativeProgress from "@/components/common/InitiativeProgress";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
@@ -556,6 +557,8 @@ export default function AgricultureLanding() {
           </div>
         </div>
       </section>
+
+      <InitiativeProgress sector="AGR" />
 
       {/* Statement & CTA */}
       <section className="py-20 bg-gradient-to-r from-[#071527] to-[#0c2340] text-white relative overflow-hidden">

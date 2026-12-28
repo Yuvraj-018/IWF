@@ -32,6 +32,7 @@ import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import heroImg from "@/assets/contact-hands-hero.jpg";
 import { useMedia } from "@/services/mediaService";
+import InitiativeProgress from "@/components/common/InitiativeProgress";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
@@ -525,6 +526,8 @@ export default function SocialJusticeLanding() {
           </div>
         </div>
       </section>
+
+      <InitiativeProgress sector="SJL" />
 
       {/* Statement & CTA */}
       <section className="py-16 bg-gradient-to-br from-[#071527] to-[#0c2340] text-white relative overflow-hidden">

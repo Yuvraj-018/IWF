@@ -1,9 +1,11 @@
-import { Response } from "express";
+import { Request, Response } from "express";
 import { Types } from "mongoose";
 import { readPagination, paginationMeta } from "../utils/pagination.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { ProgrammeInitiative, INITIATIVE_STATUSES } from "../models/ProgrammeInitiative.js";
 import { ProgrammeUpdate } from "../models/ProgrammeUpdate.js";
+import { Expense } from "../models/Expense.js";
+import { invalidateCache } from "../middlewares/cache.js";
 import { RbacRequest } from "../middlewares/rbac.js";
 import { getActor, logAudit } from "../services/auditService.js";
 import { checkSeparationOfDuties } from "../services/separationOfDuties.js";
@@ -48,6 +50,61 @@ function toStringList(value: unknown): string[] | undefined {
 function actorLabel(req: RbacRequest): string {
   const actor = getActor(req);
   return actor.email || actor.name || "staff";
+}
+
+/**
+ * Published initiatives of the website, with their newest approved public update (GET /public/programmes?sector=EDU).
+ * Only what is meant for visitors: no budget, spending, staff names, documents or review notes.
+ */
+export async function listPublicProgrammes(req: Request, res: Response): Promise<void> {
+  try {
+    const initiatives = await ProgrammeInitiative.find({
+      publicationStatus: "published",
+      status: { $nin: ["Proposed", "Archived"] },
+      ...(req.query.sector ? { sectorCode: { $in: sectorVariants(req.query.sector) } } : {}),
+    })
+      .sort({ status: 1, lastUpdateAt: -1, createdAt: -1 })
+      .limit(60)
+      .select(
+        "title code sector sectorCode location status progressPct targetBeneficiaries targetCommunity startDate endDate shortDescription publicDescription challenges approach objectives keyActivities expectedOutcomes projects imageUrl updatedAt"
+      )
+      .lean();
+    const updates = await ProgrammeUpdate.aggregate([
+      { $match: { initiativeId: { $in: initiatives.map((i) => i._id) }, status: "approved", isPublic: true, supersededAt: { $exists: false } } },
+      { $sort: { periodTo: -1 } },
+      { $group: { _id: "$initiativeId", latest: { $first: "$$ROOT" } } },
+    ]);
+    const latest = new Map(updates.map((u) => [String(u._id), u.latest]));
+    res.json({
+      success: true,
+      data: initiatives.map(({ _id, updatedAt, ...i }) => {
+        const u = latest.get(String(_id));
+        return {
+          id: String(_id),
+          ...i,
+          sectorCode: specSector(i.sectorCode),
+          lastUpdated: u && u.reviewedAt > updatedAt ? u.reviewedAt : updatedAt,
+          update: u
+            ? {
+                periodFrom: u.periodFrom,
+                periodTo: u.periodTo,
+                activities: u.activities,
+                outputs: u.outputs,
+                outcomes: u.outcomes,
+                targetsResults: u.targetsResults,
+                beneficiariesReached: u.beneficiariesReached,
+                countingMethod: u.countingMethod,
+                location: u.location,
+                nextSteps: u.nextSteps,
+              }
+            : null,
+        };
+      }),
+    });
+  } catch (error) {
+    console.error("listPublicProgrammes error:", error);
+    res.status(500).json({ success: false, message: "Failed to load programmes." });
+  }
 }
 
 export async function listInitiatives(req: RbacRequest, res: Response): Promise<void> {
@@ -97,6 +154,9 @@ function readInitiativeFields(body: any): { fields: Record<string, unknown>; err
   text("shortDescription", 400);
   text("publicDescription", 6000);
   text("imageUrl", 1000);
+  text("targetCommunity", 400);
+  text("challenges", 4000);
+  text("approach", 4000);
   if (body.code !== undefined) fields.code = String(body.code).trim().toUpperCase() || undefined;
   if (body.sectorCode !== undefined) fields.sectorCode = specSector(body.sectorCode);
   if (body.office !== undefined) {
@@ -126,10 +186,10 @@ function readInitiativeFields(body: any): { fields: Record<string, unknown>; err
   for (const key of ["startDate", "endDate"]) {
     if (body[key] !== undefined) fields[key] = body[key] ? new Date(body[key]) : undefined;
   }
-  const objectives = toStringList(body.objectives);
-  if (objectives) fields.objectives = objectives;
-  const activities = toStringList(body.keyActivities);
-  if (activities) fields.keyActivities = activities;
+  for (const key of ["objectives", "keyActivities", "expectedOutcomes", "projects", "documentUrls"]) {
+    const list = toStringList(body[key]);
+    if (list) fields[key] = list;
+  }
   return { fields };
 }
 
@@ -216,6 +276,7 @@ export async function updateInitiative(req: RbacRequest, res: Response): Promise
     const before = initiative.toObject();
     initiative.set({ ...fields, updatedBy: actorLabel(req) });
     await initiative.save();
+    invalidateCache("programmes");
     await logAudit({
       req,
       actor: getActor(req),
@@ -239,9 +300,14 @@ export async function updateInitiative(req: RbacRequest, res: Response): Promise
 
 // ─── Progress / impact updates ───────────────────────────────────────────────
 
+const UPDATE_TEXTS = [
+  "activitiesPlanned", "activities", "outputs", "outcomes", "targetsResults", "countingMethod",
+  "location", "challenges", "lessonsLearned", "nextSteps",
+] as const;
+
 function readUpdateFields(body: any): { fields: Record<string, unknown>; error?: string } {
   const fields: Record<string, unknown> = {};
-  for (const key of ["activities", "outputs", "outcomes", "location", "challenges", "nextSteps"]) {
+  for (const key of UPDATE_TEXTS) {
     if (body[key] !== undefined) fields[key] = String(body[key] ?? "").trim().slice(0, 5000);
   }
   for (const key of ["periodFrom", "periodTo"]) {
@@ -274,11 +340,27 @@ export async function listInitiativeUpdates(req: RbacRequest, res: Response): Pr
       res.status(404).json({ success: false, message: "Initiative not found." });
       return;
     }
-    const data = await ProgrammeUpdate.find({ initiativeId: initiative._id })
-      .sort({ periodTo: -1, version: -1 })
-      .limit(100)
-      .lean();
-    res.json({ success: true, data });
+    const [updates, paid] = await Promise.all([
+      ProgrammeUpdate.find({ initiativeId: initiative._id }).sort({ periodTo: -1, version: -1 }).limit(100).lean(),
+      // What was really spent comes from the expense register, never typed into a report.
+      Expense.find({ initiativeId: String(initiative._id), status: "approved", "payment.status": "paid" })
+        .select("amountPaise payment.date")
+        .limit(5000)
+        .lean(),
+    ]);
+    const spentBetween = (from: Date, to: Date) => {
+      const end = new Date(to).getTime() + 24 * 60 * 60 * 1000;
+      return (
+        paid
+          .filter((e) => e.payment.date && new Date(e.payment.date) >= new Date(from) && new Date(e.payment.date).getTime() < end)
+          .reduce((sum, e) => sum + e.amountPaise, 0) / 100
+      );
+    };
+    res.json({
+      success: true,
+      data: updates.map((u) => ({ ...u, spentRupees: spentBetween(u.periodFrom, u.periodTo) })),
+      totals: { spentRupees: paid.reduce((sum, e) => sum + e.amountPaise, 0) / 100 },
+    });
   } catch (error) {
     console.error("listInitiativeUpdates error:", error);
     res.status(500).json({ success: false, message: "Failed to load programme updates." });
@@ -390,14 +472,9 @@ export async function editUpdate(req: RbacRequest, res: Response): Promise<void>
         sectorCode: base.sectorCode,
         periodFrom: base.periodFrom,
         periodTo: base.periodTo,
-        activities: base.activities,
-        outputs: base.outputs,
-        outcomes: base.outcomes,
+        ...Object.fromEntries(UPDATE_TEXTS.map((key) => [key, base[key]])),
         beneficiariesReached: base.beneficiariesReached,
         progressPct: base.progressPct,
-        location: base.location,
-        challenges: base.challenges,
-        nextSteps: base.nextSteps,
         evidenceUrls: base.evidenceUrls,
         isPublic: base.isPublic,
         ...fields,
@@ -497,6 +574,7 @@ export async function reviewUpdate(req: RbacRequest, res: Response): Promise<voi
       if (typeof update.progressPct === "number") initiativeSet.progressPct = update.progressPct;
       writes.push(ProgrammeInitiative.updateOne({ _id: update.initiativeId as Types.ObjectId }, { $set: initiativeSet }));
       await Promise.all(writes);
+      invalidateCache("programmes");
     }
     await logAudit({
       req,

@@ -3,6 +3,7 @@ import { razorpayInstance } from "../config/razorpay.js";
 import { MEMBERSHIP_ANNUAL_FEES, expectedMembershipFee, type MembershipTier } from "../config/membership.js";
 import { invalidateCache } from "../middlewares/cache.js";
 import { Contact } from "../models/Contact.js";
+import { LedgerEntry } from "../models/LedgerEntry.js";
 import { Member, type IMember, type MemberCategory } from "../models/Member.js";
 import { PaymentEvent } from "../models/PaymentEvent.js";
 import { PendingMembership } from "../models/PendingMembership.js";
@@ -14,6 +15,7 @@ import { keepAlive } from "../utils/keepAlive.js";
 import { phoneDigits, readMemberSession, readPhoneProof } from "../utils/memberSession.js";
 import { accountNameFor } from "./accountService.js";
 import { sendMembershipCardEmail } from "./emailService.js";
+import { postPaymentLedgerOnce } from "./paymentLedger.js";
 import {
   existingMembershipMessage,
   findExistingMembership,
@@ -133,7 +135,10 @@ export async function applyMembershipPayment(payment: MembershipPayment): Promis
   // A retry (network drop, double click, refresh) must not create a second membership
   // or extend the same membership twice for one payment.
   const applied = await Member.findOne({ transactionId: paymentId });
-  if (applied) return { ok: true, member: await addBrowserDetails(applied, payment), already: true };
+  if (applied) {
+    await postMembershipFee(applied);
+    return { ok: true, member: await addBrowserDetails(applied, payment), already: true };
+  }
 
   if (!(await claimMembershipPayment(paymentId))) {
     return {
@@ -158,6 +163,7 @@ export async function applyMembershipPayment(payment: MembershipPayment): Promis
     invalidateCache("members");
     invalidateCache("community");
     const { member } = outcome;
+    await postMembershipFee(member);
     if (member.email) {
       keepAlive(
         sendMembershipCardEmail(member.email, {
@@ -293,6 +299,37 @@ export async function applyMembershipPayment(payment: MembershipPayment): Promis
     }
     return { ok: true, member, already: false };
   }
+}
+
+/** The fee in the finance books, once per payment. A membership must not fail because of it. */
+export async function postMembershipFee(member: IMember): Promise<boolean> {
+  const paid = member.lastPayment;
+  const paymentId = member.transactionId;
+  if (!paymentId?.startsWith("pay_") || !(Number(paid?.amount) > 0)) return false;
+  try {
+    return await postPaymentLedgerOnce(paymentId, {
+      on: new Date(paid!.paidAt),
+      amountPaise: Math.round(Number(paid!.amount) * 100),
+      type: "membership_fee",
+      head: member.category === "Orange" ? "organizational_membership" : "individual_membership",
+      sourceType: "member",
+      sourceId: member._id,
+      workAreaId: "GEN",
+      fundType: "general",
+      createdBy: "membership_payment",
+    });
+  } catch (e) {
+    console.warn(`Membership fee ${paymentId} is not in the ledger yet:`, e);
+    return false;
+  }
+}
+
+/** Members whose latest online fee is not in the finance books: those from before fees were posted. */
+export async function membersWithoutLedger(): Promise<IMember[]> {
+  const members = await Member.find({ transactionId: /^pay_/, "lastPayment.amount": { $gt: 0 } }).limit(5000);
+  const keys = members.map((m) => `rzp_pay_${m.transactionId}`);
+  const posted = new Set(await LedgerEntry.distinct("idempotencyKey", { idempotencyKey: { $in: keys } }));
+  return members.filter((m) => !posted.has(`rzp_pay_${m.transactionId}`));
 }
 
 /**

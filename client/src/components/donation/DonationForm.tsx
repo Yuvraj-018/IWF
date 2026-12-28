@@ -568,6 +568,66 @@ export function DonationForm({
         .map(([k, x]) => [k, String(x).slice(0, 250)]),
     );
 
+    // Sent with the order as well, so the receipt is complete even if this page is closed right after paying.
+    const donationData = {
+      donorName: (tax && v.legalName.trim()) || donorName || "Supporter",
+      donorType: org ? "Corporate" : "Individual",
+      email: v.email.trim(),
+      phone: v.phone,
+      countryCode: v.countryCode,
+      address: v.address.trim() || [v.city, v.state].filter(Boolean).join(", "),
+      city: v.city.trim(),
+      state: v.state.trim(),
+      pincode: v.pin,
+      financialType,
+      workAreaId,
+      frequency: "One Time",
+      reminder: "None" as const,
+      recurringPledge: false,
+      amount,
+      taxExemption: tax,
+      pan: tax ? v.pan.toUpperCase() : undefined,
+      patientSlug: v.patientSlug || undefined,
+      websiteConsent: v.recognition === "public" ? "Yes" : "No",
+      isPublicConsent: v.recognition === "public",
+      metadata: {
+        source: "donation-form-v2",
+        contributionType: contributionTypeFor(v),
+        supportAreas: [v.supportArea],
+        programmeChoice: v.programme ? "Specific Programme" : LEFT_TO_ISLAH,
+        programmes: v.programme ? [v.programme] : [],
+        purpose,
+        purposeDetails: v.purposeDetails.trim(),
+        patientName: v.patientSlug ? v.patientName : undefined,
+        donorCategory: v.donorCategory,
+        fullName: org ? undefined : donorName,
+        organisation: org
+          ? {
+              name: v.orgName.trim(),
+              type: v.orgType,
+              contactPerson: v.contactPerson.trim(),
+              designation: v.designation.trim(),
+            }
+          : undefined,
+        whatsapp: !org && v.whatsapp ? `${v.whatsappCode} ${v.whatsapp}` : undefined,
+        country: v.country,
+        documentation: v.documentation,
+        legalName: tax ? v.legalName.trim() : undefined,
+        hearAbout: v.hearAbout,
+        comments: v.comments.trim(),
+        recognition: v.recognition,
+        displayOrgName: v.recognition === "public" ? v.displayOrgName.trim() : undefined,
+        recognitionLevel: tier.label,
+        communicationConsent: v.optUpdates,
+        declarations: {
+          accurate: v.declAccurate,
+          policy: v.declPolicy,
+          taxUnderstanding: v.declTax,
+          indianContribution: v.declIndian,
+        },
+      },
+    };
+
     let payment: Awaited<ReturnType<typeof openRazorpayModal>>;
     try {
       const { createPaymentOrder } = await import("@/services/donationService");
@@ -575,6 +635,7 @@ export function DonationForm({
         amount,
         receipt: `don_${Date.now()}`,
         notes: { purpose: "donation", ...gatewayNotes },
+        donationData,
       });
       if (!order?.order_id) throw new Error(order?.message || "Could not start the payment.");
 
@@ -641,67 +702,7 @@ export function DonationForm({
         razorpay_order_id: payment.razorpay_order_id,
         razorpay_payment_id: payment.razorpay_payment_id,
         razorpay_signature: payment.razorpay_signature,
-        donationData: {
-          donorName: (tax && v.legalName.trim()) || donorName || "Supporter",
-          donorType: org ? "Corporate" : "Individual",
-          email: v.email.trim(),
-          phone: v.phone,
-          countryCode: v.countryCode,
-          address: v.address.trim() || [v.city, v.state].filter(Boolean).join(", "),
-          city: v.city.trim(),
-          state: v.state.trim(),
-          pincode: v.pin,
-          financialType,
-          workAreaId,
-          frequency: "One Time",
-          reminder: "None",
-          recurringPledge: false,
-          amount,
-          taxExemption: tax,
-          pan: tax ? v.pan.toUpperCase() : undefined,
-          panFileUrl,
-          donorPhotoUrl,
-          patientSlug: v.patientSlug || undefined,
-          websiteConsent: v.recognition === "public" ? "Yes" : "No",
-          isPublicConsent: v.recognition === "public",
-          metadata: {
-            source: "donation-form-v2",
-            contributionType: contributionTypeFor(v),
-            supportAreas: [v.supportArea],
-            programmeChoice: v.programme ? "Specific Programme" : LEFT_TO_ISLAH,
-            programmes: v.programme ? [v.programme] : [],
-            purpose,
-            purposeDetails: v.purposeDetails.trim(),
-            patientName: v.patientSlug ? v.patientName : undefined,
-            donorCategory: v.donorCategory,
-            fullName: org ? undefined : donorName,
-            organisation: org
-              ? {
-                  name: v.orgName.trim(),
-                  type: v.orgType,
-                  contactPerson: v.contactPerson.trim(),
-                  designation: v.designation.trim(),
-                }
-              : undefined,
-            whatsapp: !org && v.whatsapp ? `${v.whatsappCode} ${v.whatsapp}` : undefined,
-            country: v.country,
-            documentation: v.documentation,
-            legalName: tax ? v.legalName.trim() : undefined,
-            orgLogoUrl,
-            hearAbout: v.hearAbout,
-            comments: v.comments.trim(),
-            recognition: v.recognition,
-            displayOrgName: v.recognition === "public" ? v.displayOrgName.trim() : undefined,
-            recognitionLevel: tier.label,
-            communicationConsent: v.optUpdates,
-            declarations: {
-              accurate: v.declAccurate,
-              policy: v.declPolicy,
-              taxUnderstanding: v.declTax,
-              indianContribution: v.declIndian,
-            },
-          },
-        },
+        donationData: { ...donationData, panFileUrl, donorPhotoUrl, metadata: { ...donationData.metadata, orgLogoUrl } },
       });
       if (!res?.success) throw new Error(res?.message || "Verification failed");
 

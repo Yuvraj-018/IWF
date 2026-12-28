@@ -34,6 +34,7 @@ import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import heroImg from "@/assets/thematic-environment.jpg";
 import { useMedia } from "@/services/mediaService";
+import InitiativeProgress from "@/components/common/InitiativeProgress";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
@@ -582,6 +583,8 @@ export default function EnvironmentLanding() {
           </ScrollReveal>
         </div>
       </section>
+
+      <InitiativeProgress sector="ENV" />
 
       {/* Support / Partner CTA */}
       <section className="py-16 bg-gradient-to-r from-[#071527] to-[#0c2340] text-white">

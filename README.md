@@ -21,7 +21,7 @@
 The **ISLAH Welfare Foundation (IWF)** web platform is a unified, production-ready ecosystem comprising a public-facing portal, an administrative Content Management System (CMS), and a robust Node.js backend. Built specifically to power humanitarian, healthcare, education, and livelihood interventions across rural Bihar and pan-India.
 
 ### Key Capabilities
-- **Direct 80G Donations & Automated PDF Receipts:** Full Razorpay integration with automated server-side A4 PDF tax receipt generation under Section 80G of the Income Tax Act (Order No: `AABTI2820HF2026`).
+- **Direct 80G Donations & Automated PDF Receipts:** Full Razorpay integration with automated server-side A4 PDF tax receipt generation under Section 80G of the Income Tax Act (Order No: `AABTI2820HF20261`).
 - **Inbound Applications & Forms Hub:** Manages volunteers, career candidates, CSR/institutional partners, sponsors, and general enquiries with an isolated **Archive Repository**.
 - **Live Cloudflare R2 Asset Overrides:** CDN-accelerated document and media storage (`https://pub-9df833ce82f4452db02dda1a3edca3d4.r2.dev`) with bundled fallback fail-safes.
 - **Universal Branded Email Engine:** Responsive HTML templates with automatic PDF receipt attachments and zero-cost local mock logging when SMTP is unconfigured.
@@ -236,7 +236,7 @@ iwf/
 - **Legal Form:** Section 8 Non-Profit Company (Ministry of Corporate Affairs, India)
 - **CIN:** `U85300DL2021NPL388832`
 - **PAN:** `AABTI2820H`
-- **Income Tax Exemption:** Section 12A (`AABTI2820HE2026`) & Section 80G (`AABTI2820HF2026`)
+- **Income Tax Exemption:** Section 12A (`AABTI2820HE20261`) & Section 80G (`AABTI2820HF20261`)
 - **CSR Registration:** Eligible for Corporate Social Responsibility under MCA Form CSR-1.
 
 ---
@@ -246,5 +246,5 @@ iwf/
 - **Registered Office:** B-144, Abul Fazal Enclave-II, Jamia Nagar, Okhla, New Delhi - 110025
 - **Head Office:** Bathiya, Alinagar / Darbhanga, Bihar - 847103
 - **Email:** [info@iwfindia.org](mailto:info@iwfindia.org)
-- **Helpline:** +91 92588 95224
+- **Helpline:** +91 9811861633
 - **Web:** [www.iwfindia.org](https://www.iwfindia.org)

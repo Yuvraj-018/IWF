@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { Expense, ExpenseStatus } from "../models/Expense.js";
+import { Expense } from "../models/Expense.js";
 import { LedgerEntry } from "../models/LedgerEntry.js";
 import { Budget } from "../models/Budget.js";
 import {
@@ -7,12 +7,14 @@ import {
   getNextTransactionNo,
   getCurrentFinancialYear,
 } from "../utils/idGenerator.js";
+import { evidenceLinks } from "../utils/evidenceLinks.js";
 import { getActor, logAudit } from "../services/auditService.js";
 import { checkSeparationOfDuties } from "../services/separationOfDuties.js";
 import { applyScopeFilter } from "../utils/piiFilter.js";
 import { RbacRequest } from "../middlewares/rbac.js";
 import { financialYearOf, monthKeyOf } from "../utils/idGenerator.js";
-import { isFundingSource, isOffice, normalizeWorkArea } from "../config/financeTaxonomy.js";
+import { GENERAL_FUND, WORK_AREAS, isFundingSource, isOffice, normalizeWorkArea } from "../config/financeTaxonomy.js";
+import { financialYearRange } from "../services/reportService.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 
 /**
@@ -25,113 +27,107 @@ function expenseLifecycle(e: { status: string; payment?: { status?: string }; re
   return e.reconciledAt ? "reconciled" : "paid";
 }
 
-/**
- * 1. Submit an Expense Voucher
- * Status begins as "submitted"
- */
-export async function createExpense(req: Request, res: Response): Promise<void> {
-  try {
-    const {
-      date,
-      amount,
-      head,
-      workAreaId,
-      initiativeId,
-      payeeName,
-      payeePan,
-      payeeGstin,
-      payeeBankDetails,
-      invoiceRef,
-      description,
-      evidenceUrls = [],
-      office,
-      fundingSource,
-      paymentMethod = "Bank Transfer",
-      autoApprove = false,
-    } = req.body;
-
-    if (!amount || !head || !workAreaId || !payeeName || !description) {
-      res.status(400).json({ success: false, message: "Missing required expense voucher fields" });
-      return;
-    }
-    if (!(Number(amount) > 0)) {
-      res.status(400).json({ success: false, message: "Amount must be greater than zero" });
-      return;
-    }
-    if (office && !isOffice(office)) {
-      res.status(400).json({ success: false, message: "Unknown office" });
-      return;
-    }
-    if (fundingSource && !isFundingSource(fundingSource)) {
-      res.status(400).json({ success: false, message: "Unknown funding source" });
-      return;
-    }
-
-    const expenseDate = date ? new Date(date) : new Date();
-    const amountPaise = Math.round(Number(amount) * 100);
-    const expenseYear = expenseDate.getFullYear();
-    const expenseNo = await getNextExpenseNo(expenseYear);
-    const actor = getActor(req);
-    const createdBy = actor.name || actor.email || "finance_staff";
-
-    // Non-negotiable Separation of Duties: Superadmin CANNOT auto-approve their own expenses
-    const isApproved = false;
-
-    const expense = new Expense({
-      expenseNo,
-      date: expenseDate,
-      amountPaise,
+/** The typed part of a voucher, or what is wrong with it. */
+function readVoucher(body: Record<string, any>): { error: string } | { error?: undefined; fields: Record<string, unknown> } {
+  const { date, amount, head, workAreaId, payeeName, description, office, fundingSource } = body;
+  if (!amount || !head || !workAreaId || !payeeName || !description) return { error: "Missing required expense voucher fields" };
+  if (!(Number(amount) > 0)) return { error: "Amount must be greater than zero" };
+  if (office && !isOffice(office)) return { error: "Unknown office" };
+  if (fundingSource && !isFundingSource(fundingSource)) return { error: "Unknown funding source" };
+  return {
+    fields: {
+      date: date ? new Date(date) : new Date(),
+      amountPaise: Math.round(Number(amount) * 100),
       head,
       workAreaId: normalizeWorkArea(workAreaId),
-      initiativeId,
+      initiativeId: body.initiativeId || undefined,
       office: office || undefined,
       fundingSource: fundingSource || "general",
-      payee: {
-        name: payeeName,
-        pan: payeePan,
-        gstin: payeeGstin,
-        bankDetails: payeeBankDetails,
-      },
-      invoiceRef,
+      payee: { name: payeeName, pan: body.payeePan, gstin: body.payeeGstin, bankDetails: body.payeeBankDetails },
+      invoiceRef: body.invoiceRef,
       description,
-      evidenceUrls: Array.isArray(evidenceUrls) ? evidenceUrls : [evidenceUrls].filter(Boolean),
-      status: isApproved ? "approved" : "submitted",
-      payment: {
-        status: "unpaid",
-        method: paymentMethod,
-      },
-      approval: {
-        status: isApproved ? "approved" : "pending",
-        reviewedBy: isApproved ? createdBy : undefined,
-        reviewedAt: isApproved ? new Date() : undefined,
-        comments: isApproved ? "Auto-approved at voucher creation" : undefined,
-      },
+      evidenceUrls: evidenceLinks(body.evidenceUrls),
+    },
+  };
+}
+
+/** A new voucher always waits for somebody else's approval, a super admin's too. */
+export async function createExpense(req: Request, res: Response): Promise<void> {
+  try {
+    const voucher = readVoucher(req.body);
+    if (voucher.error !== undefined) {
+      res.status(400).json({ success: false, message: voucher.error });
+      return;
+    }
+    const expenseNo = await getNextExpenseNo((voucher.fields.date as Date).getFullYear());
+    const actor = getActor(req);
+    const createdBy = actor.name || actor.email || "finance_staff";
+    const expense = await Expense.create({
+      ...voucher.fields,
+      expenseNo,
+      status: "submitted",
+      payment: { status: "unpaid", method: req.body.paymentMethod || "Bank Transfer" },
+      approval: { status: "pending" },
       createdBy,
     });
-
-    await expense.save();
 
     await logAudit({
       req,
       action: "finance.expense:create",
       resourceType: "expense",
       resourceId: expense._id.toString(),
-      after: { expenseNo, amount: Number(amount), head, workAreaId },
+      after: { expenseNo, amount: Number(req.body.amount), head: req.body.head, workAreaId: req.body.workAreaId },
       reason: `Expense voucher ${expenseNo} created by ${createdBy}`,
     });
 
-    res.status(201).json({
-      success: true,
-      message: `Expense voucher ${expenseNo} submitted successfully`,
-      data: expense,
-    });
+    res.status(201).json({ success: true, message: `Expense voucher ${expenseNo} submitted successfully`, data: expense });
   } catch (error: any) {
     console.error("createExpense error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to create expense voucher",
-      error: error.message,
+    res.status(500).json({ success: false, message: "Failed to create expense voucher", error: error.message });
+  }
+}
+
+/** PATCH /api/finance/expenses/:id: the person who made a returned voucher corrects it and sends it again. */
+export async function correctExpense(req: Request, res: Response): Promise<void> {
+  try {
+    const expense = await Expense.findById(req.params.id);
+    if (!expense) {
+      res.status(404).json({ success: false, message: "Expense voucher not found" });
+      return;
+    }
+    if (expense.status !== "returned") {
+      res.status(409).json({ success: false, message: "Only a voucher that was returned for correction can be changed." });
+      return;
+    }
+    const actor = getActor(req);
+    if (![actor.name, actor.email].includes(expense.createdBy)) {
+      res.status(403).json({ success: false, message: `Only ${expense.createdBy}, who made this voucher, can correct it.` });
+      return;
+    }
+    const voucher = readVoucher(req.body);
+    if (voucher.error !== undefined) {
+      res.status(400).json({ success: false, message: voucher.error });
+      return;
+    }
+    const before = { amount: expense.amountPaise / 100, head: expense.head, workAreaId: expense.workAreaId, payee: expense.payee?.name };
+    // The form does not show the saved PAN and bank details, so an empty box keeps them.
+    const payee = voucher.fields.payee as Record<string, string | undefined>;
+    for (const k of ["pan", "gstin", "bankDetails"] as const) payee[k] ||= expense.payee?.[k];
+    expense.set({ ...voucher.fields, status: "submitted", approval: { status: "pending" } });
+    await expense.save();
+    await logAudit({
+      req,
+      action: "finance.expense:correct",
+      resourceType: "expense",
+      resourceId: expense._id.toString(),
+      before,
+      after: { amount: expense.amountPaise / 100, head: expense.head, workAreaId: expense.workAreaId, payee: expense.payee?.name },
+      reason: `Expense voucher ${expense.expenseNo} corrected after return`,
     });
+    res.json({ success: true, message: `Expense voucher ${expense.expenseNo} is sent for review again`, data: expense });
+  } catch (error: any) {
+    console.error("correctExpense error:", error);
+    res.status(500).json({ success: false, message: "The voucher could not be corrected" });
   }
 }
 
@@ -558,9 +554,9 @@ export async function reverseExpense(req: Request, res: Response): Promise<void>
     // If it was already paid and ledgered, post an offsetting credit reversal
     if (wasPaid) {
       try {
-        const fy = getCurrentFinancialYear();
         const now = new Date();
-        const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        const fy = financialYearOf(now);
+        const month = monthKeyOf(now);
         const txnNo = await getNextTransactionNo(now.getFullYear());
 
         await LedgerEntry.create({
@@ -576,7 +572,9 @@ export async function reverseExpense(req: Request, res: Response): Promise<void>
           sourceType: "expense",
           sourceId: expense._id,
           workAreaId: expense.workAreaId,
+          initiativeId: expense.initiativeId,
           fundType: "general",
+          paymentMethod: expense.payment?.method,
           idempotencyKey: `rev_exp_${expense.expenseNo}`,
           createdBy: actor.name || actor.email,
         });
@@ -609,72 +607,43 @@ export async function getBudgets(req: Request, res: Response): Promise<void> {
   try {
     const fy = (req.query.fy as string) || getCurrentFinancialYear();
 
-    const masterWorkAreas = [
-      { code: "HLT", name: "Healthcare & Well-being", defaultBudget: 2500000 },
-      { code: "EDU", name: "Education & Learning", defaultBudget: 3000000 },
-      { code: "SLE", name: "Livelihoods & Enterprise", defaultBudget: 1500000 },
-      { code: "WYE", name: "Women & Youth Empowerment", defaultBudget: 1200000 },
-      { code: "ENV", name: "Environment & Climate", defaultBudget: 800000 },
-      { code: "SJL", name: "Social Justice & Legal", defaultBudget: 600000 },
-      { code: "AGR", name: "Agriculture & Food Security", defaultBudget: 1000000 },
-      { code: "HRR", name: "Humanitarian Relief", defaultBudget: 1400000 },
-    ];
-
     const dbBudgets = await Budget.find({ fy }).lean();
 
-    // Actual incurred expenses per sector in this FY
-    const parts = fy.split("-");
-    const startYear = parseInt(parts[0], 10) || 2025;
-    const startDate = new Date(startYear, 3, 1, 0, 0, 0, 0);
-    const endDate = new Date(startYear + 1, 2, 31, 23, 59, 59, 999);
-
+    // Approved vouchers of the year, paid or not
+    const range = financialYearRange(fy);
     const actualSpend = await Expense.aggregate([
-      {
-        $match: {
-          $or: [{ status: "approved" }, { "payment.status": "paid" }],
-          date: { $gte: startDate, $lte: endDate },
-        },
-      },
-      {
-        $group: {
-          _id: "$workAreaId",
-          totalPaise: { $sum: "$amountPaise" },
-        },
-      },
+      { $match: { status: "approved", ...(range ? { date: { $gte: range.from, $lte: range.to } } : {}) } },
+      { $group: { _id: "$workAreaId", totalPaise: { $sum: "$amountPaise" } } },
     ]);
-
-    const spendMap: Record<string, number> = {};
-    for (const item of actualSpend) {
-      if (item._id) {
-        spendMap[item._id.toUpperCase()] = Math.round(item.totalPaise / 100);
-      }
+    const spendMap = new Map<string, number>();
+    for (const { _id, totalPaise: paise } of actualSpend) {
+      const code = normalizeWorkArea(_id);
+      spendMap.set(code, (spendMap.get(code) || 0) + paise);
     }
 
     let totalAllocated = 0;
     let totalSpent = 0;
-
-    const sectorBudgets = masterWorkAreas.map((area) => {
-      const match = dbBudgets.find((b) => b.workAreaId.toUpperCase() === area.code);
-      const allocated = match ? Math.round(match.allocatedPaise / 100) : area.defaultBudget;
-      const spent = spendMap[area.code] || (match ? Math.round(match.spentPaise / 100) : 0);
-      const remaining = Math.max(0, allocated - spent);
-      const utilization = allocated > 0 ? Math.min(100, Math.round((spent / allocated) * 100)) : 0;
-
+    const areas = spendMap.has("GEN") || dbBudgets.some((b) => b.workAreaId === "GEN") ? [...WORK_AREAS, GENERAL_FUND] : WORK_AREAS;
+    const sectorBudgets = areas.map((area) => {
+      const own = dbBudgets.filter((b) => normalizeWorkArea(b.workAreaId) === area.code);
+      const allocated = Math.round(own.reduce((sum, b) => sum + b.allocatedPaise, 0) / 100);
+      const spent = Math.round((spendMap.get(area.code) || 0) / 100);
       totalAllocated += allocated;
       totalSpent += spent;
-
       return {
         code: area.code,
         name: area.name,
         allocated,
         spent,
-        remaining,
-        utilization,
-        status: match?.status || "approved",
+        // Below zero when more was spent than planned.
+        remaining: allocated - spent,
+        utilization: allocated > 0 ? Math.round((spent / allocated) * 100) : 0,
+        // No budget entered yet: shown as such, not as a made-up figure.
+        isSet: own.length > 0,
+        status: own[0]?.status || "draft",
       };
     });
-
-    const totalRemaining = Math.max(0, totalAllocated - totalSpent);
+    const totalRemaining = totalAllocated - totalSpent;
     const overallUtilization = totalAllocated > 0 ? Math.round((totalSpent / totalAllocated) * 100) : 0;
 
     res.json({

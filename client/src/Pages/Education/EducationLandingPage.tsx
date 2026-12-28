@@ -35,6 +35,7 @@ import causeEducationImg from "@/assets/cause-education.jpg";
 import sectorEducation1 from "@/assets/sector_education_1.png";
 import sectorEducation2 from "@/assets/sector_education_2.png";
 import { useMedia } from "@/services/mediaService";
+import InitiativeProgress from "@/components/common/InitiativeProgress";
 
 const STATS = [
   {
@@ -561,6 +562,8 @@ export default function EducationLandingPage() {
             </div>
           </div>
         </section>
+
+        <InitiativeProgress sector="EDU" />
 
         {/* ─── 9. CALL TO ACTION BANNER ───────────────────────────────────────── */}
         <section className="py-16 bg-gradient-to-br from-[#071527] to-[#0c2340] text-white">

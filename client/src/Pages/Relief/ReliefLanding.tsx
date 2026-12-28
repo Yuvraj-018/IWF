@@ -32,6 +32,7 @@ import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import heroImg from "@/assets/sector_relief_1.png";
 import { useMedia } from "@/services/mediaService";
+import InitiativeProgress from "@/components/common/InitiativeProgress";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
@@ -561,6 +562,8 @@ export default function ReliefLanding() {
           </div>
         </div>
       </section>
+
+      <InitiativeProgress sector="HRR" />
 
       {/* Support / Partner CTA */}
       <section className="py-14 bg-gradient-to-br from-[#071527] to-[#0c2340] border-t border-slate-800 text-white">

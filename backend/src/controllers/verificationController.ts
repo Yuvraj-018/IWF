@@ -90,11 +90,12 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
       ],
     });
 
-    if (donation) {
-      const isCertQuery = Boolean(
-        cleanUpper.startsWith("CERT") ||
-        (donation.certificateNo && donation.certificateNo.toLowerCase() === cleanNo.toLowerCase())
-      );
+    const isCertQuery = Boolean(
+      cleanUpper.startsWith("CERT") ||
+      (donation?.certificateNo && donation.certificateNo.toLowerCase() === cleanNo.toLowerCase())
+    );
+    // An appreciation letter exists only once the donation was received (a refunded one shows as refunded).
+    if (donation && !(isCertQuery && ["Pending", "Failed"].includes(donation.paymentStatus))) {
 
       res.json({
         success: true,

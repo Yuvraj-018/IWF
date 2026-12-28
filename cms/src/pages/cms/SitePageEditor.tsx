@@ -358,6 +358,12 @@ export default function SitePageEditor() {
   const { settings, media, counts, loading, reload } = useSiteContentData();
   const siteUrl = getClientUrl();
   const [editingContent, setEditingContent] = useState(false);
+  // Patient pages share their wording, so any published patient opens them.
+  const onePerPatient = Boolean(page?.route.endsWith("*"));
+  const [patientSlug, setPatientSlug] = useState("");
+  useEffect(() => {
+    if (onePerPatient) api.firstPublishedPatient().then(setPatientSlug);
+  }, [onePerPatient]);
 
   if (!page) {
     return (
@@ -369,6 +375,7 @@ export default function SitePageEditor() {
   }
 
   const live = settings.live_counts || {};
+  const route = onePerPatient ? patientSlug && page.route.replace("*", patientSlug) : page.route;
 
   return (
     <div className="max-w-[1400px] mx-auto pb-12 space-y-5">
@@ -387,7 +394,8 @@ export default function SitePageEditor() {
             <button
               type="button"
               onClick={() => setEditingContent(true)}
-              disabled={loading}
+              disabled={loading || !route}
+              title={route ? undefined : "Publish a patient appeal first"}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#f97316] hover:bg-[#ea580c] disabled:opacity-50 text-white text-xs font-bold"
             >
               <Pencil className="w-3.5 h-3.5" /> Edit text & photos
@@ -400,9 +408,9 @@ export default function SitePageEditor() {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
           </button>
-          {siteUrl && (
+          {siteUrl && route && (
             <a
-              href={`${siteUrl}${page.route}`}
+              href={`${siteUrl}${route}`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"
@@ -416,7 +424,7 @@ export default function SitePageEditor() {
       {editingContent && (
         <PageContentEditor
           title={page.title}
-          route={page.route}
+          route={route}
           settings={settings}
           canUpload={can("cms.media:create")}
           onClose={() => setEditingContent(false)}
@@ -424,7 +432,7 @@ export default function SitePageEditor() {
         />
       )}
 
-      {page.route !== "/" && (
+      {page.route !== "/" && !page.route.endsWith("*") && (
         <PageHeadingEditor
           route={page.route.replace(/\/+$/, "")}
           all={settings.page_headings}

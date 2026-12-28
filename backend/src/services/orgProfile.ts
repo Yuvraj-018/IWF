@@ -52,9 +52,9 @@ export const ORG_DEFAULTS: OrgProfile = {
   phone: "+91 9811861633",
   email: "info@iwfindia.org",
   pan: "AABTI2820H",
-  reg12AB: "AABTI2820HE2026",
+  reg12AB: "AABTI2820HE20261",
   reg12ABFrom: "2026-04-01",
-  approval80G: "AABTI2820HF2026",
+  approval80G: "AABTI2820HF20261",
   approval80GFrom: "2026-04-01",
   darpan: "BR/2016/0104660",
   // Entered in the CMS; nothing is shown until then.
@@ -113,20 +113,4 @@ export async function getOrgProfile(): Promise<OrgProfile> {
 /** Call after the profile or contact details are saved. */
 export function clearOrgProfileCache(): void {
   cached = null;
-}
-
-/** "Bathiya, Darbhanga, Bihar-847423, India" → "Darbhanga, Bihar" style short place name. */
-export function shortPlace(address: string): string {
-  const parts = address.split(",").map((p) => p.trim()).filter(Boolean);
-  const meaningful = parts.filter((p) => !/^india$/i.test(p));
-  return meaningful.slice(-2).join(", ").replace(/[-–]\s*\d{6}/, "").trim();
-}
-
-/**
- * For synchronous code (e.g. the email template): the last loaded profile, or the defaults.
- * Starts a background refresh when the copy is older than a minute.
- */
-export function currentOrgProfile(): OrgProfile {
-  if (!cached || Date.now() - cached.at >= TTL_MS) void getOrgProfile();
-  return cached?.value || ORG_DEFAULTS;
 }

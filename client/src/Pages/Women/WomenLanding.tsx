@@ -36,6 +36,7 @@ import causeWomenImg from "@/assets/cause-women.jpg";
 import sectorWomenImg from "@/assets/sector_women_1.png";
 import thematicWomenImg from "@/assets/thematic-women.jpg";
 import { useMedia } from "@/services/mediaService";
+import InitiativeProgress from "@/components/common/InitiativeProgress";
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 
@@ -607,6 +608,8 @@ export default function WomenLanding() {
             </ScrollReveal>
           </div>
         </section>
+
+        <InitiativeProgress sector="WYE" />
 
         {/* ── 9. SUPPORT & PARTNER CTA (Single clean box with proportional text) ── */}
         <section className="py-12 bg-gradient-to-r from-[#071527] to-[#0c2340] text-white border-t border-slate-800">

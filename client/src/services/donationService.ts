@@ -7,6 +7,8 @@ export interface CreateOrderParams {
   notes?: Record<string, any>;
   /** The filled membership form: kept by the server in case the browser is closed right after paying. */
   memberData?: VerifyPaymentParams["memberData"];
+  /** The filled donation form, kept for the same reason. */
+  donationData?: VerifyPaymentParams["donationData"];
 }
 
 export interface CreateOrderResponse {

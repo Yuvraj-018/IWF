@@ -10,15 +10,34 @@ import {
   recordDirectIncomeFromLine,
   findCandidatesForLine,
   MatchError,
+  confirmSettlementMatch,
+  setLineUnderReview,
 } from "../services/reconciliationService.js";
 import { getActor, logAudit } from "../services/auditService.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
+import { getOrgProfile } from "../services/orgProfile.js";
+
+/** ISLAH's bank account as saved in the CMS. Balances come from statements, so they start at zero. */
+async function primaryAccountFields() {
+  const org = await getOrgProfile();
+  return {
+    bankName: org.bankName || "Bank account",
+    accountNumberMasked: `******${org.bankAccountNo.slice(-4)}`,
+    ifsc: org.bankIfsc || "Not entered",
+    branch: org.bankBranch,
+    type: /current/i.test(org.bankAccountType) ? ("current" as const) : ("savings" as const),
+    isPrimary: true,
+  };
+}
 
 /**
  * 1. List Bank Accounts for selector
  */
 export async function listBankAccounts(req: Request, res: Response): Promise<void> {
   try {
+    // An older version made up this account ("State Bank of India", ₹5,00,000). Replace it with the real one.
+    const madeUp = await BankAccount.findOne({ ifsc: "SBIN0001234", accountNumberMasked: { $in: ["******1092", "******4567"] } });
+    if (madeUp) await madeUp.set({ ...(await primaryAccountFields()), openingBalancePaise: 0, currentBalancePaise: 0 }).save();
     const accounts = await BankAccount.find().sort({ isPrimary: -1, bankName: 1 });
     res.json({ success: true, data: accounts });
   } catch (error: any) {
@@ -55,17 +74,8 @@ export async function uploadBankStatement(req: Request, res: Response): Promise<
     if (!bankAccountId) {
       const primary = await BankAccount.findOne({ isPrimary: true }) || await BankAccount.findOne();
       if (!primary) {
-        // Create default SBI primary account if database is fresh
-        const newPrimary = await BankAccount.create({
-          bankName: "State Bank of India",
-          accountNumberMasked: "******1092",
-          ifsc: "SBIN0001234",
-          branch: "Main Branch",
-          type: "current",
-          openingBalancePaise: 50000000,
-          currentBalancePaise: 50000000,
-          isPrimary: true,
-        });
+        // First statement ever: the account is the one in the CMS (Organisation & Documents).
+        const newPrimary = await BankAccount.create(await primaryAccountFields());
         bankAccountId = newPrimary._id;
       } else {
         bankAccountId = primary._id;
@@ -176,6 +186,8 @@ export async function listStatementLines(req: Request, res: Response): Promise<v
       unmatched: allLines.filter((l: any) => l.matchStatus === "unmatched").length,
       suggested: allLines.filter((l: any) => l.matchStatus === "suggested").length,
       matched: allLines.filter((l: any) => l.matchStatus === "matched").length,
+      partial: allLines.filter((l: any) => l.matchStatus === "partial").length,
+      review: allLines.filter((l: any) => l.matchStatus === "review").length,
       ignored: allLines.filter((l: any) => l.matchStatus === "ignored").length,
     };
 
@@ -239,8 +251,9 @@ export async function triggerAutoMatch(req: Request, res: Response): Promise<voi
  */
 export async function confirmMatch(req: Request, res: Response): Promise<void> {
   try {
-    const { lineId, ledgerEntryId } = req.body;
-    if (!lineId || !ledgerEntryId) {
+    const { lineId, ledgerEntryId, settlementId } = req.body;
+    const note = typeof req.body.note === "string" ? req.body.note.trim().slice(0, 500) : "";
+    if (!lineId || !(ledgerEntryId || settlementId)) {
       res.status(400).json({ success: false, message: "lineId and ledgerEntryId are required" });
       return;
     }
@@ -248,24 +261,25 @@ export async function confirmMatch(req: Request, res: Response): Promise<void> {
     const actor = getActor(req);
     const adminUser = actor.name || actor.email || "finance_approver";
 
-    const updatedLine = await confirmLineMatch({
-      lineId,
-      ledgerEntryId,
-      adminUser,
-    });
+    const updatedLine = settlementId
+      ? await confirmSettlementMatch({ lineId, settlementId, adminUser })
+      : await confirmLineMatch({ lineId, ledgerEntryId, adminUser, note });
 
     await logAudit({
       req,
       action: "finance.reconciliation:reconcile",
       resourceType: "reconciliation_line",
       resourceId: String(lineId),
-      after: { ledgerEntryId },
+      after: { ledgerEntryId, settlementId, note: note || undefined, status: updatedLine.matchStatus },
       reason: `Reconciliation confirmed by ${adminUser}`,
     });
 
     res.json({
       success: true,
-      message: "Bank statement line and ledger entry reconciled successfully",
+      message:
+        updatedLine.matchStatus === "partial"
+          ? `Part of the money is matched. ${updatedLine.notes}.`
+          : "Bank statement line and ledger entry reconciled successfully",
       line: updatedLine,
     });
   } catch (error: any) {
@@ -275,6 +289,29 @@ export async function confirmMatch(req: Request, res: Response): Promise<void> {
     }
     console.error("confirmMatch error:", error);
     res.status(500).json({ success: false, message: "Failed to confirm match", error: error.message });
+  }
+}
+
+/** POST /reconciliation/review: { lineId, note } */
+export async function reviewLine(req: Request, res: Response): Promise<void> {
+  try {
+    const lineId = String(req.body?.lineId || "");
+    const note = typeof req.body?.note === "string" ? req.body.note.trim() : "";
+    if (!lineId || !note) {
+      res.status(400).json({ success: false, message: "Write a note saying what has to be checked." });
+      return;
+    }
+    const actor = getActor(req);
+    const line = await setLineUnderReview({ lineId, note, adminUser: actor.name || actor.email });
+    await logAudit({ req, action: "finance.reconciliation:review", resourceType: "reconciliation_line", resourceId: lineId, reason: note });
+    res.json({ success: true, message: "Bank line is under review", line });
+  } catch (error: any) {
+    if (error instanceof MatchError) {
+      res.status(409).json({ success: false, message: error.message });
+      return;
+    }
+    console.error("reviewLine error:", error);
+    res.status(500).json({ success: false, message: "The bank line could not be changed" });
   }
 }
 
@@ -377,6 +414,10 @@ export async function recordDirectIncome(req: Request, res: Response): Promise<v
       line: result.line,
     });
   } catch (error: any) {
+    if (error instanceof MatchError) {
+      res.status(409).json({ success: false, message: error.message });
+      return;
+    }
     console.error("recordDirectIncome error:", error);
     res.status(500).json({ success: false, message: "Failed to record direct income", error: error.message });
   }
@@ -394,6 +435,14 @@ export async function ignoreStatementLine(req: Request, res: Response): Promise<
       return;
     }
 
+    if (["matched", "partial"].includes(line.matchStatus)) {
+      res.status(409).json({ success: false, message: "This bank line is matched. Unmatch it first." });
+      return;
+    }
+
+    const actor = getActor(req);
+    line.reviewedBy = actor.name || actor.email;
+    line.reviewedAt = new Date();
     line.matchStatus = "ignored";
     line.notes = reason || "Ignored by user (bank charges / adjustment)";
     await line.save();

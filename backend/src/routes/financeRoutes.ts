@@ -2,6 +2,7 @@ import { Router } from "express";
 import { getDashboardOverview } from "../controllers/financeDashboardController.js";
 import {
   createExpense,
+  correctExpense,
   listExpenses,
   reviewExpense,
   recordPayment,
@@ -30,6 +31,7 @@ import {
   getCandidates,
   recordDirectIncome,
   ignoreStatementLine,
+  reviewLine,
 } from "../controllers/reconciliationController.js";
 import {
   createRefund,
@@ -52,7 +54,18 @@ import {
   getPublicFinancialSummary,
 } from "../controllers/transparencyController.js";
 import { authenticate, optionalAuthenticate, requireAnyPermission, requirePermission, requireReauth } from "../middlewares/rbac.js";
-import { getTaxonomy } from "../config/financeTaxonomy.js";
+import {
+  checkPaymentAttempt,
+  fetchSettlementsNow,
+  listDisputes,
+  countMissingMembershipFees,
+  addMissingMembershipFees,
+  listPaymentAttempts,
+  listSettlements,
+} from "../controllers/paymentController.js";
+import { getTaxonomy, normalizeWorkArea } from "../config/financeTaxonomy.js";
+import { ProgrammeInitiative } from "../models/ProgrammeInitiative.js";
+import { getOrgProfile } from "../services/orgProfile.js";
 
 export const financeRouter = Router();
 
@@ -96,12 +109,24 @@ financeRouter.post(
   reviewManualDonation
 );
 
-/**
- * Classification lists (work areas, income/expense heads, offices, funding sources).
- * Static — no database read.
- */
-financeRouter.get("/taxonomy", authenticate, (_req, res) => {
-  res.json({ success: true, data: getTaxonomy() });
+/** Classification lists, the initiatives to choose from, and the bank account saved in the CMS. */
+financeRouter.get("/taxonomy", authenticate, async (_req, res) => {
+  const [initiatives, org] = await Promise.all([
+    ProgrammeInitiative.find({ status: { $ne: "Archived" } }).select("title code sectorCode").sort({ title: 1 }).limit(500).lean().catch(() => []),
+    getOrgProfile(),
+  ]);
+  res.json({
+    success: true,
+    data: {
+      ...getTaxonomy(),
+      initiatives: initiatives.map((i) => ({
+        id: String(i._id),
+        name: i.code ? `${i.title} (${i.code})` : i.title,
+        workArea: normalizeWorkArea(i.sectorCode),
+      })),
+      bankAccount: [org.bankName, org.bankAccountNo && `A/c ending ${org.bankAccountNo.slice(-4)}`].filter(Boolean).join(", "),
+    },
+  });
 });
 
 /**
@@ -137,6 +162,7 @@ financeRouter.post(
   requirePermission("finance.expense:create"),
   createExpense
 );
+financeRouter.patch("/expenses/:id", authenticate, requirePermission("finance.expense:create"), correctExpense);
 financeRouter.post(
   "/expenses/:id/review",
   authenticate,
@@ -172,6 +198,17 @@ financeRouter.post(
   requirePermission("finance.budget:edit"),
   setBudget
 );
+
+/**
+ * Online payments: tries (also failed ones), transfers to the bank, disputes
+ */
+financeRouter.get("/online/attempts", authenticate, requirePermission("finance.donation:view"), listPaymentAttempts);
+financeRouter.post("/online/attempts/:orderId/check", authenticate, requirePermission("finance.donation:create"), checkPaymentAttempt);
+financeRouter.get("/online/settlements", authenticate, requirePermission("finance.reconciliation:view"), listSettlements);
+financeRouter.post("/online/settlements/fetch", authenticate, requirePermission("finance.reconciliation:create"), fetchSettlementsNow);
+financeRouter.get("/online/membership-fees", authenticate, requirePermission("finance.donation:view"), countMissingMembershipFees);
+financeRouter.post("/online/membership-fees", authenticate, requirePermission("finance.donation:create"), addMissingMembershipFees);
+financeRouter.get("/online/disputes", authenticate, requirePermission("finance.refund:view"), listDisputes);
 
 /**
  * Bank Reconciliation Engine
@@ -229,6 +266,12 @@ financeRouter.post(
   authenticate,
   requirePermission("finance.reconciliation:reconcile"),
   recordDirectIncome
+);
+financeRouter.post(
+  "/reconciliation/review",
+  authenticate,
+  requirePermission("finance.reconciliation:reconcile"),
+  reviewLine
 );
 financeRouter.post(
   "/reconciliation/ignore",

@@ -1,4 +1,4 @@
-import { getOrgProfile, shortPlace } from "./orgProfile.js";
+import { getOrgProfile } from "./orgProfile.js";
 import PDFDocument from "pdfkit";
 import { SIGNATURE_PNG, SIGNATURE_RATIO } from "../assets/signature.js";
 import { siteAddress } from "../utils/siteUrl.js";
@@ -54,6 +54,15 @@ function numberToWordsINR(amount: number): string {
 /**
  * Generates an official, A4-sized 80G Tax-Deductible Donation Receipt PDF as a Buffer.
  */
+/** One line, without repeating a city or state that the donor already wrote in the address. */
+function addressLine(d: { address?: string; city?: string; state?: string; pincode?: string }): string {
+  const parts = [d.address?.trim()].filter(Boolean) as string[];
+  for (const part of [d.city, d.state, d.pincode]) {
+    if (part && !parts.join(", ").toLowerCase().includes(part.trim().toLowerCase())) parts.push(part.trim());
+  }
+  return parts.join(", ") || "India";
+}
+
 export async function generateReceiptPdfBuffer(data: ReceiptPdfData): Promise<Buffer> {
   // Legal and contact details from the CMS (Organisation & Documents).
   const org = await getOrgProfile();
@@ -118,17 +127,18 @@ export async function generateReceiptPdfBuffer(data: ReceiptPdfData): Promise<Bu
 
       doc
         .text(
-          `Registered Office: ${org.registeredAddress} | Administrative Office: ${shortPlace(org.adminOffice)}`,
+          `Registered Office: ${org.registeredAddress}`,
           45,
-          86,
+          84,
           { align: "center" }
-        );
+        )
+        .text(`Administrative Office: ${org.adminOffice}`, 45, 94, { align: "center" });
 
       doc
         .fillColor("#fed7aa")
         .font("Helvetica-Bold")
         .fontSize(8)
-        .text(`Email: ${org.email}  •  Website: ${org.website}  •  Phone: ${org.phone}`, 45, 98, {
+        .text(`Email: ${org.email}  •  Website: ${org.website}  •  Phone: ${org.phone}`, 45, 104, {
           align: "center",
         });
 
@@ -184,7 +194,7 @@ export async function generateReceiptPdfBuffer(data: ReceiptPdfData): Promise<Bu
       doc.font("Helvetica").text(data.phone || "Not Disclosed", 140, donorBoxY + 62);
 
       doc.font("Helvetica-Bold").text("Address / State:", 55, donorBoxY + 78);
-      const fullAddress = [data.address, data.city, data.state, data.pincode].filter(Boolean).join(", ") || "India";
+      const fullAddress = addressLine(data);
       doc.font("Helvetica").text(fullAddress, 140, donorBoxY + 78, { width: 390 });
 
       doc.font("Helvetica-Bold").text("Donor PAN:", 55, donorBoxY + 94);

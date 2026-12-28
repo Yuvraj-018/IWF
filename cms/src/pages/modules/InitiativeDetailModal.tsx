@@ -49,13 +49,17 @@ const toLines = (v?: string[]) => (Array.isArray(v) ? v.join("\n") : "");
 const emptyUpdate = () => ({
   periodFrom: "",
   periodTo: "",
+  activitiesPlanned: "",
   activities: "",
   outputs: "",
   outcomes: "",
   beneficiariesReached: "",
   progressPct: "",
   location: "",
+  targetsResults: "",
+  countingMethod: "",
   challenges: "",
+  lessonsLearned: "",
   nextSteps: "",
   evidenceUrls: "",
   isPublic: false,
@@ -94,10 +98,17 @@ export default function InitiativeDetailModal({
     publicDescription: initiative.publicDescription || "",
     objectives: toLines(initiative.objectives),
     keyActivities: toLines(initiative.keyActivities),
+    targetCommunity: initiative.targetCommunity || "",
+    challenges: initiative.challenges || "",
+    approach: initiative.approach || "",
+    expectedOutcomes: toLines(initiative.expectedOutcomes),
+    projects: toLines(initiative.projects),
+    documentUrls: toLines(initiative.documentUrls),
     imageUrl: initiative.imageUrl || "",
   }));
 
   const [updates, setUpdates] = useState<any[]>([]);
+  const [spent, setSpent] = useState<number | null>(null);
   const [loadingUpdates, setLoadingUpdates] = useState(false);
   const [editingUpdate, setEditingUpdate] = useState<{ id: string | null; data: ReturnType<typeof emptyUpdate> } | null>(null);
 
@@ -106,7 +117,10 @@ export default function InitiativeDetailModal({
   const loadUpdates = async () => {
     setLoadingUpdates(true);
     const res = await api.listInitiativeUpdates(initiativeId);
-    if (res.success && Array.isArray(res.data)) setUpdates(res.data);
+    if (res.success && Array.isArray(res.data)) {
+      setUpdates(res.data);
+      setSpent((res as any).totals?.spentRupees ?? null);
+    }
     else toast.error(res.message || "Could not load progress updates.");
     setLoadingUpdates(false);
   };
@@ -196,6 +210,10 @@ export default function InitiativeDetailModal({
       data: {
         periodFrom: toDateInput(u.periodFrom),
         periodTo: toDateInput(u.periodTo),
+        activitiesPlanned: u.activitiesPlanned || "",
+        targetsResults: u.targetsResults || "",
+        countingMethod: u.countingMethod || "",
+        lessonsLearned: u.lessonsLearned || "",
         activities: u.activities || "",
         outputs: u.outputs || "",
         outcomes: u.outcomes || "",
@@ -335,6 +353,28 @@ export default function InitiativeDetailModal({
                 <label className={labelCls}>Public Description</label>
                 <textarea rows={4} className={input} value={form.publicDescription} onChange={setF("publicDescription")} />
               </div>
+              <div>
+                <label className={labelCls}>Target community: who it is for</label>
+                <input className={input} maxLength={400} value={form.targetCommunity} onChange={setF("targetCommunity")} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className={labelCls}>Need: the problem it answers</label>
+                  <textarea rows={3} className={input} value={form.challenges} onChange={setF("challenges")} />
+                </div>
+                <div>
+                  <label className={labelCls}>Approach: how the work is done</label>
+                  <textarea rows={3} className={input} value={form.approach} onChange={setF("approach")} />
+                </div>
+                <div>
+                  <label className={labelCls}>Expected outcomes (one per line)</label>
+                  <textarea rows={3} className={input} value={form.expectedOutcomes} onChange={setF("expectedOutcomes")} />
+                </div>
+                <div>
+                  <label className={labelCls}>Projects under it (one per line)</label>
+                  <textarea rows={3} className={input} value={form.projects} onChange={setF("projects")} />
+                </div>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className={labelCls}>Objectives (one per line)</label>
@@ -348,6 +388,10 @@ export default function InitiativeDetailModal({
               <div>
                 <label className={labelCls}>Image URL</label>
                 <input className={input} value={form.imageUrl} onChange={setF("imageUrl")} placeholder="https://..." />
+              </div>
+              <div>
+                <label className={labelCls}>Document links for staff (one per line, not shown on the website)</label>
+                <textarea rows={2} className={input} value={form.documentUrls} onChange={setF("documentUrls")} placeholder="https://..." />
               </div>
               {canEdit && (
                 <div className="flex justify-end pt-2 border-t border-slate-100">
@@ -370,6 +414,11 @@ export default function InitiativeDetailModal({
               <div className="flex items-center justify-between">
                 <p className="text-[11px] text-slate-500">
                   Approved updates are kept as history. Editing one creates a new version for review.
+                  {spent !== null && (
+                    <span className="block font-semibold text-slate-700">
+                      Spent so far: ₹{spent.toLocaleString("en-IN")} (paid expenses of this initiative)
+                    </span>
+                  )}
                 </p>
                 {canCreateUpdate && (
                   <button
@@ -448,8 +497,27 @@ export default function InitiativeDetailModal({
                         <dd className="text-slate-700 whitespace-pre-line">{u.outcomes || "—"}</dd>
                       </div>
                     </dl>
+                    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 empty:hidden">
+                      {(
+                        [
+                          ["Planned", u.activitiesPlanned],
+                          ["Targets and results", u.targetsResults],
+                          ["Challenges", u.challenges],
+                          ["Lessons learned", u.lessonsLearned],
+                          ["Next steps", u.nextSteps],
+                          ["How people were counted", u.countingMethod],
+                        ] as const
+                      )
+                        .filter(([, text]) => text)
+                        .map(([label, text]) => (
+                          <div key={label}>
+                            <dt className="text-[10px] font-bold uppercase text-slate-400">{label}</dt>
+                            <dd className="text-slate-700 whitespace-pre-line">{text}</dd>
+                          </div>
+                        ))}
+                    </dl>
                     <p className="text-[11px] text-slate-500 mt-2">
-                      Reached {Number(u.beneficiariesReached || 0).toLocaleString("en-IN")} people
+                      Spent in this period ₹{Number(u.spentRupees || 0).toLocaleString("en-IN")} · Reached {Number(u.beneficiariesReached || 0).toLocaleString("en-IN")} people
                       {typeof u.progressPct === "number" ? ` · ${u.progressPct}% complete` : ""}
                       {u.isPublic ? " · public" : " · internal"}
                       {u.reviewComments ? ` · reviewer: “${u.reviewComments}”` : ""}
@@ -481,6 +549,20 @@ export default function InitiativeDetailModal({
                 </div>
               </div>
               <div>
+                <label className={labelCls}>How the people were counted</label>
+                <input className={input} value={editingUpdate.data.countingMethod} onChange={setU("countingMethod")} placeholder="e.g. attendance register, each person once" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className={labelCls}>Activities planned for the period</label>
+                  <textarea rows={2} className={input} value={editingUpdate.data.activitiesPlanned} onChange={setU("activitiesPlanned")} />
+                </div>
+                <div>
+                  <label className={labelCls}>Targets and results</label>
+                  <textarea rows={2} className={input} value={editingUpdate.data.targetsResults} onChange={setU("targetsResults")} placeholder="e.g. 3 camps planned, 2 held" />
+                </div>
+              </div>
+              <div>
                 <label className={labelCls}>Activities — what was done *</label>
                 <textarea rows={3} className={input} value={editingUpdate.data.activities} onChange={setU("activities")} />
               </div>
@@ -496,6 +578,10 @@ export default function InitiativeDetailModal({
                 <div>
                   <label className={labelCls}>Challenges</label>
                   <textarea rows={2} className={input} value={editingUpdate.data.challenges} onChange={setU("challenges")} />
+                </div>
+                <div>
+                  <label className={labelCls}>Lessons learned</label>
+                  <textarea rows={2} className={input} value={editingUpdate.data.lessonsLearned} onChange={setU("lessonsLearned")} />
                 </div>
                 <div>
                   <label className={labelCls}>Next Steps</label>

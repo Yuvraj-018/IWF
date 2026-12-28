@@ -1,4 +1,5 @@
-import { WORK_AREAS, GENERAL_FUND, EXPENSE_HEADS, normalizeWorkArea } from "../config/financeTaxonomy.js";
+import { Types } from "mongoose";
+import { WORK_AREAS, GENERAL_FUND, EXPENSE_HEADS, normalizeWorkArea, workAreaName } from "../config/financeTaxonomy.js";
 import { Donation } from "../models/Donation.js";
 import { LedgerEntry } from "../models/LedgerEntry.js";
 import { ProgrammeInitiative } from "../models/ProgrammeInitiative.js";
@@ -6,12 +7,23 @@ import { ProgrammeUpdate } from "../models/ProgrammeUpdate.js";
 import { Expense } from "../models/Expense.js";
 import { Refund } from "../models/Refund.js";
 import { BankStatementLine } from "../models/BankStatement.js";
+import { INCOME_TYPES, ledgerMatch, scopeMatch } from "./reportService.js";
+import { endOfIstMonth, istDay, istDayRange, istMidnight, istYearMonth } from "../utils/dateUtils.js";
 
 export interface DashboardQueryParams {
   from?: string;
   to?: string;
   interval?: "daily" | "weekly" | "monthly";
+  workAreaId?: string;
+  initiativeId?: string;
+  office?: string;
 }
+
+/** Match for the chosen work area, initiative and office, spread into every query of the overview. */
+type Scope = Record<string, any>;
+
+/** Money that came in, also when a part of it was given back later. */
+const RECEIVED = { $in: ["Success", "Partially Refunded"] };
 
 export function formatIndianRupee(amount: number): string {
   if (isNaN(amount) || amount === 0) return "₹ 0";
@@ -49,30 +61,27 @@ export function formatRelativeTime(date: Date): string {
   return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }
 
+/** The same choice for initiatives and their progress updates, which name these fields differently. */
+function programmeScope(scope: Scope): { initiatives: Scope; updates: Scope } {
+  const { workAreaId, initiativeId, office } = scope;
+  const sector = workAreaId ? { sectorCode: workAreaId } : {};
+  const id = initiativeId && Types.ObjectId.isValid(initiativeId) ? new Types.ObjectId(String(initiativeId)) : null;
+  return {
+    initiatives: { ...sector, ...(id ? { _id: id } : {}), ...(office ? { office } : {}) },
+    updates: { ...sector, ...(id ? { initiativeId: id } : {}) },
+  };
+}
+
 export class FinanceDashboardService {
   /**
    * Resolves query dates with boundary safety
    */
   private resolveDates(params: DashboardQueryParams) {
-    const now = new Date();
-    let startDate: Date;
-    let endDate: Date;
-
-    if (params.from) {
-      startDate = new Date(params.from);
-      startDate.setHours(0, 0, 0, 0);
-    } else {
-      // Default to 1st of current month
-      startDate = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-    }
-
-    if (params.to) {
-      endDate = new Date(params.to);
-      endDate.setHours(23, 59, 59, 999);
-    } else {
-      // Default to end of current month
-      endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-    }
+    // Days in India, whatever the server's clock, so that the dashboard and the reports agree.
+    const { from, to } = istDayRange(params.from, params.to);
+    const { year, month } = istYearMonth(new Date());
+    const startDate = from ?? istMidnight(year, month, 1);
+    const endDate = to ?? endOfIstMonth(year, month);
 
     // Preceding period with exact equivalent duration
     const periodMs = endDate.getTime() - startDate.getTime() + 1;
@@ -88,6 +97,10 @@ export class FinanceDashboardService {
   async getOverviewData(params: DashboardQueryParams) {
     const { startDate, endDate, prevStartDate, prevEndDate } = this.resolveDates(params);
     const interval = params.interval || "monthly";
+    const { workAreaId, initiativeId, office } = params;
+    const scope = scopeMatch({ workAreaId, initiativeId, office });
+    // Without a choice this is empty and costs nothing.
+    const ledgerScope = await ledgerMatch({ workAreaId, initiativeId, office });
 
     const [
       kpis,
@@ -98,22 +111,24 @@ export class FinanceDashboardService {
       monthlyFinancialSummary,
       recentActivity,
       checks,
+      recentProgrammeUpdates,
     ] = await Promise.all([
-      this.getKpis(startDate, endDate, prevStartDate, prevEndDate),
+      this.getKpis(startDate, endDate, prevStartDate, prevEndDate, scope),
       // Never chart future periods: anchor at today when the range ends later (e.g. current FY).
-      this.getDonationTrends(startDate, new Date(Math.min(endDate.getTime(), Date.now())), interval),
-      this.getDonationsByCategory(startDate, endDate),
-      this.getRecentTransactions(10),
-      this.getExpenseSummary(startDate, endDate),
-      this.getMonthlyFinancialSummary(startDate, endDate, prevStartDate, prevEndDate),
+      this.getDonationTrends(startDate, new Date(Math.min(endDate.getTime(), Date.now())), interval, scope),
+      this.getDonationsByCategory(startDate, endDate, scope),
+      this.getRecentTransactions(10, scope),
+      this.getExpenseSummary(startDate, endDate, scope),
+      this.getMonthlyFinancialSummary(startDate, endDate, prevStartDate, prevEndDate, scope, ledgerScope),
       this.getRecentActivity(),
-      this.getAttentionChecks(startDate, endDate),
+      this.getAttentionChecks(startDate, endDate, scope, ledgerScope),
+      this.getRecentProgrammeUpdates(scope),
     ]);
 
     return {
       period: {
-        from: startDate.toISOString().split("T")[0],
-        to: endDate.toISOString().split("T")[0],
+        from: istDay(startDate),
+        to: istDay(endDate),
         interval,
       },
       kpis,
@@ -124,6 +139,7 @@ export class FinanceDashboardService {
       monthlyFinancialSummary,
       recentActivity,
       checks,
+      recentProgrammeUpdates,
     };
   }
 
@@ -132,32 +148,35 @@ export class FinanceDashboardService {
    * expense approvals, unpaid commitments, overdue programme updates, and spend by work area.
    * All are counts or small grouped sums; they run in parallel with the rest of the overview.
    */
-  private async getAttentionChecks(startDate: Date, endDate: Date) {
+  private async getAttentionChecks(startDate: Date, endDate: Date, scope: Scope, ledgerScope: Scope) {
+    const programme = programmeScope(scope);
     const staleBefore = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
     const [unreconciled, expensesSubmitted, unpaid, updatesSubmitted, programmesStale, spendRows] = await Promise.all([
       LedgerEntry.aggregate([
         {
           $match: {
+            ...ledgerScope,
             direction: "credit",
-            type: { $in: ["donation", "manual_income", "membership_fee"] },
+            type: { $in: INCOME_TYPES },
             "reconciliation.status": { $ne: "reconciled" },
             effectiveDate: { $gte: startDate, $lte: endDate },
           },
         },
         { $group: { _id: null, count: { $sum: 1 }, amountPaise: { $sum: "$amountPaise" } } },
       ]),
-      Expense.countDocuments({ status: "submitted" }),
+      Expense.countDocuments({ ...scope, status: "submitted" }),
       Expense.aggregate([
-        { $match: { status: "approved", "payment.status": "unpaid" } },
+        { $match: { ...scope, status: "approved", "payment.status": "unpaid" } },
         { $group: { _id: null, count: { $sum: 1 }, amountPaise: { $sum: "$amountPaise" } } },
       ]),
-      ProgrammeUpdate.countDocuments({ status: "submitted" }),
+      ProgrammeUpdate.countDocuments({ ...programme.updates, status: "submitted" }),
       ProgrammeInitiative.countDocuments({
+        ...programme.initiatives,
         status: "Active",
         $or: [{ lastUpdateAt: { $exists: false } }, { lastUpdateAt: { $lt: staleBefore } }],
       }),
       Expense.aggregate([
-        { $match: { "payment.status": "paid", "payment.date": { $gte: startDate, $lte: endDate } } },
+        { $match: { ...scope, status: "approved", "payment.status": "paid", "payment.date": { $gte: startDate, $lte: endDate } } },
         { $group: { _id: "$workAreaId", amountPaise: { $sum: "$amountPaise" } } },
       ]),
     ]);
@@ -191,7 +210,8 @@ export class FinanceDashboardService {
     startDate: Date,
     endDate: Date,
     prevStartDate: Date,
-    prevEndDate: Date
+    prevEndDate: Date,
+    scope: Scope
   ) {
     const onlineModesRegex = /online|razorpay|upi|card|netbanking/i;
 
@@ -218,15 +238,16 @@ export class FinanceDashboardService {
     const [facets] = await Donation.aggregate([
       {
         $match: {
-          paymentStatus: { $in: ["Success", "Pending"] },
+          ...scope,
+          paymentStatus: { $in: [...RECEIVED.$in, "Pending"] },
           createdAt: { $gte: prevStartDate, $lte: endDate },
         },
       },
       { $addFields: { _isCur: inCur } },
       {
         $facet: {
-          currentSuccess: [{ $match: { paymentStatus: "Success", _isCur: true } }, { $group: successGroup }],
-          prevSuccess: [{ $match: { paymentStatus: "Success", _isCur: false, createdAt: { $lte: prevEndDate } } }, { $group: successGroup }],
+          currentSuccess: [{ $match: { paymentStatus: RECEIVED, _isCur: true } }, { $group: successGroup }],
+          prevSuccess: [{ $match: { paymentStatus: RECEIVED, _isCur: false, createdAt: { $lte: prevEndDate } } }, { $group: successGroup }],
           // Manual entries waiting for approval are not "pending payments".
           currentPending: [{ $match: { paymentStatus: "Pending", approvalStatus: { $exists: false }, _isCur: true } }, { $group: pendingGroup }],
           prevPending: [{ $match: { paymentStatus: "Pending", approvalStatus: { $exists: false }, _isCur: false, createdAt: { $lte: prevEndDate } } }, { $group: pendingGroup }],
@@ -234,6 +255,19 @@ export class FinanceDashboardService {
         },
       },
     ]);
+    // The part given back of donations that are otherwise kept (fully refunded ones are not counted at all).
+    const partly = await Donation.distinct("_id", {
+      ...scope,
+      paymentStatus: "Partially Refunded",
+      createdAt: { $gte: startDate, $lte: endDate },
+    });
+    const givenBack = partly.length
+      ? await Refund.aggregate([
+          { $match: { donationId: { $in: partly }, status: { $in: ["processed", "approved"] } } },
+          { $group: { _id: null, paise: { $sum: "$amountPaise" } } },
+        ])
+      : [];
+    const refundPaise: number = givenBack[0]?.paise || 0;
     const currentSuccess = facets?.currentSuccess || [];
     const prevSuccess = facets?.prevSuccess || [];
     const currentPending = facets?.currentPending || [];
@@ -313,9 +347,10 @@ export class FinanceDashboardService {
         amountPaise: cur.feePaise || 0,
         formatted: formatIndianRupee((cur.feePaise || 0) / 100),
       },
+      partRefunds: { amountPaise: refundPaise, formatted: formatIndianRupee(refundPaise / 100) },
       netReceived: {
-        amountPaise: (cur.grossPaise || 0) - (cur.feePaise || 0),
-        formatted: formatIndianRupee(((cur.grossPaise || 0) - (cur.feePaise || 0)) / 100),
+        amountPaise: (cur.grossPaise || 0) - (cur.feePaise || 0) - refundPaise,
+        formatted: formatIndianRupee(((cur.grossPaise || 0) - (cur.feePaise || 0) - refundPaise) / 100),
       },
       manualAwaitingApproval: {
         count: awaiting.count,
@@ -328,7 +363,7 @@ export class FinanceDashboardService {
   /**
    * 2. Donation Trend (6 historical points + breakdown)
    */
-  private async getDonationTrends(rangeStart: Date, referenceDate: Date, interval: "daily" | "weekly" | "monthly") {
+  private async getDonationTrends(rangeStart: Date, referenceDate: Date, interval: "daily" | "weekly" | "monthly", scope: Scope) {
     // One point per day / week / month across the chosen range (ending today for ranges that run
     // into the future), so changing the period filter changes the chart. Capped at 24 points.
     const MAX_POINTS = 24;
@@ -348,27 +383,22 @@ export class FinanceDashboardService {
     const DAY = 24 * 60 * 60 * 1000;
     const first = new Date(Math.min(rangeStart.getTime(), referenceDate.getTime()));
 
+    // Calendar months and days in India; India has no clock changes, so a day is always 24 hours.
     if (interval === "monthly") {
-      const spansYears = first.getFullYear() !== referenceDate.getFullYear();
-      let d = new Date(first.getFullYear(), first.getMonth(), 1);
-      while (d <= referenceDate) {
-        const end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
-        const label = spansYears ? `${monthNames[d.getMonth()]} ${String(d.getFullYear()).slice(2)}` : monthNames[d.getMonth()];
-        trendPoints.push({ label, start: new Date(d), end, ...blank });
-        d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+      const last = istYearMonth(referenceDate);
+      const { year, month } = istYearMonth(first);
+      for (let i = 0; i <= (last.year - year) * 12 + last.month - month; i++) {
+        const start = istMidnight(year, month + i, 1);
+        const at = istYearMonth(start);
+        const label = year !== last.year ? `${monthNames[at.month]} ${String(at.year).slice(2)}` : monthNames[at.month];
+        trendPoints.push({ label, start, end: endOfIstMonth(at.year, at.month), ...blank });
       }
     } else {
-      const step = interval === "weekly" ? 7 : 1;
-      let d = new Date(first.getFullYear(), first.getMonth(), first.getDate());
-      while (d <= referenceDate) {
-        const end = new Date(d.getTime() + step * DAY - 1);
-        trendPoints.push({ label: `${d.getDate()} ${monthNames[d.getMonth()]}`, start: new Date(d), end, ...blank });
-        d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + step);
+      const step = (interval === "weekly" ? 7 : 1) * DAY;
+      for (let start = new Date(`${istDay(first)}T00:00:00+05:30`); start <= referenceDate; start = new Date(start.getTime() + step)) {
+        const [, mm, dd] = istDay(start).split("-").map(Number);
+        trendPoints.push({ label: `${dd} ${monthNames[mm - 1]}`, start, end: new Date(start.getTime() + step - 1), ...blank });
       }
-    }
-    if (!trendPoints.length) {
-      const d = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), 1);
-      trendPoints.push({ label: monthNames[d.getMonth()], start: d, end: referenceDate, ...blank });
     }
     if (trendPoints.length > MAX_POINTS) trendPoints.splice(0, trendPoints.length - MAX_POINTS);
 
@@ -379,7 +409,7 @@ export class FinanceDashboardService {
     const isOnline = { $regexMatch: { input: { $ifNull: ["$paymentMode", ""] }, regex: onlineModesRegex } };
     const buckets: Array<{ _id: Date | string; total: number; online: number; offline: number; corporate: number }> =
       await Donation.aggregate([
-        { $match: { paymentStatus: "Success", createdAt: { $gte: boundaries[0], $lt: boundaries[boundaries.length - 1] } } },
+        { $match: { ...scope, paymentStatus: RECEIVED, createdAt: { $gte: boundaries[0], $lt: boundaries[boundaries.length - 1] } } },
         {
           $bucket: {
             groupBy: "$createdAt",
@@ -398,7 +428,8 @@ export class FinanceDashboardService {
     const expenseBuckets: Array<{ _id: Date | string; paise: number }> = await Expense.aggregate([
       {
         $match: {
-          $or: [{ status: "approved" }, { "payment.status": "paid" }],
+          ...scope,
+          status: "approved",
           date: { $gte: boundaries[0], $lt: boundaries[boundaries.length - 1] },
         },
       },
@@ -458,10 +489,10 @@ export class FinanceDashboardService {
   /**
    * 3. Donations by Category (Donut Chart)
    */
-  private async getDonationsByCategory(startDate: Date, endDate: Date) {
+  private async getDonationsByCategory(startDate: Date, endDate: Date, scope: Scope) {
     // Grouped in the database: one small result row per work area instead of every donation.
     const rows: Array<{ _id: string | null; amount: number }> = await Donation.aggregate([
-      { $match: { paymentStatus: "Success", createdAt: { $gte: startDate, $lte: endDate } } },
+      { $match: { ...scope, paymentStatus: RECEIVED, createdAt: { $gte: startDate, $lte: endDate } } },
       { $group: { _id: "$workAreaId", amount: { $sum: "$amount" } } },
     ]);
 
@@ -496,8 +527,8 @@ export class FinanceDashboardService {
   /**
    * 4. Recent Transactions Table
    */
-  private async getRecentTransactions(limit = 10) {
-    const transactions: any[] = await Donation.find()
+  private async getRecentTransactions(limit: number, scope: Scope) {
+    const transactions: any[] = await Donation.find(scope)
       .sort({ createdAt: -1 })
       .limit(limit)
       .lean();
@@ -505,7 +536,7 @@ export class FinanceDashboardService {
     return transactions.map((t) => ({
       id: String(t._id),
       receiptNo: t.receiptNo,
-      date: new Date(t.createdAt).toISOString().split("T")[0],
+      date: istDay(t.createdAt),
       donorName: t.donorName,
       amount: t.amount,
       formattedAmount: formatIndianRupee(t.amount),
@@ -517,11 +548,12 @@ export class FinanceDashboardService {
   /**
    * 5. Expense Summary
    */
-  private async getExpenseSummary(startDate: Date, endDate: Date) {
+  private async getExpenseSummary(startDate: Date, endDate: Date, scope: Scope) {
     const expenses = await Expense.aggregate([
       {
         $match: {
-          $or: [{ status: "approved" }, { "payment.status": "paid" }],
+          ...scope,
+          status: "approved",
           date: { $gte: startDate, $lte: endDate },
         },
       },
@@ -562,49 +594,47 @@ export class FinanceDashboardService {
     startDate: Date,
     endDate: Date,
     prevStartDate: Date,
-    prevEndDate: Date
+    prevEndDate: Date,
+    scope: Scope,
+    ledgerScope: Scope
   ) {
-    const [currentDonations, prevDonations, currentExpenses, prevExpenses] = await Promise.all([
+    const received = (from: Date, to: Date) =>
       Donation.aggregate([
+        { $match: { ...scope, paymentStatus: RECEIVED, createdAt: { $gte: from, $lte: to } } },
+        // What a donor got back does not count; a fully refunded donation is not in the list at all.
         {
-          $match: {
-            paymentStatus: "Success",
-            createdAt: { $gte: startDate, $lte: endDate },
+          $lookup: {
+            from: Refund.collection.name,
+            localField: "_id",
+            foreignField: "donationId",
+            as: "back",
+            pipeline: [{ $match: { status: { $in: ["processed", "approved"] } } }, { $project: { amountPaise: 1 } }],
           },
         },
-        { $group: { _id: null, total: { $sum: "$amount" } } },
-      ]),
-      Donation.aggregate([
-        {
-          $match: {
-            paymentStatus: "Success",
-            createdAt: { $gte: prevStartDate, $lte: prevEndDate },
-          },
-        },
-        { $group: { _id: null, total: { $sum: "$amount" } } },
-      ]),
+        { $group: { _id: null, total: { $sum: { $subtract: ["$amount", { $divide: [{ $sum: "$back.amountPaise" }, 100] }] } } } },
+      ]);
+    const fees = (from: Date, to: Date) =>
+      LedgerEntry.aggregate([
+        { $match: { ...ledgerScope, sourceType: "member", effectiveDate: { $gte: from, $lte: to } } },
+        { $group: { _id: null, paise: { $sum: { $cond: [{ $eq: ["$direction", "credit"] }, "$amountPaise", { $multiply: ["$amountPaise", -1] }] } } } },
+      ]);
+    const spent = (from: Date, to: Date) =>
       Expense.aggregate([
-        {
-          $match: {
-            $or: [{ status: "approved" }, { "payment.status": "paid" }],
-            date: { $gte: startDate, $lte: endDate },
-          },
-        },
+        { $match: { ...scope, status: "approved", date: { $gte: from, $lte: to } } },
         { $group: { _id: null, totalPaise: { $sum: "$amountPaise" } } },
-      ]),
-      Expense.aggregate([
-        {
-          $match: {
-            $or: [{ status: "approved" }, { "payment.status": "paid" }],
-            date: { $gte: prevStartDate, $lte: prevEndDate },
-          },
-        },
-        { $group: { _id: null, totalPaise: { $sum: "$amountPaise" } } },
-      ]),
+      ]);
+    const [curGifts, prevGifts, curFees, prevFees, currentExpenses, prevExpenses] = await Promise.all([
+      received(startDate, endDate),
+      received(prevStartDate, prevEndDate),
+      fees(startDate, endDate),
+      fees(prevStartDate, prevEndDate),
+      spent(startDate, endDate),
+      spent(prevStartDate, prevEndDate),
     ]);
 
-    const income = currentDonations[0]?.total || 0;
-    const prevIncome = prevDonations[0]?.total || 0;
+    const membershipFees = Math.round((curFees[0]?.paise || 0) / 100);
+    const income = Math.round(curGifts[0]?.total || 0) + membershipFees;
+    const prevIncome = Math.round((prevGifts[0]?.total || 0) + (prevFees[0]?.paise || 0) / 100);
     const expenses = Math.round((currentExpenses[0]?.totalPaise || 0) / 100);
     const prevExpense = Math.round((prevExpenses[0]?.totalPaise || 0) / 100);
 
@@ -613,6 +643,7 @@ export class FinanceDashboardService {
     return {
       income,
       formattedIncome: formatIndianRupee(income),
+      membershipFees,
       incomeDelta: calculateDelta(income, prevIncome),
       expenses,
       formattedExpenses: formatIndianRupee(expenses),
@@ -620,6 +651,27 @@ export class FinanceDashboardService {
       netBalance,
       formattedNetBalance: formatIndianRupee(netBalance),
     };
+  }
+
+  /** Progress reports approved most recently. */
+  private async getRecentProgrammeUpdates(scope: Scope) {
+    const updates: any[] = await ProgrammeUpdate.find({ ...programmeScope(scope).updates, status: "approved", supersededAt: { $exists: false } })
+      .sort({ reviewedAt: -1 })
+      .limit(5)
+      .select("initiativeId sectorCode periodFrom periodTo beneficiariesReached progressPct isPublic reviewedAt")
+      .populate("initiativeId", "title publicationStatus")
+      .lean();
+    return updates.map((u) => ({
+      id: String(u._id),
+      title: u.initiativeId?.title || "Initiative",
+      workArea: workAreaName(normalizeWorkArea(u.sectorCode)),
+      periodFrom: u.periodFrom,
+      periodTo: u.periodTo,
+      reached: u.beneficiariesReached || 0,
+      progressPct: u.progressPct,
+      onWebsite: Boolean(u.isPublic && u.initiativeId?.publicationStatus === "published"),
+      approvedAt: u.reviewedAt,
+    }));
   }
 
   /**
@@ -668,9 +720,7 @@ export class FinanceDashboardService {
     }
 
     // 2. Recent Expenses
-    const recentExpenses: any[] = await Expense.find({
-      $or: [{ status: "approved" }, { "payment.status": "paid" }],
-    })
+    const recentExpenses: any[] = await Expense.find({ status: "approved" })
       .sort({ updatedAt: -1 })
       .limit(2)
       .lean();

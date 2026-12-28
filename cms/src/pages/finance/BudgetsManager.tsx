@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import { financeApi, BudgetOverview } from "../../services/financeApi";
 import { useAuth } from "../../context/AuthContext";
+import { financialYears } from "../../components/finance/FinanceFields";
 
 function formatINR(val: number): string {
   if (isNaN(val) || val === 0) return "₹ 0";
@@ -39,14 +40,20 @@ const SECTOR_DESCRIPTIONS: Record<string, string> = {
   HRR: "Disaster emergency response kits, blanket distribution & winter relief",
 };
 
+/** Budgets are planned before the year starts. */
+function nextFinancialYear(): string {
+  const start = Number(financialYears(1)[0].slice(0, 4)) + 1;
+  return `${start}-${String(start + 1).slice(-2)}`;
+}
+
 export default function BudgetsManager() {
   const { can } = useAuth();
-  const [fy, setFy] = useState("2025-26");
+  const [fy, setFy] = useState(() => financialYears(1)[0]);
   const [data, setData] = useState<BudgetOverview | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Edit Budget Modal
-  const [editingSector, setEditingSector] = useState<{ code: string; name: string; allocated: number } | null>(null);
+  const [editingSector, setEditingSector] = useState<{ code: string; name: string; allocated: number; isSet: boolean } | null>(null);
 
   const fetchBudgets = async () => {
     setLoading(true);
@@ -105,9 +112,12 @@ export default function BudgetsManager() {
               onChange={(e) => setFy(e.target.value)}
               className="text-xs font-bold text-slate-800 bg-transparent focus:outline-none"
             >
-              <option value="2026-27">Financial Year 2026-27 (Current)</option>
-              <option value="2025-26">Financial Year 2025-26 (Active)</option>
-              <option value="2024-25">Financial Year 2024-25</option>
+              {[nextFinancialYear(), ...financialYears(3)].map((y, i) => (
+                <option key={y} value={y}>
+                  Financial Year {y}
+                  {i === 0 ? " (Next)" : i === 1 ? " (Current)" : ""}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -118,7 +128,7 @@ export default function BudgetsManager() {
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
           <p className="text-xs text-slate-500 font-medium">Total Approved Budget</p>
           <h3 className="text-xl font-black text-slate-900 mt-1">{formatINR(summary.totalAllocated)}</h3>
-          <p className="text-[10px] text-slate-400 mt-0.5">Governing Board approved</p>
+          <p className="text-[10px] text-slate-400 mt-0.5">{sectors.filter((s) => s.isSet).length} of {sectors.length} work areas have a budget</p>
         </div>
 
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
@@ -175,6 +185,7 @@ export default function BudgetsManager() {
                             code: sec.code,
                             name: sec.name,
                             allocated: sec.allocated,
+                            isSet: sec.isSet,
                           })
                         }
                         title="Edit Budget Allocation"
@@ -194,7 +205,7 @@ export default function BudgetsManager() {
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-500 font-medium">Spent vs Budget</span>
-                      <span className="font-bold text-slate-900">{sec.utilization}%</span>
+                      <span className={`font-bold ${sec.isSet ? "text-slate-900" : "text-amber-700"}`}>{sec.isSet ? `${sec.utilization}%` : "Budget not set"}</span>
                     </div>
                     <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                       <div
@@ -207,15 +218,17 @@ export default function BudgetsManager() {
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
                     <div>
                       <p className="text-[10px] text-slate-400">Allocated</p>
-                      <p className="font-bold text-slate-800">{formatINR(sec.allocated)}</p>
+                      <p className="font-bold text-slate-800">{sec.isSet ? formatINR(sec.allocated) : "Not set"}</p>
                     </div>
                     <div>
                       <p className="text-[10px] text-slate-400">Incurred</p>
                       <p className="font-bold text-blue-700">{formatINR(sec.spent)}</p>
                     </div>
                     <div className="col-span-2 pt-1 border-t border-slate-50 flex items-center justify-between">
-                      <span className="text-[10px] text-slate-400">Remaining</span>
-                      <span className="text-xs font-bold text-orange-600">{formatINR(sec.remaining)}</span>
+                      <span className="text-[10px] text-slate-400">{sec.remaining < 0 ? "Spent over the budget" : "Remaining"}</span>
+                      <span className={`text-xs font-bold ${sec.remaining < 0 ? "text-rose-600" : "text-orange-600"}`}>
+                        {sec.isSet ? formatINR(Math.abs(sec.remaining)) : "–"}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -251,11 +264,11 @@ function EditBudgetModal({
   onSuccess,
 }: {
   fy: string;
-  sector: { code: string; name: string; allocated: number };
+  sector: { code: string; name: string; allocated: number; isSet: boolean };
   onClose: () => void;
   onSuccess: () => void;
 }) {
-  const [amount, setAmount] = useState(String(sector.allocated));
+  const [amount, setAmount] = useState(sector.isSet ? String(sector.allocated) : "");
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -306,7 +319,7 @@ function EditBudgetModal({
             <input
               type="number"
               required
-              min={1000}
+              min={0}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-black text-slate-900 focus:ring-2 focus:ring-[#f97316] focus:outline-none"

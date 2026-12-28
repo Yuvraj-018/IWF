@@ -20,6 +20,11 @@ export function istYearMonth(date: Date): { year: number; month: number } {
   return { year: shifted.getUTCFullYear(), month: shifted.getUTCMonth() };
 }
 
+/** Midnight in India on that day; day and month (0–11) may overflow, as in new Date(y, m, d). */
+export function istMidnight(year: number, month: number, day: number): Date {
+  return new Date(Date.UTC(year, month, day) - IST_OFFSET_MS);
+}
+
 /** "2026-11-14": the calendar day of an instant, as seen in India. */
 export function istDay(date: Date): string {
   return new Date(new Date(date).getTime() + IST_OFFSET_MS).toISOString().split("T")[0];

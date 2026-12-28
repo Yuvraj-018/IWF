@@ -240,7 +240,7 @@ export default function ReceiptsManager() {
                       </div>
                     </td>
                     <td className="py-3 px-4 font-mono text-slate-600 text-[11px]">
-                      {rcpt.certificateNo}
+                      {rcpt.certificateNo || <span title="Made after the payment is successful">–</span>}
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-bold text-slate-900">{rcpt.donorName}</div>

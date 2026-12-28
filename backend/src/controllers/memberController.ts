@@ -525,7 +525,8 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
           city: d.city,
           state: d.state,
           frequency: d.frequency,
-          certificateNo: d.certificateNo || d.receiptNo.replace(/RCPT|REC/i, "CERT"),
+          // The appreciation letter exists only for a donation that was really received.
+          certificateNo: d.paymentStatus === "Success" ? d.certificateNo || d.receiptNo.replace(/RCPT|REC/i, "CERT") : undefined,
           donorName: d.donorName,
           amount: d.amount,
           financialType: d.financialType,

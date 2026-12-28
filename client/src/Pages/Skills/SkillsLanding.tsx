@@ -35,6 +35,7 @@ import entrepreneurImg from "@/assets/thematic-entrepreneur.jpg";
 import sectorSkillsImg from "@/assets/sector_skills_1.png";
 import sectorEntrepreneurImg from "@/assets/sector_entrepreneur_1.png";
 import { useMedia } from "@/services/mediaService";
+import InitiativeProgress from "@/components/common/InitiativeProgress";
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 
@@ -689,6 +690,8 @@ export default function SkillsLanding() {
             </ScrollReveal>
           </div>
         </section>
+
+        <InitiativeProgress sector="SLE" />
 
         {/* ── 11. SUPPORT & PARTNER CTA ── */}
         <section className="py-14 bg-gradient-to-br from-[#071527] to-[#0c2340] border-t border-slate-800 text-white relative overflow-hidden">

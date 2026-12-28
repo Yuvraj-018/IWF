@@ -30,7 +30,7 @@ const pairs = (box: unknown): Array<[string, string]> =>
   Array.isArray(box) ? (box as Array<[string, string]>) : (Object.entries(box || {}) as Array<[string, string]>);
 /** Same rule as pageScope in the client. */
 const pageScope = (route: string) =>
-  route.toLowerCase().replace(/^\/+|\/+$/g, "").replace(/[^a-z0-9]+/g, "_").slice(0, 48) || "home";
+  route.toLowerCase().replace(/^\/patients\/.+/, "/patients").replace(/^\/+|\/+$/g, "").replace(/[^a-z0-9]+/g, "_").slice(0, 48) || "home";
 
 export default function PageContentEditor({
   title,

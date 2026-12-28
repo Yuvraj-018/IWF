@@ -40,6 +40,7 @@ import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import causeMedImg from "@/assets/cause-medical.png";
 import overviewHero from "@/assets/overview-hero.jpg";
 import { useMedia } from "@/services/mediaService";
+import InitiativeProgress from "@/components/common/InitiativeProgress";
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 
@@ -625,6 +626,8 @@ export default function HealthcareLanding() {
             </div>
           </div>
         </section>
+
+        <InitiativeProgress sector="HLT" />
 
         {/* 8. SUPPORT & PARTNER CTA */}
         <section className="py-14 bg-gradient-to-r from-[#071527] to-[#0c2340] text-white border-t border-slate-800">

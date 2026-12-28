@@ -31,6 +31,16 @@ export interface IProgrammeInitiative extends Document {
   // Public-facing content (managed through the CMS, never touches finance records)
   shortDescription?: string;
   publicDescription?: string;
+  /** Who the initiative is for, e.g. "School-going girls of rural Darbhanga". */
+  targetCommunity?: string;
+  /** The problem it answers. */
+  challenges?: string;
+  approach?: string;
+  expectedOutcomes: string[];
+  /** Projects that belong to it, one line each. */
+  projects: string[];
+  /** Plans, agreements, photos: for staff, never on the website. */
+  documentUrls: string[];
   objectives: string[];
   keyActivities: string[];
   imageUrl?: string;
@@ -59,6 +69,12 @@ const ProgrammeInitiativeSchema = new Schema<IProgrammeInitiative>(
     endDate: { type: Date },
     shortDescription: { type: String, trim: true, maxlength: 400 },
     publicDescription: { type: String, trim: true },
+    targetCommunity: { type: String, trim: true },
+    challenges: { type: String, trim: true },
+    approach: { type: String, trim: true },
+    expectedOutcomes: [{ type: String, trim: true }],
+    projects: [{ type: String, trim: true }],
+    documentUrls: [{ type: String }],
     objectives: [{ type: String, trim: true }],
     keyActivities: [{ type: String, trim: true }],
     imageUrl: { type: String },

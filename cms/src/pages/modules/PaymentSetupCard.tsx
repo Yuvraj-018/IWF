@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { api } from "../../services/api";
 import { formatKolkataTime } from "../../services/httpClient";
 
-type Setup = { mode: "off" | "test" | "live"; webhookUrl: string; webhookSecretSet: boolean; lastWebhookAt: string | null };
+type Setup = { mode: "off" | "test" | "live"; webhookUrl: string; webhookSecretSet: boolean; lastWebhookAt: string | null; events: string[] };
 
 const MODE = {
   off: "Not connected",
@@ -69,7 +69,7 @@ export default function PaymentSetupCard() {
           </dl>
           <div>
             <p className="text-xs font-semibold text-slate-600 mb-1.5">
-              Webhook address: paste it in Razorpay, event <code>payment.captured</code>
+              Webhook address: paste it in Razorpay (Account &amp; Settings → Webhooks)
             </p>
             <div className="flex items-center gap-2">
               <code className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-800 break-all">
@@ -83,6 +83,16 @@ export default function PaymentSetupCard() {
                 <Copy className="w-3.5 h-3.5" /> Copy
               </button>
             </div>
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-slate-600 mb-1.5">Events to tick in Razorpay for this webhook</p>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1">
+              {setup.events.map((e) => (
+                <li key={e} className="font-mono text-[11px] text-slate-700">
+                  {e}
+                </li>
+              ))}
+            </ul>
           </div>
         </>
       )}
