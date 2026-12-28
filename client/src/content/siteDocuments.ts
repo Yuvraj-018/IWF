@@ -11,7 +11,14 @@ export const DEFAULT_DOCUMENTS = {
   "policies-compendium": `${R2}/islah_annual_report_latest.pdf`,
   "foundation-brochure": `${R2}/islah_foundation_brochure.pdf`,
   "focus-areas": `${R2}/list_of_focus_areas_what_we_do.pdf`,
+  // Every page has its own document: uploading one never changes another page. Until a page's own file is
+  // uploaded, it shows the original file here, never what was uploaded for a different page.
   "volunteer-handbook": `${R2}/get_involved_and_volunteer_handbook.pdf`,
+  "get-involved-handbook": `${R2}/get_involved_and_volunteer_handbook.pdf`,
+  "membership-handbook": `${R2}/get_involved_and_volunteer_handbook.pdf`,
+  "mentor-handbook": `${R2}/get_involved_and_volunteer_handbook.pdf`,
+  "partner-brochure": `${R2}/islah_foundation_brochure.pdf`,
+  "sponsor-brochure": `${R2}/islah_foundation_brochure.pdf`,
   "banking-details": `${R2}/official_banking_and_contact_details.pdf`,
   "fundraising-guide": `${R2}/fundraising_for_community_relief.pdf`,
   "programme-education": `${R2}/programs/education_and_learning_centres.pdf`,
@@ -21,21 +28,11 @@ export const DEFAULT_DOCUMENTS = {
   "programme-agriculture": `${R2}/programs/agriculture_and_sustainable_livelihoods.pdf`,
 } as const;
 
-/** Pages with a file of their own; until it is uploaded they show the shared one. Keep in step with the CMS. */
-const FALLBACK = {
-  "get-involved-handbook": "volunteer-handbook",
-  "membership-handbook": "volunteer-handbook",
-  "mentor-handbook": "volunteer-handbook",
-  "partner-brochure": "foundation-brochure",
-  "sponsor-brochure": "foundation-brochure",
-} as const;
-
-export type SiteDocumentKey = keyof typeof DEFAULT_DOCUMENTS | keyof typeof FALLBACK;
+export type SiteDocumentKey = keyof typeof DEFAULT_DOCUMENTS;
 type SavedDocuments = Record<string, { url?: string } | undefined>;
 
 export function resolveDocument(key: SiteDocumentKey, saved?: SavedDocuments): string {
-  const base = (FALLBACK as Record<string, string>)[key] || key;
-  return saved?.[key]?.url || saved?.[base]?.url || (DEFAULT_DOCUMENTS as Record<string, string>)[base];
+  return saved?.[key]?.url || DEFAULT_DOCUMENTS[key];
 }
 
 /** Kept when the CMS settings load, so code outside React can use docUrl too. */

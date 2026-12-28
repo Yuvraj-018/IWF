@@ -39,12 +39,11 @@ export default function PageDocuments({
     <section className="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
       <div>
         <h2 className="text-sm font-bold text-slate-900">Documents on this page</h2>
-        <p className="text-[11px] text-slate-500">Upload a new file to replace the download.</p>
+        <p className="text-[11px] text-slate-500">Upload a new file to replace the download. Other pages do not change.</p>
       </div>
       <div className="divide-y divide-slate-100">
         {SITE_DOCUMENTS.filter((d) => documentKeys.includes(d.key)).map((d) => {
           const url = saved?.[d.key]?.url;
-          const shared = !url && d.fallback ? saved?.[d.fallback]?.url : undefined;
           const others = SITE_PAGES.filter((p) => p.id !== pageId && p.documents?.includes(d.key));
           return (
             <div key={d.key} className="py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2">
@@ -67,12 +66,8 @@ export default function PageDocuments({
                   <a href={url} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-emerald-700 inline-flex items-center gap-1">
                     <ExternalLink className="w-3 h-3" /> Open current
                   </a>
-                ) : shared ? (
-                  <a href={shared} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-amber-700 inline-flex items-center gap-1">
-                    <ExternalLink className="w-3 h-3" /> Now showing: {SITE_DOCUMENTS.find((x) => x.key === d.fallback)?.title}
-                  </a>
                 ) : (
-                  <span className="text-[11px] text-slate-500">No file uploaded in the CMS</span>
+                  <span className="text-[11px] text-slate-500">Not uploaded yet (the website shows its original file)</span>
                 )}
                 {canEdit && <FilePickButtons pdfOnly replace={!!url} onFile={(f) => replace(d.key, d.title, f)} />}
               </div>
