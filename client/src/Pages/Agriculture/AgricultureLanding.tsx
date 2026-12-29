@@ -217,11 +217,11 @@ export default function AgricultureLanding() {
         images={[getMedia("programme-agriculture-hero", heroImg)]}
       >
         <div className="flex flex-wrap items-center gap-3 pt-2">
-          <Link to="/partner" className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 text-xs sm:text-sm uppercase tracking-wider cursor-pointer">
+          <Link to="/partner" hash="partner-form" className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 text-xs sm:text-sm uppercase tracking-wider cursor-pointer">
             <span>Partner With Our Rural Mission</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
-          <Link to="/donate" search={{ financialType: "Agriculture & Rural Livelihoods", initiative: "Agriculture & Rural Livelihoods" }} className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl transition-all hover:scale-[1.02] active:scale-95 text-xs sm:text-sm uppercase tracking-wider cursor-pointer backdrop-blur-xs">
+          <Link to="/donate" hash="donation-form" search={{ financialType: "Agriculture & Rural Livelihoods", initiative: "Agriculture & Rural Livelihoods" }} className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl transition-all hover:scale-[1.02] active:scale-95 text-xs sm:text-sm uppercase tracking-wider cursor-pointer backdrop-blur-xs">
             <Heart className="w-4 h-4 text-brand-orange" />
             <span>Sponsor Farmer Kits</span>
           </Link>
@@ -575,10 +575,10 @@ export default function AgricultureLanding() {
               Join us in empowering smallholder farmers, regenerating living soil, and building thriving rural economies.
             </p>
             <div className="flex flex-wrap justify-center gap-4">
-              <Link to="/partner" className="bg-brand-orange hover:bg-brand-orange-hover text-white font-bold text-xs uppercase tracking-wider px-8 py-3.5 rounded-xl transition-all shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-95">
+              <Link to="/partner" hash="partner-form" className="bg-brand-orange hover:bg-brand-orange-hover text-white font-bold text-xs uppercase tracking-wider px-8 py-3.5 rounded-xl transition-all shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-95">
                 Partner With Our Mission
               </Link>
-              <Link to="/donate" search={{ financialType: "Agriculture & Rural Livelihoods", initiative: "Agriculture & Rural Livelihoods" }} className="border border-white/30 text-white font-bold text-xs uppercase tracking-wider px-8 py-3.5 rounded-xl hover:bg-white/10 transition-all hover:scale-[1.02] active:scale-95">
+              <Link to="/donate" hash="donation-form" search={{ financialType: "Agriculture & Rural Livelihoods", initiative: "Agriculture & Rural Livelihoods" }} className="border border-white/30 text-white font-bold text-xs uppercase tracking-wider px-8 py-3.5 rounded-xl hover:bg-white/10 transition-all hover:scale-[1.02] active:scale-95">
                 Support Farmer Training
               </Link>
             </div>

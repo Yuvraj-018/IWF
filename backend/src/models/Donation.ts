@@ -47,6 +47,8 @@ export interface IDonation extends Document {
   /** The 80G certificate (Form 10BE) given to the donor. Absent while it is pending. */
   certificate80G?: { number?: string; issuedOn: Date; by?: string; at?: Date };
   donorPhotoUrl?: string;
+  /** Mobile and email printed on the receipt, kept when the donor changes theirs in My Account. */
+  receiptContact?: { email?: string; phone?: string };
   patientSlug?: string;
   paymentMode: "Online" | "Bank Transfer" | "Cheque" | "Cash";
   paymentStatus: "Pending" | "Success" | "Failed" | "Refunded" | "Partially Refunded";
@@ -120,6 +122,7 @@ const DonationSchema = new Schema<IDonation>(
       default: undefined,
     },
     donorPhotoUrl: { type: String },
+    receiptContact: { type: new Schema({ email: { type: String }, phone: { type: String } }, { _id: false }) },
     patientSlug: { type: String },
     paymentMode: { type: String, enum: ["Online", "Bank Transfer", "Cheque", "Cash"], default: "Online" },
     paymentStatus: {

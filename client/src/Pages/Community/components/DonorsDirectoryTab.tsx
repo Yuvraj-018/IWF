@@ -198,7 +198,7 @@ export function DonorsDirectoryTab({
                 empty="No donor has chosen to be listed yet."
                 action={
                   <Link
-                    to="/donate"
+                    to="/donate" hash="donation-form"
                     className="inline-block px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition"
                   >
                     Donate
@@ -314,7 +314,7 @@ export function DonorsDirectoryTab({
 
               <div className="pt-2">
                 <Link
-                  to="/donate"
+                  to="/donate" hash="donation-form"
                   className="w-full py-2.5 px-4 rounded-xl border border-[#cfe1f3] bg-white hover:bg-[#e4effa] text-xs font-bold text-[#0B2238] transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-center gap-1.5 shadow-2xs"
                 >
                   <span>Become a Donor</span>
@@ -339,7 +339,7 @@ export function DonorsDirectoryTab({
                 </p>
                 <div>
                   <Link
-                    to="/donate"
+                    to="/donate" hash="donation-form"
                     className="w-full py-2 px-3 rounded-xl bg-[#071527] hover:bg-[#122e54] text-white text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                   >
                     <span>Support Our Mission</span>
@@ -381,7 +381,7 @@ export function DonorsDirectoryTab({
 
               <div className="pt-6">
                 <Link
-                  to="/donate"
+                  to="/donate" hash="donation-form"
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-white/25 hover:bg-white/10 text-white text-xs font-bold transition-all duration-200 hover:scale-[1.02] cursor-pointer"
                 >
                   <span>Explore Ways to Donate</span>

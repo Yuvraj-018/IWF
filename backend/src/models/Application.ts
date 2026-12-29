@@ -20,6 +20,8 @@ export interface IApplication extends Document {
   formData: Record<string, any>;
   /** When staff approved it; shown on the Verify page. */
   approvedAt?: Date;
+  /** Name on the registration certificate, kept when the person changes their name in My Account. */
+  issuedName?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -51,6 +53,7 @@ const ApplicationSchema = new Schema<IApplication>(
     },
     formData: { type: Schema.Types.Mixed, default: {} },
     approvedAt: { type: Date },
+    issuedName: { type: String },
   },
   { timestamps: true }
 );

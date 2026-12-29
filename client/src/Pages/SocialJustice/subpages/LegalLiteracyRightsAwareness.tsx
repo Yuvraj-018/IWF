@@ -182,11 +182,11 @@ export default function LegalLiteracyRightsAwareness() {
           >
             <ArrowLeft className="w-3.5 h-3.5" /> All Social Justice Initiatives
           </Link>
-          <Link to="/partner" className="inline-flex items-center gap-2 bg-brand-green text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl hover:bg-brand-green-dark transition-all duration-200 hover:scale-[1.02] active:scale-95 shadow-xs hover:shadow-md cursor-pointer">
+          <Link to="/partner" hash="partner-form" className="inline-flex items-center gap-2 bg-brand-green text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl hover:bg-brand-green-dark transition-all duration-200 hover:scale-[1.02] active:scale-95 shadow-xs hover:shadow-md cursor-pointer">
             Partner as Legal Aid Panel
             <ArrowRight className="w-4 h-4" />
           </Link>
-          <Link to="/volunteer" className="inline-flex items-center gap-2 border border-white/30 text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl hover:bg-white/10 transition-all duration-200 hover:scale-[1.02] active:scale-95 cursor-pointer">
+          <Link to="/volunteer" hash="volunteer-form" className="inline-flex items-center gap-2 border border-white/30 text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl hover:bg-white/10 transition-all duration-200 hover:scale-[1.02] active:scale-95 cursor-pointer">
             Volunteer as Legal Educator
           </Link>
         </div>

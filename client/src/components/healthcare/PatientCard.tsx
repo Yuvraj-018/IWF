@@ -96,7 +96,7 @@ export function PatientCard({
               <span>View More</span>
             </Link>
             <a
-              href={`/donate?patient=${encodeURIComponent(slug)}&name=${encodeURIComponent(name)}&amount=${encodeURIComponent(neededAmount)}`}
+              href={`/donate?patient=${encodeURIComponent(slug)}&name=${encodeURIComponent(name)}&amount=${encodeURIComponent(neededAmount)}#donation-form`}
               className="w-full bg-[#f97316] hover:bg-orange-600 text-white font-extrabold text-[11px] py-2 sm:py-1.5 px-2 rounded-lg flex items-center justify-center gap-1 transition-colors duration-200 active:scale-95 text-center shadow-xs"
             >
               <Heart className="w-3.5 h-3.5 fill-white shrink-0" />

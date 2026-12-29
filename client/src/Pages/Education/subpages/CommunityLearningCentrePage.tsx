@@ -49,7 +49,7 @@ export default function CommunityLearningCentrePage() {
           images={[heroImg, causeEduImg]}
         >
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link to="/donate" search={{ financialType: "Education & Learning", initiative: "Community Learning Centre (CLC)" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-[#c2410c] text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-md transition cursor-pointer">
+            <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "Community Learning Centre (CLC)" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-[#c2410c] text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-md transition cursor-pointer">
               <Heart className="w-4 h-4 fill-white" />
               <span>Support This Initiative</span>
             </Link>
@@ -328,7 +328,7 @@ export default function CommunityLearningCentrePage() {
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
-                <Link to="/donate" search={{ financialType: "Education & Learning", initiative: "Community Learning Centre (CLC)" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
+                <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "Community Learning Centre (CLC)" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
                   <Heart className="w-4 h-4 fill-white" />
                   <span>Support This Initiative</span>
                 </Link>

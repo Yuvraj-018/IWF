@@ -1,3 +1,4 @@
+import { formHashOf } from "@/components/forms/RoleFormModal";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -763,6 +764,7 @@ export default function MembershipPage() {
                   </div>
                   <Link
                     to={card.href as any}
+                    hash={formHashOf(card.href)}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-brand-orange hover:text-orange-700"
                   >
                     <span>{card.action}</span>

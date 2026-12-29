@@ -1,6 +1,7 @@
 import { getOrgProfile } from "./orgProfile.js";
 import PDFDocument from "pdfkit";
 import { SIGNATURE_PNG, SIGNATURE_RATIO } from "../assets/signature.js";
+import { STAMP_PNG } from "../assets/stamp.js";
 import { siteAddress } from "../utils/siteUrl.js";
 
 export interface ReceiptPdfData {
@@ -267,21 +268,22 @@ export async function generateReceiptPdfBuffer(data: ReceiptPdfData): Promise<Bu
         `Online Verification: Visit ${siteAddress("/verify")} and enter the receipt number above to independently confirm authentic issuance.`,
         50,
         signY + 12,
-        { width: 300, lineGap: 2 }
+        { width: 265, lineGap: 2 }
       );
 
-      // Right: Authorized Signatory Stamp Box
-      doc.rect(375, signY - 5, 175, 75).strokeColor(borderColor).stroke();
-      doc.font("Helvetica-Bold").fontSize(8).fillColor(navy).text("FOR ISLAH WELFARE FOUNDATION", 385, signY + 3);
+      // Right: stamp and signature
+      doc.rect(325, signY - 5, 225, 75).strokeColor(borderColor).stroke();
+      doc.font("Helvetica-Bold").fontSize(8).fillColor(navy).text("FOR ISLAH WELFARE FOUNDATION", 403, signY + 3);
       try {
+        doc.image(STAMP_PNG, 330, signY - 1, { width: 67, height: 67 });
         const sigH = 32;
         doc.image(SIGNATURE_PNG, 492, signY + 14, { width: sigH * SIGNATURE_RATIO, height: sigH });
       } catch {
         /* never block the receipt */
       }
-      doc.font("Helvetica-Oblique").fontSize(8).fillColor(emerald).text("Digitally Signed & Certified", 385, signY + 32);
-      doc.font("Helvetica").fontSize(7.5).fillColor(slateLight).text("Authorized Signatory", 385, signY + 48);
-      doc.text("Board of Trustees & Accounts Division", 385, signY + 58);
+      doc.font("Helvetica-Oblique").fontSize(8).fillColor(emerald).text("Digitally Signed", 403, signY + 32);
+      doc.font("Helvetica").fontSize(7.5).fillColor(slateLight).text("Authorized Signatory", 403, signY + 48);
+      doc.text("Board of Trustees & Accounts Division", 403, signY + 58);
 
       // ── Footer Note ──
       doc
@@ -386,6 +388,7 @@ export async function generateAcknowledgementCardPdfBuffer(data: Acknowledgement
       // Authorised signatory (right, above the footer row)
       const signCx = W - 200;
       try {
+        doc.image(STAMP_PNG, signCx - 172, footY - 104, { width: 84, height: 84 });
         const sigH = 36;
         const sigW = sigH * SIGNATURE_RATIO;
         doc.image(SIGNATURE_PNG, signCx - sigW / 2, footY - 88, { width: sigW, height: sigH });

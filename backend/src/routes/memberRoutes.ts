@@ -14,11 +14,14 @@ import {
 import {
   clearMemberPassword,
   memberPasswordLogin,
+  myCardPhoto,
   myMemberAccount,
   setMemberPassword,
   updateMyMemberProfile,
+  updateMyPhoto,
 } from "../controllers/memberAccountController.js";
-import { accountLookupLimiter, memberLoginLimiter, membershipCheckLimiter } from "../middlewares/rateLimiter.js";
+import { uploadMiddleware } from "../middlewares/upload.js";
+import { accountLookupLimiter, memberLoginLimiter, membershipCheckLimiter, uploadRateLimiter } from "../middlewares/rateLimiter.js";
 import { createTurnstileMiddleware } from "../middlewares/turnstile.js";
 import { otpSendNetworkLimiter, otpVerifyNetworkLimiter } from "../services/sharedRateLimit.js";
 import { cacheResponse } from "../middlewares/cache.js";
@@ -52,6 +55,9 @@ memberRouter.post("/login", memberLoginLimiter, memberPasswordLogin);
 memberRouter.get("/me", myMemberAccount);
 memberRouter.put("/me", updateMyMemberProfile);
 memberRouter.post("/me/password", setMemberPassword);
+memberRouter.post("/me/photo", uploadRateLimiter, uploadMiddleware.single("file"), updateMyPhoto);
+memberRouter.delete("/me/photo", updateMyPhoto);
+memberRouter.get("/me/card-photo", myCardPhoto);
 
 // Protected Admin Member Visibility Management
 memberRouter.delete("/:id/password", authenticate, requirePermission("membership.member:edit"), clearMemberPassword);

@@ -1026,7 +1026,7 @@ export default function ContactPage() {
                     Every contribution goes directly to our programs in education, healthcare, and livelihood.
                   </p>
                   <Link
-                    to="/donate"
+                    to="/donate" hash="donation-form"
                     className="block w-full text-center bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold py-2.5 rounded-xl transition text-xs sm:text-sm shadow"
                   >
                     Donate Now
@@ -1091,7 +1091,7 @@ export default function ContactPage() {
                   <span>Partner With Us</span>
                 </Link>
                 <Link
-                  to="/donate"
+                  to="/donate" hash="donation-form"
                   className="inline-flex items-center justify-center gap-1.5 bg-[#f97316] hover:bg-orange-600 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all shadow-sm"
                 >
                   <Heart className="w-3.5 h-3.5 fill-white" />

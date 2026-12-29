@@ -76,11 +76,11 @@ export default function EntrepreneurDevelopmentPage() {  const [slideIndex, setS
           images={slides.map((s) => s.image)}
         >
           <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Link to="/partner" className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 text-xs sm:text-sm uppercase tracking-wider cursor-pointer">
+            <Link to="/partner" hash="partner-form" className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 text-xs sm:text-sm uppercase tracking-wider cursor-pointer">
               <span>Partner With Us</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link to="/donate" search={{ financialType: "Skills, Livelihoods & Entrepreneurship", initiative: "Entrepreneurship Development" }} className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl transition-all hover:scale-[1.02] active:scale-95 text-xs sm:text-sm uppercase tracking-wider cursor-pointer backdrop-blur-xs">
+            <Link to="/donate" hash="donation-form" search={{ financialType: "Skills, Livelihoods & Entrepreneurship", initiative: "Entrepreneurship Development" }} className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl transition-all hover:scale-[1.02] active:scale-95 text-xs sm:text-sm uppercase tracking-wider cursor-pointer backdrop-blur-xs">
               <Heart className="w-4 h-4 text-brand-orange" />
               <span>Sponsor an Enterprise</span>
             </Link>
@@ -163,11 +163,11 @@ export default function EntrepreneurDevelopmentPage() {  const [slideIndex, setS
               Join hands with Islah Welfare Foundation to mentor, sponsor, or support aspiring local entrepreneurs across Bihar and India.
             </p>
             <div className="flex flex-wrap justify-center gap-4 pt-2">
-              <Link to="/mentor" className="bg-brand-orange hover:bg-orange-600 text-white font-bold text-sm px-6 py-3 rounded-xl shadow-lg transition-all hover:scale-[1.02] active:scale-95 cursor-pointer">
+              <Link to="/mentor" hash="mentor-form" className="bg-brand-orange hover:bg-orange-600 text-white font-bold text-sm px-6 py-3 rounded-xl shadow-lg transition-all hover:scale-[1.02] active:scale-95 cursor-pointer">
                 Become a Mentor
               </Link>
               <a
-                href="/donate"
+                href="/donate#donation-form"
                 className="bg-brand-green hover:bg-green-700 text-white font-bold text-sm px-6 py-3 rounded-xl shadow-lg transition-all hover:scale-[1.02] active:scale-95"
               >
                 Donate for Microfinance

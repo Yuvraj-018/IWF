@@ -3,7 +3,6 @@ import { Application, type IApplication } from "../models/Application.js";
 import { Donation, type IDonation } from "../models/Donation.js";
 import { Member, type IMember } from "../models/Member.js";
 import { SiteSetting } from "../models/SiteSetting.js";
-import { Verification } from "../models/Verification.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { phoneDigits, readDonorSession, readMemberSession } from "../utils/memberSession.js";
 
@@ -271,35 +270,60 @@ export function accountVisibility(records: AccountRecords): Visibility | "mixed"
   return all.size === 1 ? [...all][0] : "mixed";
 }
 
-/** Changes the name everywhere it is shown. Tax receipts keep the name on the PAN. */
-export async function renameAccount(
-  records: AccountRecords,
-  name: string
-): Promise<void> {
-  const documents: string[] = [];
+/** Name on the member's current card, certificate and fee receipt. */
+export const memberDocumentName = (m: Pick<IMember, "name" | "issued">): string => m.issued?.name || m.name;
+
+/** Name on the certificate of an approved registration. */
+export const registrationName = (a: Pick<IApplication, "organization" | "issuedName" | "fullName">): string =>
+  a.organization || a.issuedName || a.fullName;
+
+/** Mobile and email printed on a donation's receipt. */
+export const receiptContactOf = (d: Pick<IDonation, "email" | "phone" | "receiptContact">) => ({
+  email: d.receiptContact?.email || d.email,
+  phone: d.receiptContact?.phone || d.phone,
+});
+
+/**
+ * Changes the person's name for their account, the community pages and everything issued from now on.
+ * Receipts, cards and certificates already issued keep the name they were issued with.
+ */
+export async function renameAccount(records: AccountRecords, name: string): Promise<void> {
   const { member, donations, applications } = records;
-  if (applications.length) {
-    await Application.updateMany({ _id: { $in: applications.map((a) => a._id) } }, { $set: { fullName: name } });
+  for (const a of applications) {
+    const issuedName = a.issuedName || (a.status === "Approved" ? a.fullName : "");
+    await Application.updateOne({ _id: a._id }, { $set: { fullName: name, ...(issuedName ? { issuedName } : {}) } });
   }
   if (member) {
-    await Member.updateOne({ _id: member._id }, { $set: { name } });
-    documents.push(member.memberNo, member.certificateNo || `CERT-${member.memberNo}`);
-    if (member.receiptNo) documents.push(member.receiptNo);
+    await Member.updateOne({ _id: member._id }, { $set: { name, "issued.name": memberDocumentName(member) } });
   }
-  for (const d of donations) {
-    const taxReceipt = Boolean(d.pan || d.taxExemption);
-    await Donation.updateOne(
-      { _id: d._id },
-      {
-        $set: { "metadata.fullName": name, ...(taxReceipt ? {} : { donorName: name }) },
-        $unset: { "metadata.displayName": 1 },
-      }
+  if (donations.length) {
+    // donorName is the name on the receipt and certificate; the everyday name is kept beside it.
+    await Donation.updateMany(
+      { _id: { $in: donations.map((d) => d._id) } },
+      { $set: { "metadata.fullName": name }, $unset: { "metadata.displayName": 1 } }
     );
-    if (!taxReceipt) documents.push(d.receiptNo, d.certificateNo || d.receiptNo.replace(/RCPT|REC/i, "CERT"));
   }
-  if (documents.length) {
-    await Verification.updateMany({ documentNo: { $in: documents } }, { $set: { issuedTo: name } });
+}
+
+/** Saves (or, with an empty address, removes) the person's photo for My Account and the community pages. */
+export async function setAccountPhoto(records: AccountRecords, photoUrl: string): Promise<void> {
+  const { member, donations, applications } = records;
+  const change = (field: string) => (photoUrl ? { $set: { [field]: photoUrl } } : { $unset: { [field]: 1 } });
+  if (member) await Member.updateOne({ _id: member._id }, change("photoUrl"));
+  if (donations.length) await Donation.updateMany({ _id: { $in: donations.map((d) => d._id) } }, change("donorPhotoUrl"));
+  if (applications.length) {
+    await Application.updateMany({ _id: { $in: applications.map((a) => a._id) } }, change("formData.profilePhotoUrl"));
   }
+}
+
+/** The signed-in person's photo. */
+export function accountPhoto({ member, donations, applications }: AccountRecords): string {
+  return (
+    member?.photoUrl ||
+    [...donations].reverse().find((d) => d.donorPhotoUrl)?.donorPhotoUrl ||
+    applications.find((a) => a.formData?.profilePhotoUrl)?.formData.profilePhotoUrl ||
+    ""
+  );
 }
 
 export type ContactKind = "phone" | "email";
@@ -345,7 +369,10 @@ export async function changeAccountContact(
     list.filter((r) => !current || [current, ""].includes(real(r[kind]))).map((r) => r._id);
   const { member, donations, applications } = records;
   if (member) await Member.updateOne({ _id: member._id }, { $set: { ...$set, ...code } });
-  await Donation.updateMany({ _id: { $in: affected(donations) } }, { $set });
+  const changed = new Set(affected(donations).map(String));
+  for (const d of donations.filter((x) => changed.has(String(x._id)))) {
+    await Donation.updateOne({ _id: d._id }, { $set: { ...$set, receiptContact: receiptContactOf(d) } });
+  }
   await Application.updateMany({ _id: { $in: affected(applications) } }, { $set: { ...$set, ...code } });
 }
 

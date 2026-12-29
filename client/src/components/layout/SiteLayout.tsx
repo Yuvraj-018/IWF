@@ -35,6 +35,7 @@ import {
   X,
   Youtube,
 } from "lucide-react";
+import { toFormLink } from "@/components/forms/RoleFormModal";
 import type { RoleType } from "@/components/forms/RoleFormModal";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 
@@ -184,11 +185,11 @@ function getMegaHref(menu: string, item: string) {
   // Get Involved
   if (menu === "Get Involved" && item === "Careers & Opportunities") return "/careers";
   if (menu === "Get Involved" && item === "Donate & Support") return "/donate-and-support";
-  if (menu === "Get Involved" && item === "Volunteer With Us") return "/volunteer";
-  if (menu === "Get Involved" && item === "Partner With Us") return "/partner";
-  if (menu === "Get Involved" && item === "Sponsor a Programme") return "/sponsor";
-  if (menu === "Get Involved" && item === "Become a Mentor") return "/mentor";
-  if (menu === "Get Involved" && item === "Become a Member") return "/membership";
+  if (menu === "Get Involved" && item === "Volunteer With Us") return "/volunteer#volunteer-form";
+  if (menu === "Get Involved" && item === "Partner With Us") return "/partner#partner-form";
+  if (menu === "Get Involved" && item === "Sponsor a Programme") return "/sponsor#sponsor-form";
+  if (menu === "Get Involved" && item === "Become a Mentor") return "/mentor#mentor-form";
+  if (menu === "Get Involved" && item === "Become a Member") return "/membership#membership-form";
   // Contact
   if (item === "Contact Us") return "/contact";
   return "#";
@@ -209,7 +210,7 @@ export function NotificationTicker() {
         (!a.endsAt || new Date(a.endsAt).getTime() >= now)
     )
     .sort((x, y) => (y.priority || 0) - (x.priority || 0))
-    .map((a) => ({ text: a.text.trim(), href: a.link?.trim() || "#" }));
+    .map((a) => ({ text: a.text.trim(), href: toFormLink(a.link?.trim() || "#") }));
   if (!items.length) return null;
   const loopItems = [...items, ...items];
 
@@ -409,7 +410,7 @@ export function Header() {
               {memberSignedIn ? "My Account" : "Login"}
             </a>
             <a
-              href="/donate"
+              href="/donate#donation-form"
               className="bg-[#f97316] hover:bg-orange-600 text-white font-bold text-[11px] sm:text-xs md:text-sm px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-md shadow-md transition-all hover:scale-105 active:scale-95 uppercase tracking-wide shrink-0 whitespace-nowrap"
             >
               DONATE NOW
@@ -568,7 +569,7 @@ export function Header() {
               {memberSignedIn ? "My Account" : "Login"}
             </a>
             <a
-              href="/donate"
+              href="/donate#donation-form"
               onClick={() => setMobileOpen(false)}
               className="block text-center w-full bg-[#f97316] hover:bg-orange-600 text-white font-bold py-3 rounded transition-colors uppercase tracking-wide text-sm"
             >
@@ -642,7 +643,7 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
     ["Outcomes & Impact", "/media/outcomes"],
     ["Media & News", "/media"],
     ["Contact Us", "/contact"],
-    ["Donate Now", "/donate"],
+    ["Donate Now", "/donate#donation-form"],
     ["Login", "/my-account"],
   ];
 
@@ -780,11 +781,11 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
             <ul className="space-y-3">
               {(
                 [
-                  { label: "Volunteer With Us", href: "/volunteer" },
-                  { label: "Partner With Us", href: "/partner" },
-                  { label: "Sponsor a Programme", href: "/sponsor" },
-                  { label: "Become a Mentor", href: "/mentor" },
-                  { label: "Become a Member", href: "/membership" },
+                  { label: "Volunteer With Us", href: "/volunteer#volunteer-form" },
+                  { label: "Partner With Us", href: "/partner#partner-form" },
+                  { label: "Sponsor a Programme", href: "/sponsor#sponsor-form" },
+                  { label: "Become a Mentor", href: "/mentor#mentor-form" },
+                  { label: "Become a Member", href: "/membership#membership-form" },
                   { label: "Donate & Support", href: "/donate-and-support" },
                   { label: "Careers & Opportunities", href: "/careers" },
                 ] as Array<{ label: string; href?: string; type?: RoleType }>
@@ -853,7 +854,7 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
               </div>
             </div>
             <a
-              href="/donate"
+              href="/donate#donation-form"
               className="w-full mt-5 bg-[#f97316] hover:bg-orange-600 text-white font-bold py-3 rounded-md flex items-center justify-center gap-2 transition-all duration-200"
             >
               <Heart className="w-4 h-4 fill-white" /> DONATE NOW

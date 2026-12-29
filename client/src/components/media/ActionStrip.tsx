@@ -29,7 +29,7 @@ export function ActionStrip({
 
         <div className="lg:col-span-6 flex flex-wrap items-center justify-start lg:justify-end gap-2.5">
           <Link
-            to="/donate"
+            to="/donate" hash="donation-form"
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all hover:scale-[1.02] active:scale-95 cursor-pointer"
           >
             <Heart className="w-3.5 h-3.5 fill-white" />
@@ -37,7 +37,7 @@ export function ActionStrip({
           </Link>
 
           <Link
-            to="/volunteer"
+            to="/volunteer" hash="volunteer-form"
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs uppercase tracking-wider transition-all hover:scale-[1.02] active:scale-95 cursor-pointer backdrop-blur-xs"
           >
             <Users className="w-3.5 h-3.5 text-slate-300" />
@@ -46,7 +46,7 @@ export function ActionStrip({
 
           {showPartner && (
             <Link
-              to="/partner"
+              to="/partner" hash="partner-form"
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs uppercase tracking-wider shadow-sm transition-all hover:scale-[1.02] active:scale-95 cursor-pointer"
             >
               <Handshake className="w-3.5 h-3.5 text-slate-700" />

@@ -315,7 +315,7 @@ export default function GetInvolvedPage() {
                         Learn More <ArrowRight className="w-3.5 h-3.5" />
                       </a>
                       <a
-                        href="/donate"
+                        href="/donate#donation-form"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg shadow-2xs transition"

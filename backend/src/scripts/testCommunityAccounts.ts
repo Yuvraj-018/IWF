@@ -304,7 +304,7 @@ async function main() {
 
   // ── My Account ──
   const profile = await call("GET", "/members/profile/me", undefined, memberToken);
-  check("account name and mixed visibility", profile.data.account, { name: "Asha Verma", visibility: "mixed", canRename: true, phone: profile.data.member.phone, email: profile.data.member.email });
+  check("account name and mixed visibility", profile.data.account, { name: "Asha Verma", visibility: "mixed", photoUrl: "", canRename: true, phone: profile.data.member.phone, email: profile.data.member.email });
   check("verifications hold certificates only", [...new Set(profile.data.verifications.map((v: any) => v.documentType))], ["membership_certificate", "programme_certificate"]);
   check("membership receipt data", [profile.data.member.receipt?.amount, profile.data.member.receipt?.years, profile.data.member.receipt?.type], [4800, 2, "New Membership"]);
   for (const v of profile.data.verifications) {
@@ -323,7 +323,7 @@ async function main() {
   const taxDoc: any = await Donation.findOne({ pan: "ABCPV1234F" });
   check("PAN receipt name untouched", taxDoc.donorName, "ASHA KUMARI VERMA");
   check("organisation untouched", dir.data.some((p: any) => p.name === "Verma Traders"), true);
-  check("verify page shows the new name", (await call("GET", `/verify/${memberDoc.memberNo}`)).data.issuedTo, "Asha Sinha");
+  check("issued card keeps the name it was issued with", (await call("GET", `/verify/${memberDoc.memberNo}`)).data.issuedTo, "Asha Verma");
   check("next donation follows the new name", (await donate("Asha Verma", P, E, 50, "private")).accountName, "Asha Sinha");
   await call("PUT", "/members/me", { visibility: "private" }, memberToken);
   dir = await directory();
@@ -380,7 +380,7 @@ async function main() {
   check("anonymous sponsor has no name on the site", await listed("Quiet Sponsor"), undefined);
   const sanaToken = signDonorSession({ phone: "9777777771" });
   const sanaProfile = await call("GET", "/members/profile/me", undefined, sanaToken);
-  check("volunteer without donations has an account", [sanaProfile.data?.account, sanaProfile.data?.applications.map((a: any) => a.status)], [{ name: "Sana Khan", visibility: "public", canRename: true, phone: "9777777771", email: "9777777771@example.com" }, ["Approved"]]);
+  check("volunteer without donations has an account", [sanaProfile.data?.account, sanaProfile.data?.applications.map((a: any) => a.status)], [{ name: "Sana Khan", visibility: "public", photoUrl: "", canRename: true, phone: "9777777771", email: "9777777771@example.com" }, ["Approved"]]);
   await call("PUT", "/members/me", { name: "Sana Parveen", visibility: "private" }, sanaToken);
   check("volunteer can leave the list", [await listed("Sana Khan"), await listed("Sana Parveen")], [undefined, undefined]);
   await call("PUT", "/members/me", { visibility: "public" }, sanaToken);

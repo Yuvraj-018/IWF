@@ -161,13 +161,21 @@ export function wrapped(
   return lines.length * step;
 }
 
-/** Right-aligned "Authorised Signatory / ISLAH Welfare Foundation" block. */
+/** Right-aligned "Authorised Signatory / ISLAH Welfare Foundation" block, with the stamp beside the signature. */
 export function drawSignatory(
   pdf: jsPDF,
   y: number,
   size = 9.5,
   signature?: string,
+  stamp?: { image?: string; size: number },
 ): number {
+  if (stamp?.image) {
+    try {
+      pdf.addImage(stamp.image, "PNG", PAGE.x1 - 48 - stamp.size, y + 7 - stamp.size, stamp.size, stamp.size, "islah-stamp", "FAST");
+    } catch {
+      /* never block the document */
+    }
+  }
   if (signature) {
     // Signature sits just above the line, centred on it.
     const h = 10.5;

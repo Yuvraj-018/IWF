@@ -10,6 +10,7 @@ import {
   svgToCanvas,
   useLogoDataUrl,
   useSignatureDataUrl,
+  useStampDataUrl,
   SIGNATURE_RATIO,
 } from "./docUtils";
 import { donorTierFor, type DonorTier } from "./donorTier";
@@ -108,6 +109,7 @@ export const DonationCertificateSvg = forwardRef<
   { data: DonationCertificateData; logo: string }
 >(function DonationCertificateSvg({ data, logo }, ref) {
   const signature = useSignatureDataUrl();
+  const stamp = useStampDataUrl();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const tier = donorTierFor(data.amount);
   const p = PALETTE[tier.tier];
@@ -333,7 +335,8 @@ export const DonationCertificateSvg = forwardRef<
         DATE OF DONATION
       </text>
 
-      {/* Signatory */}
+      {/* Stamp and signatory */}
+      <image href={stamp} x="808" y="716" width="130" height="130" />
       <image
         href={signature}
         x={1070 - (72 * SIGNATURE_RATIO) / 2}

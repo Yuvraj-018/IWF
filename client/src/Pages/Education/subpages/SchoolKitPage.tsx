@@ -43,7 +43,7 @@ export default function SchoolKitPage() {
         images={[kitImg, causeEduImg]}
       >
         <div className="flex flex-wrap items-center gap-3 pt-2">
-          <Link to="/donate" search={{ financialType: "Education & Learning", initiative: "School Kit & Learning Support (SKLS)" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs sm:text-sm px-6 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
+          <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "School Kit & Learning Support (SKLS)" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs sm:text-sm px-6 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
             <Heart className="w-4 h-4 fill-white" />
             <span>Support a Child</span>
           </Link>
@@ -377,7 +377,7 @@ export default function SchoolKitPage() {
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
-              <Link to="/donate" search={{ financialType: "Education & Learning", initiative: "School Kit & Learning Support (SKLS)" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-md transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
+              <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "School Kit & Learning Support (SKLS)" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-md transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
                 <Heart className="w-4 h-4 fill-white" />
                 <span>Support a Child</span>
               </Link>

@@ -253,10 +253,10 @@ function HeroSection({ lang }: LanguageProp) {
               <a href="/about" className="bg-[#0b1f3b] hover:bg-[#163a69] text-white font-bold px-6 py-2.5 rounded shadow transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider text-xs">
                 KNOW MORE
               </a>
-              <a href="/volunteer" className="bg-[#2b88d8] hover:bg-[#1c558c] text-white font-bold px-6 py-2.5 rounded shadow transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider text-xs">
+              <a href="/volunteer#volunteer-form" className="bg-[#2b88d8] hover:bg-[#1c558c] text-white font-bold px-6 py-2.5 rounded shadow transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider text-xs">
                 GET INVOLVED
               </a>
-              <a href="/donate" className="bg-[#f97316] hover:bg-orange-600 text-white font-bold px-6 py-2.5 rounded shadow transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider text-xs">
+              <a href="/donate#donation-form" className="bg-[#f97316] hover:bg-orange-600 text-white font-bold px-6 py-2.5 rounded shadow transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider text-xs">
                 DONATE NOW
               </a>
               <a href="/verify" className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-[#0b1f3b] border border-[#0b1f3b] font-bold px-6 py-2.5 rounded shadow transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider text-xs">
@@ -482,7 +482,7 @@ function FeaturedCauses({ lang }: LanguageProp) {
                   <p className="text-sm text-black font-normal leading-relaxed flex-1">{c.desc}</p>
                   <div className="flex items-center justify-between mt-4 pt-3 border-t border-slate-100">
                     <a href={c.route} className="text-sm font-bold text-brand-green hover:text-brand-green-dark">{t.readMore}</a>
-                    <a href="/donate" className="text-xs font-extrabold bg-[#f97316] hover:bg-orange-600 text-white px-3.5 py-1.5 rounded-lg transition-all">{t.donateNow}</a>
+                    <a href="/donate#donation-form" className="text-xs font-extrabold bg-[#f97316] hover:bg-orange-600 text-white px-3.5 py-1.5 rounded-lg transition-all">{t.donateNow}</a>
                   </div>
                 </div>
               </div>
@@ -794,7 +794,7 @@ function CampaignsSection({ lang }: LanguageProp) {
                     <ArrowRight className="w-3 h-3" />
                   </a>
                   <a
-                    href={`/donate?campaign=${c.slug}`}
+                    href={`/donate?campaign=${c.slug}#donation-form`}
                     className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:scale-[1.02]"
                     style={{ backgroundColor: c.bg, color: c.color, border: `1.5px solid ${c.border}` }}
                   >
@@ -817,7 +817,7 @@ function CampaignsSection({ lang }: LanguageProp) {
               </div>
               <div className="flex flex-col gap-2 mt-auto">
                 <a
-                  href="/donate"
+                  href="/donate#donation-form"
                   className="w-full text-center bg-[#f97316] hover:bg-orange-600 text-white font-bold text-xs py-2 rounded-lg transition shadow-xs"
                 >
                   Donate Now

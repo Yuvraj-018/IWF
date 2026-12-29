@@ -1,13 +1,17 @@
+import crypto from "crypto";
 import { Request, Response } from "express";
 import { Member } from "../models/Member.js";
 import { hashPassword, verifyPassword } from "../utils/authUtils.js";
 import { MEMBER_SESSION_MINUTES, readMemberSession, signMemberSession } from "../utils/memberSession.js";
 import { findMemberByIdentifier } from "./memberController.js";
 import { invalidateCache } from "../middlewares/cache.js";
+import { uploadToR2 } from "../services/r2Service.js";
+import { uploadToCloudinary } from "../services/cloudinaryService.js";
 import {
   accountRecords,
   isOrganisationMember,
   renameAccount,
+  setAccountPhoto,
   setAccountVisibility,
   type Visibility,
 } from "../services/accountService.js";
@@ -132,9 +136,97 @@ function nameProblem(name: string): string | null {
   return null;
 }
 
+/** The picture type by its first bytes; the file name and type sent by a browser can be anything. */
+function imageExtension(b: Buffer): "jpg" | "png" | "webp" | null {
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
+  if (b.length > 8 && b.toString("latin1", 1, 4) === "PNG") return "png";
+  if (b.length > 12 && b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP") return "webp";
+  return null;
+}
+
+/** My Account: a new profile photo (POST with "file"), or none (DELETE). The card already issued keeps its own. */
+export async function updateMyPhoto(req: Request, res: Response): Promise<void> {
+  try {
+    const records = await accountRecords(req);
+    if (!records) {
+      res.status(401).json({ success: false, message: "Your session has ended. Please sign in again." });
+      return;
+    }
+    let photoUrl = "";
+    if (req.method !== "DELETE") {
+      const extension = req.file && imageExtension(req.file.buffer);
+      if (!req.file || !extension) {
+        res.status(400).json({ success: false, message: "Please choose a JPG, PNG or WebP photo." });
+        return;
+      }
+      // Not guessable: a photo of someone who is not shown on the website stays unlisted.
+      const originalName = `photo_${crypto.randomBytes(12).toString("hex")}.${extension}`;
+      const folder = "islah/profile-photos";
+      photoUrl =
+        process.env.CLOUDFLARE_R2_ACCESS_KEY_ID && process.env.CLOUDFLARE_ACCOUNT_ID
+          ? (
+              await uploadToR2(req.file.buffer, {
+                folder,
+                originalName,
+                isPublic: true,
+                mimeType: `image/${extension === "jpg" ? "jpeg" : extension}`,
+              })
+            ).url
+          : (await uploadToCloudinary(req.file.buffer, folder, originalName)).secureUrl;
+    }
+    await setAccountPhoto(records, photoUrl);
+    invalidateCache("members");
+    invalidateCache("community");
+    const id = records.member?.memberNo || records.donations[0]?.receiptNo || records.applications[0]?.applicationId || null;
+    await logAudit({
+      actor: { id: id || "donor", name: records.member?.name || "Donor" },
+      action: "account.self:edit",
+      resourceType: records.member ? "member" : "donor",
+      resourceId: id,
+      after: { photo: photoUrl ? "changed" : "removed" },
+      reason: "Changed by the person in My Account",
+    });
+    res.json({ success: true, photoUrl, message: photoUrl ? "Your photo is saved." : "Your photo is removed." });
+  } catch (error) {
+    console.error("updateMyPhoto error:", error);
+    res.status(500).json({ success: false, message: "Could not save the photo. Please try again." });
+  }
+}
+
+/**
+ * The photo on the member's current card. The browser needs its bytes to draw the card into a file, and the
+ * photo storage does not let other sites read them, so it goes through here.
+ */
+export async function myCardPhoto(req: Request, res: Response): Promise<void> {
+  try {
+    const session = readMemberSession(req);
+    const url = session ? (await Member.findById(session.memberId).select("issued"))?.issued?.photoUrl || "" : "";
+    const stores = [
+      process.env.CLOUDFLARE_R2_PUBLIC_URL && `${process.env.CLOUDFLARE_R2_PUBLIC_URL.replace(/\/+$/, "")}/`,
+      "https://res.cloudinary.com/",
+    ].filter(Boolean) as string[];
+    // Only our own storage: the address came with the membership form.
+    const photo = stores.some((s) => url.startsWith(s))
+      ? await fetch(url, { signal: AbortSignal.timeout(8000), redirect: "error" })
+      : null;
+    const bytes = photo?.ok ? Buffer.from(await photo.arrayBuffer()) : null;
+    const extension = bytes && imageExtension(bytes);
+    if (!bytes || !extension) {
+      res.status(404).json({ success: false, message: "No card photo." });
+      return;
+    }
+    res.setHeader("Content-Type", `image/${extension === "jpg" ? "jpeg" : extension}`);
+    res.setHeader("Cache-Control", "private, max-age=3600");
+    res.send(bytes);
+  } catch (error) {
+    console.warn("myCardPhoto error:", error);
+    res.status(404).json({ success: false, message: "No card photo." });
+  }
+}
+
 /**
  * My Account: the signed-in person changes their name and how they appear on the website; a member also
- * their address. The name is one per person, so it changes on the membership and on every donation.
+ * their address. Receipts, cards and certificates already issued keep the details they were issued with.
  */
 export async function updateMyMemberProfile(req: Request, res: Response): Promise<void> {
   try {
@@ -189,6 +281,7 @@ export async function updateMyMemberProfile(req: Request, res: Response): Promis
         action: "account.self:edit",
         resourceType: member ? "member" : "donor",
         resourceId: id,
+        ...(name !== undefined && member ? { before: { name: member.name } } : {}),
         after: { ...(name !== undefined ? { name } : {}), ...(visibility ? { visibility } : {}) },
         reason: "Changed by the person in My Account",
       });

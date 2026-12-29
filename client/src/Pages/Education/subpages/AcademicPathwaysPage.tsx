@@ -47,12 +47,12 @@ export default function AcademicPathwaysPage() {
           images={[causeEduImg]}
         >
           <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Link to="/donate" search={{ financialType: "Education & Learning", initiative: "Academic Pathways & Talent Development (APTD)" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs sm:text-sm px-6 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
+            <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "Academic Pathways & Talent Development (APTD)" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs sm:text-sm px-6 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
               <Heart className="w-4 h-4 fill-white" />
               <span>Support APTD</span>
             </Link>
 
-            <Link to="/partner" className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs sm:text-sm px-5 py-2.5 sm:py-3 rounded-xl backdrop-blur-xs transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
+            <Link to="/partner" hash="partner-form" className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs sm:text-sm px-5 py-2.5 sm:py-3 rounded-xl backdrop-blur-xs transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
               <Users className="w-4 h-4 text-brand-orange" />
               <span>Partner With Us</span>
             </Link>
@@ -287,12 +287,12 @@ export default function AcademicPathwaysPage() {
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
-                <Link to="/donate" search={{ financialType: "Education & Learning", initiative: "Academic Pathways & Talent Development (APTD)" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
+                <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "Academic Pathways & Talent Development (APTD)" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
                   <Heart className="w-4 h-4 fill-white" />
                   <span>Support APTD</span>
                 </Link>
 
-                <Link to="/partner" className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-xl backdrop-blur-xs transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
+                <Link to="/partner" hash="partner-form" className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-xl backdrop-blur-xs transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
                   <Users className="w-4 h-4 text-brand-orange" />
                   <span>Partner With Us</span>
                 </Link>

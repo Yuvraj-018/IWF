@@ -13,7 +13,7 @@ import { escapeRegex } from "../utils/escapeRegex.js";
 import { getNextMemberNumber, getNextReceiptNumber } from "../utils/idGenerator.js";
 import { keepAlive } from "../utils/keepAlive.js";
 import { phoneDigits, readMemberSession, readPhoneProof } from "../utils/memberSession.js";
-import { accountNameFor, accountRecords, contactOfAnotherPerson } from "./accountService.js";
+import { accountNameFor, accountRecords, changeAccountContact, contactOfAnotherPerson, memberDocumentName, realEmail, realPhone } from "./accountService.js";
 import { sendMembershipCardEmail } from "./emailService.js";
 import { postPaymentLedgerOnce } from "./paymentLedger.js";
 import {
@@ -207,7 +207,9 @@ export async function applyMembershipPayment(payment: MembershipPayment): Promis
     member.receiptNo = await getNextReceiptNumber();
     member.paymentMode = "Razorpay / Online";
     member.transactionId = paymentId;
-    if (req) updateContactDetails(member, memberData, req);
+    // New card, certificate and receipt: they carry the member's present name and photo.
+    member.issued = { name: member.name, photoUrl: member.photoUrl };
+    if (req) await updateContactDetails(member, memberData, req);
     else {
       member.metadata = { ...(member.metadata || {}), [WITHOUT_BROWSER]: true };
       member.markModified("metadata");
@@ -245,9 +247,11 @@ export async function applyMembershipPayment(payment: MembershipPayment): Promis
     const certificateNo = `CERT-${memberNo}`;
     const validFrom = new Date();
     const consent = memberData.consentDisplay;
+    const name = plan.tier === "Orange" ? typedName : await accountNameFor({ phone, email }, typedName);
     const member = await new Member({
       memberNo,
-      name: plan.tier === "Orange" ? typedName : await accountNameFor({ phone, email }, typedName),
+      name,
+      issued: { name, photoUrl: memberData.photoUrl },
       fatherName: memberData.fatherName,
       category: plan.tier,
       // Per-year fee of the tier; the total paid is annualFee × membershipPeriod.
@@ -335,6 +339,8 @@ export async function membersWithoutLedger(): Promise<IMember[]> {
 /**
  * Contact details confirmed in the renewal form. Anyone may pay a renewal for a membership ID, but only
  * the member signed in by OTP may change its details, and a new mobile needs its own OTP.
+ * The person's earlier donations and applications move to the new contact with them, or they would be lost
+ * from My Account; the receipts still print the contact they were issued with.
  */
 async function updateContactDetails(member: IMember, memberData: Record<string, any>, req: Request): Promise<void> {
   if (readMemberSession(req)?.memberId !== String(member._id)) return;
@@ -343,12 +349,16 @@ async function updateContactDetails(member: IMember, memberData: Record<string, 
   const free = async (kind: "phone" | "email", value: string) => Boolean(records) && !(await contactOfAnotherPerson(records!, kind, value));
   if (typeof memberData.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(memberData.email.trim())) {
     const newEmail = memberData.email.trim().toLowerCase();
-    if (newEmail !== String(member.email || "").toLowerCase() && (await free("email", newEmail))) member.email = newEmail;
+    if (newEmail !== String(member.email || "").toLowerCase() && (await free("email", newEmail))) {
+      await changeAccountContact(records!, "email", realEmail(member.email), newEmail);
+      member.email = newEmail;
+    }
   }
   const newPhone = phoneDigits(typeof memberData.phone === "string" ? memberData.phone : "");
   if (newPhone.length === 10 && newPhone !== phoneDigits(member.phone)) {
     const proof = readPhoneProof(memberData.phoneProof);
     if (proof && proof.memberId === String(member._id) && proof.phone === newPhone && (await free("phone", newPhone))) {
+      await changeAccountContact(records!, "phone", realPhone(member.phone), newPhone);
       member.phone = newPhone;
     }
   }
@@ -360,7 +370,10 @@ async function addBrowserDetails(member: IMember, { plan, memberData, req }: Mem
   if (plan.isRenewal) {
     await updateContactDetails(member, memberData, req);
   } else {
-    if (memberData.photoUrl) member.photoUrl = memberData.photoUrl;
+    if (memberData.photoUrl) {
+      member.photoUrl = memberData.photoUrl;
+      member.issued = { name: memberDocumentName(member), photoUrl: memberData.photoUrl };
+    }
     member.metadata = { ...member.metadata, ...(memberData.metadata || {}) };
   }
   const { [WITHOUT_BROWSER]: _done, ...metadata } = member.metadata!;

@@ -209,12 +209,12 @@ export default function KnowledgeResearchPage() {
           images={[heroImg]}
         >
           <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Link to="/donate" search={{ financialType: "Education & Learning", initiative: "Knowledge, Research & Publication (KRP)" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs sm:text-sm px-6 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
+            <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "Knowledge, Research & Publication (KRP)" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs sm:text-sm px-6 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
               <Heart className="w-4 h-4 fill-white" />
               <span>Support Knowledge Hubs</span>
             </Link>
 
-            <Link to="/partner" className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs sm:text-sm px-5 py-2.5 sm:py-3 rounded-xl backdrop-blur-xs transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
+            <Link to="/partner" hash="partner-form" className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs sm:text-sm px-5 py-2.5 sm:py-3 rounded-xl backdrop-blur-xs transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider cursor-pointer">
               <Library className="w-4 h-4 text-brand-orange" />
               <span>Partner With Us</span>
             </Link>
@@ -547,13 +547,13 @@ export default function KnowledgeResearchPage() {
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-4">
-              <Link to="/donate" search={{ financialType: "Education & Learning", initiative: "Knowledge, Research & Publication (KRP)" }} className="px-6 py-3 rounded-xl bg-brand-orange hover:bg-brand-orange-hover text-white font-bold text-xs uppercase tracking-wider shadow-md hover:shadow-lg transition-all hover:scale-[1.02] active:scale-95">
+              <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "Knowledge, Research & Publication (KRP)" }} className="px-6 py-3 rounded-xl bg-brand-orange hover:bg-brand-orange-hover text-white font-bold text-xs uppercase tracking-wider shadow-md hover:shadow-lg transition-all hover:scale-[1.02] active:scale-95">
                 Support Education
               </Link>
-              <Link to="/partner" className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-wider shadow-md hover:shadow-lg transition-all hover:scale-[1.02] active:scale-95">
+              <Link to="/partner" hash="partner-form" className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-wider shadow-md hover:shadow-lg transition-all hover:scale-[1.02] active:scale-95">
                 Partner With Us
               </Link>
-              <Link to="/volunteer" className="px-6 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs uppercase tracking-wider shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-95">
+              <Link to="/volunteer" hash="volunteer-form" className="px-6 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs uppercase tracking-wider shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-95">
                 Volunteer / Mentor
               </Link>
             </div>

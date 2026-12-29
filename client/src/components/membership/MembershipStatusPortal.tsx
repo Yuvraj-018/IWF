@@ -30,6 +30,7 @@ import {
 import { INDIAN_STATES } from "@/content/locations";
 import {
   clearMemberSession,
+  fetchCardPhoto,
   fetchMemberProfile,
   getMemberSession,
   memberPasswordLogin,
@@ -74,6 +75,7 @@ import {
   type FieldErrors,
 } from "@/components/forms/formFields";
 import { MemberCardViewer, formatCardValidity } from "./MemberCard";
+import { IssuedDocumentsNote, ProfilePhoto } from "./ProfilePhoto";
 import { downloadReceiptPdf, type ReceiptData } from "./membershipReceipt";
 import { AccountContactCard, AccountIdentityCard, MemberAccountTab, MemberInvolvementTab, MemberQuickActions, approvedRoles } from "./MemberAccountPanel";
 
@@ -84,6 +86,8 @@ import { AccountContactCard, AccountIdentityCard, MemberAccountTab, MemberInvolv
 interface MemberProfile {
   id: string;
   name: string;
+  /** Name on the current card and fee receipt; a changed name appears on the next ones. */
+  cardName: string;
   tier: TierType;
   isOrganisation: boolean;
   status: string;
@@ -126,6 +130,21 @@ export function MembershipStatusPortal() {
   /** Signed in as a donor without membership: only donations and receipts are shown. */
   const [donorView, setDonorView] = useState<ReceiptPerson | null>(null);
   const [supporterData, setSupporterData] = useState<SupporterProfileData | null>(null);
+  /** Photo on the current card, when it was issued with one. */
+  const [cardPhoto, setCardPhoto] = useState<string | undefined>();
+  const cardPhotoOf = supporterData?.member?.cardHasPhoto ? supporterData.member.receiptNo || supporterData.member.id : "";
+  useEffect(() => {
+    let cancelled = false;
+    setCardPhoto(undefined);
+    if (cardPhotoOf) {
+      fetchCardPhoto()
+        .then((photo) => !cancelled && setCardPhoto(photo))
+        .catch(() => undefined); // the card then shows the initials
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [cardPhotoOf]);
   const [activeTab, setActiveTab] = useState<"card" | "donations" | "verifications" | "involvement" | "account">("card");
   /** Sign-in method on the first screen: membership ID + password, or a one-time code. */
   const [loginMode, setLoginMode] = useState<"password" | "otp">("otp");
@@ -201,11 +220,8 @@ export function MembershipStatusPortal() {
           const latest = gifts[0] || {};
           setDonorView({
             name: suppData?.account?.name || latest.donorName || "Supporter",
-            phone: latest.phone || "",
-            email: latest.email || "",
-            countryCode: "+91",
-            district: latest.city || "",
-            state: latest.state || "",
+            phone: suppData?.account?.phone || latest.phone || "",
+            email: suppData?.account?.email || latest.email || "",
           });
           setSupporterData(suppData);
           return;
@@ -221,6 +237,7 @@ export function MembershipStatusPortal() {
       const found: MemberProfile = {
         id: m.memberNo,
         name: m.name,
+        cardName: m.cardName || m.name,
         tier,
         isOrganisation: tier === "Orange",
         status: m.status || "Active",
@@ -404,6 +421,24 @@ export function MembershipStatusPortal() {
     setStage("form");
   };
 
+  const [renewalNotice, setRenewalNotice] = useState(false);
+  /** "Renew membership" at the top: starts the renewal, or says from when it is possible. */
+  const openRenewal = () => {
+    if (!member) return;
+    if (!member.renewalOpen) {
+      setRenewalNotice(true);
+      return;
+    }
+    setActiveTab("card");
+    // An organisation has one plan, so there is nothing to choose.
+    if (member.isOrganisation) startRenewal("same");
+    else setStage("choose");
+    setTimeout(
+      () => document.getElementById("membership-renewal")?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      100,
+    );
+  };
+
   const setC = <K extends keyof ContactFields>(k: K, val: ContactFields[K]) => {
     setContact((prev) => (prev ? { ...prev, [k]: val } : prev));
     if (errors[k]) setErrors(({ [k]: _x, ...rest }) => rest);
@@ -537,6 +572,7 @@ export function MembershipStatusPortal() {
       setMember({
         ...member,
         ...contact,
+        cardName: contact.name,
         tier: targetTier,
         status: "Active",
         validFrom,
@@ -591,11 +627,14 @@ export function MembershipStatusPortal() {
     return (
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 shadow-xs space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
+          <div className="flex items-center gap-4 min-w-0">
+          <ProfilePhoto name={donorView.name} photoUrl={supporterData?.account?.photoUrl} />
           <div>
             <h3 className="text-xl sm:text-2xl font-bold text-[#071527]">{donorView.name}</h3>
             <p className="text-xs text-slate-500 mt-0.5">
               {[...roles, gifts.length > 0 && `${gifts.length} donation${gifts.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
             </p>
+          </div>
           </div>
           <button
             type="button"
@@ -619,6 +658,7 @@ export function MembershipStatusPortal() {
               <Receipt className="w-4 h-4" /> Donations &amp; Receipts
             </h4>
             <DonationReceipts donations={gifts} person={donorView} />
+            <IssuedDocumentsNote />
           </div>
         )}
         {supporterData?.account && (
@@ -628,10 +668,10 @@ export function MembershipStatusPortal() {
           </div>
         )}
         <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
-          <a href="/donate" className="px-4 py-2 rounded-xl bg-[#f97316] hover:bg-orange-600 text-white text-xs font-bold">
+          <a href="/donate#donation-form" className="px-4 py-2 rounded-xl bg-[#f97316] hover:bg-orange-600 text-white text-xs font-bold">
             {gifts.length > 0 ? "Donate again" : "Donate"}
           </a>
-          <a href="/membership" className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">
+          <a href="/membership#membership-form" className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">
             Become a member
           </a>
         </div>
@@ -859,7 +899,7 @@ export function MembershipStatusPortal() {
     ? {
         receiptNo: paid.receiptNo,
         memberId: member.id,
-        name: member.name,
+        name: member.cardName,
         tier: member.tier,
         category: `${tierCfg.cardName} (${tierCfg.roleTitle})`,
         period: paid.years,
@@ -882,14 +922,7 @@ export function MembershipStatusPortal() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-100">
         <div className="flex items-center gap-4 min-w-0">
-          <div className="w-14 h-14 rounded-full bg-[#0b1f3b] text-white flex items-center justify-center text-lg font-bold shrink-0">
-            {member.name
-              .split(/\s+/)
-              .filter(Boolean)
-              .slice(0, 2)
-              .map((w) => w[0]?.toUpperCase())
-              .join("")}
-          </div>
+          <ProfilePhoto name={member.name} photoUrl={supporterData?.account?.photoUrl} />
           <div className="min-w-0">
             <h3 className="text-xl sm:text-2xl font-bold text-[#071527] truncate">{member.name}</h3>
             <div className="flex flex-wrap items-center gap-2 mt-1">
@@ -922,11 +955,28 @@ export function MembershipStatusPortal() {
 
       <MemberQuickActions
         renewalOpen={member.renewalOpen}
-        onRenew={() => {
-          setActiveTab("card");
-          setStage("overview");
-        }}
+        onRenew={openRenewal}
       />
+      {renewalNotice && !member.renewalOpen && (
+        <div role="status" className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
+          <Calendar className="w-5 h-5 shrink-0 mt-0.5 text-amber-600" />
+          <div className="flex-1 min-w-0 text-sm leading-relaxed">
+            <p className="font-bold">You already have an active membership</p>
+            <p>
+              Your {tierCfg.cardName} membership is valid till <strong>{member.validTill}</strong>. It does not need a renewal now.
+              After this date, click “Renew membership” here to renew it or change your plan.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setRenewalNotice(false)}
+            aria-label="Close"
+            className="p-1 rounded-lg text-amber-700 hover:bg-amber-100 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none border-b border-slate-100">
@@ -1019,6 +1069,7 @@ export function MembershipStatusPortal() {
       {activeTab === "donations" && (
         <div className="space-y-4 pt-2">
           <DonationReceipts donations={donations} person={member} />
+          {donations.length > 0 && <IssuedDocumentsNote />}
         </div>
       )}
 
@@ -1122,11 +1173,12 @@ export function MembershipStatusPortal() {
           <MemberCardViewer
             data={{
               tier: member.tier,
-              name: member.name,
+              name: member.cardName,
               memberId: member.id,
               validFrom: member.validFrom,
               validTill: member.validTill,
               isOrganisation: member.isOrganisation,
+              photoUrl: cardPhoto,
             }}
           />
           <div className="space-y-4">
@@ -1163,7 +1215,7 @@ export function MembershipStatusPortal() {
                 Renew Membership
               </button>
             ) : (
-              <div className="space-y-2.5">
+              <div id="membership-renewal" className="space-y-2.5">
                 <p className="text-xs font-semibold text-slate-700">How would you like to renew?</p>
                 <button
                   type="button"
@@ -1220,6 +1272,7 @@ export function MembershipStatusPortal() {
                 <span>Download membership receipt</span>
               </button>
             )}
+            <IssuedDocumentsNote />
           </div>
         </div>
       )}
@@ -1236,7 +1289,7 @@ export function MembershipStatusPortal() {
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back
           </button>
-          <h4 className="text-base font-semibold text-[#071527]">
+          <h4 id="membership-renewal" className="text-base font-semibold text-[#071527]">
             {path === "same" ? "Renew your current plan" : "Change plan & renew"}
           </h4>
 
@@ -1579,11 +1632,12 @@ export function MembershipStatusPortal() {
             <MemberCardViewer
               data={{
                 tier: member.tier,
-                name: member.name,
+                name: member.cardName,
                 memberId: member.id,
                 validFrom: member.validFrom,
                 validTill: member.validTill,
                 isOrganisation: member.isOrganisation,
+                photoUrl: cardPhoto,
               }}
             />
             <div className="space-y-3">
@@ -1627,10 +1681,11 @@ interface ReceiptPerson {
   name: string;
   phone: string;
   email: string;
-  countryCode?: string;
-  district?: string;
-  state?: string;
 }
+
+/** "+91 9876543210", whichever way the number was saved. */
+const receiptPhone = (d: any) =>
+  d.phone ? (String(d.phone).startsWith("+") ? String(d.phone) : `${d.countryCode || "+91"} ${d.phone}`) : "-";
 
 function DonationReceipts({ donations, person }: { donations: any[]; person: ReceiptPerson }) {
   return (
@@ -1679,11 +1734,10 @@ function DonationReceipts({ donations, person }: { donations: any[]; person: Rec
                     donorName: d.donorName || person.name,
                     donorType: d.donorType || "Individual",
                     pan: d.taxExemption ? d.pan : undefined,
-                    address:
-                      d.address ||
-                      [d.city || person.district, d.state || person.state].filter(Boolean).join(", "),
-                    email: d.email || person.email || "-",
-                    phone: person.phone ? `${person.countryCode || "+91"} ${person.phone}` : "-",
+                    // Only what the donation itself holds, so a changed profile does not change the receipt.
+                    address: d.address || [d.city, d.state].filter(Boolean).join(", "),
+                    email: d.email || "-",
+                    phone: receiptPhone(d),
                     taxRequested: Boolean(d.taxExemption),
                     amount: Number(d.amount),
                     paymentMode: d.paymentMode || "Online",

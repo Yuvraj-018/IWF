@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { apiRequest } from "./apiClient";
+import { blobToDataUrl } from "@/components/documents/docUtils";
+import { API_BASE_URL, apiRequest } from "./apiClient";
 
 export interface RegisterMemberPayload {
   name?: string;
@@ -203,6 +204,7 @@ export interface PersonAccount {
   canRename: boolean;
   phone?: string;
   email?: string;
+  photoUrl?: string;
 }
 
 export interface SupporterProfileData {
@@ -227,6 +229,10 @@ export interface SupporterProfileData {
     pincode: string;
     receiptNo?: string;
     certificateNo?: string;
+    /** Name printed on the current card and fee receipt; a new name appears on the next ones. */
+    cardName?: string;
+    /** The current card was issued with a photo: see fetchCardPhoto. */
+    cardHasPhoto?: boolean;
     /** Latest membership payment; null when its details were not kept. */
     receipt?: {
       receiptNo: string;
@@ -431,6 +437,24 @@ export async function setMemberPassword(password: string, currentPassword?: stri
     headers: memberHeaders(),
     body: JSON.stringify({ password, currentPassword }),
   });
+}
+
+type PhotoResponse = { success: boolean; message: string; photoUrl?: string };
+
+export async function uploadMyPhoto(photo: Blob): Promise<PhotoResponse> {
+  const body = new FormData();
+  body.append("file", photo, "photo.jpg");
+  return apiRequest<PhotoResponse>("/members/me/photo", { method: "POST", headers: memberHeaders(), body });
+}
+
+export async function removeMyPhoto(): Promise<PhotoResponse> {
+  return apiRequest<PhotoResponse>("/members/me/photo", { method: "DELETE", headers: memberHeaders() });
+}
+
+/** The photo on the member's current card, as a data URL so the card can be downloaded with it. */
+export async function fetchCardPhoto(): Promise<string | undefined> {
+  const res = await fetch(`${API_BASE_URL}/members/me/card-photo`, { headers: memberHeaders() });
+  return res.ok ? blobToDataUrl(await res.blob()) : undefined;
 }
 
 export interface MemberEditableDetails {

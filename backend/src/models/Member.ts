@@ -29,6 +29,11 @@ export interface IMember extends Document {
   /** What the latest membership payment covered, for its receipt. Missing on members enrolled before this was kept. */
   lastPayment?: { type: "New Membership" | "Renewal"; paidAt: Date; from: Date; years: number; amount: number };
   certificateNo?: string;
+  /**
+   * What is printed on the current card, certificate and fee receipt. Set when they are issued, so a later
+   * change in My Account does not alter them; the next renewal issues new ones. Missing on older members.
+   */
+  issued?: { name?: string; photoUrl?: string };
   metadata?: Record<string, any>;
   /** Member's own login password (scrypt "salt:hash"); never returned by queries unless asked for. */
   passwordHash?: string;
@@ -89,6 +94,7 @@ const MemberSchema = new Schema<IMember>(
       ),
     },
     certificateNo: { type: String },
+    issued: { type: new Schema({ name: { type: String }, photoUrl: { type: String } }, { _id: false }) },
     metadata: { type: Schema.Types.Mixed, default: {} },
     passwordHash: { type: String, select: false },
     passwordSetAt: { type: Date },

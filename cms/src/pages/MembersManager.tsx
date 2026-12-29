@@ -681,7 +681,7 @@ export default function MembersManager() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <h4 className="text-sm font-black text-[#071527] group-hover:text-orange-600 transition-colors">
-                          {m.name || m.fullName}
+                          {m.cardName || m.name || m.fullName}
                         </h4>
                         <p className="text-[11px] text-slate-500 mt-0.5">
                           {m.district || "Darbhanga"}, {m.state || "Bihar"}

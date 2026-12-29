@@ -1,3 +1,4 @@
+import { formHashOf } from "@/components/forms/RoleFormModal";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -75,7 +76,7 @@ export default function DonateSupportPage() {
 
   // The donation form used to live on this page; old links to it now go to /donate.
   useEffect(() => {
-    if (window.location.hash === "#donation-form") navigate({ to: "/donate", replace: true });
+    if (window.location.hash === "#donation-form") navigate({ to: "/donate", hash: "donation-form", replace: true });
   }, [navigate]);
 
   const downloadBrochure = async () => {
@@ -115,7 +116,7 @@ export default function DonateSupportPage() {
           ]}
         >
           <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Link to="/donate" className={HERO_PRIMARY_BTN}>
+            <Link to="/donate" hash="donation-form" className={HERO_PRIMARY_BTN}>
               Donate Now <ArrowRight className="w-4 h-4" />
             </Link>
             <button
@@ -144,7 +145,7 @@ export default function DonateSupportPage() {
                 programmes, and your support provides the resources to run and sustain them.
               </p>
               <div className="flex flex-wrap gap-3 mt-5">
-                <Link to="/donate" className={`${donateBtn} px-5 py-2.5 text-sm`}>
+                <Link to="/donate" hash="donation-form" className={`${donateBtn} px-5 py-2.5 text-sm`}>
                   Donate Now <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link to="/programs" className={outlineBtn}>
@@ -221,7 +222,7 @@ export default function DonateSupportPage() {
                       Learn more →
                     </Link>
                     <Link
-                      to="/donate"
+                      to="/donate" hash="donation-form"
                       search={{ financialType: a.name } as never}
                       className={`${donateBtn} px-3.5 py-1.5 text-xs`}
                     >
@@ -245,7 +246,7 @@ export default function DonateSupportPage() {
               </p>
             </div>
             <Link
-              to="/donate"
+              to="/donate" hash="donation-form"
               search={{ financialType: "General Donation" } as never}
               className={`${donateBtn} px-5 py-2.5 text-sm shrink-0`}
             >
@@ -293,7 +294,7 @@ export default function DonateSupportPage() {
                       </td>
                       <td className="px-4 sm:px-5 py-3 text-right">
                         <Link
-                          to="/donate"
+                          to="/donate" hash="donation-form"
                           search={(t.min ? { amount: String(t.min) } : {}) as never}
                           className={`${donateBtn} px-3.5 py-1.5 text-xs whitespace-nowrap`}
                         >
@@ -378,6 +379,7 @@ export default function DonateSupportPage() {
                 <Link
                   key={m.to}
                   to={m.to}
+                  hash={formHashOf(m.to)}
                   className={`group rounded-xl border border-slate-200 bg-white p-4 transition hover:border-slate-300 ${p.hover} flex flex-col`}
                 >
                   <span
@@ -448,7 +450,7 @@ export default function DonateSupportPage() {
               Every Contribution Becomes Part of a Larger Effort.
             </h2>
             <div className="flex flex-wrap justify-center gap-3 mt-5">
-              <Link to="/donate" className={`${donateBtn} px-6 py-3 text-sm`}>
+              <Link to="/donate" hash="donation-form" className={`${donateBtn} px-6 py-3 text-sm`}>
                 Donate Now <ArrowRight className="w-4 h-4" />
               </Link>
               <Link to="/contact" className={outlineBtn}>

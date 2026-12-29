@@ -75,7 +75,7 @@ export default function CampaignMasterPage() {
       >
         <div className="flex flex-wrap items-center gap-3 pt-2">
           <a
-            href="/donate"
+            href="/donate#donation-form"
             className="inline-flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-bold px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-brand-orange/30 transition-all hover:scale-[1.02] active:scale-95 text-xs sm:text-sm uppercase tracking-wider cursor-pointer"
           >
             <span>Donate to a Campaign</span>
@@ -226,7 +226,7 @@ export default function CampaignMasterPage() {
                       <ArrowRight className="w-3.5 h-3.5" />
                     </a>
                     <a
-                      href="/donate"
+                      href="/donate#donation-form"
                       className="bg-[#15803d] hover:bg-[#166534] text-white font-bold text-[11px] px-3.5 py-1.5 rounded-lg shadow-xs transition uppercase tracking-wider"
                     >
                       Support Now
@@ -341,7 +341,7 @@ export default function CampaignMasterPage() {
 
             <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
               <a
-                href="/donate"
+                href="/donate#donation-form"
                 className="bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs px-5 py-3 rounded-xl shadow-md transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider"
               >
                 DONATE TO CAMPAIGN →

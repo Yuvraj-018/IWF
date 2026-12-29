@@ -254,7 +254,7 @@ export default function GovernancePage() {
               <a href="/contact?type=Document%20Request#contact-form" className="inline-flex items-center gap-2 bg-brand-green text-white font-bold px-6 py-3 rounded-xl hover:bg-brand-green-dark transition shadow-md">
                 <FileText className="w-4 h-4" /> Request Documents
               </a>
-              <a href="/donate" className="inline-flex items-center gap-2 bg-brand-orange text-white font-bold px-6 py-3 rounded-xl hover:bg-brand-orange-dark transition shadow-md">
+              <a href="/donate#donation-form" className="inline-flex items-center gap-2 bg-brand-orange text-white font-bold px-6 py-3 rounded-xl hover:bg-brand-orange-dark transition shadow-md">
                 Donate Now <ArrowRight className="w-4 h-4" />
               </a>
             </div>

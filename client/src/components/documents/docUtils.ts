@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import logoUrl from "@/assets/new logo.png";
 import signatureUrl from "@/assets/signature.png";
+import stampBlueUrl from "@/assets/stamps/stamp-blue.png";
+import stampGreenUrl from "@/assets/stamps/stamp-green.png";
+import stampOrangeUrl from "@/assets/stamps/stamp-orange.png";
+import stampYellowUrl from "@/assets/stamps/stamp-yellow.png";
 
 /** Logo aspect ratio (width / height) of `new logo.png` (534 × 634). */
 export const LOGO_RATIO = 534 / 634;
@@ -196,6 +200,51 @@ export function useSignatureDataUrl() {
 }
 
 export { signatureUrl };
+
+// ============================================================================
+// Round stamp: in the card's colour on membership receipts, blue on donations
+// ============================================================================
+
+const STAMPS = { Blue: stampBlueUrl, Yellow: stampYellowUrl, Green: stampGreenUrl, Orange: stampOrangeUrl };
+export type StampColour = keyof typeof STAMPS;
+export { stampBlueUrl };
+
+const stampPromises: Partial<Record<StampColour, Promise<string>>> = {};
+
+export function loadStampDataUrl(colour: StampColour = "Blue"): Promise<string> {
+  return (stampPromises[colour] ??= fetch(STAMPS[colour])
+    .then((r) => r.blob())
+    .then(blobToDataUrl)
+    .catch((err) => {
+      delete stampPromises[colour];
+      throw err;
+    }));
+}
+
+export function useStampDataUrl(colour: StampColour = "Blue") {
+  const [src, setSrc] = useState<string>(STAMPS[colour]);
+  useEffect(() => {
+    let cancelled = false;
+    loadStampDataUrl(colour)
+      .then((data) => !cancelled && setSrc(data))
+      .catch(() => {
+        /* keep URL fallback */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [colour]);
+  return src;
+}
+
+export function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
 
 // ============================================================================
 // Image export

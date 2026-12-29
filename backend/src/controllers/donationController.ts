@@ -19,7 +19,7 @@ import { checkSeparationOfDuties } from "../services/separationOfDuties.js";
 import type { RbacRequest } from "../middlewares/rbac.js";
 import { keepAlive } from "../utils/keepAlive.js";
 import { isEmailConfigured, sendReceiptEmail } from "../services/emailService.js";
-import { COUNTED_DONATIONS, accountRecords, donationPersonName, donationVisibility, maskName, realEmail } from "../services/accountService.js";
+import { COUNTED_DONATIONS, accountRecords, donationPersonName, donationVisibility, maskName, realEmail, receiptContactOf } from "../services/accountService.js";
 import { groupDonationsByDonor } from "../services/communityDirectoryService.js";
 import { generateReceiptPdfBuffer } from "../services/receiptPdfService.js";
 import { projectDonor } from "../utils/piiFilter.js";
@@ -237,8 +237,7 @@ export async function downloadReceiptPdf(req: Request, res: Response): Promise<v
       receiptNo: donation.receiptNo,
       donorName: donation.donorName,
       donorType: donation.donorType,
-      email: donation.email,
-      phone: donation.phone,
+      ...receiptContactOf(donation),
       address: donation.address,
       city: donation.city,
       state: donation.state,
@@ -299,8 +298,7 @@ export async function resendReceiptEmail(req: Request, res: Response): Promise<v
     const sent = await sendReceiptEmail(email, {
       donorName: donation.donorName,
       donorType: donation.donorType || "Individual",
-      email: donation.email,
-      phone: donation.phone,
+      ...receiptContactOf(donation),
       address: donation.address,
       city: donation.city,
       state: donation.state,

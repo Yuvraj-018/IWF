@@ -1,5 +1,6 @@
 import logoUrl from "@/assets/new logo.png";
 import signatureUrl from "@/assets/signature.png";
+import { stampBlueUrl } from "./docUtils";
 import { ORG } from "./orgDetails";
 import { buildDonationReceiptModel, type DonationReceiptInfo } from "./donationReceipt";
 
@@ -81,7 +82,9 @@ export function DonationReceiptView({ info }: { info: DonationReceiptInfo }) {
           </p>
           <p>Your support strengthens ISLAH&apos;s community initiatives.</p>
         </div>
-        <div className="sm:text-right pt-6 sm:border-t-0">
+        <div className="flex items-end gap-3 pt-6">
+          <img src={stampBlueUrl} alt="Stamp of ISLAH Welfare Foundation" className="h-20 w-20 shrink-0" />
+          <div className="sm:text-right">
           <img
             src={signatureUrl}
             alt="Signature of the authorised signatory"
@@ -90,6 +93,7 @@ export function DonationReceiptView({ info }: { info: DonationReceiptInfo }) {
           <div className="hidden sm:block w-44 ml-auto border-t border-slate-400 mb-1" />
           <p className="font-bold">Authorised Signatory</p>
           <p className="font-bold">{ORG.name}</p>
+          </div>
         </div>
       </div>
 

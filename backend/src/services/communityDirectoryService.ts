@@ -225,7 +225,7 @@ function toPerson(group: Source[]): CommunityPerson & { latest: number } {
     ...person,
     name,
     location: member ? place(member.district, member.state) : place(last?.city, last?.state),
-    avatar: known(member?.photoUrl) || (organisation ? chosen("orgLogoUrl") : "") || known([...gifts].reverse().find((d) => d.donorPhotoUrl)?.donorPhotoUrl) ||
+    avatar: known(member?.photoUrl) || (organisation ? "" : known(group.find((s) => s.record.formData?.profilePhotoUrl)?.record.formData.profilePhotoUrl)) || (organisation ? chosen("orgLogoUrl") : "") || known([...gifts].reverse().find((d) => d.donorPhotoUrl)?.donorPhotoUrl) ||
       // The logo needs its own permission on the form.
       (partner?.formData?.logoConsent ? known(partner.formData.documents?.logoFile?.url) : "") || undefined,
     ...(partner
@@ -345,7 +345,7 @@ async function loadRecords(): Promise<[any[], any[], any[], DirectorySetting]> {
       .lean(),
     Application.find({ type: { $in: ["volunteer", "mentor", "partner", "sponsor"] }, status: "Approved" })
       .select(
-        "applicationId type fullName organization phone email selectedSectors approvedAt createdAt updatedAt formData.recognition formData.ageGroup formData.partnerType formData.sponsorType formData.displayName formData.displayWebsite formData.displayDescription formData.logoConsent formData.documents.logoFile"
+        "applicationId type fullName organization phone email selectedSectors approvedAt createdAt updatedAt formData.recognition formData.ageGroup formData.partnerType formData.sponsorType formData.displayName formData.displayWebsite formData.displayDescription formData.logoConsent formData.profilePhotoUrl formData.documents.logoFile"
       )
       .lean(),
     loadDirectorySetting(),

@@ -1,3 +1,4 @@
+import { formHashOf } from "@/components/forms/RoleFormModal";
 import React from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, FileText, type LucideIcon } from "lucide-react";
@@ -212,7 +213,7 @@ export function FinalCta({
         {desc && <p className="text-sm sm:text-base text-slate-600 mt-2">{desc}</p>}
         <div className="flex flex-wrap justify-center gap-3 mt-5">
           {primary.to ? (
-            <Link to={primary.to} className={primaryClass}>
+            <Link to={primary.to} hash={formHashOf(primary.to)} className={primaryClass}>
               {primary.label} <ArrowRight className="w-4 h-4" />
             </Link>
           ) : (
@@ -223,6 +224,7 @@ export function FinalCta({
           {secondary && (
             <Link
               to={secondary.to}
+              hash={formHashOf(secondary.to)}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-sm font-semibold transition"
             >
               {secondary.label}

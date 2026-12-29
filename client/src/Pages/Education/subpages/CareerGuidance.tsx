@@ -488,7 +488,7 @@ export default function CareerGuidance() {
         <section className="py-12 bg-white border-b border-slate-200">
           <div className="max-w-4xl mx-auto px-4">
             <div className="grid sm:grid-cols-2 gap-5">
-              <Link to="/donate" search={{ financialType: "Education & Learning", initiative: "Career Guidance & Mentorship (CGM)" }} className="p-6 rounded-2xl bg-white border border-slate-200 hover:border-orange-300 hover:bg-orange-50/20 text-slate-900 text-left shadow-xs hover:shadow-md transition-all flex items-center justify-between group hover:scale-[1.01] active:scale-95">
+              <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "Career Guidance & Mentorship (CGM)" }} className="p-6 rounded-2xl bg-white border border-slate-200 hover:border-orange-300 hover:bg-orange-50/20 text-slate-900 text-left shadow-xs hover:shadow-md transition-all flex items-center justify-between group hover:scale-[1.01] active:scale-95">
                 <div>
                   <div className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider text-brand-orange bg-orange-50 px-2.5 py-0.5 rounded border border-orange-200 mb-2">
                     Direct Sponsorship
@@ -505,7 +505,7 @@ export default function CareerGuidance() {
                 </div>
               </Link>
 
-              <Link to="/mentor" className="p-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-left shadow-md hover:shadow-lg transition-all flex items-center justify-between group hover:scale-[1.01] active:scale-95">
+              <Link to="/mentor" hash="mentor-form" className="p-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-left shadow-md hover:shadow-lg transition-all flex items-center justify-between group hover:scale-[1.01] active:scale-95">
                 <div>
                   <div className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider text-emerald-300 bg-emerald-950/60 px-2.5 py-0.5 rounded border border-emerald-700/50 mb-2">
                     Share Your Expertise

@@ -98,7 +98,7 @@ export async function applicationSummary(req: Request) {
 /** Form answers that have a column of their own, or are files and technical details. */
 const NOT_EXTRA = new Set([
   "position", "qualification", "experience", "currentLocation", "cvFileUrl", "cvFileName", "resume", "photoUrl",
-  "documents", "accountContact", "reviewNotes", "fullName", "name", "email", "phone", "countryCode", "city", "state",
+  "documents", "accountContact", "profilePhotoUrl", "reviewNotes", "fullName", "name", "email", "phone", "countryCode", "city", "state",
   "organization", "organisation", "message", "declaration", "turnstileToken",
 ]);
 const IDENTITY = /^(pan|aadhaar|aadhar)(card|no|number)?$/i;

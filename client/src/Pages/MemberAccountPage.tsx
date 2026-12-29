@@ -28,7 +28,7 @@ export default function MemberAccountPage() {
         <MembershipStatusPortal />
         <p className="text-center text-sm text-slate-500 mt-6">
           Not a member yet?{" "}
-          <a href="/membership" className="font-semibold text-brand-orange hover:underline">
+          <a href="/membership#membership-form" className="font-semibold text-brand-orange hover:underline">
             Become a member
           </a>
         </p>

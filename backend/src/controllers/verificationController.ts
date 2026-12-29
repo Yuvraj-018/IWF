@@ -5,7 +5,7 @@ import { Donation, type IDonation } from "../models/Donation.js";
 import { Member } from "../models/Member.js";
 import { Application } from "../models/Application.js";
 import { REGISTRATION_TITLE } from "../config/registrations.js";
-import { donationVisibility, maskName } from "../services/accountService.js";
+import { donationVisibility, maskName, memberDocumentName, registrationName } from "../services/accountService.js";
 import { escapeRegex, maskPan } from "../utils/escapeRegex.js";
 import { istDay } from "../utils/dateUtils.js";
 
@@ -139,7 +139,7 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
           documentNo: member.memberNo,
           documentType: "membership_certificate",
           title: `Official ${member.category} Membership Certificate`,
-          issuedTo: member.name,
+          issuedTo: memberDocumentName(member),
           issuer: "Islah Welfare Foundation (ISLAH)",
           issueDate: istDay(member.validFrom),
           validTill: member.validTill.toISOString().split("T")[0],
@@ -167,7 +167,7 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
             documentNo: application.applicationId,
             documentType: "registration",
             title,
-            issuedTo: application.organization || application.fullName,
+            issuedTo: registrationName(application),
             issuer: "Islah Welfare Foundation (ISLAH)",
             issueDate: istDay(application.approvedAt || application.updatedAt),
             validTill: null,

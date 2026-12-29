@@ -32,6 +32,7 @@ import {
   signPhoneProof, readDonorSession, signDonorSession } from "../utils/memberSession.js";
 import { invalidateCache } from "../middlewares/cache.js";
 import {
+  accountPhoto,
   accountRecords,
   accountVisibility,
   applicantAccount,
@@ -39,10 +40,13 @@ import {
   findAccount,
   isOrganisationMember,
   maskName,
+  memberDocumentName,
   memberVisibility,
   ownsAccount,
   realEmail,
   realPhone,
+  receiptContactOf,
+  registrationName,
 } from "../services/accountService.js";
 import { confirmContactChange, sendContactChangeOtp } from "./accountContactController.js";
 import { projectMember, maskPhone, maskEmail } from "../utils/piiFilter.js";
@@ -159,6 +163,7 @@ export async function registerMember(req: Request, res: Response): Promise<void>
       consentDisplay: consentDisplay || "public",
       isPublicConsent,
       photoUrl,
+      issued: { name: memberName, photoUrl },
       status: "Active",
       validFrom,
       validTill,
@@ -442,7 +447,7 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
               documentNo: member.memberNo,
               documentType: "membership_certificate",
               title: "Membership card",
-              issuedTo: member.name,
+              issuedTo: memberDocumentName(member),
               issueDate: istDay(member.validFrom),
               validTill: isoDay(member.validTill),
               status: isExpired ? "Expired" : member.status === "Active" ? "Verified" : member.status,
@@ -455,7 +460,7 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
           documentNo: a.applicationId,
           documentType: "registration",
           title: REGISTRATION_TITLE[a.type],
-          issuedTo: a.organization || a.fullName,
+          issuedTo: registrationName(a),
           issueDate: istDay(a.approvedAt || a.updatedAt),
           validTill: null,
           status: "Verified",
@@ -481,6 +486,7 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
         ? {
             name: accountName,
             visibility: accountVisibility(own),
+            photoUrl: accountPhoto(own),
             canRename: !(own.member && isOrganisationMember(own.member)),
             phone: realPhone(own.member?.phone || donor?.phone) || own.donations.concat(own.applications as any[]).map((r) => realPhone(r.phone)).find(Boolean) || "",
             email: realEmail(own.member?.email || donor?.email) || own.donations.concat(own.applications as any[]).map((r) => realEmail(r.email)).find(Boolean) || "",
@@ -511,6 +517,9 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
             pincode: member.pincode || "",
             receiptNo: member.receiptNo,
             certificateNo: member.certificateNo || `CERT-${member.memberNo}`,
+            /** As printed on the current card and fee receipt; a new name or photo appears on the next ones. */
+            cardName: memberDocumentName(member),
+            cardHasPhoto: Boolean(member.issued?.photoUrl),
             /** Latest membership payment, for the fee receipt. */
             receipt: await membershipReceiptFor(member),
             consentDisplay: member.consentDisplay || "public",
@@ -525,8 +534,9 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
           receiptNo: d.receiptNo,
           donationNo: d.donationNo,
           donorType: d.donorType,
-          email: d.email,
-          phone: d.phone,
+          // As printed on the receipt.
+          ...receiptContactOf(d),
+          countryCode: d.countryCode,
           address: d.address,
           city: d.city,
           state: d.state,
@@ -631,7 +641,7 @@ export async function listMembers(req: Request, res: Response): Promise<void> {
         consentDisplay: memberVisibility(m),
         isPublicConsent: memberVisibility(m) !== "private",
         // Staff only, with whether the member has set a password for My Account.
-        ...(isAdmin ? { receiptNo: m.receiptNo, certificateNo: m.certificateNo, hasLoginPassword: Boolean(m.passwordSetAt) } : {}),
+        ...(isAdmin ? { cardName: memberDocumentName(m), receiptNo: m.receiptNo, certificateNo: m.certificateNo, hasLoginPassword: Boolean(m.passwordSetAt) } : {}),
       };
     });
 
@@ -985,6 +995,8 @@ export async function renewMember(req: Request, res: Response): Promise<void> {
       if (contactUpdates.pincode) member.pincode = String(contactUpdates.pincode).trim();
     }
 
+    // New card, certificate and receipt: they carry the member's present name and photo.
+    member.issued = { name: member.name, photoUrl: member.photoUrl };
     await member.save();
 
     invalidateCache("community");

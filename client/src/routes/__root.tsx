@@ -74,7 +74,7 @@ function NotFoundComponent() {
               Go to Homepage
             </Link>
             <Link
-              to="/donate"
+              to="/donate" hash="donation-form"
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-semibold text-sm transition-all active:scale-95"
             >
               Donate

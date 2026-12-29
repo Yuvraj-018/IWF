@@ -248,7 +248,7 @@ export default function EducationLandingPage() {
               <span>Explore Programmes</span>
               <ArrowRight className="w-4 h-4" />
             </a>
-            <Link to="/donate" search={{ financialType: "Education & Learning", initiative: "Education & Learning Programs" }} className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl transition-all hover:scale-[1.02] active:scale-95 text-xs sm:text-sm uppercase tracking-wider cursor-pointer backdrop-blur-xs">
+            <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "Education & Learning Programs" }} className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl transition-all hover:scale-[1.02] active:scale-95 text-xs sm:text-sm uppercase tracking-wider cursor-pointer backdrop-blur-xs">
               <Heart className="w-4 h-4 text-brand-orange" />
               <span>Support a Learner</span>
             </Link>
@@ -579,12 +579,12 @@ export default function EducationLandingPage() {
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <Link to="/donate" search={{ financialType: "Education & Learning", initiative: "Education & Learning Programs" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-brand-orange/90 text-white font-semibold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 hover:scale-[1.02] active:scale-95 cursor-pointer">
+              <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "Education & Learning Programs" }} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-brand-orange/90 text-white font-semibold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 hover:scale-[1.02] active:scale-95 cursor-pointer">
                 <Heart className="w-4 h-4 fill-white text-white" />
                 <span>Support Education</span>
               </Link>
 
-              <Link to="/partner" className="inline-flex items-center gap-2 border border-white/30 hover:bg-white/10 text-white font-semibold text-xs sm:text-sm px-6 py-3 rounded-xl transition-all duration-200 hover:scale-[1.02] active:scale-95 cursor-pointer">
+              <Link to="/partner" hash="partner-form" className="inline-flex items-center gap-2 border border-white/30 hover:bg-white/10 text-white font-semibold text-xs sm:text-sm px-6 py-3 rounded-xl transition-all duration-200 hover:scale-[1.02] active:scale-95 cursor-pointer">
                 <Users className="w-4 h-4" />
                 <span>Partner With Us</span>
               </Link>

@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { HandHeart, HeartHandshake, KeyRound, Loader2, RefreshCw, Save, Users, GraduationCap, Building2 } from "lucide-react";
 import { INDIAN_STATES } from "@/content/locations";
+import { ROLE_FORM_LINKS } from "@/components/forms/RoleFormModal";
+import { IssuedDocumentsNote, ProfilePhoto } from "./ProfilePhoto";
 import { OtpVerifier, PhoneInput } from "@/components/forms/formFields";
 import { EMAIL_RE, isValidPhone } from "@/components/forms/formRules";
 import {
@@ -26,12 +28,12 @@ const input =
 
 export function MemberQuickActions({ onRenew, renewalOpen }: { onRenew: () => void; renewalOpen: boolean }) {
   const actions = [
-    { to: "/donate", label: "Donate", icon: HandHeart },
-    { to: "/volunteer", label: "Volunteer", icon: Users },
-    { to: "/mentor", label: "Become a mentor", icon: GraduationCap },
-    { to: "/sponsor", label: "Sponsor a programme", icon: HeartHandshake },
-    { to: "/partner", label: "Partner with us", icon: Building2 },
-  ] as const;
+    { to: "/donate", hash: "donation-form", label: "Donate", icon: HandHeart },
+    { ...ROLE_FORM_LINKS.volunteer, label: "Volunteer", icon: Users },
+    { ...ROLE_FORM_LINKS.mentor, label: "Become a mentor", icon: GraduationCap },
+    { ...ROLE_FORM_LINKS.sponsor, label: "Sponsor a programme", icon: HeartHandshake },
+    { ...ROLE_FORM_LINKS.partner, label: "Partner with us", icon: Building2 },
+  ];
   return (
     <div className="flex flex-wrap gap-2">
       <button
@@ -41,12 +43,13 @@ export function MemberQuickActions({ onRenew, renewalOpen }: { onRenew: () => vo
           renewalOpen ? "bg-brand-orange text-white hover:bg-orange-600" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
         }`}
       >
-        <RefreshCw className="w-3.5 h-3.5" /> {renewalOpen ? "Renew membership" : "Membership & renewal"}
+        <RefreshCw className="w-3.5 h-3.5" /> Renew membership
       </button>
-      {actions.map(({ to, label, icon: Icon }) => (
+      {actions.map(({ to, hash, label, icon: Icon }) => (
         <Link
           key={to}
           to={to as any}
+          hash={hash}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
         >
           <Icon className="w-3.5 h-3.5 text-brand-orange" /> {label}
@@ -100,13 +103,14 @@ export function AccountIdentityCard({ account, onUpdated }: { account: PersonAcc
 
   return (
     <div className="rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
-      <h4 className="text-sm font-bold text-[#071527]">Name and visibility</h4>
+      <h4 className="text-sm font-bold text-[#071527]">Photo, name and visibility</h4>
+      <ProfilePhoto name={account.name} photoUrl={account.photoUrl} onUpdated={onUpdated} />
       <label className="block">
         <span className="text-xs font-semibold text-slate-600">Name</span>
         <input className={input} value={name} maxLength={60} disabled={!account.canRename} onChange={(e) => setName(e.target.value)} />
         <span className="block mt-1 text-xs text-slate-500">
           {account.canRename
-            ? "Used on your membership and all your donations. Tax receipts keep the name on your PAN."
+            ? "Used for your account and for new receipts, cards and certificates. Tax receipts carry the name on your PAN."
             : "To change the organisation's name, please contact the office."}
         </span>
       </label>
@@ -337,6 +341,8 @@ export function MemberAccountTab({
   );
 
   return (
+    <div className="space-y-5">
+    <IssuedDocumentsNote />
     <div className="grid lg:grid-cols-2 gap-5 items-start">
       {identity && <AccountIdentityCard account={identity} onUpdated={onUpdated} />}
       <div className="rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-3">
@@ -455,6 +461,7 @@ export function MemberAccountTab({
         </div>
       </div>
     </div>
+    </div>
   );
 }
 
@@ -490,7 +497,7 @@ export function MemberInvolvementTab({
       <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-3">
         <p className="text-sm text-slate-600">You have not applied to volunteer, mentor, sponsor or partner yet.</p>
         <div className="flex flex-wrap justify-center gap-2">
-          <Link to="/volunteer" className="px-3.5 py-2 rounded-xl bg-[#071527] text-white text-xs font-bold">
+          <Link to="/volunteer" hash="volunteer-form" className="px-3.5 py-2 rounded-xl bg-[#071527] text-white text-xs font-bold">
             Volunteer
           </Link>
           <Link to="/get-involved" className="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">

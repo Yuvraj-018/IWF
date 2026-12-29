@@ -481,7 +481,7 @@ export default function PatientProfilePage() {
                   {/* Action CTAs */}
                   <div className="pt-2 space-y-2.5">
                     <Link
-                      to="/donate"
+                      to="/donate" hash="donation-form"
                       search={{
                         patientId: patient.slug,
                         amount: String(remaining),

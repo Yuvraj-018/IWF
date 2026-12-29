@@ -257,7 +257,7 @@ export default function SkillsLanding() {
               <span>Explore Initiatives</span>
               <ArrowRight className="w-4 h-4" />
             </a>
-            <Link to="/partner" className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl transition-all hover:scale-[1.02] active:scale-95 text-xs sm:text-sm uppercase tracking-wider cursor-pointer backdrop-blur-xs">
+            <Link to="/partner" hash="partner-form" className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl transition-all hover:scale-[1.02] active:scale-95 text-xs sm:text-sm uppercase tracking-wider cursor-pointer backdrop-blur-xs">
               <Heart className="w-4 h-4 text-brand-orange" />
               <span>Partner With Us</span>
             </Link>
@@ -708,15 +708,15 @@ export default function SkillsLanding() {
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <Link
-                  to="/donate"
+                  to="/donate" hash="donation-form"
                   className="inline-flex items-center gap-2 text-sm font-semibold text-white bg-brand-orange hover:bg-orange-600 px-6 py-2.5 rounded-full transition-all duration-200 shadow-md hover:scale-[1.02] active:scale-95"
                 >
                   <TrendingUp className="w-4 h-4" /> Sponsor a Toolkit
                 </Link>
-                <Link to="/partner" className="inline-flex items-center gap-2 text-sm font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/20 px-6 py-2.5 rounded-full transition-all duration-200 hover:scale-[1.02] active:scale-95">
+                <Link to="/partner" hash="partner-form" className="inline-flex items-center gap-2 text-sm font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/20 px-6 py-2.5 rounded-full transition-all duration-200 hover:scale-[1.02] active:scale-95">
                   CSR &amp; Skills Partnership <ArrowUpRight className="w-4 h-4" />
                 </Link>
-                <Link to="/volunteer" className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white px-5 py-2.5 rounded-full transition-all duration-200 hover:scale-[1.02] active:scale-95">
+                <Link to="/volunteer" hash="volunteer-form" className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white px-5 py-2.5 rounded-full transition-all duration-200 hover:scale-[1.02] active:scale-95">
                   Volunteer as a Trainer
                 </Link>
               </div>

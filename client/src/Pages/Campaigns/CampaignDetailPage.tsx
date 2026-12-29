@@ -359,7 +359,7 @@ export default function CampaignDetailPage({
                 </div>
 
                 <a
-                  href={`/donate?amount=${tier.amount}&campaign=${campaign.slug}`}
+                  href={`/donate?amount=${tier.amount}&campaign=${campaign.slug}#donation-form`}
                   className="w-full text-center bg-[#15803d] hover:bg-[#166534] text-white font-bold text-xs py-2.5 rounded-xl shadow-xs transition-all hover:scale-[1.02] active:scale-95 uppercase tracking-wider block"
                 >
                   Contribute ₹{tier.amount.toLocaleString("en-IN")}
@@ -376,7 +376,7 @@ export default function CampaignDetailPage({
               </span>
             </div>
             <a
-              href="/donate"
+              href="/donate#donation-form"
               className="font-bold text-slate-900 hover:underline shrink-0"
             >
               Custom Amount →
