@@ -118,7 +118,7 @@ export default function LoginPage() {
           <>
           <div>
             <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
-              Admin Email
+              Login ID (your email)
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -180,7 +180,11 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-[#16365f]/80 text-center">
+        <p className="mt-5 text-center text-[11px] text-slate-300">
+          Forgot your password? Ask a Super Admin to make a new one for you in Staff &amp; Governance &rarr; User Accounts.
+        </p>
+
+        <div className="mt-6 pt-6 border-t border-[#16365f]/80 text-center">
           <p className="text-[11px] text-slate-400">
             ISLAH Welfare Foundation Control Center &bull; v2.0
           </p>

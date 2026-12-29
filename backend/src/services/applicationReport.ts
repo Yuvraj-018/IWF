@@ -1,6 +1,7 @@
 import type { Request } from "express";
 import { Application } from "../models/Application.js";
-import { holds, type RbacRequest } from "../middlewares/rbac.js";
+import type { RbacRequest } from "../middlewares/rbac.js";
+import { ALL_TYPES, applicationTypes } from "./applicationAccess.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { istDay, istDayRange } from "../utils/dateUtils.js";
 import { csvFile } from "../utils/csv.js";
@@ -10,8 +11,11 @@ export const EXPORT_LIMIT = 5000;
 
 const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
-/** HR staff work with job applications only. Everyone else who may see applications sees every type. */
-export const careersOnly = (req: Request): boolean => !holds((req as RbacRequest).adminUser, "membership.application:view");
+/** The only type this person may see (HR: job applications), or the type asked for. Empty means several. */
+export function shownType(req: Request): string {
+  const types = applicationTypes((req as RbacRequest).adminUser, "view");
+  return types.length === 1 ? types[0] : text(req.query.type);
+}
 
 /**
  * The database filter for ?type, status ("Pending,Under Review"), archived, search, position, qualification,
@@ -21,7 +25,8 @@ export function applicationFilter(req: Request, leaveOut: Array<"status"> = []):
   const q = req.query;
   const and: Record<string, any>[] = [];
 
-  if (careersOnly(req)) and.push({ type: "career" });
+  const types = applicationTypes((req as RbacRequest).adminUser, "view");
+  if (types.length < ALL_TYPES) and.push({ type: { $in: types } });
   if (text(q.type)) and.push({ type: text(q.type) });
 
   if (!leaveOut.includes("status")) {
@@ -56,8 +61,9 @@ export function applicationFilter(req: Request, leaveOut: Array<"status"> = []):
 
 /** Figures for the chosen filters (whatever the status), and the values each filter list can offer. */
 export async function applicationSummary(req: Request) {
-  const type = careersOnly(req) ? "career" : text(req.query.type);
-  const ofType: Record<string, any> = type ? { type } : {};
+  const type = shownType(req);
+  // The filter lists offer only values from the applications this person may see.
+  const ofType: Record<string, any> = { type: { $in: applicationTypes((req as RbacRequest).adminUser, "view").filter((t) => !type || t === type) } };
   const [groups, positions, messages, qualifications, experiences, states, languages] = await Promise.all([
     Application.aggregate<{ _id: { position: string | null; status: string }; count: number }>([
       { $match: applicationFilter(req, ["status"]) },

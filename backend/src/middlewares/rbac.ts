@@ -62,6 +62,10 @@ async function loadRolePermissions(): Promise<Map<string, string[]>> {
   return byKey;
 }
 
+/** Accounts from before roles existed only have "role". */
+const roleKeysOf = (admin: IAdmin): string[] =>
+  admin.roles?.length ? admin.roles : admin.role ? [admin.role === "superadmin" ? "super_admin" : admin.role] : [];
+
 /**
  * Resolves live effective permissions for an Admin:
  * effective = union(role.permissions) + directPermissions.grant - directPermissions.deny (deny wins)
@@ -70,7 +74,7 @@ export async function resolveAdminPermissions(admin: IAdmin): Promise<{
   permissions: string[];
   permissionsSet: Set<string>;
 }> {
-  const roleKeys = admin.roles || (admin.role ? [admin.role === "superadmin" ? "super_admin" : admin.role] : []);
+  const roleKeys = roleKeysOf(admin);
   const isSuperAdmin = roleKeys.includes("super_admin");
 
   if (isSuperAdmin) {
@@ -197,7 +201,7 @@ export async function authenticate(req: RbacRequest, res: Response, next: NextFu
       email: admin.email,
       name: admin.name,
       role: admin.role,
-      roles: admin.roles?.length ? admin.roles : [admin.role || "super_admin"],
+      roles: roleKeysOf(admin),
       permissions,
       permissionsSet,
       scope: admin.scope || { workAreas: [], offices: [] },
@@ -236,7 +240,7 @@ export async function optionalAuthenticate(req: RbacRequest, _res: Response, nex
           email: admin.email,
           name: admin.name,
           role: admin.role,
-          roles: admin.roles?.length ? admin.roles : [admin.role || "super_admin"],
+          roles: roleKeysOf(admin),
           permissions,
           permissionsSet,
           scope: admin.scope || { workAreas: [], offices: [] },

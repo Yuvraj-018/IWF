@@ -2,6 +2,7 @@ import ReorderButtons, { moveItem } from "../components/common/ReorderButtons";
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { api, fetchAllPages } from "../services/api";
+import { useAuth } from "../context/AuthContext";
 import Pagination from "../components/common/Pagination";
 import { usePagedList } from "../hooks/usePagedList";
 import { formatKolkataTime } from "../services/httpClient";
@@ -65,6 +66,7 @@ const EMPTY_LEADERSHIP: LeadershipData = {
 };
 
 export default function LeadershipManager() {
+  const { can } = useAuth();
   const location = useLocation();
   const [viewMode, setViewMode] = useState<"directory" | "accounts">("directory");
   const [data, setData] = useState<LeadershipData>(EMPTY_LEADERSHIP);
@@ -94,14 +96,14 @@ export default function LeadershipManager() {
         setAdminUser(res.data);
       }
     });
-    api.listAuditLogs({ limit: 3 }).then((res) => {
+    if (can("governance.audit_log:view")) api.listAuditLogs({ limit: 3 }).then((res) => {
       if (res?.success && Array.isArray(res.data)) {
         setRecentAuditLogs(res.data);
       }
     }).catch((error) => {
       console.error("Could not fetch recent audit logs:", error);
     });
-    fetchAllPages((page, limit) => api.listStaff({ page, limit })).then((res) => {
+    if (can("system.staff:view")) fetchAllPages((page, limit) => api.listStaff({ page, limit })).then((res) => {
       if (res?.success && Array.isArray(res.data)) {
         setStaffAccounts(res.data);
       }

@@ -52,7 +52,7 @@ export default function UserAccountsManager() {
   // Invite form state
   const [inviteName, setInviteName] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRoles, setInviteRoles] = useState<string[]>(["content_editor"]);
+  const [inviteRoles, setInviteRoles] = useState<string[]>([]);
   const [inviteAreas, setInviteAreas] = useState<string[]>([]);
   const [inviting, setInviting] = useState(false);
   const [inviteWarning, setInviteWarning] = useState<string[]>([]);
@@ -65,6 +65,8 @@ export default function UserAccountsManager() {
 
   const canEditStaff = can("system.staff:edit");
   const canCreateStaff = can("system.staff:create");
+  const canDeactivateStaff = can("system.staff:delete");
+  const loginPage = `${window.location.origin}/login`;
 
   const WORK_AREAS = [
     { code: "EDU", name: "Education & Learning" },
@@ -122,6 +124,10 @@ export default function UserAccountsManager() {
       toast.error("Please fill in staff name and email.");
       return;
     }
+    if (!inviteRoles.length) {
+      toast.error("Choose at least one role: it decides what this person can open.");
+      return;
+    }
 
     setInviting(true);
     try {
@@ -133,11 +139,12 @@ export default function UserAccountsManager() {
       });
 
       if (res.success) {
-        toast.success(`Invitation generated for ${inviteName}`);
+        toast.success(`Account created for ${inviteName}`);
+        for (const w of res.warnings || []) toast.warning(w);
         setShowInviteModal(false);
         setInviteName("");
         setInviteEmail("");
-        setInviteRoles(["content_editor"]);
+        setInviteRoles([]);
         setInviteAreas([]);
 
         if (res.data?.temporaryPassword) {
@@ -197,7 +204,7 @@ export default function UserAccountsManager() {
 
   // Reset Credentials
   const handleResetPassword = async (staff: any) => {
-    if (!confirm(`Reset credentials for ${staff.name}? This will generate a temporary one-time password.`)) {
+    if (!confirm(`Make a new password for ${staff.name}? The old one stops working at once.`)) {
       return;
     }
 
@@ -266,7 +273,7 @@ export default function UserAccountsManager() {
             <span className="w-2 h-2 rounded-full bg-orange-500" />
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Manage administrative staff, credentials, and role allocations across the foundation.
+            Login ID is the staff member&apos;s email. Passwords are never shown again: press &ldquo;New password&rdquo; to give someone a fresh one.
           </p>
         </div>
 
@@ -285,7 +292,7 @@ export default function UserAccountsManager() {
               className="px-4 py-2.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-bold text-xs rounded-xl shadow-md shadow-orange-500/20 transition flex items-center gap-2 cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
-              <span>Invite New Staff Member</span>
+              <span>Create Staff Account</span>
             </button>
           )}
         </div>
@@ -467,10 +474,11 @@ export default function UserAccountsManager() {
                           <button
                             onClick={() => handleResetPassword(staff)}
                             disabled={!canEditStaff}
-                            className="p-1.5 text-slate-600 hover:text-orange-600 hover:bg-orange-50 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed"
-                            title="Generate One-Time Password"
+                            className="px-2 py-1.5 inline-flex items-center gap-1 whitespace-nowrap font-bold text-[11px] text-orange-700 bg-orange-50 hover:bg-orange-100 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed"
+                            title="Make a new one-time password for this person"
                           >
                             <KeyRound className="w-3.5 h-3.5" />
+                            <span>New password</span>
                           </button>
 
                           {/* Force Signout */}
@@ -487,7 +495,7 @@ export default function UserAccountsManager() {
                           {!isSelf && (
                             <button
                               onClick={() => handleToggleActive(staff)}
-                              disabled={!canEditStaff}
+                              disabled={staff.isActive ? !canDeactivateStaff : !canEditStaff}
                               className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
                                 staff.isActive
                                   ? "text-slate-600 hover:text-rose-600 hover:bg-rose-50"
@@ -514,7 +522,7 @@ export default function UserAccountsManager() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
           <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 text-slate-800 relative max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-bold text-slate-900">Invite New Staff Member</h3>
+              <h3 className="text-base font-bold text-slate-900">Create Staff Account</h3>
               <button onClick={() => setShowInviteModal(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-5 h-5" />
               </button>
@@ -537,7 +545,7 @@ export default function UserAccountsManager() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Email Address
+                  Email Address (this will be the login ID)
                 </label>
                 <input
                   type="email"
@@ -622,7 +630,7 @@ export default function UserAccountsManager() {
                   className="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold rounded-xl shadow-md transition flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {inviting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Generate Invitation</span>
+                  <span>Create account and show password</span>
                 </button>
               </div>
             </form>
@@ -741,14 +749,18 @@ export default function UserAccountsManager() {
               <KeyRound className="w-6 h-6" />
             </div>
 
-            <h3 className="text-base font-bold text-slate-900">Temporary Account Credentials</h3>
+            <h3 className="text-base font-bold text-slate-900">Login details</h3>
             <p className="text-xs text-slate-500 mt-1 mb-4">
-              Copy and provide these temporary credentials securely to the staff member. They will be forced to configure a new password upon first sign-in.
+              Give these to the staff member. At the first login they choose their own password; later they can change it from their name at the top right &rarr; Change Password.
             </p>
 
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 font-mono text-xs space-y-2 mb-4">
               <div>
-                <span className="text-slate-400 block text-[10px] uppercase font-sans">Email</span>
+                <span className="text-slate-400 block text-[10px] uppercase font-sans">Login page</span>
+                <span className="font-bold text-slate-900 break-all">{loginPage}</span>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[10px] uppercase font-sans">Login ID</span>
                 <span className="font-bold text-slate-900">{oneTimeCreds.email}</span>
               </div>
               <div>
@@ -758,14 +770,14 @@ export default function UserAccountsManager() {
             </div>
 
             <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-800 mb-5">
-              Warning: This temporary password will <strong>never be shown again</strong>.
+              This password is shown <strong>only now</strong>. If it is lost, press &ldquo;New password&rdquo; in the list to make another.
             </div>
 
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText(`Email: ${oneTimeCreds.email}\nPassword: ${oneTimeCreds.tempPass}`);
+                  navigator.clipboard.writeText(`Login page: ${loginPage}\nLogin ID: ${oneTimeCreds.email}\nPassword: ${oneTimeCreds.tempPass}`);
                   setCopiedCreds(true);
                   toast.success("Credentials copied to clipboard.");
                   setTimeout(() => setCopiedCreds(false), 2000);

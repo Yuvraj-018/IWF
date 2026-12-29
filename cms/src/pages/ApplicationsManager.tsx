@@ -1,6 +1,7 @@
 import { useState, useEffect, type ReactNode } from "react";
 import { api } from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import { ANY_APPLICATION, APPLICATION_ACCESS, TAX_80G, reviewAccess } from "../config/access";
 import {
   Download,
   Loader2,
@@ -64,14 +65,24 @@ function applicationRows(item: any): Array<[string, ReactNode]> {
  */
 export default function ApplicationsManager({ initialTab, careersOnly }: { initialTab?: string; careersOnly?: boolean } = {}) {
   const { can, hasAny } = useAuth();
-  const canReview = (type: string) =>
-    can("membership.application:review") || (type === "career" && can("cms.career_application:review"));
+  const canReview = (type: string) => hasAny(reviewAccess(type));
+  const seesContacts = can("cms.contact:view");
+  const seesApplications = hasAny(ANY_APPLICATION);
+  const canEditContacts = can("cms.contact:edit");
+  const mayOpenTab = (tab: string) =>
+    tab === "all" ? seesApplications
+    : tab === "contact_inquiries" ? seesContacts
+    : tab === "tax_exemption" ? hasAny(TAX_80G)
+    : tab === "archived" ? seesApplications || seesContacts
+    : hasAny(APPLICATION_ACCESS[tab] || ["membership.application:view"]);
   const [filters, setFilters] = useState<ApplicationFilters>({});
   const [summary, setSummary] = useState<ApplicationSummary | null>(null);
   const [apps, setApps] = useState<any[]>([]);
   const [contacts, setContacts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTabState] = useState(careersOnly ? "career" : initialTab || "all");
+  const [activeTab, setActiveTabState] = useState(
+    careersOnly ? "career" : initialTab || ["all", "contact_inquiries", "tax_exemption"].find(mayOpenTab) || "all"
+  );
 
   useEffect(() => {
     if (initialTab) {
@@ -111,8 +122,8 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
     if (careersOnly) return;
     try {
       const [a, c] = await Promise.all([
-        api.listApplications({ archived: true, limit: 1 }, { force }),
-        api.listContacts({ archived: true, limit: 1 }, { force }),
+        seesApplications ? api.listApplications({ archived: true, limit: 1 }, { force }) : null,
+        seesContacts ? api.listContacts({ archived: true, limit: 1 }, { force }) : null,
       ]);
       setArchivedAppsTotal(a?.pagination?.total ?? 0);
       setArchivedContactsTotal(c?.pagination?.total ?? 0);
@@ -135,14 +146,14 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
         }
       } else if (activeTab === "archived") {
         const [appsRes, contactsRes] = await Promise.all([
-          api.listApplications({ archived: true, page, limit: PAGE_SIZE }, { force }),
-          api.listContacts({ archived: true, page: page2, limit: PAGE_SIZE }, { force }),
+          seesApplications ? api.listApplications({ archived: true, page, limit: PAGE_SIZE }, { force }) : null,
+          seesContacts ? api.listContacts({ archived: true, page: page2, limit: PAGE_SIZE }, { force }) : null,
         ]);
-        if (appsRes.success && appsRes.data) {
+        if (appsRes?.success && appsRes.data) {
           setApps(appsRes.data);
           setMeta(appsRes.pagination || null);
         }
-        if (contactsRes.success && contactsRes.data) {
+        if (contactsRes?.success && contactsRes.data) {
           setContacts(contactsRes.data);
           setMeta2(contactsRes.pagination || null);
         }
@@ -295,7 +306,7 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
           { id: "tax_exemption", label: "Tax Exemption (80G)", icon: Receipt, badgeColor: "text-amber-500" },
           { id: "contact_inquiries", label: "Contact Inquiries", icon: MessageSquare, badgeColor: "text-blue-500" },
           { id: "archived", label: "Archived", icon: Archive, badgeColor: "text-amber-600", count: totalArchivedCount },
-        ].filter((t) => t.id !== "tax_exemption" || hasAny(["finance.report:view", "finance.donation:view"])).map((t) => {
+        ].filter((t) => mayOpenTab(t.id)).map((t) => {
           const Icon = (t as any).icon;
           const isActive = activeTab === t.id;
           return (
@@ -401,6 +412,7 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
                   <select
                     value={c.status || "Unread"}
                     onChange={(e) => handleContactStatus(c._id, e.target.value)}
+                    disabled={!canEditContacts}
                     className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs text-orange-600 font-bold outline-none cursor-pointer hover:border-orange-500 shadow-sm transition"
                   >
                     <option value="Unread">New</option>
@@ -579,6 +591,7 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
                 <div className="flex md:flex-col items-center md:items-end justify-between gap-2 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-slate-200">
                   <button
                     onClick={() => handleContactStatus(c._id, "Unread")}
+                    disabled={!canEditContacts}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-[#f97316] hover:text-white text-[#ea580c] text-xs font-bold border border-orange-200 transition cursor-pointer shadow-xs"
                   >
                     <ArchiveRestore className="w-3.5 h-3.5" />
@@ -587,6 +600,7 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
                   <select
                     value={c.status || "Archived"}
                     onChange={(e) => handleContactStatus(c._id, e.target.value)}
+                    disabled={!canEditContacts}
                     className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 font-bold outline-none cursor-pointer hover:border-orange-500 shadow-sm transition"
                   >
                     <option value="Archived">Status: Archived</option>

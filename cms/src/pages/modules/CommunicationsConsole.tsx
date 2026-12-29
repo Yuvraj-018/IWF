@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { api } from "../../services/api";
 import Pagination from "../../components/common/Pagination";
 import { usePagedList } from "../../hooks/usePagedList";
+import { Can } from "../../components/common/Allowed";
 
 export interface CampaignBroadcast {
   id: string;
@@ -141,13 +142,15 @@ export default function CommunicationsConsole() {
           </div>
         </div>
 
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold transition shadow-xs cursor-pointer"
-        >
-          <Send className="w-4 h-4" />
-          <span>Record New Broadcast</span>
-        </button>
+        <Can do="comms.broadcast:create">
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold transition shadow-xs cursor-pointer"
+          >
+            <Send className="w-4 h-4" />
+            <span>Record New Broadcast</span>
+          </button>
+        </Can>
       </div>
 
       {/* ── METRIC CARDS ── */}

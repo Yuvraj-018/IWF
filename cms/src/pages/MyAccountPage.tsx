@@ -61,12 +61,12 @@ export default function MyAccountPage() {
     <div className="space-y-6 pb-12 font-sans text-slate-200">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2">
-          <span>Security &amp; Account Settings</span>
+        <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+          <span>Change Password &amp; Account</span>
           <span className="w-2 h-2 rounded-full bg-orange-500" />
         </h1>
-        <p className="text-xs text-slate-400 mt-1">
-          Manage your credentials, two-factor authentication, and review organizational permissions.
+        <p className="text-xs text-slate-500 mt-1">
+          Your login ID is your email. Change your password here at any time.
         </p>
       </div>
 

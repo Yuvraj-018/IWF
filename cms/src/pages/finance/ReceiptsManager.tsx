@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { financeApi, ReceiptItem } from "../../services/financeApi";
+import { Can } from "../../components/common/Allowed";
 
 function formatINR(val: number): string {
   if (isNaN(val) || val === 0) return "₹ 0";
@@ -290,18 +291,20 @@ export default function ReceiptsManager() {
                           <span className="hidden sm:inline">PDF</span>
                         </button>
 
-                        <button
-                          onClick={() => handleResend(rcpt.receiptNo)}
-                          disabled={resendingNo === rcpt.receiptNo}
-                          title="Re-send Email to Donor"
-                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] transition cursor-pointer"
-                        >
-                          {resendingNo === rcpt.receiptNo ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Mail className="w-3.5 h-3.5" />
-                          )}
-                        </button>
+                        <Can do="finance.receipt:edit">
+                          <button
+                            onClick={() => handleResend(rcpt.receiptNo)}
+                            disabled={resendingNo === rcpt.receiptNo}
+                            title="Re-send Email to Donor"
+                            className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] transition cursor-pointer"
+                          >
+                            {resendingNo === rcpt.receiptNo ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Mail className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </Can>
                       </div>
                     </td>
                   </tr>

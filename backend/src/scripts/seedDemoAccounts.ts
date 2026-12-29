@@ -39,7 +39,7 @@ export async function seedDemoAccounts() {
   for (const role of systemRoles) {
     const email = `demo_${role.key}@iwfindia.org`;
     const name = `Demo ${role.name}`;
-    const rawPassword = process.env.DEMO_ACCOUNT_PASSWORD || "DemoAccount@2026!";
+    const rawPassword = process.env.DEMO_ACCOUNT_PASSWORD || crypto.randomBytes(9).toString("base64url");
     const passwordHash = hashPassword(rawPassword);
 
     const scope =

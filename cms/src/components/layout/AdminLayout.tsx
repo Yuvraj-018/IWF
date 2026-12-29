@@ -3,6 +3,8 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { getClientUrl } from "../../services/config";
 import { api } from "../../services/api";
+import { AllowedLink } from "../common/Allowed";
+import { ANY_APPLICATION, CAREER_APPLICATIONS, COMMUNITY_OVERVIEW, DONOR_LIST, FORMS_HUB, MEMBER_LIST, PARTNERS, VOLUNTEERS } from "../../config/access";
 import { ReauthModal } from "../common/ReauthModal";
 import {
   LayoutDashboard,
@@ -56,7 +58,7 @@ const APPLICATION_PAGES: Record<string, string> = {
 };
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
-  const { user, logout, can } = useAuth();
+  const { user, logout, can, hasAny } = useAuth();
   const location = useLocation();
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -112,7 +114,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       try {
         const [appsRes, contactsRes, accessRes] = await Promise.all([
           // Only what this person may see: a refused request is written to the activity log each time.
-          can("membership.application:view") || can("cms.career_application:view")
+          hasAny(ANY_APPLICATION)
             ? api.listApplications({ status: "Pending,Under Review", page: 1, limit: 40 }, { force: true })
             : null,
           can("cms.contact:view") ? api.listContacts({ page: 1, limit: 10, archived: false }, { force: true }) : null,
@@ -322,9 +324,9 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         { group: "Content Libraries", label: "Patient Appeals", path: "/patients", permission: "cms.patient:view" },
         { group: "Content Libraries", label: "Leadership Profiles", path: "/leadership", permission: "cms.settings:view" },
         { group: "Content Libraries", label: "Careers", path: "/careers", permission: "cms.career:view" },
-        { group: "Content Libraries", label: "Job Applications", path: "/careers/applications", permission: "cms.career_application:view", orPermission: "membership.application:view" },
-        { group: "Content Libraries", label: "ISLAH Community Display", path: "/members", permission: "community.directory:view" },
-        { group: "Content Libraries", label: "Website Enquiries", path: "/applications", permission: "cms.contact:view" },
+        { group: "Content Libraries", label: "Job Applications", path: "/careers/applications", anyOf: CAREER_APPLICATIONS },
+        { group: "Content Libraries", label: "ISLAH Community Display", path: "/members", anyOf: MEMBER_LIST },
+        { group: "Content Libraries", label: "Website Enquiries", path: "/applications", anyOf: FORMS_HUB },
         // Shown on every page.
         { group: "Site-wide", label: "Impact Figures", path: "/cms/impact-figures", permission: "cms.settings:view" },
         { group: "Site-wide", label: "Policies", path: "/cms/policies", permission: "cms.settings:view" },
@@ -369,9 +371,9 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       icon: HeartHandshake,
       prefix: "/volunteers",
       subItems: [
-        { label: "Volunteer Applications", path: "/volunteers/applications", permission: "membership.application:view" },
-        { label: "Mentor Applications", path: "/volunteers/mentor-applications", permission: "membership.application:view" },
-        { label: "Volunteer Activities", path: "/volunteers/activities", permission: "membership.application:view" },
+        { label: "Volunteer Applications", path: "/volunteers/applications", anyOf: VOLUNTEERS },
+        { label: "Mentor Applications", path: "/volunteers/mentor-applications", anyOf: VOLUNTEERS },
+        { label: "Volunteer Activities", path: "/volunteers/activities", anyOf: VOLUNTEERS },
       ],
     },
     {
@@ -380,9 +382,9 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       icon: Briefcase,
       prefix: "/partners",
       subItems: [
-        { label: "Partner Enquiries", path: "/partners/enquiries", permission: "membership.application:view" },
-        { label: "Sponsor Enquiries", path: "/partners/sponsors-enquiries", permission: "membership.application:view" },
-        { label: "Agreements & Collaborations", path: "/partners/agreements", permission: "membership.application:view" },
+        { label: "Partner Enquiries", path: "/partners/enquiries", anyOf: PARTNERS },
+        { label: "Sponsor Enquiries", path: "/partners/sponsors-enquiries", anyOf: PARTNERS },
+        { label: "Agreements & Collaborations", path: "/partners/agreements", anyOf: PARTNERS },
       ],
     },
     {
@@ -391,11 +393,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       icon: Globe,
       prefix: "/community",
       subItems: [
-        { label: "Community Overview", path: "/community", permission: "community.directory:view" },
-        { label: "Member Directory", path: "/community/members", permission: "community.directory:view" },
-        { label: "Donor Directory", path: "/community/donors", permission: "community.directory:view" },
-        { label: "Partner & Sponsor Directory", path: "/community/partners", permission: "community.directory:view" },
-        { label: "Volunteer & Mentor Directory", path: "/community/volunteers", permission: "community.directory:view" },
+        { label: "Community Overview", path: "/community", anyOf: COMMUNITY_OVERVIEW },
+        { label: "Member Directory", path: "/community/members", anyOf: MEMBER_LIST },
+        { label: "Donor Directory", path: "/community/donors", anyOf: DONOR_LIST },
+        { label: "Partner & Sponsor Directory", path: "/community/partners", anyOf: PARTNERS },
+        { label: "Volunteer & Mentor Directory", path: "/community/volunteers", anyOf: VOLUNTEERS },
       ],
     },
     {
@@ -406,7 +408,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       subItems: [
         { label: "Programmes Overview", path: "/programmes", permission: "programme.overview:view" },
         { label: "Initiatives & Activities", path: "/programmes/initiatives", permission: "programme.initiative:view" },
-        { label: "Impact Reports", path: "/programmes/reports", permission: "programme.impact:view" },
+        { label: "Impact Reports", path: "/programmes/reports", permission: "finance.report:view" },
       ],
     },
     {
@@ -439,7 +441,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         { label: "Roles & Permissions", path: "/staff/roles", permission: "system.role:view" },
         { label: "Staff Directory", path: "/staff/directory", permission: "system.staff:view" },
         { label: "Activity Logs", path: "/staff/logs", permission: "governance.audit_log:view" },
-        { label: "Access Requests", path: "/staff/access-requests", permission: "system.staff:view" },
+        { label: "Access Requests", path: "/staff/access-requests", everyone: true },
       ],
     },
   ];
@@ -449,7 +451,8 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     .map((sec) => ({
       ...sec,
       subItems: sec.subItems.filter(
-        (sub: { permission: string; orPermission?: string }) => can(sub.permission) || (sub.orPermission ? can(sub.orPermission) : false)
+        (sub: { permission?: string; anyOf?: string[]; everyone?: boolean }) =>
+          sub.everyone || (sub.anyOf ? hasAny(sub.anyOf) : can(sub.permission!))
       ),
     }))
     .filter((sec) => sec.subItems.length > 0);
@@ -826,7 +829,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
                   <div className="p-2.5 bg-slate-50 border-t border-slate-100 text-center">
                     <Link
-                      to={can("membership.application:view") ? "/applications" : "/careers/applications"}
+                      to={hasAny(FORMS_HUB) ? "/applications" : "/dashboard"}
                       onClick={() => setNotificationsOpen(false)}
                       className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] transition block py-1"
                     >
@@ -1009,7 +1012,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                     className="flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 text-slate-700 font-medium"
                   >
                     <KeyRound className="w-3.5 h-3.5 text-orange-500" />
-                    <span>Security &amp; Account</span>
+                    <span>Change Password &amp; Account</span>
                   </Link>
                   <Link
                     to="/staff/access-requests"
@@ -1026,22 +1029,22 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                       </span>
                     )}
                   </Link>
-                  <Link
+                  <AllowedLink
                     to="/settings"
                     onClick={() => setUserDropdownOpen(false)}
                     className="flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 text-slate-700 font-medium"
                   >
                     <Settings className="w-3.5 h-3.5 text-slate-400" />
                     <span>System Settings</span>
-                  </Link>
-                  <Link
+                  </AllowedLink>
+                  <AllowedLink
                     to="/finance/reports"
                     onClick={() => setUserDropdownOpen(false)}
                     className="flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 text-slate-700 font-medium"
                   >
                     <Receipt className="w-3.5 h-3.5 text-slate-400" />
                     <span>Audited Reports</span>
-                  </Link>
+                  </AllowedLink>
                   <button
                     onClick={() => {
                       setUserDropdownOpen(false);

@@ -53,7 +53,7 @@ import {
 import { addressLine } from "../services/donationReceiptPdf.js";
 import { confirmContactChange, sendContactChangeOtp } from "./accountContactController.js";
 import { projectMember, maskPhone, maskEmail } from "../utils/piiFilter.js";
-import { holds } from "../middlewares/rbac.js";
+import { holds, type RbacRequest } from "../middlewares/rbac.js";
 import { getActor, logAudit } from "../services/auditService.js";
 import { escapeRegex, maskPan } from "../utils/escapeRegex.js";
 import { MEMBERSHIP_ANNUAL_FEES } from "../config/membership.js";
@@ -592,8 +592,9 @@ export async function listMembers(req: Request, res: Response): Promise<void> {
   try {
     const { category, state, status, search } = req.query;
     const query: Record<string, any> = {};
-    // Set only when optionalAuthenticate verified a real admin token.
-    const isAdmin = Boolean((req as any).adminUser);
+    // Staff see the whole register only with a right to it. Everyone else gets what the website shows.
+    const user = (req as RbacRequest).adminUser;
+    const isAdmin = holds(user, "membership.member:view") || holds(user, "community.directory:view");
 
     if (!isAdmin) {
       // Filter Active by default for public directory
@@ -627,8 +628,7 @@ export async function listMembers(req: Request, res: Response): Promise<void> {
       paging ? Member.countDocuments(query) : Promise.resolve(0),
     ]);
 
-    const user = (req as any).adminUser;
-    const canViewPii = isAdmin && (user?.permissionsSet?.has("*") || user?.permissionsSet?.has("membership.member:view_pii"));
+    const canViewPii = isAdmin && (holds(user, "membership.member:view_pii") || holds(user, "community.directory:view_pii"));
 
     const safeMembers = members.map((m) => {
       if (!isAdmin && m.consentDisplay === "anonymous") {

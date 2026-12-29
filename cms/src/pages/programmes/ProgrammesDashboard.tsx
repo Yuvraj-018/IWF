@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import { AllowedLink, Can } from "../../components/common/Allowed";
+import { ANY_APPLICATION } from "../../config/access";
 import {
   Award,
   Users,
@@ -18,7 +20,9 @@ import { financeApi } from "../../services/financeApi";
 import PeriodFilter, { defaultPeriod, type Period } from "../../components/common/PeriodFilter";
 
 export default function ProgrammesDashboard() {
-  const navigate = useNavigate();
+  const { can, hasAny } = useAuth();
+  const seesFinance = can("finance.dashboard:view");
+  const seesBudgets = hasAny(["finance.budget:view", "programme.budget:view"]);
   const [dashboardStats, setDashboardStats] = useState<any>(null);
   const [financeData, setFinanceData] = useState<any>(null);
   const [budgetsData, setBudgetsData] = useState<any>(null);
@@ -48,8 +52,8 @@ export default function ProgrammesDashboard() {
       try {
         const [statsRes, finRes, budRes] = await Promise.all([
           api.getDashboardStats({ force: true, from: period.from, to: period.to }),
-          financeApi.getFinancialDashboardOverview({ from: period.from, to: period.to, interval: period.interval }),
-          financeApi.getBudgets(),
+          seesFinance ? financeApi.getFinancialDashboardOverview({ from: period.from, to: period.to, interval: period.interval }).catch(() => null) : null,
+          seesBudgets ? financeApi.getBudgets().catch(() => null) : null,
         ]);
         if (statsRes) setDashboardStats(statsRes);
         if (finRes?.success && finRes.data) setFinanceData(finRes.data);
@@ -61,7 +65,7 @@ export default function ProgrammesDashboard() {
       }
     }
     loadData();
-  }, [period.from, period.to, period.interval]);
+  }, [period.from, period.to, period.interval, seesFinance, seesBudgets]);
 
   const totalAllocated = budgetsData?.totalAllocated || 0;
   const totalSpent = financeData?.monthlyFinancialSummary?.totalExpenses || 0;
@@ -92,20 +96,20 @@ export default function ProgrammesDashboard() {
         {/* Quick Top Actions */}
         <div className="flex items-center gap-2.5 self-stretch md:self-auto">
           <PeriodFilter value={period} onChange={setPeriod} size="md" />
-          <Link
+          <AllowedLink
             to="/programmes/initiatives"
             className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold transition shadow-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Manage Initiatives</span>
-          </Link>
-          <Link
+          </AllowedLink>
+          <AllowedLink
             to="/finance/budgets"
             className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-bold text-slate-700 transition cursor-pointer"
           >
             <Coins className="w-3.5 h-3.5 text-[#071527]" />
             <span>Sector Budgets</span>
-          </Link>
+          </AllowedLink>
         </div>
       </div>
 
@@ -126,24 +130,26 @@ export default function ProgrammesDashboard() {
         </div>
 
         {/* Metric 2: Total Program Budget */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500">Allocated Budget (FY)</span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
-              <Coins className="w-4 h-4" />
+        <Can do={["finance.budget:view", "programme.budget:view"]}>
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-slate-500">Allocated Budget (FY)</span>
+              <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+                <Coins className="w-4 h-4" />
+              </div>
             </div>
-          </div>
-          {loading ? (
-            <div className="h-8 w-28 bg-slate-100 animate-pulse rounded-lg mt-1" />
-          ) : (
-            <p className="text-2xl font-black text-[#071527]">
-              ₹{totalAllocated.toLocaleString("en-IN")}
+            {loading ? (
+              <div className="h-8 w-28 bg-slate-100 animate-pulse rounded-lg mt-1" />
+            ) : (
+              <p className="text-2xl font-black text-[#071527]">
+                ₹{totalAllocated.toLocaleString("en-IN")}
+              </p>
+            )}
+            <p className="text-[11px] text-slate-400 mt-1">
+              {seesFinance ? `Spent in ${period.label.toLowerCase()}: ₹${totalSpent.toLocaleString("en-IN")}` : "All sectors together"}
             </p>
-          )}
-          <p className="text-[11px] text-slate-400 mt-1">
-            Spent in {period.label.toLowerCase()}: ₹{totalSpent.toLocaleString("en-IN")}
-          </p>
-        </div>
+          </div>
+        </Can>
 
         {/* Metric 3: Medical Patients */}
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
@@ -164,22 +170,24 @@ export default function ProgrammesDashboard() {
         </div>
 
         {/* Metric 4: Community & Volunteer Network */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500">Inbound Applications</span>
-            <div className="w-8 h-8 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-center text-[#f97316]">
-              <HeartHandshake className="w-4 h-4" />
+        <Can do={ANY_APPLICATION}>
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-slate-500">Inbound Applications</span>
+              <div className="w-8 h-8 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-center text-[#f97316]">
+                <HeartHandshake className="w-4 h-4" />
+              </div>
             </div>
+            {loading ? (
+              <div className="h-8 w-20 bg-slate-100 animate-pulse rounded-lg mt-1" />
+            ) : (
+              <p className="text-2xl font-black text-[#071527]">
+                {dashboardStats?.totalApplications || 0} Submissions
+              </p>
+            )}
+            <p className="text-[11px] text-slate-400 mt-1">Volunteers, mentors, and partners</p>
           </div>
-          {loading ? (
-            <div className="h-8 w-20 bg-slate-100 animate-pulse rounded-lg mt-1" />
-          ) : (
-            <p className="text-2xl font-black text-[#071527]">
-              {dashboardStats?.totalApplications || 0} Submissions
-            </p>
-          )}
-          <p className="text-[11px] text-slate-400 mt-1">Volunteers, mentors, and partners</p>
-        </div>
+        </Can>
       </div>
 
       {/* ── 3. MASTER SECTORS DIRECTORY & BUDGET TRACKER TABLE ── */}
@@ -191,13 +199,13 @@ export default function ProgrammesDashboard() {
               Sector operational overview and live administrative routing.
             </p>
           </div>
-          <Link
+          <AllowedLink
             to="/programmes/initiatives"
             className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-1 self-start sm:self-auto"
           >
             <span>Manage All Initiatives</span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          </AllowedLink>
         </div>
 
         {loading ? (
@@ -242,18 +250,18 @@ export default function ProgrammesDashboard() {
                       </td>
                       <td className="py-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
-                          <Link
+                          <AllowedLink
                             to="/programmes/initiatives"
                             className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition"
                           >
                             Initiatives
-                          </Link>
-                          <Link
+                          </AllowedLink>
+                          <AllowedLink
                             to="/finance/expenses"
                             className="px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-[#ea580c] text-[11px] font-bold transition"
                           >
                             Add Voucher
-                          </Link>
+                          </AllowedLink>
                         </div>
                       </td>
                     </tr>
@@ -277,52 +285,58 @@ export default function ProgrammesDashboard() {
               Review, add, and monitor grassroots social projects across the 8 sectors.
             </p>
           </div>
-          <Link
+          <AllowedLink
             to="/programmes/initiatives"
             className="inline-flex items-center gap-1.5 text-xs font-bold text-[#f97316] hover:text-[#ea580c]"
           >
             <span>Open Initiatives Console</span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          </AllowedLink>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-            <Coins className="w-5 h-5" />
+        {/* Sector Budget Allocations */}
+        <Can do="finance.budget:view">
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <Coins className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-xs font-bold text-[#071527]">Sector Budget Allocations</h4>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Configure fiscal year spending ceilings and track variance vs. actual vouchers.
+              </p>
+            </div>
+            <AllowedLink
+              to="/finance/budgets"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-700"
+            >
+              <span>Configure Sector Budgets</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </AllowedLink>
           </div>
-          <div>
-            <h4 className="text-xs font-bold text-[#071527]">Sector Budget Allocations</h4>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Configure fiscal year spending ceilings and track variance vs. actual vouchers.
-            </p>
-          </div>
-          <Link
-            to="/finance/budgets"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-700"
-          >
-            <span>Configure Sector Budgets</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
+        </Can>
 
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
-          <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <Users className="w-5 h-5" />
+        {/* Beneficiary Records */}
+        <Can do="cms.patient:view">
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <Users className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-xs font-bold text-[#071527]">Beneficiary Records</h4>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Access individual patient cases, surgical assistance files, and student records.
+              </p>
+            </div>
+            <AllowedLink
+              to="/patients"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 hover:text-emerald-700"
+            >
+              <span>View Medical Assistance</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </AllowedLink>
           </div>
-          <div>
-            <h4 className="text-xs font-bold text-[#071527]">Beneficiary Records</h4>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Access individual patient cases, surgical assistance files, and student records.
-            </p>
-          </div>
-          <Link
-            to="/patients"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 hover:text-emerald-700"
-          >
-            <span>View Medical Assistance</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
+        </Can>
       </div>
 
       {/* ── 5. PROFESSIONAL FOOTER STATUS BAR ── */}

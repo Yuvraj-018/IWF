@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { api } from "../../services/api";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   FileText,
   FileCheck2,
@@ -32,6 +32,10 @@ import { SITE_PAGES } from "../../config/sitePages";
 import { getClientUrl } from "../../services/config";
 import { useSiteContentData } from "./SitePageEditor";
 import { pageCompleteness } from "./SitePages";
+import { useAuth } from "../../context/AuthContext";
+import { AllowedLink, Can } from "../../components/common/Allowed";
+import { pageAccess } from "../../config/access";
+
 const TONES: Record<string, string> = {
   emerald: "bg-emerald-50 text-emerald-600 border-emerald-200/50",
   blue: "bg-blue-50 text-blue-600 border-blue-200/50",
@@ -46,19 +50,23 @@ function SummaryCard({
   title,
   value,
   rows,
-  onClick,
+  to,
 }: {
   icon: React.ReactNode;
   tone: keyof typeof TONES;
   title: string;
   value?: number;
   rows: Array<[string, number | string | undefined]>;
-  onClick?: () => void;
+  /** The page it opens; left out for staff who cannot open that page. */
+  to: string;
 }) {
+  const navigate = useNavigate();
+  const { hasAny } = useAuth();
+  if (!hasAny(pageAccess(to))) return null;
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => navigate(to)}
       className="text-left bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between cursor-pointer"
     >
       <div className="flex items-center gap-2">
@@ -189,7 +197,7 @@ export default function CMSDashboard() {
             ["Under review", summary?.content.underReview],
             ["Scheduled", summary?.content.scheduled],
           ]}
-          onClick={() => navigate("/news")}
+          to="/news"
         />
         <SummaryCard
           icon={<FileCheck2 className="w-4 h-4" />}
@@ -201,7 +209,7 @@ export default function CMSDashboard() {
             ["Programmes", summary?.published.programmes],
             ["Reports & documents", summary?.published.documents],
           ]}
-          onClick={() => navigate("/publications")}
+          to="/publications"
         />
         <SummaryCard
           icon={<Clock className="w-4 h-4" />}
@@ -213,7 +221,7 @@ export default function CMSDashboard() {
             ["Programme updates", summary?.pendingApprovals.programmeUpdates],
             ["Documents", summary?.pendingApprovals.documents],
           ]}
-          onClick={() => navigate("/cms/approvals")}
+          to="/cms/approvals"
         />
         <SummaryCard
           icon={<ImageIcon className="w-4 h-4" />}
@@ -225,7 +233,7 @@ export default function CMSDashboard() {
             ["Videos", summary?.media.videos],
             ["Storage used", summary ? formatBytes(summary.media.storageBytes) : undefined],
           ]}
-          onClick={() => navigate("/media")}
+          to="/media"
         />
         <SummaryCard
           icon={<Mail className="w-4 h-4" />}
@@ -237,7 +245,7 @@ export default function CMSDashboard() {
             ["Pending response", summary?.enquiries.pending],
             ["Resolved", summary?.enquiries.resolved],
           ]}
-          onClick={() => navigate("/communications")}
+          to="/communications"
         />
       </div>
 
@@ -279,15 +287,15 @@ export default function CMSDashboard() {
         <div className="lg:col-span-3 bg-white rounded-xl border border-slate-200/90 p-4.5 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
             <h3 className="text-sm font-bold text-slate-900">Content Overview</h3>
-            <Link to="/news" className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-0.5">
+            <AllowedLink to="/news" className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-0.5">
               <span>View All</span>
               <ArrowRight className="w-3 h-3" />
-            </Link>
+            </AllowedLink>
           </div>
 
           <div className="space-y-2.5 my-auto">
             {/* News Articles */}
-            <Link to="/news" className="flex items-center justify-between p-1.5 rounded-md hover:bg-slate-50 transition">
+            <AllowedLink to="/news" className="flex items-center justify-between p-1.5 rounded-md hover:bg-slate-50 transition">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center">
                   <Newspaper className="w-3.5 h-3.5" />
@@ -295,10 +303,10 @@ export default function CMSDashboard() {
                 <span className="text-xs font-semibold text-slate-700">News Articles</span>
               </div>
               <span className="text-xs font-black text-slate-900">{dbStats?.totalNews ?? 0}</span>
-            </Link>
+            </AllowedLink>
 
             {/* Events */}
-            <Link to="/news" className="flex items-center justify-between p-1.5 rounded-md hover:bg-slate-50 transition">
+            <AllowedLink to="/news" className="flex items-center justify-between p-1.5 rounded-md hover:bg-slate-50 transition">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center">
                   <Calendar className="w-3.5 h-3.5" />
@@ -306,10 +314,10 @@ export default function CMSDashboard() {
                 <span className="text-xs font-semibold text-slate-700">Events</span>
               </div>
               <span className="text-xs font-black text-slate-900">{dbStats?.upcomingEvents?.length ?? 0}</span>
-            </Link>
+            </AllowedLink>
 
             {/* Success Stories */}
-            <Link to="/stories" className="flex items-center justify-between p-1.5 rounded-md hover:bg-slate-50 transition">
+            <AllowedLink to="/stories" className="flex items-center justify-between p-1.5 rounded-md hover:bg-slate-50 transition">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-md bg-teal-50 text-teal-600 flex items-center justify-center">
                   <Award className="w-3.5 h-3.5" />
@@ -317,10 +325,10 @@ export default function CMSDashboard() {
                 <span className="text-xs font-semibold text-slate-700">Success Stories</span>
               </div>
               <span className="text-xs font-black text-slate-900">{dbStats?.totalStories ?? 0}</span>
-            </Link>
+            </AllowedLink>
 
             {/* Programme Updates */}
-            <Link to="/programmes" className="flex items-center justify-between p-1.5 rounded-md hover:bg-slate-50 transition">
+            <AllowedLink to="/programmes" className="flex items-center justify-between p-1.5 rounded-md hover:bg-slate-50 transition">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center">
                   <Layers className="w-3.5 h-3.5" />
@@ -328,10 +336,10 @@ export default function CMSDashboard() {
                 <span className="text-xs font-semibold text-slate-700">Programme Updates</span>
               </div>
               <span className="text-xs font-black text-slate-900">{dbStats?.settings?.homepage_stats?.activePrograms ?? 0}</span>
-            </Link>
+            </AllowedLink>
 
             {/* Reports & Documents */}
-            <Link to="/publications" className="flex items-center justify-between p-1.5 rounded-md hover:bg-slate-50 transition">
+            <AllowedLink to="/publications" className="flex items-center justify-between p-1.5 rounded-md hover:bg-slate-50 transition">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-md bg-purple-50 text-purple-600 flex items-center justify-center">
                   <FileText className="w-3.5 h-3.5" />
@@ -339,82 +347,96 @@ export default function CMSDashboard() {
                 <span className="text-xs font-semibold text-slate-700">Reports &amp; Documents</span>
               </div>
               <span className="text-xs font-black text-slate-900">{dbStats?.totalPublications ?? 0}</span>
-            </Link>
+            </AllowedLink>
           </div>
         </div>
 
         {/* Col 3: Quick Actions (3 cols on lg) */}
-        <div className="lg:col-span-3 bg-white rounded-xl border border-slate-200/90 p-4.5 shadow-2xs flex flex-col justify-between">
-          <h3 className="text-sm font-bold text-slate-900 pb-2 border-b border-slate-100">Quick Actions</h3>
+        <Can do={["cms.settings:edit", "cms.news:create", "cms.media:create"]}>
+          <div className="lg:col-span-3 bg-white rounded-xl border border-slate-200/90 p-4.5 shadow-2xs flex flex-col justify-between">
+            <h3 className="text-sm font-bold text-slate-900 pb-2 border-b border-slate-100">Quick Actions</h3>
 
-          <div className="grid grid-cols-2 gap-2 my-auto">
-            {/* Publish Announcement */}
-            <button
-              onClick={() => navigate("/settings?tab=announcements")}
-              className="p-2.5 rounded-xl bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200 hover:border-[#f97316] text-left transition cursor-pointer flex flex-col items-start gap-1.5 group shadow-2xs"
-            >
-              <div className="w-7 h-7 rounded-lg bg-[#071527] group-hover:bg-[#f97316] text-white flex items-center justify-center transition shadow-2xs">
-                <Megaphone className="w-3.5 h-3.5" />
-              </div>
-              <span className="text-[10px] font-bold text-[#071527] group-hover:text-[#ea580c] transition leading-tight">Publish Announcement</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2 my-auto">
+              {/* Publish Announcement */}
+              <Can do="cms.settings:edit">
+                <button
+                  onClick={() => navigate("/settings?tab=announcements")}
+                  className="p-2.5 rounded-xl bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200 hover:border-[#f97316] text-left transition cursor-pointer flex flex-col items-start gap-1.5 group shadow-2xs"
+                >
+                  <div className="w-7 h-7 rounded-lg bg-[#071527] group-hover:bg-[#f97316] text-white flex items-center justify-center transition shadow-2xs">
+                    <Megaphone className="w-3.5 h-3.5" />
+                  </div>
+                  <span className="text-[10px] font-bold text-[#071527] group-hover:text-[#ea580c] transition leading-tight">Publish Announcement</span>
+                </button>
+              </Can>
 
-            {/* Add News Article */}
-            <button
-              onClick={() => navigate("/news")}
-              className="p-2.5 rounded-xl bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200 hover:border-[#f97316] text-left transition cursor-pointer flex flex-col items-start gap-1.5 group shadow-2xs"
-            >
-              <div className="w-7 h-7 rounded-lg bg-[#071527] group-hover:bg-[#f97316] text-white flex items-center justify-center transition shadow-2xs">
-                <Newspaper className="w-3.5 h-3.5" />
-              </div>
-              <span className="text-[10px] font-bold text-[#071527] group-hover:text-[#ea580c] transition leading-tight">Add News Article</span>
-            </button>
+              {/* Add News Article */}
+              <Can do="cms.news:create">
+                <button
+                  onClick={() => navigate("/news")}
+                  className="p-2.5 rounded-xl bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200 hover:border-[#f97316] text-left transition cursor-pointer flex flex-col items-start gap-1.5 group shadow-2xs"
+                >
+                  <div className="w-7 h-7 rounded-lg bg-[#071527] group-hover:bg-[#f97316] text-white flex items-center justify-center transition shadow-2xs">
+                    <Newspaper className="w-3.5 h-3.5" />
+                  </div>
+                  <span className="text-[10px] font-bold text-[#071527] group-hover:text-[#ea580c] transition leading-tight">Add News Article</span>
+                </button>
+              </Can>
 
-            {/* Add Event */}
-            <button
-              onClick={() => navigate("/news")}
-              className="p-2.5 rounded-xl bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200 hover:border-[#f97316] text-left transition cursor-pointer flex flex-col items-start gap-1.5 group shadow-2xs"
-            >
-              <div className="w-7 h-7 rounded-lg bg-[#071527] group-hover:bg-[#f97316] text-white flex items-center justify-center transition shadow-2xs">
-                <Calendar className="w-3.5 h-3.5" />
-              </div>
-              <span className="text-[10px] font-bold text-[#071527] group-hover:text-[#ea580c] transition leading-tight">Add Event</span>
-            </button>
+              {/* Add Event */}
+              <Can do="cms.news:create">
+                <button
+                  onClick={() => navigate("/news")}
+                  className="p-2.5 rounded-xl bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200 hover:border-[#f97316] text-left transition cursor-pointer flex flex-col items-start gap-1.5 group shadow-2xs"
+                >
+                  <div className="w-7 h-7 rounded-lg bg-[#071527] group-hover:bg-[#f97316] text-white flex items-center justify-center transition shadow-2xs">
+                    <Calendar className="w-3.5 h-3.5" />
+                  </div>
+                  <span className="text-[10px] font-bold text-[#071527] group-hover:text-[#ea580c] transition leading-tight">Add Event</span>
+                </button>
+              </Can>
 
-            {/* Upload Media */}
-            <button
-              onClick={() => navigate("/media")}
-              className="p-2.5 rounded-xl bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200 hover:border-[#f97316] text-left transition cursor-pointer flex flex-col items-start gap-1.5 group shadow-2xs"
-            >
-              <div className="w-7 h-7 rounded-lg bg-[#071527] group-hover:bg-[#f97316] text-white flex items-center justify-center transition shadow-2xs">
-                <Upload className="w-3.5 h-3.5" />
-              </div>
-              <span className="text-[10px] font-bold text-[#071527] group-hover:text-[#ea580c] transition leading-tight">Upload Media</span>
-            </button>
+              {/* Upload Media */}
+              <Can do="cms.media:create">
+                <button
+                  onClick={() => navigate("/media")}
+                  className="p-2.5 rounded-xl bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200 hover:border-[#f97316] text-left transition cursor-pointer flex flex-col items-start gap-1.5 group shadow-2xs"
+                >
+                  <div className="w-7 h-7 rounded-lg bg-[#071527] group-hover:bg-[#f97316] text-white flex items-center justify-center transition shadow-2xs">
+                    <Upload className="w-3.5 h-3.5" />
+                  </div>
+                  <span className="text-[10px] font-bold text-[#071527] group-hover:text-[#ea580c] transition leading-tight">Upload Media</span>
+                </button>
+              </Can>
 
-            {/* Manage Homepage */}
-            <button
-              onClick={() => navigate("/settings")}
-              className="p-2.5 rounded-xl bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200 hover:border-[#f97316] text-left transition cursor-pointer flex flex-col items-start gap-1.5 group shadow-2xs"
-            >
-              <div className="w-7 h-7 rounded-lg bg-[#071527] group-hover:bg-[#f97316] text-white flex items-center justify-center transition shadow-2xs">
-                <Home className="w-3.5 h-3.5" />
-              </div>
-              <span className="text-[10px] font-bold text-[#071527] group-hover:text-[#ea580c] transition leading-tight">Manage Homepage</span>
-            </button>
+              {/* Manage Homepage */}
+              <Can do="cms.settings:edit">
+                <button
+                  onClick={() => navigate("/settings")}
+                  className="p-2.5 rounded-xl bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200 hover:border-[#f97316] text-left transition cursor-pointer flex flex-col items-start gap-1.5 group shadow-2xs"
+                >
+                  <div className="w-7 h-7 rounded-lg bg-[#071527] group-hover:bg-[#f97316] text-white flex items-center justify-center transition shadow-2xs">
+                    <Home className="w-3.5 h-3.5" />
+                  </div>
+                  <span className="text-[10px] font-bold text-[#071527] group-hover:text-[#ea580c] transition leading-tight">Manage Homepage</span>
+                </button>
+              </Can>
 
-            {/* Publish Update */}
-            <button
-              onClick={() => navigate("/news")}
-              className="p-2.5 rounded-xl bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200 hover:border-[#f97316] text-left transition cursor-pointer flex flex-col items-start gap-1.5 group shadow-2xs"
-            >
-              <div className="w-7 h-7 rounded-lg bg-[#071527] group-hover:bg-[#f97316] text-white flex items-center justify-center transition shadow-2xs">
-                <Send className="w-3.5 h-3.5" />
-              </div>
-              <span className="text-[10px] font-bold text-[#071527] group-hover:text-[#ea580c] transition leading-tight">Publish Update</span>
-            </button>
+              {/* Publish Update */}
+              <Can do="cms.news:create">
+                <button
+                  onClick={() => navigate("/news")}
+                  className="p-2.5 rounded-xl bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200 hover:border-[#f97316] text-left transition cursor-pointer flex flex-col items-start gap-1.5 group shadow-2xs"
+                >
+                  <div className="w-7 h-7 rounded-lg bg-[#071527] group-hover:bg-[#f97316] text-white flex items-center justify-center transition shadow-2xs">
+                    <Send className="w-3.5 h-3.5" />
+                  </div>
+                  <span className="text-[10px] font-bold text-[#071527] group-hover:text-[#ea580c] transition leading-tight">Publish Update</span>
+                </button>
+              </Can>
+            </div>
           </div>
-        </div>
+        </Can>
       </div>
 
       {/* ═════════════════════════════════════════════════════════════
@@ -422,83 +444,87 @@ export default function CMSDashboard() {
           ═════════════════════════════════════════════════════════════ */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Website pages: what each page has in the CMS (numbers filled, images uploaded) */}
-        <div className="lg:col-span-9 bg-white rounded-xl border border-slate-200/90 p-4.5 shadow-2xs flex flex-col">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-            <h3 className="text-sm font-bold text-slate-900">Website Pages</h3>
-            <Link to="/cms/pages" className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-0.5">
-              <span>All pages</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
+        <Can do="cms.settings:view">
+          <div className="lg:col-span-9 bg-white rounded-xl border border-slate-200/90 p-4.5 shadow-2xs flex flex-col">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <h3 className="text-sm font-bold text-slate-900">Website Pages</h3>
+              <AllowedLink to="/cms/pages" className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-0.5">
+                <span>All pages</span>
+                <ArrowRight className="w-3 h-3" />
+              </AllowedLink>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <th className="py-2.5">Page</th>
+                    <th className="py-2.5">Route</th>
+                    <th className="py-2.5">Numbers set</th>
+                    <th className="py-2.5">Images uploaded</th>
+                    <th className="py-2.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {SITE_PAGES.filter((pg) => pg.stats?.length || pg.images?.length).map((pg) => {
+                    const c = pageCompleteness(pg, siteContent.settings, siteContent.media);
+                    return (
+                      <tr key={pg.id} className="hover:bg-slate-50/70 transition">
+                        <td className="py-2 font-bold text-slate-800">{pg.title}</td>
+                        <td className="py-2 font-mono text-[11px] text-slate-500">{pg.route}</td>
+                        <td className="py-2 text-slate-600">{c.fieldsTotal ? `${c.fieldsSet} / ${c.fieldsTotal}` : "—"}</td>
+                        <td className="py-2 text-slate-600">{c.imagesTotal ? `${c.imagesSet} / ${c.imagesTotal}` : "—"}</td>
+                        <td className="py-2 text-right">
+                          <div className="inline-flex items-center gap-1.5 text-slate-400">
+                            {siteUrl && (
+                              <a href={`${siteUrl}${pg.route}`} target="_blank" rel="noreferrer" className="hover:text-[#f97316] p-1" title="Open on website">
+                                <Eye className="w-3.5 h-3.5" />
+                              </a>
+                            )}
+                            <AllowedLink to={`/cms/pages/${pg.id}`} className="hover:text-blue-600 p-1" title="Edit page">
+                              <Edit className="w-3.5 h-3.5" />
+                            </AllowedLink>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  <th className="py-2.5">Page</th>
-                  <th className="py-2.5">Route</th>
-                  <th className="py-2.5">Numbers set</th>
-                  <th className="py-2.5">Images uploaded</th>
-                  <th className="py-2.5 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {SITE_PAGES.filter((pg) => pg.stats?.length || pg.images?.length).map((pg) => {
-                  const c = pageCompleteness(pg, siteContent.settings, siteContent.media);
-                  return (
-                    <tr key={pg.id} className="hover:bg-slate-50/70 transition">
-                      <td className="py-2 font-bold text-slate-800">{pg.title}</td>
-                      <td className="py-2 font-mono text-[11px] text-slate-500">{pg.route}</td>
-                      <td className="py-2 text-slate-600">{c.fieldsTotal ? `${c.fieldsSet} / ${c.fieldsTotal}` : "—"}</td>
-                      <td className="py-2 text-slate-600">{c.imagesTotal ? `${c.imagesSet} / ${c.imagesTotal}` : "—"}</td>
-                      <td className="py-2 text-right">
-                        <div className="inline-flex items-center gap-1.5 text-slate-400">
-                          {siteUrl && (
-                            <a href={`${siteUrl}${pg.route}`} target="_blank" rel="noreferrer" className="hover:text-[#f97316] p-1" title="Open on website">
-                              <Eye className="w-3.5 h-3.5" />
-                            </a>
-                          )}
-                          <Link to={`/cms/pages/${pg.id}`} className="hover:text-blue-600 p-1" title="Edit page">
-                            <Edit className="w-3.5 h-3.5" />
-                          </Link>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        </Can>
 
         {/* Col 3: Recent Activity (3 cols on lg) */}
-        <div className="lg:col-span-3 bg-white rounded-xl border border-slate-200/90 p-4.5 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-            <h3 className="text-sm font-bold text-slate-900">Recent Content Updates</h3>
-            <Link to="/news" className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-0.5">
-              <span>View All</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
+        <Can do="cms.news:view">
+          <div className="lg:col-span-3 bg-white rounded-xl border border-slate-200/90 p-4.5 shadow-2xs flex flex-col justify-between">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <h3 className="text-sm font-bold text-slate-900">Recent Content Updates</h3>
+              <AllowedLink to="/news" className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] flex items-center gap-0.5">
+                <span>View All</span>
+                <ArrowRight className="w-3 h-3" />
+              </AllowedLink>
+            </div>
 
-          <div className="space-y-3 my-auto">
-            {dbStats?.recentNews && dbStats.recentNews.length > 0 ? (
-              dbStats.recentNews.slice(0, 4).map((item: any, idx: number) => (
-                <div key={item._id || idx} className="flex items-start gap-2.5">
-                  <div className="w-6 h-6 rounded-md bg-orange-50 text-[#f97316] flex items-center justify-center shrink-0 mt-0.5">
-                    {item.isUpcoming ? <Calendar className="w-3.5 h-3.5" /> : <Newspaper className="w-3.5 h-3.5" />}
+            <div className="space-y-3 my-auto">
+              {dbStats?.recentNews && dbStats.recentNews.length > 0 ? (
+                dbStats.recentNews.slice(0, 4).map((item: any, idx: number) => (
+                  <div key={item._id || idx} className="flex items-start gap-2.5">
+                    <div className="w-6 h-6 rounded-md bg-orange-50 text-[#f97316] flex items-center justify-center shrink-0 mt-0.5">
+                      {item.isUpcoming ? <Calendar className="w-3.5 h-3.5" /> : <Newspaper className="w-3.5 h-3.5" />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-slate-800 leading-tight truncate">{item.title}</p>
+                      <p className="text-[11px] text-slate-600 truncate">{[item.category, item.location].filter(Boolean).join(" • ")}</p>
+                      <p className="text-[10px] text-slate-400">{item.date ? new Date(item.date).toLocaleDateString("en-IN") : "Recent"}</p>
+                    </div>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-slate-800 leading-tight truncate">{item.title}</p>
-                    <p className="text-[11px] text-slate-600 truncate">{[item.category, item.location].filter(Boolean).join(" • ")}</p>
-                    <p className="text-[10px] text-slate-400">{item.date ? new Date(item.date).toLocaleDateString("en-IN") : "Recent"}</p>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <p className="text-xs text-slate-400 py-6 text-center">No recent content recorded in database</p>
-            )}
+                ))
+              ) : (
+                <p className="text-xs text-slate-400 py-6 text-center">No recent content recorded in database</p>
+              )}
+            </div>
           </div>
-        </div>
+        </Can>
       </div>
     </div>
   );

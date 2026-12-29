@@ -37,6 +37,7 @@ import {
   TransactionItem,
   TransactionFilterParams,
 } from "../../services/financeApi";
+import { Can } from "../../components/common/Allowed";
 
 function formatINR(val: number): string {
   if (isNaN(val) || val === 0) return "₹ 0";
@@ -259,13 +260,15 @@ export default function TransactionsManager() {
         </div>
 
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => setIsRecordDonationOpen(true)}
-            className="px-4 py-2 bg-[#f97316] hover:bg-[#ea580c] text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer"
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>Record Offline Donation</span>
-          </button>
+          <Can do="finance.donation:create">
+            <button
+              onClick={() => setIsRecordDonationOpen(true)}
+              className="px-4 py-2 bg-[#f97316] hover:bg-[#ea580c] text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Record Offline Donation</span>
+            </button>
+          </Can>
         </div>
       </div>
 
@@ -680,14 +683,16 @@ export default function TransactionsManager() {
                 <span>{selectedTx.taxExemption ? "Download 80G receipt" : "Download receipt"}</span>
               </button>
 
-              <button
-                onClick={() => handleResendEmail(selectedTx.receiptNo)}
-                disabled={isResending}
-                className="w-full sm:flex-1 py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                {isResending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
-                <span>Re-send Receipt Email</span>
-              </button>
+              <Can do="finance.receipt:edit">
+                <button
+                  onClick={() => handleResendEmail(selectedTx.receiptNo)}
+                  disabled={isResending}
+                  className="w-full sm:flex-1 py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  {isResending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+                  <span>Re-send Receipt Email</span>
+                </button>
+              </Can>
             </div>
           </div>
         </div>

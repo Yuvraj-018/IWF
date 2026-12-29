@@ -46,7 +46,7 @@ export function RequirePermission({
   }
 
   if (anyOf && anyOf.length > 0 && !hasAny(anyOf)) {
-    return <AccessDeniedPage requiredPermission={anyOf.join(" | ")} moduleName={moduleName} />;
+    return <AccessDeniedPage requiredPermission={anyOf[0]} moduleName={moduleName} />;
   }
 
   if (allOf && allOf.length > 0 && !hasAll(allOf)) {

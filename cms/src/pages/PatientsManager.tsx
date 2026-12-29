@@ -5,6 +5,7 @@ import { getClientUrl } from "../services/config";
 import { Plus, HeartPulse, Loader2, X, Building2, AlertTriangle, RefreshCw, Upload, Link as LinkIcon, CheckCircle2, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import PatientCaseDetails, { type CaseDetails } from "./patients/PatientCaseDetails";
+import { Can } from "../components/common/Allowed";
 
 const DEFAULT_PATIENT_FORM = {
   slug: "",
@@ -205,13 +206,15 @@ export default function PatientsManager() {
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-orange-500" : ""}`} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
-          <button
-            onClick={handleOpenCreate}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition shadow-md shadow-orange-500/20 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>New Patient Appeal</span>
-          </button>
+          <Can do="cms.patient:create">
+            <button
+              onClick={handleOpenCreate}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition shadow-md shadow-orange-500/20 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>New Patient Appeal</span>
+            </button>
+          </Can>
         </div>
       </div>
 
@@ -292,21 +295,25 @@ export default function PatientsManager() {
                     <span>↗</span>
                   </a>
                   <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => handleEdit(p)}
-                      title="Edit patient appeal"
-                      className="p-1.5 text-slate-600 hover:text-orange-600 hover:bg-orange-50 rounded-lg transition cursor-pointer flex items-center gap-1 text-xs font-semibold"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Edit</span>
-                    </button>
-                    <button
-                      onClick={() => handleDelete(p.slug, p.name)}
-                      title="Delete appeal"
-                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <Can do="cms.patient:edit">
+                      <button
+                        onClick={() => handleEdit(p)}
+                        title="Edit patient appeal"
+                        className="p-1.5 text-slate-600 hover:text-orange-600 hover:bg-orange-50 rounded-lg transition cursor-pointer flex items-center gap-1 text-xs font-semibold"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Edit</span>
+                      </button>
+                    </Can>
+                    <Can do="cms.patient:delete">
+                      <button
+                        onClick={() => handleDelete(p.slug, p.name)}
+                        title="Delete appeal"
+                        className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </Can>
                   </div>
                 </div>
               </div>

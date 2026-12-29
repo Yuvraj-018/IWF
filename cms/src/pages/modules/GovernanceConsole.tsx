@@ -17,6 +17,7 @@ import { api } from "../../services/api";
 import { financeApi } from "../../services/financeApi";
 import Pagination from "../../components/common/Pagination";
 import { usePagedList } from "../../hooks/usePagedList";
+import { Can } from "../../components/common/Allowed";
 
 export interface StatutoryDoc {
   id: string;
@@ -241,17 +242,19 @@ export default function GovernanceConsole() {
                     </p>
                   </div>
 
-                  <button
-                    onClick={() => handleTogglePublish(s._id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                      s.isPublished
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-                        : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
-                    }`}
-                  >
-                    {s.isPublished ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                    <span>{s.isPublished ? "Live on Website" : "Hidden / Draft"}</span>
-                  </button>
+                  <Can do="finance.transparency:toggle">
+                    <button
+                      onClick={() => handleTogglePublish(s._id)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                        s.isPublished
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                          : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
+                      }`}
+                    >
+                      {s.isPublished ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                      <span>{s.isPublished ? "Live on Website" : "Hidden / Draft"}</span>
+                    </button>
+                  </Can>
                 </div>
               ))}
               <div className="col-span-full"><Pagination page={snapshotsPaged.page} pages={snapshotsPaged.pages} total={snapshotsPaged.total} limit={snapshotsPaged.limit} onPageChange={snapshotsPaged.setPage} /></div>

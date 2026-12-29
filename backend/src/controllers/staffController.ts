@@ -1,51 +1,22 @@
 import { Response } from "express";
 import crypto from "crypto";
 import { Admin, IAdmin } from "../models/Admin.js";
-import { Role } from "../models/Role.js";
 import { RbacRequest } from "../middlewares/rbac.js";
 import { logAudit, getActor } from "../services/auditService.js";
 import { hashPassword } from "../utils/authUtils.js";
 import { checkConflictingRoles } from "../services/separationOfDuties.js";
+import { refuseRights, refuseTarget, type Refusal } from "../services/staffGuards.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 
-/**
- * Validates that actor cannot grant permissions they do not possess
- */
-async function validateNoPrivilegeEscalation(
-  actorUser: any,
-  requestedRoles: string[],
-  directGrant: string[] = []
-): Promise<{ allowed: boolean; unheldPermissions: string[] }> {
-  if (actorUser.roles?.includes("super_admin")) {
-    return { allowed: true, unheldPermissions: [] };
-  }
-
-  const actorPerms: Set<string> = actorUser.permissionsSet || new Set(actorUser.permissions || []);
-  const unheld = new Set<string>();
-
-  // Check roles
-  const roles = await Role.find({ key: { $in: requestedRoles } });
-  for (const r of roles) {
-    for (const p of r.permissions) {
-      if (p !== "*" && !actorPerms.has(p)) {
-        unheld.add(p);
-      }
-    }
-  }
-
-  // Check direct grants
-  for (const g of directGrant) {
-    if (g !== "*" && !actorPerms.has(g)) {
-      unheld.add(g);
-    }
-  }
-
-  if (unheld.size > 0) {
-    return { allowed: false, unheldPermissions: Array.from(unheld) };
-  }
-
-  return { allowed: true, unheldPermissions: [] };
+function refused(res: Response, refusal: Refusal | null): refusal is Refusal {
+  if (!refusal) return false;
+  const { status, ...rest } = refusal;
+  res.status(status).json({ success: false, ...rest });
+  return true;
 }
+
+/** Shown once to the person who creates or resets the account; the staff member must change it at the first login. */
+const oneTimePassword = () => `Islah-${crypto.randomBytes(5).toString("hex")}`;
 
 /**
  * 1. List Staff Accounts with filter and pagination
@@ -140,16 +111,7 @@ export async function inviteStaff(req: RbacRequest, res: Response): Promise<void
       return;
     }
 
-    // Escalation guard: cannot grant unheld permissions
-    const escalationCheck = await validateNoPrivilegeEscalation(actor, roles);
-    if (!escalationCheck.allowed) {
-      res.status(403).json({
-        success: false,
-        message: "Escalation guard violation: You cannot grant roles containing permissions you do not hold.",
-        unheldPermissions: escalationCheck.unheldPermissions,
-      });
-      return;
-    }
+    if (refused(res, await refuseRights(actor, { roles }))) return;
 
     // Separation of duties conflict warning
     const conflictCheck = checkConflictingRoles(roles);
@@ -158,15 +120,18 @@ export async function inviteStaff(req: RbacRequest, res: Response): Promise<void
     const inviteToken = crypto.randomBytes(32).toString("hex");
     const inviteExpires = new Date(Date.now() + 48 * 3600 * 1000);
 
-    // If an initial temporary password was provided, hash it and flag mustChangePassword
-    const password = initialPassword || crypto.randomBytes(8).toString("hex") + "!A1";
+    const password = String(initialPassword || "").trim() || oneTimePassword();
+    if (password.length < 8) {
+      res.status(400).json({ success: false, message: "The first password needs at least 8 characters." });
+      return;
+    }
     const passwordHash = hashPassword(password);
 
     const newStaff = await Admin.create({
       name: String(name).trim(),
       email: cleanEmail,
       passwordHash,
-      roles: roles.length ? roles : ["content_editor"],
+      roles,
       role: roles.includes("super_admin") ? "superadmin" : "editor",
       scope: {
         workAreas: scope.workAreas || [],
@@ -201,7 +166,7 @@ export async function inviteStaff(req: RbacRequest, res: Response): Promise<void
         roles: newStaff.roles,
         inviteToken,
         inviteExpires,
-        temporaryPassword: initialPassword ? password : null,
+        temporaryPassword: password,
       },
       warnings: conflictCheck.warnings,
     });
@@ -237,19 +202,17 @@ export async function updateStaff(req: RbacRequest, res: Response): Promise<void
       }
     }
 
-    // Escalation Guard 2: Cannot grant unheld permissions
+    // Escalation Guard 2: no reach over accounts with more rights, and no granting of rights one does not hold
+    if (refused(res, await refuseTarget(actor, targetStaff))) return;
     if (roles || directPermissions) {
-      const targetRoles = roles || targetStaff.roles;
-      const targetGrants = directPermissions?.grant || targetStaff.directPermissions?.grant || [];
-      const escalationCheck = await validateNoPrivilegeEscalation(actor, targetRoles, targetGrants);
-      if (!escalationCheck.allowed) {
-        res.status(403).json({
-          success: false,
-          message: "Escalation guard violation: You cannot grant roles or permissions you do not hold.",
-          unheldPermissions: escalationCheck.unheldPermissions,
-        });
-        return;
-      }
+      const rights = {
+        roles: roles || targetStaff.roles,
+        directPermissions: {
+          grant: directPermissions?.grant || (directPermissions ? [] : targetStaff.directPermissions?.grant || []),
+          deny: directPermissions?.deny || (directPermissions ? [] : targetStaff.directPermissions?.deny || []),
+        },
+      };
+      if (refused(res, await refuseRights(actor, rights))) return;
     }
 
     // Escalation Guard 3: Cannot remove super_admin from last active super admin
@@ -344,6 +307,7 @@ export async function resendInvite(req: RbacRequest, res: Response): Promise<voi
       res.status(404).json({ success: false, message: "Staff account not found." });
       return;
     }
+    if (refused(res, await refuseTarget(req.adminUser, staff))) return;
 
     staff.inviteToken = crypto.randomBytes(32).toString("hex");
     staff.inviteExpires = new Date(Date.now() + 48 * 3600 * 1000);
@@ -382,10 +346,13 @@ export async function resetStaffCredentials(req: RbacRequest, res: Response): Pr
       res.status(404).json({ success: false, message: "Staff account not found." });
       return;
     }
+    if (refused(res, await refuseTarget(req.adminUser, staff))) return;
 
-    const tempPassword = crypto.randomBytes(6).toString("hex") + "!B2";
+    const tempPassword = oneTimePassword();
     staff.passwordHash = hashPassword(tempPassword);
     staff.mustChangePassword = true;
+    staff.failedLoginAttempts = 0; // A new password also opens an account locked after wrong tries.
+    staff.lockoutUntil = null;
     staff.tokenVersion = (staff.tokenVersion || 0) + 1; // Immediate sign-out
     await staff.save();
 
@@ -422,6 +389,7 @@ export async function deactivateStaff(req: RbacRequest, res: Response): Promise<
       res.status(404).json({ success: false, message: "Staff account not found." });
       return;
     }
+    if (refused(res, await refuseTarget(req.adminUser, staff))) return;
 
     // Escalation Guard: Cannot deactivate self
     if (actor && actor.id === staff._id.toString()) {
@@ -480,6 +448,7 @@ export async function reactivateStaff(req: RbacRequest, res: Response): Promise<
       res.status(404).json({ success: false, message: "Staff account not found." });
       return;
     }
+    if (refused(res, await refuseTarget(req.adminUser, staff))) return;
 
     staff.isActive = true;
     staff.failedLoginAttempts = 0;
@@ -518,6 +487,7 @@ export async function forceSignOut(req: RbacRequest, res: Response): Promise<voi
       res.status(404).json({ success: false, message: "Staff account not found." });
       return;
     }
+    if (refused(res, await refuseTarget(req.adminUser, staff))) return;
 
     staff.tokenVersion = (staff.tokenVersion || 0) + 1;
     await staff.save();

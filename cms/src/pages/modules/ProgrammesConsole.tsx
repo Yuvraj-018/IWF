@@ -23,6 +23,7 @@ import { usePagedList } from "../../hooks/usePagedList";
 import { financeApi } from "../../services/financeApi";
 import { useAuth } from "../../context/AuthContext";
 import InitiativeDetailModal, { INITIATIVE_STATUSES, STATUS_TONE } from "./InitiativeDetailModal";
+import { Can } from "../../components/common/Allowed";
 
 export interface InitiativeItem {
   _id?: string;
@@ -209,13 +210,15 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
           </div>
         </div>
 
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold transition shadow-xs cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add New Initiative</span>
-        </button>
+        <Can do="programme.initiative:create">
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold transition shadow-xs cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add New Initiative</span>
+          </button>
+        </Can>
       </div>
 
       {/* ── TOP KPI OVERVIEW ── */}

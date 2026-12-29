@@ -19,6 +19,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Can } from "../components/common/Allowed";
 
 /** Must match the categories on the public Success Stories page (client mediaContent). */
 const STORY_CATEGORIES = [
@@ -285,13 +286,15 @@ export default function StoriesManager() {
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-orange-500" : ""}`} />
             <span>Refresh</span>
           </button>
-          <button
-            onClick={openAddModal}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition shadow-md shadow-orange-500/25 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Success Story</span>
-          </button>
+          <Can do="cms.story:create">
+            <button
+              onClick={openAddModal}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition shadow-md shadow-orange-500/25 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Success Story</span>
+            </button>
+          </Can>
         </div>
       </div>
 
@@ -413,20 +416,24 @@ export default function StoriesManager() {
                   </div>
 
                   <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-                    <button
-                      onClick={() => openEditModal(item)}
-                      className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 transition cursor-pointer"
-                      title="Edit Story"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(item._id)}
-                      className="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition cursor-pointer"
-                      title="Delete Story"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <Can do="cms.story:edit">
+                      <button
+                        onClick={() => openEditModal(item)}
+                        className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 transition cursor-pointer"
+                        title="Edit Story"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                    </Can>
+                    <Can do="cms.story:delete">
+                      <button
+                        onClick={() => handleDelete(item._id)}
+                        className="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition cursor-pointer"
+                        title="Delete Story"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </Can>
                   </div>
                 </div>
               );

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, ShieldCheck, KeyRound, Lock, Send, Loader2, Info } from "lucide-react";
+import { X, KeyRound, Send, Loader2, Info } from "lucide-react";
 import { api } from "../../services/api";
 import { toast } from "sonner";
 
@@ -21,7 +21,6 @@ export function AccessRequestModal({
   onSuccess,
 }: AccessRequestModalProps) {
   const [reason, setReason] = useState("");
-  const [accessType, setAccessType] = useState<"read_only" | "full">("read_only");
   const [submitting, setSubmitting] = useState(false);
 
   if (!isOpen) return null;
@@ -40,7 +39,7 @@ export function AccessRequestModal({
         requestedPermission,
         moduleName,
         reason: reason.trim(),
-        accessType,
+        accessType: "read_only",
       });
 
       if (res.success) {
@@ -101,44 +100,6 @@ export function AccessRequestModal({
             </div>
           </div>
 
-          {/* Access Type Selection */}
-          <div>
-            <label className="block text-xs font-bold text-slate-200 mb-2">Requested Access Level</label>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setAccessType("read_only")}
-                className={`p-3 rounded-xl border text-left transition cursor-pointer ${
-                  accessType === "read_only"
-                    ? "bg-orange-500/15 border-orange-500/50 text-white"
-                    : "bg-[#071527]/60 border-[#16365f] text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <ShieldCheck className={`w-4 h-4 ${accessType === "read_only" ? "text-orange-400" : "text-slate-400"}`} />
-                  <span className="text-xs font-bold text-white">Read-Only</span>
-                </div>
-                <p className="text-[11px] text-slate-400">View and observe records without modification rights.</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setAccessType("full")}
-                className={`p-3 rounded-xl border text-left transition cursor-pointer ${
-                  accessType === "full"
-                    ? "bg-orange-500/15 border-orange-500/50 text-white"
-                    : "bg-[#071527]/60 border-[#16365f] text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <Lock className={`w-4 h-4 ${accessType === "full" ? "text-orange-400" : "text-slate-400"}`} />
-                  <span className="text-xs font-bold text-white">Full Privileges</span>
-                </div>
-                <p className="text-[11px] text-slate-400">Create, edit, and operational privileges if authorized.</p>
-              </button>
-            </div>
-          </div>
-
           {/* Justification / Reason */}
           <div>
             <label className="block text-xs font-bold text-slate-200 mb-1.5">
@@ -158,7 +119,7 @@ export function AccessRequestModal({
           <div className="flex items-start gap-2.5 p-3 bg-blue-950/40 border border-blue-900/40 rounded-xl text-[11px] text-blue-200">
             <Info className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
             <span>
-              Once approved by a Super Administrator, your account permissions will be granted immediately without requiring you to log in again.
+              This asks for viewing this page only. For adding, editing or approving, ask a Super Admin to change your role. Once approved it works at once, without logging in again.
             </span>
           </div>
 

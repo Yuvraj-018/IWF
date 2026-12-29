@@ -22,6 +22,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Can } from "../components/common/Allowed";
 
 const PUBLICATION_TYPES = [
   "Newsletters",
@@ -281,13 +282,15 @@ export default function PublicationsManager() {
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#f97316]" : "text-slate-500"}`} />
             <span>Refresh</span>
           </button>
-          <button
-            onClick={openAddModal}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold transition shadow-xs cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Upload Publication</span>
-          </button>
+          <Can do="cms.publication:create">
+            <button
+              onClick={openAddModal}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold transition shadow-xs cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Upload Publication</span>
+            </button>
+          </Can>
         </div>
       </div>
 
@@ -434,20 +437,24 @@ export default function PublicationsManager() {
                         <Undo2 className="w-3.5 h-3.5" />
                       </button>
                     )}
-                    <button
-                      onClick={() => openEditModal(pub)}
-                      className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
-                      title="Edit"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(pub._id)}
-                      className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <Can do="cms.publication:edit">
+                      <button
+                        onClick={() => openEditModal(pub)}
+                        className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+                        title="Edit"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                    </Can>
+                    <Can do="cms.publication:delete">
+                      <button
+                        onClick={() => handleDelete(pub._id)}
+                        className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer"
+                        title="Delete"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </Can>
                   </div>
                 </div>
               </div>

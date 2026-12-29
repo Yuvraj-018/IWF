@@ -1,9 +1,9 @@
 import { Router } from "express";
-import { authenticate, requirePermission } from "../middlewares/rbac.js";
+import { authenticate, requireAnyPermission } from "../middlewares/rbac.js";
 import { createVolunteerTask, listVolunteerTasks } from "../controllers/volunteerController.js";
 
 export const volunteerRouter = Router();
 
 volunteerRouter.use(authenticate);
-volunteerRouter.get("/", requirePermission("membership.application:view"), listVolunteerTasks);
-volunteerRouter.post("/", requirePermission("membership.application:view"), createVolunteerTask);
+volunteerRouter.get("/", requireAnyPermission("membership.application:view", "community.volunteer:view"), listVolunteerTasks);
+volunteerRouter.post("/", requireAnyPermission("membership.application:review", "community.volunteer:edit"), createVolunteerTask);

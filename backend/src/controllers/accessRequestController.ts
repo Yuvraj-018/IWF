@@ -2,7 +2,9 @@ import { Response } from "express";
 import { readPagination, paginationMeta } from "../utils/pagination.js";
 import { AccessRequest } from "../models/AccessRequest.js";
 import { Admin } from "../models/Admin.js";
-import { RbacRequest } from "../middlewares/rbac.js";
+import { holds, type RbacRequest } from "../middlewares/rbac.js";
+import { refusePermissions } from "../services/staffGuards.js";
+import { isValidPermission } from "../config/permissions.js";
 import { logAudit, getActor } from "../services/auditService.js";
 
 /**
@@ -22,6 +24,16 @@ export async function createAccessRequest(req: RbacRequest, res: Response) {
         success: false,
         message: "requestedResource and requestedPermission are required",
       });
+    }
+
+    const problem =
+      typeof requestedPermission !== "string" || requestedPermission === "*" || !isValidPermission(requestedPermission)
+        ? "This permission does not exist. Please open the page again and ask from there."
+        : holds(user, requestedPermission)
+          ? "You already have this access."
+          : null;
+    if (problem) {
+      return res.status(400).json({ success: false, message: problem });
     }
 
     // Check for existing pending request
@@ -86,11 +98,7 @@ export async function listAccessRequests(req: RbacRequest, res: Response) {
       return res.status(401).json({ success: false, message: "Authentication required" });
     }
 
-    const isManager =
-      user.roles?.includes("super_admin") ||
-      user.role === "superadmin" ||
-      user.permissions?.includes("*") ||
-      user.permissions?.includes("system.staff:edit");
+    const isManager = holds(user, "system.staff:edit");
 
     const { status } = req.query;
     const filter: Record<string, any> = {};
@@ -135,11 +143,7 @@ export async function approveAccessRequest(req: RbacRequest, res: Response) {
       return res.status(401).json({ success: false, message: "Authentication required" });
     }
 
-    const isManager =
-      reviewer.roles?.includes("super_admin") ||
-      reviewer.role === "superadmin" ||
-      reviewer.permissions?.includes("*") ||
-      reviewer.permissions?.includes("system.staff:edit");
+    const isManager = holds(reviewer, "system.staff:edit");
 
     if (!isManager) {
       return res.status(403).json({
@@ -163,6 +167,17 @@ export async function approveAccessRequest(req: RbacRequest, res: Response) {
       });
     }
 
+    // Nobody approves their own request, or gives away more than they hold.
+    const permToGrant = request.requestedPermission;
+    if (String(request.requesterId) === reviewer.id) {
+      return res.status(403).json({ success: false, message: "You cannot approve your own request. Another person must do it." });
+    }
+    const refusal = permToGrant === "*" ? { status: 400, message: "Full access cannot be given through a request." } : refusePermissions(reviewer, [permToGrant]);
+    if (refusal) {
+      const { status, ...rest } = refusal;
+      return res.status(status).json({ success: false, ...rest });
+    }
+
     // Grant the permission directly to the requester
     const staff = await Admin.findById(request.requesterId);
     if (!staff) {
@@ -173,7 +188,7 @@ export async function approveAccessRequest(req: RbacRequest, res: Response) {
       staff.directPermissions = { grant: [], deny: [] };
     }
 
-    const permToGrant = request.requestedPermission;
+    staff.directPermissions.deny = staff.directPermissions.deny.filter((p) => p !== permToGrant);
     if (!staff.directPermissions.grant.includes(permToGrant)) {
       staff.directPermissions.grant.push(permToGrant);
     }
@@ -218,11 +233,7 @@ export async function rejectAccessRequest(req: RbacRequest, res: Response) {
       return res.status(401).json({ success: false, message: "Authentication required" });
     }
 
-    const isManager =
-      reviewer.roles?.includes("super_admin") ||
-      reviewer.role === "superadmin" ||
-      reviewer.permissions?.includes("*") ||
-      reviewer.permissions?.includes("system.staff:edit");
+    const isManager = holds(reviewer, "system.staff:edit");
 
     if (!isManager) {
       return res.status(403).json({

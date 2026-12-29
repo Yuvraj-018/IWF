@@ -24,6 +24,7 @@ import { useAuth } from "../context/AuthContext";
 import FilePickButtons from "../components/common/FilePickButtons";
 import { uploadPublicFile } from "../services/uploadPublicFile";
 import ApplicationsManager from "./ApplicationsManager";
+import { Can } from "../components/common/Allowed";
 
 type View = "active" | "deactivated" | "archived";
 const TABS: Array<{ id: View; label: string; hint: string }> = [
@@ -266,13 +267,15 @@ export default function CareersManager({ section = "openings" }: { section?: "op
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#f97316]" : "text-slate-500"}`} />
             <span>Refresh</span>
           </button>
-          <button
-            onClick={openAddModal}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold transition shadow-xs cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Post New Role</span>
-          </button>
+          <Can do="cms.career:create">
+            <button
+              onClick={openAddModal}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold transition shadow-xs cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Post New Role</span>
+            </button>
+          </Can>
         </div>
       </div>
 
@@ -394,52 +397,64 @@ export default function CareersManager({ section = "openings" }: { section?: "op
 
                   <div className="flex items-center gap-2">
                     {view === "active" && (
-                      <button
-                        onClick={() => setStatus(c, "Closed", "Role deactivated. It is off the website within a minute.")}
-                        className="px-2.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
-                      >
-                        <PauseCircle className="w-3.5 h-3.5" /> Deactivate
-                      </button>
+                      <Can do="cms.career:edit">
+                        <button
+                          onClick={() => setStatus(c, "Closed", "Role deactivated. It is off the website within a minute.")}
+                          className="px-2.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                        >
+                          <PauseCircle className="w-3.5 h-3.5" /> Deactivate
+                        </button>
+                      </Can>
                     )}
                     {view === "deactivated" && (
-                      <button
-                        onClick={() => setStatus(c, "Active", "Role activated. It is on the website within a minute.")}
-                        className="px-2.5 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
-                      >
-                        <CheckCircle className="w-3.5 h-3.5" /> Activate
-                      </button>
+                      <Can do="cms.career:edit">
+                        <button
+                          onClick={() => setStatus(c, "Active", "Role activated. It is on the website within a minute.")}
+                          className="px-2.5 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                        >
+                          <CheckCircle className="w-3.5 h-3.5" /> Activate
+                        </button>
+                      </Can>
                     )}
                     {view === "archived" ? (
-                      <button
-                        onClick={() => setStatus(c, "Closed", "Role moved to Deactivated.")}
-                        className="px-2.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
-                      >
-                        <ArchiveRestore className="w-3.5 h-3.5" /> Restore
-                      </button>
+                      <Can do="cms.career:edit">
+                        <button
+                          onClick={() => setStatus(c, "Closed", "Role moved to Deactivated.")}
+                          className="px-2.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                        >
+                          <ArchiveRestore className="w-3.5 h-3.5" /> Restore
+                        </button>
+                      </Can>
                     ) : (
-                      <button
-                        onClick={() => setStatus(c, "Archived", "Role archived.")}
-                        className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
-                        title="Archive"
-                        aria-label="Archive"
-                      >
-                        <Archive className="w-3.5 h-3.5" />
-                      </button>
+                      <Can do="cms.career:edit">
+                        <button
+                          onClick={() => setStatus(c, "Archived", "Role archived.")}
+                          className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+                          title="Archive"
+                          aria-label="Archive"
+                        >
+                          <Archive className="w-3.5 h-3.5" />
+                        </button>
+                      </Can>
                     )}
-                    <button
-                      onClick={() => openEditModal(c)}
-                      className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
-                      title="Edit"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(c.openingId || c._id)}
-                      className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <Can do="cms.career:edit">
+                      <button
+                        onClick={() => openEditModal(c)}
+                        className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+                        title="Edit"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                    </Can>
+                    <Can do="cms.career:delete">
+                      <button
+                        onClick={() => handleDelete(c.openingId || c._id)}
+                        className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer"
+                        title="Delete"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </Can>
                   </div>
                 </div>
               </div>

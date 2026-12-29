@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import { financeApi, ExpenseItem } from "../../services/financeApi";
 import { EvidenceField, EvidenceLinks, InitiativeSelect, financialYears, useFinanceTaxonomy } from "../../components/finance/FinanceFields";
 import { useAuth } from "../../context/AuthContext";
+import { AllowedLink } from "../../components/common/Allowed";
 import { PiiField } from "../../components/common/PiiField";
 
 function formatINR(val: number): string {
@@ -61,6 +62,16 @@ export default function ExpensesManager() {
     ...LEGACY_EXPENSE_HEADS,
   ];
   const { user: currentUser, can } = useAuth();
+  // Whoever adds a voucher may neither approve nor pay it (the backend refuses it too).
+  const isMine = (exp: ExpenseItem) => {
+    const by = (exp.createdBy || "").toLowerCase();
+    return Boolean(
+      currentUser &&
+      (currentUser.id === (exp as any).creatorId || (by && [currentUser.email, currentUser.name].some((v) => v?.toLowerCase() === by)))
+    );
+  };
+  const canApprove = can("finance.expense:approve");
+  const canPay = can("finance.expense:pay");
   const [expenses, setExpenses] = useState<ExpenseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
@@ -156,33 +167,35 @@ export default function ExpensesManager() {
             <span>Expenses &amp; Disbursements</span>
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Submit expense vouchers, enforce multi-stage review separation of duties, and track bank disbursements.
+            1. Add the bill &nbsp;&rarr;&nbsp; 2. Another person approves it &nbsp;&rarr;&nbsp; 3. Pay it from the bank (net banking or cheque) &nbsp;&rarr;&nbsp; 4. Press Pay and enter the UTR or cheque number.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <Link
+          <AllowedLink
             to="/finance/budgets"
             className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-800 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
           >
             <span>View Budget Utilisation</span>
-          </Link>
-          <button
-            onClick={() => setIsAddExpenseOpen(true)}
-            className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer"
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>Add Expense Voucher</span>
-          </button>
+          </AllowedLink>
+          {can("finance.expense:create") && (
+            <button
+              onClick={() => setIsAddExpenseOpen(true)}
+              className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Add Expense Voucher</span>
+            </button>
+          )}
         </div>
       </div>
 
       {/* ── STATS STRIP ── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
-          <p className="text-xs text-slate-500 font-medium">Total Spend (FY)</p>
+          <p className="text-xs text-slate-500 font-medium">Approved Spend</p>
           <h3 className="text-xl font-black text-slate-900 mt-1">{formatINR(stats.totalAmount)}</h3>
-          <p className="text-[10px] text-slate-400 mt-0.5">Approved &amp; incurred bills</p>
+          <p className="text-[10px] text-slate-400 mt-0.5">Paid and still to be paid</p>
         </div>
 
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
@@ -389,7 +402,7 @@ export default function ExpensesManager() {
                     </td>
                     <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1.5">
-                        {exp.status === "submitted" && (
+                        {exp.status === "submitted" && canApprove && !isMine(exp) && (
                           <button
                             onClick={() => setSelectedExpense(exp)}
                             className="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold transition cursor-pointer"
@@ -397,7 +410,7 @@ export default function ExpensesManager() {
                             Review
                           </button>
                         )}
-                        {exp.status === "approved" && exp.payment.status === "unpaid" && (
+                        {exp.status === "approved" && exp.payment.status === "unpaid" && canPay && !isMine(exp) && (
                           <button
                             onClick={() => setPayingExpense(exp)}
                             className="px-2 py-1 rounded-lg bg-[#f97316] hover:bg-[#ea580c] text-white text-[10px] font-bold transition cursor-pointer"
@@ -564,25 +577,17 @@ export default function ExpensesManager() {
                 </p>
 
                 {(() => {
-                  const isCreator = Boolean(
-                    currentUser &&
-                    (currentUser.id === (selectedExpense as any).creatorId ||
-                     currentUser.email?.toLowerCase() === (selectedExpense.createdBy || "").toLowerCase() ||
-                     currentUser.name?.toLowerCase() === (selectedExpense.createdBy || "").toLowerCase())
-                  );
-
-                  if (isCreator) {
+                  if (isMine(selectedExpense)) {
                     return (
                       <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-start gap-2">
                         <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                         <span>
-                          <strong>Separation of Duties:</strong> You created this record, so another person must act on it.
+                          You added this voucher, so someone else has to approve it: a person with the <strong>Finance Approver</strong> role
+                          or another Super Admin. They log in with their own ID, open Donations &amp; Finance &rarr; Expenses and press Review.
                         </span>
                       </div>
                     );
                   }
-
-                  const canApprove = can("finance.expense:approve");
 
                   return (
                     <div className="flex items-center gap-2 pt-1">
@@ -619,27 +624,18 @@ export default function ExpensesManager() {
               <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/70 space-y-2">
                 <p className="text-xs font-bold text-emerald-950">Voucher Approved &amp; Ready for Payout</p>
                 <p className="text-[11px] text-emerald-800">
-                  Authorised by {selectedExpense.approval?.reviewedBy || "Super Admin"}. Proceed to execute bank payout.
+                  Authorised by {selectedExpense.approval?.reviewedBy || "Super Admin"}. Pay it from the bank first, then record the payment here.
                 </p>
 
                 {(() => {
-                  const isCreator = Boolean(
-                    currentUser &&
-                    (currentUser.id === (selectedExpense as any).creatorId ||
-                     currentUser.email?.toLowerCase() === (selectedExpense.createdBy || "").toLowerCase() ||
-                     currentUser.name?.toLowerCase() === (selectedExpense.createdBy || "").toLowerCase())
-                  );
-
-                  if (isCreator) {
+                  if (isMine(selectedExpense)) {
                     return (
                       <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-start gap-2">
                         <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                        <span>You created this record, so another person must execute disbursement.</span>
+                        <span>You added this voucher, so someone else has to record its payment (Finance Approver or another Super Admin).</span>
                       </div>
                     );
                   }
-
-                  const canPay = can("finance.expense:pay");
 
                   return (
                     <button
@@ -750,6 +746,10 @@ function RecordPaymentModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+          <p className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+            This page does not send money. First pay {expense.payee.name} from the bank (net banking, UPI or cheque), then enter the
+            UTR or cheque number here.
+          </p>
           <div>
             <label className="text-[11px] font-bold text-slate-700">Disbursing Account</label>
             <input

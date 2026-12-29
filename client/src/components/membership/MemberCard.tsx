@@ -24,7 +24,7 @@ import {
   useSignatureDataUrl,
   SIGNATURE_RATIO,
 } from "@/components/documents/docUtils";
-import { FOUNDATION, MEMBERSHIP_TIERS, expiryMonthDate, formatDisplayDate, type TierType } from "./membershipConfig";
+import { FOUNDATION, MEMBERSHIP_TIERS, expiryMonthDate, formatMonthYear, type TierType } from "./membershipConfig";
 
 // ============================================================================
 // Types & palette
@@ -72,17 +72,18 @@ function nameFontSize(name: string) {
   return Math.max(20, Math.min(36, Math.floor(440 / (len * 0.62))));
 }
 
-export function formatCardValidity(validFromRaw?: string, validTillRaw?: string) {
+/** Month and year by default, as printed on the card; pages that show the full date pass their own format. */
+export function formatCardValidity(validFromRaw?: string, validTillRaw?: string, format = formatMonthYear) {
   const dFrom = validFromRaw ? new Date(validFromRaw) : null;
   const fromValid = Boolean(dFrom && !isNaN(dFrom.getTime()));
   const dTill = expiryMonthDate(validTillRaw);
 
   const validFrom = fromValid
-    ? formatDisplayDate(dFrom!)
+    ? format(dFrom!)
     : (validFromRaw || "");
 
   const validTill = dTill
-    ? formatDisplayDate(dTill)
+    ? format(dTill)
     : (validTillRaw || "");
 
   return { validFrom, validTill };

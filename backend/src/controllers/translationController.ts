@@ -5,7 +5,8 @@ import { Contact } from "../models/Contact.js";
 import { Donation } from "../models/Donation.js";
 import { Member } from "../models/Member.js";
 import { invalidateCache } from "../middlewares/cache.js";
-import { holds, type RbacRequest } from "../middlewares/rbac.js";
+import { holds, type AdminUserContext, type RbacRequest } from "../middlewares/rbac.js";
+import { mayHandle } from "../services/applicationAccess.js";
 import { getActor, logAudit } from "../services/auditService.js";
 import { isLanguageCode, placeholdersMatch, reviewedTranslations, tidyText } from "../services/translationService.js";
 
@@ -84,14 +85,14 @@ export async function saveTranslations(req: Request, res: Response): Promise<voi
   }
 }
 
-const RECORDS: Record<string, { model: any; may: (doc: any) => string[] }> = {
+const RECORDS: Record<string, { model: any; may: (user: AdminUserContext | undefined, doc: any) => boolean }> = {
   application: {
     model: Application,
-    may: (doc) => (doc.type === "career" ? ["membership.application:review", "cms.career_application:review"] : ["membership.application:review"]),
+    may: (user, doc) => mayHandle(user, "review", doc.type),
   },
-  contact: { model: Contact, may: () => ["cms.contact:edit"] },
-  donation: { model: Donation, may: () => ["finance.donation:edit"] },
-  member: { model: Member, may: () => ["membership.member:edit"] },
+  contact: { model: Contact, may: (user) => holds(user, "cms.contact:edit") },
+  donation: { model: Donation, may: (user) => holds(user, "finance.donation:edit") },
+  member: { model: Member, may: (user) => holds(user, "membership.member:edit") },
 };
 
 /** Staff's checked English of answers given in another language. The answers themselves are never changed. */
@@ -109,7 +110,7 @@ export async function saveEnglishTranslation(req: RbacRequest, res: Response): P
       res.status(404).json({ success: false, message: "Record not found" });
       return;
     }
-    if (!kind.may(doc).some((p) => holds(req.adminUser, p))) {
+    if (!kind.may(req.adminUser, doc)) {
       res.status(403).json({ success: false, message: "You do not have permission to change this record" });
       return;
     }

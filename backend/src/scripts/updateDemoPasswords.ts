@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import dotenv from "dotenv";
 import { connectDB } from "../config/db.js";
 import { Admin } from "../models/Admin.js";
@@ -7,7 +8,7 @@ dotenv.config();
 
 async function main() {
   await connectDB();
-  const password = process.env.DEMO_ACCOUNT_PASSWORD || "DemoAccount@2026!";
+  const password = process.env.DEMO_ACCOUNT_PASSWORD || crypto.randomBytes(9).toString("base64url");
   const passwordHash = hashPassword(password);
 
   const res = await Admin.updateMany(

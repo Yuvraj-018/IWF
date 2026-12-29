@@ -291,6 +291,11 @@ export function formatDisplayDate(d: Date): string {
   return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+/** "Nov 2026": the membership card shows only the month and year. */
+export function formatMonthYear(d: Date): string {
+  return d.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+}
+
 /**
  * Membership runs by calendar month: paying any day in November 2026 for one year
  * covers November 2026 – October 2027. Returns the last day of the final month.

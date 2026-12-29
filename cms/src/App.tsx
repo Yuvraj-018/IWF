@@ -64,6 +64,8 @@ import {
 } from "./pages/modules/GeneralModules";
 
 import { Toaster } from "sonner";
+import { EditGate } from "./components/common/Allowed";
+import { CAREER_APPLICATIONS, COMMUNITY_OVERVIEW, DONOR_LIST, FORMS_HUB, MEMBER_LIST, PARTNERS, VOLUNTEERS } from "./config/access";
 import PageErrorBoundary from "./components/common/PageErrorBoundary";
 
 function ProtectedRoute({
@@ -129,7 +131,7 @@ export default function App() {
           <Route
             path="/cms"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute permission="cms.dashboard:view" moduleName="Website & CMS">
                 <CMSDashboard />
               </ProtectedRoute>
             }
@@ -146,7 +148,7 @@ export default function App() {
             path="/cms/policies"
             element={
               <ProtectedRoute permission="cms.settings:view" moduleName="Policies">
-                <PoliciesEditor />
+                <EditGate permission="cms.settings:edit"><PoliciesEditor /></EditGate>
               </ProtectedRoute>
             }
           />
@@ -154,7 +156,7 @@ export default function App() {
             path="/cms/impact-figures"
             element={
               <ProtectedRoute permission="cms.settings:view" moduleName="Impact Figures">
-                <ImpactFigures />
+                <EditGate permission="cms.settings:edit"><ImpactFigures /></EditGate>
               </ProtectedRoute>
             }
           />
@@ -162,7 +164,7 @@ export default function App() {
             path="/cms/languages"
             element={
               <ProtectedRoute permission="cms.settings:view" moduleName="Languages">
-                <LanguagesManager />
+                <EditGate permission="cms.settings:edit"><LanguagesManager /></EditGate>
               </ProtectedRoute>
             }
           />
@@ -170,7 +172,7 @@ export default function App() {
             path="/cms/organisation"
             element={
               <ProtectedRoute permission="cms.settings:view" moduleName="Organisation & Documents">
-                <OrganisationProfile />
+                <EditGate permission="cms.settings:edit"><OrganisationProfile /></EditGate>
               </ProtectedRoute>
             }
           />
@@ -186,14 +188,14 @@ export default function App() {
             path="/cms/pages/:pageId"
             element={
               <ProtectedRoute permission="cms.settings:view" moduleName="Website Pages">
-                <SitePageEditor />
+                <EditGate permission="cms.settings:edit"><SitePageEditor /></EditGate>
               </ProtectedRoute>
             }
           />
           <Route
             path="/cms/dashboard"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute permission="cms.dashboard:view" moduleName="Website & CMS">
                 <CMSDashboard />
               </ProtectedRoute>
             }
@@ -300,7 +302,7 @@ export default function App() {
           <Route
             path="/volunteers/applications"
             element={
-              <ProtectedRoute permission="membership.application:view" moduleName="Volunteer Applications">
+              <ProtectedRoute anyOf={VOLUNTEERS} moduleName="Volunteer Applications">
                 <ApplicationsManager initialTab="volunteer" />
               </ProtectedRoute>
             }
@@ -308,7 +310,7 @@ export default function App() {
           <Route
             path="/volunteers/mentor-applications"
             element={
-              <ProtectedRoute permission="membership.application:view" moduleName="Mentor Applications">
+              <ProtectedRoute anyOf={VOLUNTEERS} moduleName="Mentor Applications">
                 <ApplicationsManager initialTab="mentor" />
               </ProtectedRoute>
             }
@@ -316,7 +318,7 @@ export default function App() {
           <Route
             path="/volunteers/activities"
             element={
-              <ProtectedRoute permission="membership.application:view" moduleName="Volunteer Activities">
+              <ProtectedRoute anyOf={VOLUNTEERS} moduleName="Volunteer Activities">
                 <VolunteersModule />
               </ProtectedRoute>
             }
@@ -331,7 +333,7 @@ export default function App() {
           <Route
             path="/partners/enquiries"
             element={
-              <ProtectedRoute permission="membership.application:view" moduleName="Partner Enquiries">
+              <ProtectedRoute anyOf={PARTNERS} moduleName="Partner Enquiries">
                 <ApplicationsManager initialTab="partner" />
               </ProtectedRoute>
             }
@@ -339,7 +341,7 @@ export default function App() {
           <Route
             path="/partners/sponsors-enquiries"
             element={
-              <ProtectedRoute permission="membership.application:view" moduleName="Sponsor Enquiries">
+              <ProtectedRoute anyOf={PARTNERS} moduleName="Sponsor Enquiries">
                 <ApplicationsManager initialTab="sponsor" />
               </ProtectedRoute>
             }
@@ -347,7 +349,7 @@ export default function App() {
           <Route
             path="/partners/agreements"
             element={
-              <ProtectedRoute permission="membership.application:view" moduleName="Partner Agreements">
+              <ProtectedRoute anyOf={PARTNERS} moduleName="Partner Agreements">
                 <PartnersModule />
               </ProtectedRoute>
             }
@@ -358,7 +360,7 @@ export default function App() {
           <Route
             path="/community"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute anyOf={COMMUNITY_OVERVIEW} moduleName="Community Overview">
                 <CommunityDashboard />
               </ProtectedRoute>
             }
@@ -366,7 +368,7 @@ export default function App() {
           <Route
             path="/community/overview"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute anyOf={COMMUNITY_OVERVIEW} moduleName="Community Overview">
                 <CommunityDashboard />
               </ProtectedRoute>
             }
@@ -374,7 +376,7 @@ export default function App() {
           <Route
             path="/community/members"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute anyOf={MEMBER_LIST} moduleName="Member Directory">
                 <MembersManager />
               </ProtectedRoute>
             }
@@ -382,7 +384,7 @@ export default function App() {
           <Route
             path="/community/donors"
             element={
-              <ProtectedRoute permission="community.directory:view" moduleName="Donor Directory">
+              <ProtectedRoute anyOf={DONOR_LIST} moduleName="Donor Directory">
                 <DonorDirectory />
               </ProtectedRoute>
             }
@@ -390,7 +392,7 @@ export default function App() {
           <Route
             path="/community/partners"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute anyOf={PARTNERS} moduleName="Partner & Sponsor Directory">
                 <ApplicationsManager initialTab="partner" />
               </ProtectedRoute>
             }
@@ -398,7 +400,7 @@ export default function App() {
           <Route
             path="/community/volunteers"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute anyOf={VOLUNTEERS} moduleName="Volunteer & Mentor Directory">
                 <ApplicationsManager initialTab="volunteer" />
               </ProtectedRoute>
             }
@@ -424,7 +426,7 @@ export default function App() {
           <Route
             path="/programmes/reports"
             element={
-              <ProtectedRoute permission="programme.impact:view" moduleName="Impact Reports">
+              <ProtectedRoute permission="finance.report:view" moduleName="Impact Reports">
                 <FinancialReportsManager />
               </ProtectedRoute>
             }
@@ -535,7 +537,7 @@ export default function App() {
             path="/settings"
             element={
               <ProtectedRoute permission="cms.settings:view" moduleName="Website Settings">
-                <SiteSettingsManager />
+                <EditGate permission="cms.settings:edit"><SiteSettingsManager /></EditGate>
               </ProtectedRoute>
             }
           />
@@ -560,7 +562,7 @@ export default function App() {
           <Route
             path="/patients"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute permission="cms.patient:view" moduleName="Patient Appeals">
                 <PatientsManager />
               </ProtectedRoute>
             }
@@ -568,7 +570,7 @@ export default function App() {
           <Route
             path="/members"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute anyOf={MEMBER_LIST} moduleName="Member Directory">
                 <MembersManager />
               </ProtectedRoute>
             }
@@ -584,7 +586,7 @@ export default function App() {
           <Route
             path="/careers/applications"
             element={
-              <ProtectedRoute anyOf={["cms.career_application:view", "membership.application:view"]} moduleName="Job Applications">
+              <ProtectedRoute anyOf={CAREER_APPLICATIONS} moduleName="Job Applications">
                 <CareersManager section="applications" />
               </ProtectedRoute>
             }
@@ -609,14 +611,14 @@ export default function App() {
             path="/leadership"
             element={
               <ProtectedRoute permission="cms.settings:view" moduleName="About Us Management">
-                <LeadershipManager />
+                <EditGate permission="cms.settings:edit"><LeadershipManager /></EditGate>
               </ProtectedRoute>
             }
           />
           <Route
             path="/applications"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute anyOf={FORMS_HUB} moduleName="Applications & Forms">
                 <ApplicationsManager />
               </ProtectedRoute>
             }

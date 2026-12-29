@@ -24,6 +24,7 @@ import { financeApi, FinanceScope, ReportFilters } from "../../services/financeA
 import { ScopeFilters, financialYears } from "../../components/finance/FinanceFields";
 import ReportView from "../../components/finance/ReportView";
 import Tax80GRegister from "../../components/finance/Tax80GRegister";
+import { Can } from "../../components/common/Allowed";
 
 type ReportType =
   | "80g-register"
@@ -200,35 +201,41 @@ export default function FinancialReportsManager() {
             {activeReport !== "80g-register" && (
               <>
                 {/* Export CSV */}
-                <button
-                  onClick={() => handleExport("csv")}
-                  disabled={exporting !== null}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 rounded-xl text-sm font-bold shadow-2xs transition disabled:opacity-50 cursor-pointer"
-                >
-                  <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-                  <span>{exporting === "csv" ? "Exporting CSV..." : "Export Excel/CSV"}</span>
-                </button>
+                <Can do="finance.report:export">
+                  <button
+                    onClick={() => handleExport("csv")}
+                    disabled={exporting !== null}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 rounded-xl text-sm font-bold shadow-2xs transition disabled:opacity-50 cursor-pointer"
+                  >
+                    <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                    <span>{exporting === "csv" ? "Exporting CSV..." : "Export Excel/CSV"}</span>
+                  </button>
+                </Can>
 
                 {/* Export PDF */}
-                <button
-                  onClick={() => handleExport("pdf")}
-                  disabled={exporting !== null}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 rounded-xl text-sm font-bold shadow-2xs transition disabled:opacity-50 cursor-pointer"
-                >
-                  <FileText className="w-4 h-4 text-rose-600" />
-                  <span>{exporting === "pdf" ? "Rendering PDF..." : "Export PDF"}</span>
-                </button>
+                <Can do="finance.report:export">
+                  <button
+                    onClick={() => handleExport("pdf")}
+                    disabled={exporting !== null}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 rounded-xl text-sm font-bold shadow-2xs transition disabled:opacity-50 cursor-pointer"
+                  >
+                    <FileText className="w-4 h-4 text-rose-600" />
+                    <span>{exporting === "pdf" ? "Rendering PDF..." : "Export PDF"}</span>
+                  </button>
+                </Can>
               </>
             )}
 
             {/* Publish Snapshot Button */}
-            <button
-              onClick={() => setIsPublishModalOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#f97316] hover:bg-[#ea580c] text-white shadow-2xs rounded-xl text-sm font-bold shadow-md transition cursor-pointer"
-            >
-              <Globe className="w-4 h-4" />
-              <span>Generate Snapshot</span>
-            </button>
+            <Can do="finance.transparency:publish">
+              <button
+                onClick={() => setIsPublishModalOpen(true)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#f97316] hover:bg-[#ea580c] text-white shadow-2xs rounded-xl text-sm font-bold shadow-md transition cursor-pointer"
+              >
+                <Globe className="w-4 h-4" />
+                <span>Generate Snapshot</span>
+              </button>
+            </Can>
           </div>
         </div>
 
@@ -378,12 +385,14 @@ export default function FinancialReportsManager() {
                     {snap.isPublished ? "PUBLISHED" : "DRAFT"}
                   </span>
 
-                  <button
-                    onClick={() => handleTogglePublish(snap._id, snap.isPublished)}
-                    className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition cursor-pointer"
-                  >
-                    {snap.isPublished ? "Unpublish" : "Publish"}
-                  </button>
+                  <Can do="finance.transparency:toggle">
+                    <button
+                      onClick={() => handleTogglePublish(snap._id, snap.isPublished)}
+                      className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition cursor-pointer"
+                    >
+                      {snap.isPublished ? "Unpublish" : "Publish"}
+                    </button>
+                  </Can>
                 </div>
               </div>
             ))

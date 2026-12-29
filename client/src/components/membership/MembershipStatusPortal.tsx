@@ -1185,8 +1185,8 @@ export function MembershipStatusPortal() {
             <dl className="rounded-xl border border-slate-200 divide-y divide-slate-100 text-xs sm:text-sm">
               {[
                 ["Plan", `${tierCfg.cardName} — ${tierCfg.roleTitle}`],
-                ["Member since", formatCardValidity(member.joined, member.validTill).validFrom || member.joined],
-                ["Valid till", formatCardValidity(member.validFrom, member.validTill).validTill || member.validTill],
+                ["Member since", formatCardValidity(member.joined, member.validTill, formatDisplayDate).validFrom || member.joined],
+                ["Valid till", formatCardValidity(member.validFrom, member.validTill, formatDisplayDate).validTill || member.validTill],
                 ["Location", [member.district, member.state].filter(Boolean).join(", ")],
               ].map(([k, val]) => (
                 <div key={k} className="flex justify-between gap-3 px-4 py-2.5">

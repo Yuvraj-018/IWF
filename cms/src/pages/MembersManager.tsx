@@ -39,6 +39,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Can } from "../components/common/Allowed";
 
 export interface DirectoryItem {
   id: string;
@@ -122,7 +123,7 @@ function RenewalReminder({ member }: { member: any }) {
 }
 
 export default function MembersManager() {
-  const { can } = useAuth();
+  const { can, hasAny } = useAuth();
   const location = useLocation();
   const [managerTab, setManagerTab] = useState<ManagerTab>("ledger");
   const [detailsOf, setDetailsOf] = useState("");
@@ -704,7 +705,7 @@ export default function MembersManager() {
                       <div>
                         <span className="text-slate-400 block font-sans">Valid Till</span>
                         <span className="text-slate-700 font-bold">
-                          {m.validTill ? new Date(m.validTill).toLocaleDateString() : "Active"}
+                          {m.validTill ? new Date(m.validTill).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "Active"}
                         </span>
                       </div>
                       <div>
@@ -933,7 +934,7 @@ export default function MembersManager() {
                       <span className={`hidden sm:inline text-xs font-semibold ${p.hidden ? "text-slate-500" : "text-emerald-700"}`}>
                         {p.hidden ? "Hidden" : "On website"}
                       </span>
-                      {can("membership.member:edit") && (
+                      {hasAny(["membership.member:edit", "community.directory:edit"]) && (
                         <button
                           onClick={() => handleToggleHidden(p)}
                           disabled={togglingId === p.id}
@@ -1126,13 +1127,15 @@ export default function MembersManager() {
                 <RefreshCw className={`w-4 h-4 ${ledgerLoading ? "animate-spin text-orange-500" : ""}`} />
               </button>
 
-              <button
-                onClick={exportCSV}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-orange-50 hover:bg-orange-500 text-orange-700 hover:text-white text-xs font-bold border border-orange-200 transition cursor-pointer shrink-0"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>CSV</span>
-              </button>
+              <Can do={["membership.member:export", "community.directory:export"]}>
+                <button
+                  onClick={exportCSV}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-orange-50 hover:bg-orange-500 text-orange-700 hover:text-white text-xs font-bold border border-orange-200 transition cursor-pointer shrink-0"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>CSV</span>
+                </button>
+              </Can>
             </div>
           </div>
 
@@ -1179,24 +1182,26 @@ export default function MembersManager() {
                       <tr key={m.memberNo || m.id || m._id} className="hover:bg-slate-50/80 transition">
                         <td className="p-3.5 pl-5 font-mono text-orange-600 font-bold">{m.memberNo || m.id}</td>
                         <td className="p-3.5">
-                          <button
-                            type="button"
-                            onClick={() => setDetailsOf(m.memberNo || m.id)}
-                            title="See everything this member filled in"
-                            className="flex items-center gap-2.5 text-left group cursor-pointer"
-                          >
-                            {m.photoUrl ? (
-                              <img src={m.photoUrl} alt="" loading="lazy" className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0" />
-                            ) : (
-                              <span className="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold shrink-0">
-                                {(m.name || "?").charAt(0).toUpperCase()}
+                          <Can do="membership.member:view">
+                            <button
+                              type="button"
+                              onClick={() => setDetailsOf(m.memberNo || m.id)}
+                              title="See everything this member filled in"
+                              className="flex items-center gap-2.5 text-left group cursor-pointer"
+                            >
+                              {m.photoUrl ? (
+                                <img src={m.photoUrl} alt="" loading="lazy" className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0" />
+                              ) : (
+                                <span className="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold shrink-0">
+                                  {(m.name || "?").charAt(0).toUpperCase()}
+                                </span>
+                              )}
+                              <span>
+                                <span className="block font-bold text-[#071527] group-hover:underline">{m.name || m.fullName}</span>
+                                <span className="block text-[11px] font-bold text-[#c2410c]">View details</span>
                               </span>
-                            )}
-                            <span>
-                              <span className="block font-bold text-[#071527] group-hover:underline">{m.name || m.fullName}</span>
-                              <span className="block text-[11px] font-bold text-[#c2410c]">View details</span>
-                            </span>
-                          </button>
+                            </button>
+                          </Can>
                         </td>
                         <td className="p-3.5">
                           <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${getBadgeCls(m.category)}`}>

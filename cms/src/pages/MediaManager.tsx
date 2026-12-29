@@ -27,6 +27,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Can } from "../components/common/Allowed";
 
 export type MediaVariant = "photo" | "video" | "document";
 
@@ -874,13 +875,15 @@ export default function MediaManager() {
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-orange-500" : ""}`} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
-          <button
-            onClick={openCustomModal}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition shadow-md shadow-orange-500/20 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Custom Asset</span>
-          </button>
+          <Can do="cms.media:create">
+            <button
+              onClick={openCustomModal}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition shadow-md shadow-orange-500/20 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Custom Asset</span>
+            </button>
+          </Can>
         </div>
       </div>
 
@@ -1071,13 +1074,15 @@ export default function MediaManager() {
                 Create event albums and upload photos. When visitors click a thumbnail on the homepage, all photos of that album open in a rich lightbox.
               </p>
             </div>
-            <button
-              onClick={() => setNewAlbumModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition shadow-md shadow-orange-500/20 cursor-pointer shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Create New Album / Section</span>
-            </button>
+            <Can do="cms.media:create">
+              <button
+                onClick={() => setNewAlbumModalOpen(true)}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition shadow-md shadow-orange-500/20 cursor-pointer shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Create New Album / Section</span>
+              </button>
+            </Can>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -1115,13 +1120,15 @@ export default function MediaManager() {
                         </p>
                       )}
                     </div>
-                    <button
-                      onClick={() => handleDeleteAlbum(album.albumId)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition cursor-pointer"
-                      title="Delete this entire album"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <Can do="cms.media:delete">
+                      <button
+                        onClick={() => handleDeleteAlbum(album.albumId)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition cursor-pointer"
+                        title="Delete this entire album"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </Can>
                   </div>
 
                   <button
@@ -1297,13 +1304,15 @@ export default function MediaManager() {
 
                     {/* Bottom Action Footer */}
                     <div className="p-4 pt-2.5 border-t border-slate-100 flex items-center justify-between bg-slate-50/50">
-                      <button
-                        onClick={() => openReplaceModal(slot)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-500 text-orange-700 hover:text-white border border-orange-200 text-xs font-bold transition cursor-pointer"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>{live ? "Replace Asset" : "Assign Live Asset"}</span>
-                      </button>
+                      <Can do="cms.media:create">
+                        <button
+                          onClick={() => openReplaceModal(slot)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-500 text-orange-700 hover:text-white border border-orange-200 text-xs font-bold transition cursor-pointer"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>{live ? "Replace Asset" : "Assign Live Asset"}</span>
+                        </button>
+                      </Can>
 
                       <div className="flex items-center gap-1">
                         {live?.url && (
@@ -1399,33 +1408,35 @@ export default function MediaManager() {
                       </div>
 
                       <div className="p-4 pt-2.5 border-t border-slate-100 flex items-center justify-between bg-slate-50/50">
-                        <button
-                          onClick={() => {
-                            setSelectedFile(null);
-                            setFilePreview(item.thumbnailUrl || item.url || null);
-                            setFormData({
-                              key: item.key,
-                              category: item.category || "general",
-                              mediaType: item.mediaType || "photo",
-                              title: item.title || "",
-                              subHeading: item.subHeading || "",
-                              ctaLink: item.ctaLink || "",
-                              altText: item.altText || "",
-                              location: item.location || "Darbhanga, Bihar",
-                              date: item.date || "2026",
-                              tags: item.tags ? item.tags.join(", ") : "",
-                              order: item.order || 0,
-                              url: item.url || "",
-                              videoUrl: item.videoUrl || "",
-                              thumbnailUrl: item.thumbnailUrl || "",
-                            });
-                            setModalOpen(true);
-                          }}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-500 text-orange-700 hover:text-white border border-orange-200 text-xs font-bold transition cursor-pointer"
-                        >
-                          <Sparkles className="w-3.5 h-3.5" />
-                          <span>Edit / Replace</span>
-                        </button>
+                        <Can do="cms.media:create">
+                          <button
+                            onClick={() => {
+                              setSelectedFile(null);
+                              setFilePreview(item.thumbnailUrl || item.url || null);
+                              setFormData({
+                                key: item.key,
+                                category: item.category || "general",
+                                mediaType: item.mediaType || "photo",
+                                title: item.title || "",
+                                subHeading: item.subHeading || "",
+                                ctaLink: item.ctaLink || "",
+                                altText: item.altText || "",
+                                location: item.location || "Darbhanga, Bihar",
+                                date: item.date || "2026",
+                                tags: item.tags ? item.tags.join(", ") : "",
+                                order: item.order || 0,
+                                url: item.url || "",
+                                videoUrl: item.videoUrl || "",
+                                thumbnailUrl: item.thumbnailUrl || "",
+                              });
+                              setModalOpen(true);
+                            }}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-500 text-orange-700 hover:text-white border border-orange-200 text-xs font-bold transition cursor-pointer"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>Edit / Replace</span>
+                          </button>
+                        </Can>
 
                         <div className="flex items-center gap-1">
                           <a
@@ -2217,13 +2228,15 @@ export default function MediaManager() {
                           Cover
                         </div>
                       )}
-                      <button
-                        onClick={() => handleDeleteAlbumItem(item.key)}
-                        className="absolute bottom-1 right-1 p-1.5 rounded-lg bg-black/70 hover:bg-rose-600 text-white transition cursor-pointer opacity-0 group-hover:opacity-100"
-                        title="Delete this photo"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <Can do="cms.media:delete">
+                        <button
+                          onClick={() => handleDeleteAlbumItem(item.key)}
+                          className="absolute bottom-1 right-1 p-1.5 rounded-lg bg-black/70 hover:bg-rose-600 text-white transition cursor-pointer opacity-0 group-hover:opacity-100"
+                          title="Delete this photo"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </Can>
                     </div>
                   ))}
                 </div>

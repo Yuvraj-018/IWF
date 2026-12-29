@@ -203,14 +203,18 @@ export async function listExpenses(req: Request, res: Response): Promise<void> {
     const user = (req as RbacRequest).adminUser;
     filter = applyScopeFilter(filter, user, "workAreaId");
 
+    // The figures above the list follow its filters but not its tab, so they stay the same from tab to tab.
+    const { status: _status, "payment.status": _payment, reconciledAt: _reconciled, ...statsFilter } = filter;
     const [expenses, total, stats] = await Promise.all([
       Expense.find(filter).sort({ date: -1 }).skip(skip).limit(limit).lean(),
       Expense.countDocuments(filter),
       Expense.aggregate([
+        { $match: statsFilter },
         {
           $group: {
             _id: null,
-            totalPaise: { $sum: "$amountPaise" },
+            // Spend is what was approved. Waiting, returned, rejected and cancelled vouchers are not spend.
+            totalPaise: { $sum: { $cond: [{ $eq: ["$status", "approved"] }, "$amountPaise", 0] } },
             pendingCount: {
               $sum: { $cond: [{ $eq: ["$status", "submitted"] }, 1, 0] },
             },
@@ -246,7 +250,7 @@ export async function listExpenses(req: Request, res: Response): Promise<void> {
               },
             },
             paidPaise: {
-              $sum: { $cond: [{ $eq: ["$payment.status", "paid"] }, "$amountPaise", 0] },
+              $sum: { $cond: [{ $and: [{ $eq: ["$status", "approved"] }, { $eq: ["$payment.status", "paid"] }] }, "$amountPaise", 0] },
             },
           },
         },

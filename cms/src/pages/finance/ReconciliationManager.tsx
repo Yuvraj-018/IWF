@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { financeApi } from "../../services/financeApi";
 import Pagination from "../../components/common/Pagination";
+import { Can } from "../../components/common/Allowed";
 
 const LINES_PER_PAGE = 25;
 
@@ -388,23 +389,27 @@ export default function ReconciliationManager() {
             )}
 
             {/* Auto Match Button */}
-            <button
-              onClick={handleAutoMatch}
-              disabled={autoMatching}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#f97316] hover:bg-[#ea580c] text-white shadow-xs rounded-xl text-sm font-bold shadow-md transition disabled:opacity-50 cursor-pointer"
-            >
-              <Sparkles className={`w-4 h-4 ${autoMatching ? "animate-spin" : ""}`} />
-              <span>{autoMatching ? "Matching..." : "Auto-Match All"}</span>
-            </button>
+            <Can do="finance.reconciliation:reconcile">
+              <button
+                onClick={handleAutoMatch}
+                disabled={autoMatching}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#f97316] hover:bg-[#ea580c] text-white shadow-xs rounded-xl text-sm font-bold shadow-md transition disabled:opacity-50 cursor-pointer"
+              >
+                <Sparkles className={`w-4 h-4 ${autoMatching ? "animate-spin" : ""}`} />
+                <span>{autoMatching ? "Matching..." : "Auto-Match All"}</span>
+              </button>
+            </Can>
 
             {/* Upload Button */}
-            <button
-              onClick={() => setIsUploadOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 rounded-xl text-sm font-bold transition shadow-2xs cursor-pointer"
-            >
-              <Upload className="w-4 h-4 text-emerald-600" />
-              <span>Upload CSV</span>
-            </button>
+            <Can do="finance.reconciliation:create">
+              <button
+                onClick={() => setIsUploadOpen(true)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 rounded-xl text-sm font-bold transition shadow-2xs cursor-pointer"
+              >
+                <Upload className="w-4 h-4 text-emerald-600" />
+                <span>Upload CSV</span>
+              </button>
+            </Can>
           </div>
         </div>
 
@@ -678,13 +683,15 @@ export default function ReconciliationManager() {
                     <ReviewedBy line={selectedLine} />
                   </div>
 
-                  <button
-                    onClick={handleUnmatch}
-                    className="w-full py-2.5 px-4 bg-slate-50 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                    <span>Unlink / Revert Match</span>
-                  </button>
+                  <Can do="finance.reconciliation:unmatch">
+                    <button
+                      onClick={handleUnmatch}
+                      className="w-full py-2.5 px-4 bg-slate-50 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                      <span>Unlink / Revert Match</span>
+                    </button>
+                  </Can>
                 </div>
               ) : (
                 /* State 2: Unmatched or Suggested */
@@ -698,9 +705,11 @@ export default function ReconciliationManager() {
                           <p>
                             {rupees((selectedLine.matchedPaise || 0) / 100)} of {rupees(lineRupees(selectedLine))} is matched. Add the next entry below.
                           </p>
-                          <button onClick={handleUnmatch} className="font-bold underline cursor-pointer">
-                            Undo the match
-                          </button>
+                          <Can do="finance.reconciliation:unmatch">
+                            <button onClick={handleUnmatch} className="font-bold underline cursor-pointer">
+                              Undo the match
+                            </button>
+                          </Can>
                         </>
                       )}
                     </div>
@@ -748,14 +757,16 @@ export default function ReconciliationManager() {
                             </span>
                           </div>
 
-                          <button
-                            onClick={() => handleConfirmMatch(cand)}
-                            disabled={cand.reconciliationStatus === "reconciled"}
-                            className="w-full py-1.5 bg-[#f97316] hover:bg-[#ea580c] disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-default text-white rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                            <span>{cand.reconciliationStatus === "reconciled" ? "Already matched with another line" : "Confirm Match & Reconcile"}</span>
-                          </button>
+                          <Can do="finance.reconciliation:reconcile">
+                            <button
+                              onClick={() => handleConfirmMatch(cand)}
+                              disabled={cand.reconciliationStatus === "reconciled"}
+                              className="w-full py-1.5 bg-[#f97316] hover:bg-[#ea580c] disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-default text-white rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>{cand.reconciliationStatus === "reconciled" ? "Already matched with another line" : "Confirm Match & Reconcile"}</span>
+                            </button>
+                          </Can>
                         </div>
                       ))}
                     </div>
@@ -764,35 +775,41 @@ export default function ReconciliationManager() {
                   {/* Actions for Unmatched Lines */}
                   <div className="pt-4 border-t border-slate-100 space-y-2">
                     {selectedLine.creditPaise > 0 && selectedLine.matchStatus !== "partial" && (
-                      <button
-                        onClick={() => {
-                          setDirectIncomeDonor((prev) => ({
-                            ...prev,
-                            financialType: `Direct Bank Donation (${selectedLine.reference || "Transfer"})`,
-                          }));
-                          setIsDirectIncomeOpen(true);
-                        }}
-                        className="w-full py-2.5 px-4 bg-[#071527] hover:bg-[#f97316] text-white shadow-2xs rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
-                      >
-                        <PlusCircle className="w-4 h-4" />
-                        <span>Record as Direct Income & Reconcile</span>
-                      </button>
+                      <Can do="finance.reconciliation:reconcile">
+                        <button
+                          onClick={() => {
+                            setDirectIncomeDonor((prev) => ({
+                              ...prev,
+                              financialType: `Direct Bank Donation (${selectedLine.reference || "Transfer"})`,
+                            }));
+                            setIsDirectIncomeOpen(true);
+                          }}
+                          className="w-full py-2.5 px-4 bg-[#071527] hover:bg-[#f97316] text-white shadow-2xs rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <PlusCircle className="w-4 h-4" />
+                          <span>Record as Direct Income & Reconcile</span>
+                        </button>
+                      </Can>
                     )}
 
                     {selectedLine.matchStatus !== "review" && selectedLine.matchStatus !== "partial" && (
-                      <button
-                        onClick={handleReviewLine}
-                        className="w-full py-2 px-4 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition cursor-pointer"
-                      >
-                        Put under review
-                      </button>
+                      <Can do="finance.reconciliation:reconcile">
+                        <button
+                          onClick={handleReviewLine}
+                          className="w-full py-2 px-4 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition cursor-pointer"
+                        >
+                          Put under review
+                        </button>
+                      </Can>
                     )}
-                    <button
-                      onClick={handleIgnoreLine}
-                      className="w-full py-2 px-4 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 rounded-xl text-xs font-semibold transition cursor-pointer"
-                    >
-                      Ignore / Bank Charge Adjustment
-                    </button>
+                    <Can do="finance.reconciliation:ignore">
+                      <button
+                        onClick={handleIgnoreLine}
+                        className="w-full py-2 px-4 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 rounded-xl text-xs font-semibold transition cursor-pointer"
+                      >
+                        Ignore / Bank Charge Adjustment
+                      </button>
+                    </Can>
                   </div>
                 </div>
               )}

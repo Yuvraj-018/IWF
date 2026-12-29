@@ -189,7 +189,7 @@ financeRouter.post(
 financeRouter.get(
   "/budgets",
   authenticate,
-  requirePermission("finance.budget:view"),
+  requireAnyPermission("finance.budget:view", "programme.budget:view"),
   getBudgets
 );
 financeRouter.post(

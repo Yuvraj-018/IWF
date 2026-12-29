@@ -48,6 +48,7 @@ export default function ImpactFigures() {
     } finally {
       setLoading(false);
     }
+    if (!can("finance.dashboard:view")) return setFinanceError(true);
     financeApi
       .getFinancialDashboardOverview({ from: fy.from, to: fy.to, interval: "monthly" })
       .then((r) => (r?.success ? setFinance(r.data) : setFinanceError(true)))

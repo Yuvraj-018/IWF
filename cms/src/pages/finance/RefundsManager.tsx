@@ -18,6 +18,7 @@ import {
   Info,
 } from "lucide-react";
 import { financeApi } from "../../services/financeApi";
+import { Can } from "../../components/common/Allowed";
 
 export default function RefundsManager() {
   const [refunds, setRefunds] = useState<any[]>([]);
@@ -196,18 +197,20 @@ export default function RefundsManager() {
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => {
-                setSelectedDonation(null);
-                setDonationSearch("");
-                setRefundAmountRupees("");
-                setIsModalOpen(true);
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white rounded-xl text-sm font-bold shadow-md transition cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>Process New Refund</span>
-            </button>
+            <Can do="finance.refund:create">
+              <button
+                onClick={() => {
+                  setSelectedDonation(null);
+                  setDonationSearch("");
+                  setRefundAmountRupees("");
+                  setIsModalOpen(true);
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white rounded-xl text-sm font-bold shadow-md transition cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>Process New Refund</span>
+              </button>
+            </Can>
           </div>
         </div>
 

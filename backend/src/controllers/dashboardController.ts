@@ -1,5 +1,6 @@
 import { Response } from "express";
-import { RbacRequest } from "../middlewares/rbac.js";
+import { holds, type RbacRequest } from "../middlewares/rbac.js";
+import { applicationTypes, type ApplicationKind } from "../services/applicationAccess.js";
 import { Member } from "../models/Member.js";
 import { Donation } from "../models/Donation.js";
 import { Application } from "../models/Application.js";
@@ -17,25 +18,47 @@ import { ProgrammeUpdate } from "../models/ProgrammeUpdate.js";
 import { AuditLog } from "../models/AuditLog.js";
 import { Expense } from "../models/Expense.js";
 
+/** The dashboard is open to every staff member, so each figure on it is counted only for those who may see it. */
+const SEES = {
+  members: ["membership.member:view", "membership.application:view", "community.directory:view"],
+  membershipQueue: ["membership.member:view"],
+  volunteers: ["membership.application:view", "community.volunteer:view"],
+  partners: ["membership.application:view", "community.partner:view"],
+  careers: ["membership.application:view", "cms.career_application:view"],
+  donations: ["finance.donation:view", "finance.dashboard:view"],
+  expenses: ["finance.expense:view"],
+  contacts: ["cms.contact:view"],
+  news: ["cms.news:view"],
+  updates: ["programme.impact:view", "cms.content:review"],
+  approvals: ["cms.content:review"],
+  website: ["cms.dashboard:view", "cms.settings:view"],
+};
+type Area = keyof typeof SEES;
+type Sees = (area: Area) => boolean;
+const count = (allowed: boolean, query: () => PromiseLike<number>): PromiseLike<number> => (allowed ? query() : Promise.resolve(0));
+
 /** Items waiting for a staff decision, per queue (what the dashboard's Pending Approvals lists). */
-async function countApprovalQueue() {
+async function countApprovalQueue(sees: Sees) {
   const waiting = { $in: ["Pending", "Under Review"] as Array<"Pending" | "Under Review"> };
-  const [membership, volunteers, partners, careers, news, updates, documents, expenses, volunteersOnRecord] = await Promise.all([
-    Member.countDocuments({ status: "Pending" }),
-    Application.countDocuments({ type: { $in: ["volunteer", "mentor"] }, status: waiting }),
-    Application.countDocuments({ type: { $in: ["partner", "sponsor"] }, status: waiting }),
-    Application.countDocuments({ type: "career", status: waiting }),
-    NewsEvent.countDocuments({ status: "submitted" }),
-    ProgrammeUpdate.countDocuments({ status: "submitted" }),
-    Publication.countDocuments({ approvalStatus: "pending" }),
-    Expense.countDocuments({ status: "submitted" }),
-    Application.countDocuments({ type: { $in: ["volunteer", "mentor"] }, status: { $ne: "Archived" } }),
+  const [membership, volunteers, mentors, partners, sponsors, careers, news, updates, documents, expenses, volunteersOnRecord] = await Promise.all([
+    count(sees("membershipQueue"), () => Member.countDocuments({ status: "Pending" })),
+    ...(["volunteer", "mentor"] as const).map((type) => count(sees("volunteers"), () => Application.countDocuments({ type, status: waiting }))),
+    ...(["partner", "sponsor"] as const).map((type) => count(sees("partners"), () => Application.countDocuments({ type, status: waiting }))),
+    count(sees("careers"), () => Application.countDocuments({ type: "career", status: waiting })),
+    count(sees("approvals"), () => NewsEvent.countDocuments({ status: "submitted" })),
+    count(sees("approvals"), () => ProgrammeUpdate.countDocuments({ status: "submitted" })),
+    count(sees("approvals"), () => Publication.countDocuments({ approvalStatus: "pending" })),
+    count(sees("expenses"), () => Expense.countDocuments({ status: "submitted" })),
+    count(sees("volunteers"), () => Application.countDocuments({ type: { $in: ["volunteer", "mentor"] }, status: { $ne: "Archived" } })),
   ]);
   const content = news + updates + documents;
   return {
     queue: {
-      membership, volunteers, partners, careers, content, expenses,
-      total: membership + volunteers + partners + careers + content + expenses,
+      membership, careers, content, expenses,
+      // Counted together on the dashboard; mentors and sponsors also apart, to open the right list.
+      volunteers: volunteers + mentors, mentors,
+      partners: partners + sponsors, sponsors,
+      total: membership + volunteers + mentors + partners + sponsors + careers + content + expenses,
     },
     volunteersOnRecord,
   };
@@ -58,17 +81,17 @@ function readPeriod(req: RbacRequest): { from: Date; to: Date } | null {
   return { from, to };
 }
 
-async function countCreatedInPeriod(period: { from: Date; to: Date }) {
+async function countCreatedInPeriod(period: { from: Date; to: Date }, sees: Sees, types: ApplicationKind[]) {
   const createdAt = { $gte: period.from, $lte: period.to };
   const [members, donations, applications, volunteers, partners, news, contacts, programmeUpdates] = await Promise.all([
-    Member.countDocuments({ createdAt }),
-    Donation.countDocuments({ createdAt, paymentStatus: "Success" }),
-    Application.countDocuments({ createdAt }),
-    Application.countDocuments({ createdAt, type: { $in: ["volunteer", "mentor"] } }),
-    Application.countDocuments({ createdAt, type: { $in: ["partner", "sponsor"] } }),
-    NewsEvent.countDocuments({ createdAt }),
-    Contact.countDocuments({ createdAt }),
-    ProgrammeUpdate.countDocuments({ createdAt }),
+    count(sees("members"), () => Member.countDocuments({ createdAt })),
+    count(sees("donations"), () => Donation.countDocuments({ createdAt, paymentStatus: "Success" })),
+    count(types.length > 0, () => Application.countDocuments({ createdAt, type: { $in: types } })),
+    count(sees("volunteers"), () => Application.countDocuments({ createdAt, type: { $in: ["volunteer", "mentor"] } })),
+    count(sees("partners"), () => Application.countDocuments({ createdAt, type: { $in: ["partner", "sponsor"] } })),
+    count(sees("news") || sees("website"), () => NewsEvent.countDocuments({ createdAt })),
+    count(sees("contacts"), () => Contact.countDocuments({ createdAt })),
+    count(sees("updates"), () => ProgrammeUpdate.countDocuments({ createdAt })),
   ]);
   return {
     from: period.from.toISOString(),
@@ -79,10 +102,13 @@ async function countCreatedInPeriod(period: { from: Date; to: Date }) {
 
 export async function getDashboardSummary(req: RbacRequest, res: Response): Promise<void> {
   try {
+    const sees: Sees = (area) => SEES[area].some((p) => holds(req.adminUser, p));
+    const types = applicationTypes(req.adminUser, "view");
+    const website = sees("website");
     const periodRange = readPeriod(req);
     // Runs alongside the totals below, not after them.
-    const periodPromise = periodRange ? countCreatedInPeriod(periodRange) : Promise.resolve(null);
-    const queuePromise = countApprovalQueue();
+    const periodPromise = periodRange ? countCreatedInPeriod(periodRange, sees, types) : Promise.resolve(null);
+    const queuePromise = countApprovalQueue(sees);
     const [
       totalMembers,
       totalDonations,
@@ -102,23 +128,23 @@ export async function getDashboardSummary(req: RbacRequest, res: Response): Prom
       upcomingEvents,
       settingDocs,
     ] = await Promise.all([
-      Member.countDocuments({}),
-      Donation.countDocuments({}),
-      Application.countDocuments({}),
-      Patient.countDocuments({ status: "Active" }),
-      NewsEvent.countDocuments({}),
-      Media.countDocuments({}),
-      CareerOpening.countDocuments(careerViewFilter("active")),
-      Publication.countDocuments({}),
-      SuccessStory.countDocuments({}),
-      Contact.countDocuments({}),
-      Member.countDocuments({ status: "Pending" }),
-      Application.countDocuments({ type: "volunteer", status: { $ne: "Archived" } }),
-      Application.countDocuments({ type: { $in: ["partner", "sponsor"] }, status: { $ne: "Archived" } }),
-      Application.countDocuments({ status: "Pending" }),
-      NewsEvent.find({}).sort({ createdAt: -1 }).limit(5).lean(),
+      count(sees("members"), () => Member.countDocuments({})),
+      count(sees("donations"), () => Donation.countDocuments({})),
+      count(types.length > 0, () => Application.countDocuments({ type: { $in: types } })),
+      count(website || holds(req.adminUser, "cms.patient:view"), () => Patient.countDocuments({ status: "Active" })),
+      count(website, () => NewsEvent.countDocuments({})),
+      count(website, () => Media.countDocuments({})),
+      count(website, () => CareerOpening.countDocuments(careerViewFilter("active"))),
+      count(website, () => Publication.countDocuments({})),
+      count(website, () => SuccessStory.countDocuments({})),
+      count(sees("contacts"), () => Contact.countDocuments({})),
+      count(sees("membershipQueue"), () => Member.countDocuments({ status: "Pending" })),
+      count(sees("volunteers"), () => Application.countDocuments({ type: "volunteer", status: { $ne: "Archived" } })),
+      count(sees("partners"), () => Application.countDocuments({ type: { $in: ["partner", "sponsor"] }, status: { $ne: "Archived" } })),
+      count(types.length > 0, () => Application.countDocuments({ type: { $in: types }, status: "Pending" })),
+      sees("news") ? NewsEvent.find({}).sort({ createdAt: -1 }).limit(5).lean() : [],
       NewsEvent.find({ published: true, isUpcoming: true }).sort({ createdAt: -1 }).limit(4).lean(),
-      SiteSetting.find({}).lean(),
+      website ? SiteSetting.find({}).lean() : [],
     ]);
     const period = await periodPromise;
     const { queue: approvalQueue, volunteersOnRecord } = await queuePromise;

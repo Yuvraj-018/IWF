@@ -11,7 +11,9 @@ import {
   sameName,
 } from "../services/accountService.js";
 import { Application } from "../models/Application.js";
-import { applicationFilter, applicationSummary, applicationsCsv, careersOnly, EXPORT_LIMIT } from "../services/applicationReport.js";
+import { applicationFilter, applicationSummary, applicationsCsv, shownType, EXPORT_LIMIT } from "../services/applicationReport.js";
+import { applicationTypes, mayHandle } from "../services/applicationAccess.js";
+import { maskAnswers, maskEmail, maskPhone } from "../utils/piiFilter.js";
 import { logAudit } from "../services/auditService.js";
 import { formLanguage } from "../services/translationService.js";
 import { holds, type RbacRequest } from "../middlewares/rbac.js";
@@ -223,6 +225,14 @@ export async function submitApplication(req: Request, res: Response): Promise<vo
   }
 }
 
+/** Without the contact permission for its type, phone, email, address and documents of an application are masked. */
+function forStaff(user: RbacRequest["adminUser"], doc: any): any {
+  const a = doc.toObject ? doc.toObject() : doc;
+  if (mayHandle(user, "contact", a.type)) return a;
+  const { englishTranslation: _hidden, resumeUrl: _file, ...rest } = a;
+  return { ...rest, email: maskEmail(a.email), phone: maskPhone(a.phone), formData: maskAnswers(a.formData) };
+}
+
 export async function listApplications(req: Request, res: Response): Promise<void> {
   try {
     const query = applicationFilter(req);
@@ -230,7 +240,7 @@ export async function listApplications(req: Request, res: Response): Promise<voi
     const paging = readPagination(req);
     if (!paging) {
       const applications = await Application.find(query).sort({ createdAt: -1 });
-      res.json({ success: true, count: applications.length, data: applications });
+      res.json({ success: true, count: applications.length, data: applications.map((a) => forStaff((req as RbacRequest).adminUser, a)) });
       return;
     }
 
@@ -238,7 +248,7 @@ export async function listApplications(req: Request, res: Response): Promise<voi
       Application.find(query).sort({ createdAt: -1 }).skip(paging.skip).limit(paging.limit),
       Application.countDocuments(query),
     ]);
-    res.json({ success: true, count: applications.length, data: applications, pagination: paginationMeta(paging, total) });
+    res.json({ success: true, count: applications.length, data: applications.map((a) => forStaff((req as RbacRequest).adminUser, a)), pagination: paginationMeta(paging, total) });
   } catch (error) {
     console.error("listApplications error:", error);
     res.status(500).json({ success: false, message: "Internal server error" });
@@ -267,9 +277,9 @@ export async function exportApplications(req: RbacRequest, res: Response): Promi
       });
       return;
     }
-    const csv = applicationsCsv(rows, { showIdentity: holds(req.adminUser, "membership.application:view_pii") });
+    const csv = applicationsCsv(rows.map((r) => forStaff(req.adminUser, r)), { showIdentity: holds(req.adminUser, "membership.application:view_pii") });
     await logAudit({ req, action: "application.export", resourceType: "application", after: { filters: req.query, rows: rows.length } });
-    const kind = careersOnly(req) ? "career" : String(req.query.type || "all").replace(/[^a-z]/gi, "");
+    const kind = (shownType(req) || "all").replace(/[^a-z]/gi, "");
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader("Content-Disposition", `attachment; filename="applications-${kind}-${istDay(new Date())}.csv"`);
     res.send(csv);
@@ -303,8 +313,8 @@ export async function updateApplicationStatus(req: Request, res: Response): Prom
     }
 
     const application = await Application.findOneAndUpdate(
-      // HR staff can only change job applications.
-      { _id: id, ...(holds((req as RbacRequest).adminUser, "membership.application:review") ? {} : { type: "career" as const }) },
+      // Each person decides only on the kinds of application they handle.
+      { _id: id, type: { $in: applicationTypes((req as RbacRequest).adminUser, "review") } },
       {
         status,
         ...(status === "Approved" ? { approvedAt: new Date() } : {}),

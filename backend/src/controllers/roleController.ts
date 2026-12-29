@@ -4,7 +4,15 @@ import { Role } from "../models/Role.js";
 import { Admin } from "../models/Admin.js";
 import { RbacRequest, invalidateRoleCache } from "../middlewares/rbac.js";
 import { logAudit, getActor } from "../services/auditService.js";
-import { PERMISSIONS, ALL_PERMISSION_KEYS, SYSTEM_ROLES } from "../config/permissions.js";
+import { refusePermissions, type Refusal } from "../services/staffGuards.js";
+import { PERMISSIONS, ALL_PERMISSION_KEYS, SYSTEM_ROLES, isValidPermission } from "../config/permissions.js";
+
+function refused(res: Response, refusal: Refusal | null): boolean {
+  if (!refusal) return false;
+  const { status, ...rest } = refusal;
+  res.status(status).json({ success: false, ...rest });
+  return true;
+}
 
 /** Adds system roles introduced by an update (such as HR). Existing roles are left exactly as they are. */
 let systemRolesChecked = false;
@@ -100,19 +108,7 @@ export async function createRole(req: RbacRequest, res: Response): Promise<void>
       return;
     }
 
-    // Escalation Guard: Cannot grant permissions you do not hold
-    if (!actor?.roles?.includes("super_admin")) {
-      const actorPerms: Set<string> = actor?.permissionsSet || new Set(actor?.permissions || []);
-      const unheld = permissions.filter((p: string) => !actorPerms.has(p) && p !== "*");
-      if (unheld.length > 0) {
-        res.status(403).json({
-          success: false,
-          message: "Escalation guard violation: You cannot create a role with permissions you do not hold.",
-          unheldPermissions: unheld,
-        });
-        return;
-      }
-    }
+    if (refused(res, refusePermissions(actor, permissions))) return;
 
     const role = await Role.create({
       key: cleanKey,
@@ -154,19 +150,12 @@ export async function updateRole(req: RbacRequest, res: Response): Promise<void>
       return;
     }
 
-    // Escalation Guard: Cannot grant permissions you do not hold
-    if (permissions && !actor?.roles?.includes("super_admin")) {
-      const actorPerms: Set<string> = actor?.permissionsSet || new Set(actor?.permissions || []);
-      const unheld = permissions.filter((p: string) => !actorPerms.has(p) && p !== "*");
-      if (unheld.length > 0) {
-        res.status(403).json({
-          success: false,
-          message: "Escalation guard violation: You cannot grant permissions you do not hold.",
-          unheldPermissions: unheld,
-        });
-        return;
-      }
+    if (role.key === "super_admin") {
+      res.status(400).json({ success: false, message: "The Super Admin role always has every permission and cannot be changed." });
+      return;
     }
+    // A role with more rights than one's own may not be changed either way.
+    if (refused(res, refusePermissions(actor, [...role.permissions, ...(permissions ?? [])].filter((p) => permissions?.includes(p) || isValidPermission(p))))) return;
 
     const beforeState = {
       name: role.name,
