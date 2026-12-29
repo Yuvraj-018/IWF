@@ -329,6 +329,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         { group: "Site-wide", label: "Impact Figures", path: "/cms/impact-figures", permission: "cms.settings:view" },
         { group: "Site-wide", label: "Policies", path: "/cms/policies", permission: "cms.settings:view" },
         { group: "Site-wide", label: "Organisation & Documents", path: "/cms/organisation", permission: "cms.settings:view" },
+        { group: "Site-wide", label: "Languages", path: "/cms/languages", permission: "cms.settings:view" },
         { group: "Site-wide", label: "Announcement Bar", path: "/settings?tab=announcements", permission: "cms.settings:view" },
         { group: "Site-wide", label: "Contact, Offices & Social", path: "/settings?tab=organization", permission: "cms.settings:view" },
         { group: "Site-wide", label: "Compliance & 80G Records", path: "/settings?tab=compliance", permission: "cms.settings:view" },

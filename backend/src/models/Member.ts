@@ -35,6 +35,7 @@ export interface IMember extends Document {
    */
   issued?: { name?: string; photoUrl?: string };
   metadata?: Record<string, any>;
+  englishTranslation?: { text: string; by?: string; at?: Date };
   /** Member's own login password (scrypt "salt:hash"); never returned by queries unless asked for. */
   passwordHash?: string;
   passwordSetAt?: Date;
@@ -96,6 +97,8 @@ const MemberSchema = new Schema<IMember>(
     certificateNo: { type: String },
     issued: { type: new Schema({ name: { type: String }, photoUrl: { type: String } }, { _id: false }) },
     metadata: { type: Schema.Types.Mixed, default: {} },
+    /** Staff's checked English of answers given in another language. */
+    englishTranslation: { type: { text: String, by: String, at: Date }, _id: false, default: undefined },
     passwordHash: { type: String, select: false },
     passwordSetAt: { type: Date },
     failedLogins: { type: Number, default: 0, select: false },

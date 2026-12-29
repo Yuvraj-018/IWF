@@ -263,7 +263,7 @@ function ContactForm() {
   };
 
   return (
-    <div id="contact-form" className="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden notranslate form-container scroll-mt-24" translate="no" dir="ltr">
+    <div id="contact-form" className="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden form-container scroll-mt-24">
       {/* Header bar styled with Deep Navy #071527 */}
       <div className="bg-[#071527] px-6 py-5 border-b border-slate-800">
         <h3 className="text-white font-black text-lg md:text-xl flex items-center gap-2.5 uppercase tracking-wide">
@@ -314,8 +314,7 @@ function ContactForm() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               onSubmit={handleSubmit(onSubmit)}
-              className="space-y-4 notranslate"
-              translate="no"
+              className="space-y-4"
             >
               {/* Visual Selector: What can we help you with? */}
               <div className="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/80">
@@ -767,8 +766,6 @@ export default function ContactPage() {
                 <div
                   key={office.id}
                   className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 flex flex-col justify-between hover:shadow-md hover:-translate-y-0.5 transition-all notranslate address-fixed"
-                  translate="no"
-                  dir="ltr"
                 >
                   <div>
                     {/* Number Badge & Type */}
@@ -936,7 +933,7 @@ export default function ContactPage() {
               {/* Sidebar Column */}
               <div className="space-y-4">
                 {/* 1. Quick Contact */}
-                <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 notranslate address-fixed" translate="no" dir="ltr">
+                <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
                   <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-3">
                     QUICK CONTACT
                   </h4>
@@ -1061,7 +1058,7 @@ export default function ContactPage() {
         <section className="py-8 bg-white border-t border-slate-200/80">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <div className="bg-gradient-to-r from-emerald-50/90 via-teal-50/50 to-emerald-50/90 rounded-2xl border border-emerald-200/70 p-5 sm:p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-4 text-center md:text-left flex-col md:flex-row">
+              <div className="flex items-center gap-4 text-center md:text-start flex-col md:flex-row">
                 <div className="w-12 h-12 rounded-2xl bg-emerald-600/10 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
                   <Handshake className="w-6 h-6" />
                 </div>

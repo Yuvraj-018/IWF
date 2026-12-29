@@ -1,0 +1,132 @@
+[
+ {
+  "code": "en",
+  "name": "English",
+  "nativeName": "English",
+  "dir": "ltr",
+  "font": "",
+  "enabled": true,
+  "showDrafts": true,
+  "autoFill": true
+ },
+ {
+  "code": "hi",
+  "name": "Hindi",
+  "nativeName": "हिंदी",
+  "dir": "ltr",
+  "font": "Noto Sans Devanagari",
+  "enabled": true,
+  "showDrafts": true,
+  "autoFill": true
+ },
+ {
+  "code": "ur",
+  "name": "Urdu",
+  "nativeName": "اردو",
+  "dir": "rtl",
+  "font": "Noto Naskh Arabic",
+  "enabled": true,
+  "showDrafts": true,
+  "autoFill": true
+ },
+ {
+  "code": "ar",
+  "name": "Arabic",
+  "nativeName": "العربية",
+  "dir": "rtl",
+  "font": "Noto Naskh Arabic",
+  "enabled": true,
+  "showDrafts": true,
+  "autoFill": true
+ },
+ {
+  "code": "bn",
+  "name": "Bengali",
+  "nativeName": "বাংলা",
+  "dir": "ltr",
+  "font": "Noto Sans Bengali",
+  "enabled": true,
+  "showDrafts": true,
+  "autoFill": true
+ },
+ {
+  "code": "ta",
+  "name": "Tamil",
+  "nativeName": "தமிழ்",
+  "dir": "ltr",
+  "font": "Noto Sans Tamil",
+  "enabled": true,
+  "showDrafts": true,
+  "autoFill": true
+ },
+ {
+  "code": "te",
+  "name": "Telugu",
+  "nativeName": "తెలుగు",
+  "dir": "ltr",
+  "font": "Noto Sans Telugu",
+  "enabled": true,
+  "showDrafts": true,
+  "autoFill": true
+ },
+ {
+  "code": "kn",
+  "name": "Kannada",
+  "nativeName": "ಕನ್ನಡ",
+  "dir": "ltr",
+  "font": "Noto Sans Kannada",
+  "enabled": true,
+  "showDrafts": true,
+  "autoFill": true
+ },
+ {
+  "code": "ml",
+  "name": "Malayalam",
+  "nativeName": "മലയാളം",
+  "dir": "ltr",
+  "font": "Noto Sans Malayalam",
+  "enabled": true,
+  "showDrafts": true,
+  "autoFill": true
+ },
+ {
+  "code": "mr",
+  "name": "Marathi",
+  "nativeName": "मराठी",
+  "dir": "ltr",
+  "font": "Noto Sans Devanagari",
+  "enabled": true,
+  "showDrafts": true,
+  "autoFill": true
+ },
+ {
+  "code": "pa",
+  "name": "Punjabi",
+  "nativeName": "ਪੰਜਾਬੀ",
+  "dir": "ltr",
+  "font": "Noto Sans Gurmukhi",
+  "enabled": true,
+  "showDrafts": true,
+  "autoFill": true
+ },
+ {
+  "code": "gu",
+  "name": "Gujarati",
+  "nativeName": "ગુજરાતી",
+  "dir": "ltr",
+  "font": "Noto Sans Gujarati",
+  "enabled": true,
+  "showDrafts": true,
+  "autoFill": true
+ },
+ {
+  "code": "or",
+  "name": "Odia",
+  "nativeName": "ଓଡ଼ିଆ",
+  "dir": "ltr",
+  "font": "Noto Sans Oriya",
+  "enabled": true,
+  "showDrafts": true,
+  "autoFill": true
+ }
+]

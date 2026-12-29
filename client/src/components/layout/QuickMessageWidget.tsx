@@ -116,14 +116,12 @@ export function QuickMessageWidget() {
         />
       )}
 
-      <div className="floating-msg-container fixed z-[56] bottom-4 right-4 sm:bottom-6 sm:right-6 flex flex-col items-end">
+      <div className="floating-msg-container fixed z-[56] bottom-4 end-4 sm:bottom-6 sm:end-6 flex flex-col items-end">
         {open && (
           <div
             role="dialog"
             aria-label="Send us a message"
-            className="notranslate form-container fixed inset-x-0 bottom-0 sm:static sm:mb-3 w-full sm:w-[380px] max-h-[88vh] sm:max-h-[78vh] flex flex-col bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
-            translate="no"
-            dir="ltr"
+            className="form-container fixed inset-x-0 bottom-0 sm:static sm:mb-3 w-full sm:w-[380px] max-h-[88vh] sm:max-h-[78vh] flex flex-col bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
           >
             <div className="flex items-start justify-between gap-3 px-4 pt-4 pb-3 border-b border-slate-100">
               <div>
@@ -133,7 +131,7 @@ export function QuickMessageWidget() {
               <button
                 type="button"
                 onClick={close}
-                className="p-1.5 -mr-1 rounded-full text-slate-500 hover:bg-slate-100"
+                className="p-1.5 -me-1 rounded-full text-slate-500 hover:bg-slate-100"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -296,7 +294,7 @@ export function QuickMessageWidget() {
           onClick={() => (open ? close() : setOpen(true))}
           aria-label={open ? "Close message form" : "Send us a message"}
           aria-expanded={open}
-          className={`${open ? "hidden sm:flex" : "flex"} items-center justify-center gap-2 h-12 w-12 sm:w-auto rounded-full sm:pl-3.5 sm:pr-5 text-white shadow-lg transition hover:shadow-xl ${
+          className={`${open ? "hidden sm:flex" : "flex"} items-center justify-center gap-2 h-12 w-12 sm:w-auto rounded-full sm:ps-3.5 sm:pe-5 text-white shadow-lg transition hover:shadow-xl ${
             open ? "bg-[#071527] hover:bg-slate-800" : "bg-brand-orange hover:bg-orange-600"
           }`}
         >

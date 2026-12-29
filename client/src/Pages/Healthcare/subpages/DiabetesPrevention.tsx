@@ -175,20 +175,20 @@ function OverviewSection() {
           <div className="lg:col-span-7">
             <ScrollReveal>
               <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden text-slate-800">
-                <div className="absolute -top-4 -right-4 text-slate-100 select-none pointer-events-none">
+                <div className="absolute -top-4 -end-4 text-slate-100 select-none pointer-events-none">
                   <Activity className="w-32 h-32" />
                 </div>
                 <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-4">
                   <span>🌿</span> Context &amp; Challenge
                 </div>
                 <div className="space-y-4 relative z-10">
-                  <p className="text-slate-800 text-sm font-semibold leading-relaxed border-l-3 border-[#004724] pl-3">
+                  <p className="text-slate-800 text-sm font-semibold leading-relaxed border-s-3 border-[#004724] ps-3">
                     Diabetes has emerged as one of the fastest-growing lifestyle diseases in India, affecting millions of people across both urban and rural communities. Lack of awareness, unhealthy lifestyle habits, poor dietary practices, physical inactivity, stress, and delayed diagnosis have significantly increased the risk of diabetes and related health complications.
                   </p>
-                  <p className="text-slate-600 text-sm leading-relaxed pl-3 border-l-3 border-brand-orange">
+                  <p className="text-slate-600 text-sm leading-relaxed ps-3 border-s-3 border-brand-orange">
                     In rural and underserved areas, many individuals remain unaware of the early symptoms, preventive measures, and long-term risks associated with diabetes. Due to limited healthcare access and low health awareness, diabetes is often diagnosed at advanced stages, leading to serious complications such as heart disease, kidney failure, vision problems, nerve damage, and other chronic conditions.
                   </p>
-                  <p className="text-slate-800 text-sm font-semibold leading-relaxed pl-3 border-l-3 border-slate-300">
+                  <p className="text-slate-800 text-sm font-semibold leading-relaxed ps-3 border-s-3 border-slate-300">
                     Economically weaker families frequently face:
                   </p>
                 </div>
@@ -293,7 +293,7 @@ function ApproachSection() {
                   key={area.num}
                   className="group relative bg-white hover:bg-slate-50/80 rounded-xl p-6 border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col overflow-hidden hover:-translate-y-1"
                 >
-                  <span className="absolute top-3 right-4 text-5xl font-extrabold text-slate-100 select-none leading-none group-hover:text-brand-green/10 transition-colors">
+                  <span className="absolute top-3 end-4 text-5xl font-extrabold text-slate-100 select-none leading-none group-hover:text-brand-green/10 transition-colors">
                     {area.num}
                   </span>
                   <div className="w-full h-1 rounded-full mb-5 transition-colors bg-slate-100 group-hover:bg-brand-green" />
@@ -326,7 +326,7 @@ function ApproachSection() {
                   key={area.num}
                   className="group relative bg-white hover:bg-slate-50/80 rounded-xl p-6 border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col overflow-hidden hover:-translate-y-1"
                 >
-                  <span className="absolute top-3 right-4 text-5xl font-extrabold text-slate-100 select-none leading-none group-hover:text-brand-green/10 transition-colors">
+                  <span className="absolute top-3 end-4 text-5xl font-extrabold text-slate-100 select-none leading-none group-hover:text-brand-green/10 transition-colors">
                     {area.num}
                   </span>
                   <div className="w-full h-1 rounded-full bg-slate-100 group-hover:bg-brand-green transition-colors mb-5" />
@@ -363,7 +363,7 @@ function ImplementationSection() {
         </ScrollReveal>
         <ScrollReveal stagger={0.1}>
           <div className="relative">
-            <div className="hidden lg:block absolute top-11 left-0 right-0 h-0.5 bg-brand-green/20 z-0" />
+            <div className="hidden lg:block absolute top-11 start-0 end-0 h-0.5 bg-brand-green/20 z-0" />
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 relative z-10">
               {IMPLEMENTATION_STEPS.map(({ icon: Icon, text }, i) => (
                 <div key={i} className="flex flex-col items-center text-center group">

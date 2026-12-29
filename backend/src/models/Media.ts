@@ -47,7 +47,7 @@ const MediaSchema = new Schema<IMedia>(
     title: { type: String, required: true },
     category: {
       type: String,
-      enum: ["hero", "causes", "thematic", "gallery", "patients", "people", "reports", "general", "partners"],
+      enum: ["hero", "causes", "thematic", "gallery", "videos", "patients", "people", "reports", "general", "partners"],
       default: "general",
       index: true,
     },

@@ -243,7 +243,7 @@ export function OutcomesPage() {
                     />
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                    <div className="absolute bottom-2 left-2 right-2">
+                    <div className="absolute bottom-2 start-2 end-2">
                       <span className="text-[11px] font-bold text-white line-clamp-1 drop-shadow">
                         {area.title}
                       </span>
@@ -472,8 +472,8 @@ export function OutcomesPage() {
 
               {/* Right Quote Card */}
               <div className="lg:col-span-5 p-6 rounded-2xl bg-gradient-to-br from-emerald-50 to-green-100/60 border border-emerald-200 relative">
-                <Quote className="w-8 h-8 text-emerald-600/40 absolute top-4 right-4" />
-                <p className="text-sm font-semibold italic text-emerald-950 leading-relaxed pr-6">
+                <Quote className="w-8 h-8 text-emerald-600/40 absolute top-4 end-4" />
+                <p className="text-sm font-semibold italic text-emerald-950 leading-relaxed pe-6">
                   "{quoteText}"
                 </p>
                 <div className="mt-4 flex items-center gap-2 text-xs font-bold text-emerald-800">
@@ -511,7 +511,7 @@ export function OutcomesPage() {
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                     />
                     )}
-                    <div className="absolute top-3 left-3">
+                    <div className="absolute top-3 start-3">
                       <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-sm">
                         {story.category}
                       </span>

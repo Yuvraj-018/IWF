@@ -165,12 +165,12 @@ export default function PatientProfilePage() {
                     className="w-full h-72 md:h-84 object-cover object-center group-hover:scale-105 transition-transform duration-500"
                   />
                   {patient.urgent && (
-                    <span className="absolute top-3.5 left-3.5 bg-red-600 text-white text-[11px] font-black px-2.5 py-1 rounded uppercase tracking-wider shadow">
+                    <span className="absolute top-3.5 start-3.5 bg-red-600 text-white text-[11px] font-black px-2.5 py-1 rounded uppercase tracking-wider shadow">
                       URGENT
                     </span>
                   )}
                   <div
-                    className={`absolute top-3.5 right-3.5 flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border backdrop-blur-md ${cond.bg} ${cond.text} ${cond.border}`}
+                    className={`absolute top-3.5 end-3.5 flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border backdrop-blur-md ${cond.bg} ${cond.text} ${cond.border}`}
                   >
                     <span className={`w-2 h-2 rounded-full ${cond.dot} animate-pulse`} />
                     {patient.condition}
@@ -302,8 +302,8 @@ export default function PatientProfilePage() {
                       Updates from the ISLAH field team will appear here as the treatment progresses.
                     </p>
                   ) : (
-                    <ol className="relative pl-7 space-y-4">
-                      <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-slate-200" aria-hidden />
+                    <ol className="relative ps-7 space-y-4">
+                      <div className="absolute start-[11px] top-2 bottom-2 w-0.5 bg-slate-200" aria-hidden />
                       {(patient.updates || []).map((update, idx) => {
                         const status = update.status || "done";
                         const dot =
@@ -316,7 +316,7 @@ export default function PatientProfilePage() {
                         return (
                           <li key={idx} className="relative">
                             <span
-                              className={`absolute -left-7 top-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center text-[10px] font-black ${dot}`}
+                              className={`absolute -start-7 top-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center text-[10px] font-black ${dot}`}
                             >
                               {status === "done" ? "✓" : idx + 1}
                             </span>

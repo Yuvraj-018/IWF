@@ -158,20 +158,20 @@ function OverviewSection() {
           <div className="lg:col-span-7">
             <ScrollReveal>
               <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden text-slate-800">
-                <div className="absolute -top-4 -right-4 text-slate-100 select-none pointer-events-none">
+                <div className="absolute -top-4 -end-4 text-slate-100 select-none pointer-events-none">
                   <Droplets className="w-32 h-32" />
                 </div>
                 <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-4">
                   <span>🌿</span> Context &amp; Challenge
                 </div>
                 <div className="space-y-4 relative z-10">
-                  <p className="text-slate-800 text-sm font-semibold leading-relaxed border-l-3 border-[#004724] pl-3">
+                  <p className="text-slate-800 text-sm font-semibold leading-relaxed border-s-3 border-[#004724] ps-3">
                     Menstrual hygiene remains one of the most neglected yet critical health and social issues affecting adolescent girls and women, particularly in rural and underserved communities. Due to poverty, lack of awareness, social stigma, and limited access to sanitary products, many girls and women are unable to manage menstruation safely and hygienically.
                   </p>
-                  <p className="text-slate-600 text-sm leading-relaxed pl-3 border-l-3 border-brand-orange">
+                  <p className="text-slate-600 text-sm leading-relaxed ps-3 border-s-3 border-brand-orange">
                     In rural areas, menstrual health is often surrounded by silence, misinformation, and social taboos, leading to poor hygiene practices and serious health risks. Many girls are forced to miss school during menstruation, while women suffer in silence without access to basic menstrual hygiene support.
                   </p>
-                  <p className="text-slate-800 text-sm font-semibold leading-relaxed pl-3 border-l-3 border-slate-300">
+                  <p className="text-slate-800 text-sm font-semibold leading-relaxed ps-3 border-s-3 border-slate-300">
                     Economically weaker families often struggle with:
                   </p>
                 </div>
@@ -317,7 +317,7 @@ function ImplementationSection() {
 
         <ScrollReveal stagger={0.1}>
           <div className="relative">
-            <div className="hidden lg:block absolute top-11 left-0 right-0 h-0.5 bg-brand-green/20 z-0" />
+            <div className="hidden lg:block absolute top-11 start-0 end-0 h-0.5 bg-brand-green/20 z-0" />
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 relative z-10">
               {IMPLEMENTATION_STEPS.map(({ icon: Icon, text }, i) => (
                 <div key={i} className="flex flex-col items-center text-center group">

@@ -94,7 +94,7 @@ export function DonorsDirectoryTab({
 
           {/* Elegant Quote Box (Soft Blue Tint) */}
           <div className="lg:max-w-md bg-[#f0f6fc] border border-[#cfe1f3] rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-2xs">
-            <div className="absolute top-1 right-2 text-[#071527]/10 font-serif text-6xl select-none pointer-events-none">
+            <div className="absolute top-1 end-2 text-[#071527]/10 font-serif text-6xl select-none pointer-events-none">
               &ldquo;
             </div>
             <p className="font-serif italic text-xs sm:text-sm text-[#0B2238] leading-relaxed relative z-10">
@@ -121,9 +121,9 @@ export function DonorsDirectoryTab({
                 setCurrentPage(1);
               }}
               placeholder="Search by name, organisation or keyword..."
-              className="w-full pl-3.5 pr-9 py-2 bg-white text-xs sm:text-sm rounded-xl border border-[#cfe1f3] hover:border-[#1c558c]/60 focus:outline-none focus:ring-2 focus:ring-[#1c558c]/20 focus:border-[#1c558c] transition text-slate-800"
+              className="w-full ps-3.5 pe-9 py-2 bg-white text-xs sm:text-sm rounded-xl border border-[#cfe1f3] hover:border-[#1c558c]/60 focus:outline-none focus:ring-2 focus:ring-[#1c558c]/20 focus:border-[#1c558c] transition text-slate-800"
             />
-            <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 absolute end-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
 
           <div className="flex flex-wrap items-center gap-3">

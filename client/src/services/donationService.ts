@@ -1,4 +1,6 @@
 import { apiRequest } from "./apiClient";
+import { formLanguage } from "@/lib/i18n/languages";
+import { inEnglish, isForeign } from "@/lib/i18n/toEnglish";
 import { getMemberSession } from "./memberService";
 
 export interface CreateOrderParams {
@@ -93,12 +95,35 @@ export interface VerifyPaymentResponse {
   entity?: any;
 }
 
+/**
+ * Answers go in English, with the language the form was filled in for staff and the emails. Once the money has
+ * moved (`wait` off) nothing is translated any more: the English made for the order is used again.
+ */
+async function withLanguage<T extends Pick<VerifyPaymentParams, "donationData" | "memberData">>(params: T, wait: boolean): Promise<T> {
+  const noted = async <D extends { metadata?: Record<string, any> }>(form: D): Promise<D> => {
+    const english = await inEnglish(form, "metadata", { wait });
+    return { ...english, metadata: { ...english.metadata, preferredLanguage: formLanguage() } };
+  };
+  const out = { ...params };
+  if (params.donationData) out.donationData = await noted(params.donationData);
+  if (params.memberData) out.memberData = await noted(params.memberData);
+  const { notes } = params as { notes?: Record<string, any> };
+  if (notes) (out as { notes?: Record<string, any> }).notes = await inEnglish(notes, null, { wait });
+  // The card and the receipt are printed in English letters.
+  const { donationData: d, memberData: m } = out as any;
+  if (wait && [d?.donorName, m?.name, m?.fullName].some(isForeign)) {
+    throw new Error("Please also write the name in English letters, in the box below the name.");
+  }
+  return out;
+}
+
 export async function createPaymentOrder(
   params: CreateOrderParams
 ): Promise<CreateOrderResponse> {
+  const body = await withLanguage(params, true);
   return apiRequest<CreateOrderResponse>("/create-order", {
     method: "POST",
-    body: JSON.stringify(params),
+    body: JSON.stringify(body),
   });
 }
 
@@ -111,6 +136,7 @@ export async function verifyPayment(
   params: VerifyPaymentParams
 ): Promise<VerifyPaymentResponse> {
   const delays = [1500, 3000, 6000];
+  const body = await withLanguage(params, false);
   // A renewal by a member signed in with OTP may also update their contact details.
   const session = getMemberSession();
   const headers: Record<string, string> = session ? { "X-Member-Token": session.token } : {};
@@ -119,7 +145,7 @@ export async function verifyPayment(
       return await apiRequest<VerifyPaymentResponse>("/verify-payment", {
         method: "POST",
         headers,
-        body: JSON.stringify(params),
+        body: JSON.stringify(body),
       });
     } catch (err: any) {
       const status: number | undefined = err?.statusCode;

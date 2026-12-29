@@ -1,5 +1,6 @@
 import { X, ChevronLeft, ChevronRight, Layers } from "lucide-react";
 import { useState, useEffect } from "react";
+import { VideoPlayer } from "./VideoPlayer";
 
 interface LightboxModalProps {
   image: { title: string; category: string; image?: string; thumbnail?: string } | null;
@@ -20,7 +21,7 @@ export function LightboxModal({ image, onClose }: LightboxModalProps) {
       >
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white transition cursor-pointer"
+          className="absolute top-4 end-4 z-10 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white transition cursor-pointer"
           aria-label="Close photo"
         >
           <X className="w-5 h-5" />
@@ -54,7 +55,7 @@ export function LightboxModal({ image, onClose }: LightboxModalProps) {
 export const ImageLightboxModal = LightboxModal;
 
 interface VideoModalProps {
-  video: { title: string; videoUrl: string; desc?: string } | null;
+  video: { title: string; videoUrl: string; desc?: string; poster?: string } | null;
   onClose: () => void;
 }
 
@@ -72,19 +73,13 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
       >
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white transition cursor-pointer"
+          className="absolute top-4 end-4 z-10 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white transition cursor-pointer"
           aria-label="Close video"
         >
           <X className="w-5 h-5" />
         </button>
         <div className="relative aspect-video w-full bg-black">
-          <iframe
-            src={video.videoUrl}
-            title={video.title}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-            className="w-full h-full border-0"
-          />
+          <VideoPlayer link={video.videoUrl} title={video.title} poster={video.poster} />
         </div>
         <div className="p-4 bg-slate-900 border-t border-white/10">
           <h3 className="text-lg font-bold text-white">{video.title}</h3>
@@ -106,6 +101,7 @@ export interface AlbumLightboxProps {
       url: string;
       thumbnailUrl?: string;
       caption?: string;
+      videoUrl?: string;
     }>;
   } | null;
   onClose: () => void;
@@ -157,7 +153,7 @@ export function AlbumLightboxModal({ album, onClose }: AlbumLightboxProps) {
                 <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
                   {album.category || "Gallery Event"}
                 </span>
-                <span className="text-[11px] text-slate-400">• Photo {index + 1} of {album.items.length}</span>
+                <span className="text-[11px] text-slate-400">• {index + 1} of {album.items.length}</span>
               </div>
               <h3 className="text-sm sm:text-base font-bold text-white line-clamp-1">{album.albumTitle}</h3>
             </div>
@@ -174,11 +170,17 @@ export function AlbumLightboxModal({ album, onClose }: AlbumLightboxProps) {
 
         {/* Main Photo Display with Navigation Arrows */}
         <div className="relative flex-1 min-h-[45vh] max-h-[65vh] w-full flex items-center justify-center bg-black/70 overflow-hidden">
-          <img
-            src={currentItem.url || currentItem.thumbnailUrl}
-            alt={currentItem.title || album.albumTitle}
-            className="max-h-[65vh] w-auto max-w-full object-contain mx-auto transition duration-300 select-none"
-          />
+          {currentItem.videoUrl ? (
+            <div className="aspect-video w-full max-w-3xl">
+              <VideoPlayer key={index} link={currentItem.videoUrl} title={currentItem.title} poster={currentItem.thumbnailUrl} />
+            </div>
+          ) : (
+            <img
+              src={currentItem.url || currentItem.thumbnailUrl}
+              alt={currentItem.title || album.albumTitle}
+              className="max-h-[65vh] w-auto max-w-full object-contain mx-auto transition duration-300 select-none"
+            />
+          )}
 
           {album.items.length > 1 && (
             <>
@@ -187,7 +189,7 @@ export function AlbumLightboxModal({ album, onClose }: AlbumLightboxProps) {
                   e.stopPropagation();
                   setIndex((prev) => (prev > 0 ? prev - 1 : album.items.length - 1));
                 }}
-                className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white border border-white/20 transition cursor-pointer"
+                className="absolute start-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white border border-white/20 transition cursor-pointer"
                 aria-label="Previous Photo"
               >
                 <ChevronLeft className="w-5 h-5" />
@@ -197,7 +199,7 @@ export function AlbumLightboxModal({ album, onClose }: AlbumLightboxProps) {
                   e.stopPropagation();
                   setIndex((prev) => (prev < album.items.length - 1 ? prev + 1 : 0));
                 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white border border-white/20 transition cursor-pointer"
+                className="absolute end-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white border border-white/20 transition cursor-pointer"
                 aria-label="Next Photo"
               >
                 <ChevronRight className="w-5 h-5" />
@@ -216,7 +218,7 @@ export function AlbumLightboxModal({ album, onClose }: AlbumLightboxProps) {
               )}
             </div>
             {currentItem.caption && (
-              <p className="text-[11px] text-slate-300 italic max-w-xs text-right line-clamp-1">{currentItem.caption}</p>
+              <p className="text-[11px] text-slate-300 italic max-w-xs text-end line-clamp-1">{currentItem.caption}</p>
             )}
           </div>
 

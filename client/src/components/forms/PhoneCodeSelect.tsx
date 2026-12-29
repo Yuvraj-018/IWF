@@ -88,13 +88,13 @@ export function PhoneCodeSelect({
         } ${buttonClassName}`}
       >
         <Flag iso={selected?.iso ?? "IN"} />
-        <span className="font-medium tabular-nums">{value}</span>
+        <span dir="ltr" className="font-medium tabular-nums">{value}</span>
         <ChevronDown className="w-3.5 h-3.5 opacity-60" />
       </button>
 
       {open && (
         <div
-          className="absolute left-0 top-full mt-1 z-[60] w-72 max-w-[85vw] rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden text-slate-800"
+          className="absolute start-0 top-full mt-1 z-[60] w-72 max-w-[85vw] rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden text-slate-800"
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
             if (e.key === "Enter" && results[0]) {
@@ -122,13 +122,13 @@ export function PhoneCodeSelect({
                   role="option"
                   aria-selected={selected?.iso === c.iso}
                   onClick={() => pick(c)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-1.5 text-left text-sm hover:bg-orange-50 ${
+                  className={`w-full flex items-center gap-2.5 px-3 py-1.5 text-start text-sm hover:bg-orange-50 ${
                     selected?.iso === c.iso ? "bg-orange-50/70 font-medium" : ""
                   }`}
                 >
                   <Flag iso={c.iso} />
                   <span className="flex-1 truncate">{c.name}</span>
-                  <span className="text-slate-500 tabular-nums">{c.dial}</span>
+                  <span dir="ltr" className="text-slate-500 tabular-nums">{c.dial}</span>
                 </button>
               </li>
             ))}

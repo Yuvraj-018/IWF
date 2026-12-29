@@ -3,6 +3,7 @@ import { FileSpreadsheet, Loader2, RotateCcw, Search } from "lucide-react";
 import { toast } from "sonner";
 import { api, type ApplicationFilters as Filters, type ApplicationSummary } from "../../services/api";
 import { saveBlob } from "../../services/saveBlob";
+import { languageName } from "../../config/languages";
 import { localDate } from "../common/PeriodFilter";
 
 const STATUSES = ["Pending", "Under Review", "Shortlisted", "Approved", "Contacted", "Rejected"];
@@ -56,12 +57,12 @@ export default function ApplicationFilters({
     }
   };
 
-  const select = (label: string, key: "position" | "qualification" | "experience" | "state", options: string[] = []) =>
+  const select = (label: string, key: "position" | "qualification" | "experience" | "state" | "language", options: string[] = [], show = (o: string) => o) =>
     options.length > 0 && (
       <select aria-label={label} value={value[key] || ""} onChange={(e) => set({ [key]: e.target.value || undefined })} className={field}>
         <option value="">{label}: all</option>
         {options.map((o) => (
-          <option key={o} value={o}>{o}</option>
+          <option key={o} value={o}>{show(o)}</option>
         ))}
       </select>
     );
@@ -102,6 +103,7 @@ export default function ApplicationFilters({
         {type === "career" && select("Qualification", "qualification", summary?.options.qualifications)}
         {type === "career" && select("Experience", "experience", summary?.options.experiences)}
         {select("State", "state", summary?.options.states)}
+        {select("Language", "language", (summary?.options.languages || []).length > 1 ? summary?.options.languages : [], languageName)}
         <label className="flex items-center gap-1.5 text-xs text-slate-600">
           From
           <input type="date" value={value.from || ""} max={value.to} onChange={(e) => set({ from: e.target.value || undefined })} className={field} />

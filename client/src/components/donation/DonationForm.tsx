@@ -31,6 +31,7 @@ import {
   type FieldErrors,
   type UploadedFile,
 } from "@/components/forms/formFields";
+import { EnglishName } from "@/components/forms/EnglishName";
 import { LockedName, useAccountName } from "@/components/forms/accountName";
 import {
   COUNTRIES,
@@ -797,6 +798,7 @@ export function DonationForm({
       upper?: boolean;
     } = {},
   ) => (
+    <>
     <input
       type={opts.type ?? "text"}
       value={String(v[key] ?? "")}
@@ -811,6 +813,8 @@ export function DonationForm({
       }}
       className={`${inputClass(Boolean(errors[key]))} ${opts.upper ? "uppercase font-mono tracking-wider" : ""}`}
     />
+    {(opts.name || /^(legalName|orgName|displayOrgName)$/.test(key)) && <EnglishName value={String(v[key] ?? "")} />}
+    </>
   );
   const err = (key: string) => errors[key];
 
@@ -954,7 +958,7 @@ export function DonationForm({
                 }}
               />
               <div className="relative sm:max-w-xs">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">
+                <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">
                   ₹
                 </span>
                 <input
@@ -1555,7 +1559,7 @@ export function DonationForm({
                   .map(([label, text]) => (
                     <div key={label} className="flex justify-between gap-3 text-[13px] sm:text-sm">
                       <dt className="text-slate-500 shrink-0 max-w-[45%]">{label}</dt>
-                      <dd className="text-slate-800 text-right min-w-0 break-words">{text}</dd>
+                      <dd data-personal className="text-slate-800 text-end min-w-0 break-words">{text}</dd>
                     </div>
                   ))}
               </dl>
@@ -1637,7 +1641,7 @@ export function DonationForm({
                   type="button"
                   disabled={!reachable || isCurrent || paying}
                   onClick={() => goTo(i)}
-                  className={`flex items-center gap-2 text-xs rounded-md px-1 py-0.5 transition ${
+                  className={`flex items-center gap-2 min-w-0 text-xs rounded-md px-1 py-0.5 transition ${
                     isCurrent
                       ? "text-[#071527] font-semibold"
                       : isDone
@@ -1784,7 +1788,7 @@ function SupportAreaPicker({
       aria-checked={active}
       aria-expanded={opts.opens ? active : undefined}
       onClick={onClick}
-      className={`w-full flex items-center gap-3 px-4 text-left transition ${opts.small ? "py-2.5" : "py-3"} ${
+      className={`w-full flex items-center gap-3 px-4 text-start transition ${opts.small ? "py-2.5" : "py-3"} ${
         active ? "" : "hover:bg-slate-50"
       }`}
     >
@@ -1802,7 +1806,7 @@ function SupportAreaPicker({
       >
         {label}
         {opts.badge && (
-          <span className="ml-2 align-middle inline-flex px-1.5 py-px rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
+          <span className="ms-2 align-middle inline-flex px-1.5 py-px rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
             Default
           </span>
         )}
@@ -1830,7 +1834,7 @@ function SupportAreaPicker({
       <div className={specific ? "bg-orange-50/40" : "bg-white"}>
         {row(SPECIFIC_AREA, specific, () => !specific && onChange(""), { opens: true })}
         {specific && (
-          <div className="px-3 pb-3 sm:pl-11 sm:pr-4">
+          <div className="px-3 pb-3 sm:ps-11 sm:pe-4">
             <div
               role="radiogroup"
               aria-label="Support area"
@@ -1842,7 +1846,7 @@ function SupportAreaPicker({
                 return (
                   <div key={area}>
                     {row(area, active, () => onChange(area), { opens: programmesForArea(area).length > 0, small: true })}
-                    {details && <div className="px-4 pb-4 sm:pl-11">{details}</div>}
+                    {details && <div className="px-4 pb-4 sm:ps-11">{details}</div>}
                   </div>
                 );
               })}

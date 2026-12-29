@@ -226,7 +226,7 @@ export default function MembershipPage() {
                     </span>
                     <h3 className="font-semibold text-slate-900 text-base">{item.title}</h3>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pl-10">
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed ps-10">
                     {item.desc}
                   </p>
                 </div>
@@ -326,7 +326,7 @@ export default function MembershipPage() {
                           {idx + 1}
                         </span>
                         <div className="text-xs">
-                          <span className="font-bold text-[#071527] mr-1.5">{stage.step}:</span>
+                          <span className="font-bold text-[#071527] me-1.5">{stage.step}:</span>
                           <span className="text-slate-600">{stage.label}</span>
                         </div>
                       </div>
@@ -842,7 +842,7 @@ export default function MembershipPage() {
                     <button
                       type="button"
                       onClick={() => setOpenFaq(isOpen ? null : index)}
-                      className="w-full px-5 py-3.5 text-left flex items-center justify-between gap-4 bg-slate-50/50 hover:bg-slate-50 transition"
+                      className="w-full px-5 py-3.5 text-start flex items-center justify-between gap-4 bg-slate-50/50 hover:bg-slate-50 transition"
                     >
                       <span className="font-semibold text-xs sm:text-sm text-[#071527]">
                         {faq.q}

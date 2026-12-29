@@ -6,6 +6,7 @@ import { getClientUrl } from "../services/config";
 import Pagination from "../components/common/Pagination";
 import { usePagedList } from "../hooks/usePagedList";
 import { useAuth } from "../context/AuthContext";
+import MemberDetails, { visibilityOf } from "../components/members/MemberDetails";
 import {
   Search,
   Download,
@@ -124,6 +125,7 @@ export default function MembersManager() {
   const { can } = useAuth();
   const location = useLocation();
   const [managerTab, setManagerTab] = useState<ManagerTab>("ledger");
+  const [detailsOf, setDetailsOf] = useState("");
 
   // ── Directory State (Loaded live from DB community_directory) ──
   const [spotlight, setSpotlight] = useState<DirectoryItem[]>([]);
@@ -264,7 +266,7 @@ export default function MembersManager() {
         setMembers((prev) =>
           prev.map((m) =>
             m.memberNo === memberId || m.id === memberId || m._id === memberId
-              ? { ...m, isPublicConsent: res.isPublicConsent }
+              ? { ...m, isPublicConsent: res.isPublicConsent, consentDisplay: res.consentDisplay }
               : m
           )
         );
@@ -1177,12 +1179,24 @@ export default function MembersManager() {
                       <tr key={m.memberNo || m.id || m._id} className="hover:bg-slate-50/80 transition">
                         <td className="p-3.5 pl-5 font-mono text-orange-600 font-bold">{m.memberNo || m.id}</td>
                         <td className="p-3.5">
-                          <div className="font-bold text-[#071527]">{m.name || m.fullName}</div>
-                          {m.consentDisplay && (
-                            <span className="text-[10px] text-slate-400 font-mono">
-                              Pref: {m.consentDisplay}
+                          <button
+                            type="button"
+                            onClick={() => setDetailsOf(m.memberNo || m.id)}
+                            title="See everything this member filled in"
+                            className="flex items-center gap-2.5 text-left group cursor-pointer"
+                          >
+                            {m.photoUrl ? (
+                              <img src={m.photoUrl} alt="" loading="lazy" className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0" />
+                            ) : (
+                              <span className="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold shrink-0">
+                                {(m.name || "?").charAt(0).toUpperCase()}
+                              </span>
+                            )}
+                            <span>
+                              <span className="block font-bold text-[#071527] group-hover:underline">{m.name || m.fullName}</span>
+                              <span className="block text-[11px] font-bold text-[#c2410c]">View details</span>
                             </span>
-                          )}
+                          </button>
                         </td>
                         <td className="p-3.5">
                           <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${getBadgeCls(m.category)}`}>
@@ -1204,15 +1218,17 @@ export default function MembersManager() {
                             disabled={!can("membership.member:edit")}
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border transition ${
                               can("membership.member:edit") ? "cursor-pointer" : "cursor-not-allowed opacity-75"
-                            } ${
-                              m.isPublicConsent !== false
-                                ? "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
-                                : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
-                            }`}
-                            title={can("membership.member:edit") ? "Click to toggle live website visibility" : "Requires membership.member:edit"}
+                            } ${visibilityOf(m).cls}`}
+                            title={
+                              !can("membership.member:edit")
+                                ? "Requires membership.member:edit"
+                                : m.isPublicConsent !== false
+                                ? "Click to hide from the website"
+                                : "Click to show again what the member had chosen"
+                            }
                           >
-                            <span className={`w-1.5 h-1.5 rounded-full ${m.isPublicConsent !== false ? "bg-blue-500" : "bg-slate-400"}`}></span>
-                            <span>{m.isPublicConsent !== false ? "Public on Web" : "Hidden"}</span>
+                            <span className={`w-1.5 h-1.5 rounded-full ${visibilityOf(m).dot}`}></span>
+                            <span>{visibilityOf(m).label}</span>
                           </button>
                           <div className="mt-1 text-[10px] text-slate-500">
                             {m.hasLoginPassword ? (
@@ -1264,6 +1280,8 @@ export default function MembersManager() {
           </div>
         </div>
       )}
+
+      {detailsOf && <MemberDetails memberNo={detailsOf} onClose={() => setDetailsOf("")} />}
 
       {/* Directory Add / Edit Modal */}
       {isModalOpen && (

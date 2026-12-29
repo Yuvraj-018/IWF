@@ -310,7 +310,7 @@ export default function CareersPage() {
                 options={experiences}
                 allLabel="All Experience"
               />
-              <span className="text-xs text-slate-500 ml-1">
+              <span className="text-xs text-slate-500 ms-1">
                 Showing {openings.length} of {totalRoles} roles (Lot of 6)
               </span>
               {filtersActive && (
@@ -322,7 +322,7 @@ export default function CareersPage() {
                     setExperience(ALL);
                     setPage(1);
                   }}
-                  className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-brand-orange hover:text-orange-700 cursor-pointer"
+                  className="ms-auto inline-flex items-center gap-1 text-xs font-semibold text-brand-orange hover:text-orange-700 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" /> Clear All
                 </button>
@@ -519,7 +519,7 @@ export default function CareersPage() {
                     ))}
                   </div>
                 </div>
-                <aside className="border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 p-5 sm:p-6 rounded-b-xl lg:rounded-bl-none lg:rounded-r-xl">
+                <aside className="border-t lg:border-t-0 lg:border-s border-slate-200 bg-slate-50/70 p-5 sm:p-6 rounded-b-xl lg:rounded-es-none lg:rounded-e-xl">
                   <button
                     type="button"
                     onClick={() => apply(detail.title)}
@@ -634,12 +634,12 @@ export default function CareersPage() {
                     <span className="w-14 h-14 rounded-full bg-white border border-slate-200 text-[#071527] flex items-center justify-center">
                       <s.icon className="w-6 h-6" />
                     </span>
-                    <span className="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-brand-orange text-white text-[10px] font-bold flex items-center justify-center">
+                    <span className="absolute -top-1 -start-1 w-5 h-5 rounded-full bg-brand-orange text-white text-[10px] font-bold flex items-center justify-center">
                       {i + 1}
                     </span>
                   </span>
                   {i < arr.length - 1 && (
-                    <ArrowRight className="hidden lg:block absolute top-5 -right-3 w-5 h-5 text-slate-300" />
+                    <ArrowRight className="hidden lg:block absolute top-5 -end-3 w-5 h-5 text-slate-300" />
                   )}
                   <p className="text-sm font-semibold text-[#071527] mt-2">{s.title}</p>
                   <p className="text-xs text-slate-600 mt-1 leading-relaxed max-w-[12rem] mx-auto">
@@ -674,7 +674,7 @@ export default function CareersPage() {
                   </a>
                 </div>
               </div>
-              <div className="sm:text-right">
+              <div className="sm:text-end">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   Follow Us
                 </h4>

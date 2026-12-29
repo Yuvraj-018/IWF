@@ -38,12 +38,12 @@ export function PatientCard({
           loading="lazy"
         />
         {urgent && (
-          <span className="absolute top-1.5 left-1.5 bg-red-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider shadow-sm">
+          <span className="absolute top-1.5 start-1.5 bg-red-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider shadow-sm">
             URGENT
           </span>
         )}
         <span
-          className={`absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider shadow-sm ${conditionColor}`}
+          className={`absolute top-1.5 end-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider shadow-sm ${conditionColor}`}
         >
           {condition}
         </span>

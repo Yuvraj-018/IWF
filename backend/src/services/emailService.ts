@@ -1,5 +1,6 @@
 import { getOrgProfile } from "./orgProfile.js";
 import nodemailer from "nodemailer";
+import { emailInLanguage } from "./translationService.js";
 import { keepAlive } from "../utils/keepAlive.js";
 import { siteAddress, siteUrl } from "../utils/siteUrl.js";
 import { generateAcknowledgementCardPdfBuffer } from "./receiptPdfService.js";
@@ -18,6 +19,8 @@ export interface EmailOptions {
   html: string;
   text?: string;
   attachments?: EmailAttachment[];
+  /** The person's language: used when staff have approved the email's wording in it. */
+  language?: string;
 }
 
 let transporter: nodemailer.Transporter | null = null;
@@ -62,7 +65,11 @@ function getTransporter(): nodemailer.Transporter | null {
  * Without a mailbox the email is printed to the server log and the answer is false: nothing was sent.
  */
 export function sendEmail(options: EmailOptions): Promise<boolean> {
-  return keepAlive(deliver(options));
+  return keepAlive(
+    emailInLanguage(options, options.language)
+      .catch(() => options)
+      .then(deliver)
+  );
 }
 
 async function deliver(options: EmailOptions): Promise<boolean> {
@@ -237,6 +244,7 @@ export interface DonationReceiptEmailPayload {
   frequency?: string;
   /** Human-readable purpose / programme from the donation form. */
   purpose?: string;
+  language?: string;
 }
 
 export async function sendReceiptEmail(
@@ -403,6 +411,7 @@ export async function sendReceiptEmail(
     to,
     subject: title,
     html,
+    language: data.language,
     attachments: attachments.length > 0 ? attachments : undefined,
   });
 }
@@ -421,6 +430,7 @@ export interface ApplicationAcknowledgementPayload {
   selectedSectors?: string[];
   message?: string;
   resumeFileName?: string;
+  language?: string;
 }
 
 export async function sendInboundApplicationAcknowledgementEmail(
@@ -515,6 +525,7 @@ export async function sendInboundApplicationAcknowledgementEmail(
     to,
     subject: title,
     html,
+    language: app.language,
   });
 }
 
@@ -531,6 +542,7 @@ export interface ContactAcknowledgementPayload {
   referenceNumber?: string;
   cityDistrict?: string;
   state?: string;
+  language?: string;
 }
 
 export async function sendContactAcknowledgementEmail(
@@ -587,6 +599,7 @@ export async function sendContactAcknowledgementEmail(
     to,
     subject: title,
     html,
+    language: contact.language,
   });
 }
 
@@ -727,6 +740,7 @@ export async function sendMembershipCardEmail(
     validTill: string;
     annualFee: number;
     receiptNo?: string;
+    language?: string;
   }
 ): Promise<boolean> {
   const title = `Membership Activated: ${member.memberNo} (${member.category} Card) - ISLAH`;
@@ -782,6 +796,7 @@ export async function sendMembershipCardEmail(
     to,
     subject: title,
     html,
+    language: member.language,
   });
 }
 

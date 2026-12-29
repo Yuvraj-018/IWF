@@ -275,7 +275,8 @@ export const MAX_SPECIFIED_YEARS = 10;
 
 export const FOUNDATION = {
   get name() { return ORG.name; },
-  get address() { return ORG.adminOffice; },
+  get registeredAddress() { return ORG.cardRegisteredAddress; },
+  get adminOffice() { return ORG.cardAdminOffice; },
   get phone() { return ORG.phone; },
   get email() { return ORG.email; },
   get website() { return ORG.website; },

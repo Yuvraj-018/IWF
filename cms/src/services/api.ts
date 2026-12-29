@@ -58,6 +58,8 @@ export interface ApplicationFilters {
   qualification?: string;
   experience?: string;
   state?: string;
+  /** Language the form was filled in, e.g. "ur". */
+  language?: string;
   from?: string;
   to?: string;
 }
@@ -66,7 +68,7 @@ export interface ApplicationSummary {
   total: number;
   byStatus: Record<string, number>;
   byPosition: Array<{ position: string; total: number; statuses: Record<string, number> }>;
-  options: { positions: string[]; qualifications: string[]; experiences: string[]; states: string[] };
+  options: { positions: string[]; qualifications: string[]; experiences: string[]; states: string[]; languages?: string[] };
 }
 
 export const api = {
@@ -751,6 +753,11 @@ export const api = {
     return res.json();
   },
 
+  /** Everything one member gave: form answers, photo, address and files. */
+  async getMemberDetails(memberId: string) {
+    return apiFetch(`/members/${encodeURIComponent(memberId)}/details`);
+  },
+
   async toggleMemberVisibility(memberId: string) {
     const res = await fetch(`${API_BASE_URL}/members/${encodeURIComponent(memberId)}/visibility`, {
       method: "PUT",
@@ -843,6 +850,30 @@ export const api = {
     const data = await res.json();
     if (!res.ok || !data?.success) throw new Error(data?.message || "Could not load settings");
     return data.all || {};
+  },
+
+  /** Everything saved in a language for the website's texts, approved or not. */
+  async getTranslations(lang: string): Promise<Array<{ source: string; text: string; status: "draft" | "reviewed" }>> {
+    const res = await fetch(`${API_BASE_URL}/translations/${lang}/all`, { headers: getHeaders() });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.success) throw new Error(data?.message || "Could not load the translations");
+    return data.data;
+  },
+
+  async saveTranslations(lang: string, entries: Array<{ source: string; text: string; status: string }>) {
+    const res = await fetch(`${API_BASE_URL}/translations/${lang}`, { method: "PUT", headers: getHeaders(), body: JSON.stringify({ entries }) });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.success) throw new Error(data?.message || "Could not save the translations");
+    return data;
+  },
+
+  /** Staff's English of a form filled in another language. */
+  async saveEnglishTranslation(kind: "application" | "contact" | "member" | "donation", id: string, text: string) {
+    const res = await fetch(`${API_BASE_URL}/translations/records/${kind}/${id}`, { method: "PUT", headers: getHeaders(), body: JSON.stringify({ text }) });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.success) throw new Error(data?.message || "Could not save the translation");
+    apiCache.clear();
+    return data;
   },
 
   async updateSetting(key: string, data: Record<string, any>, category?: string) {

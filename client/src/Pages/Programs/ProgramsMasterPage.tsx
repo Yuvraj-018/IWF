@@ -280,7 +280,7 @@ export default function ProgramsMasterPage() {
                       <button
                         key={cat}
                         onClick={() => setActiveCategory(cat)}
-                        className={`text-left text-sm font-semibold px-4 py-2.5 rounded-lg transition-all flex items-center justify-between ${
+                        className={`text-start text-sm font-semibold px-4 py-2.5 rounded-lg transition-all flex items-center justify-between ${
                           isActive
                             ? "bg-brand-green text-white shadow-sm"
                             : "text-slate-700 hover:bg-slate-100"
@@ -314,13 +314,13 @@ export default function ProgramsMasterPage() {
               {/* Search & Counter Bar */}
               <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="relative w-full md:w-80">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-3" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search programs by name..."
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-10 pr-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-brand-green"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg ps-10 pe-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-brand-green"
                   />
                 </div>
                 <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
@@ -343,7 +343,7 @@ export default function ProgramsMasterPage() {
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                            <div className="absolute top-3 left-3 bg-brand-orange text-white text-[11px] font-bold uppercase px-3 py-1 rounded-md shadow">
+                            <div className="absolute top-3 start-3 bg-brand-orange text-white text-[11px] font-bold uppercase px-3 py-1 rounded-md shadow">
                               {prog.category}
                             </div>
                           </div>

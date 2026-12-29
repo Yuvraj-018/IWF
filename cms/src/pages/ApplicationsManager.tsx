@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { api } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import Pagination from "../components/common/Pagination";
+import EnglishTranslation from "../components/common/EnglishTranslation";
+import { AllDetails, answerRows, staffFileLink } from "../components/common/FormAnswers";
 import ApplicationFiles from "../components/applications/ApplicationFiles";
 import ApplicationFilterBar from "../components/applications/ApplicationFilters";
 import CareerReport from "../components/applications/CareerReport";
@@ -38,6 +40,22 @@ const LISTING: Record<string, string> = {
   private: "Keep off website",
   anonymous: "Count without a name",
 };
+
+/** The rest of the form's answers: what the card above does not already show. */
+function applicationRows(item: any): Array<[string, ReactNode]> {
+  const f = item.formData || {};
+  const areas = [...(item.selectedSectors || []), ...(item.subclassifications || [])].filter((v, i, all) => v && all.indexOf(v) === i);
+  const rows: Array<[string, ReactNode]> = areas.length ? [["Work areas", areas.join(", ")]] : [];
+  const shown = ["fullName", "name", "email", "phone", "city", "state", "recognition", "position", "sectors", "preferredSector", "logoFile"];
+  if (item.type === "career") shown.push("qualification", "experience");
+  if (f.preferredSector) rows.push(["Preferred work area", String(f.preferredSector)]);
+  if (f.sectors?.otherText) rows.push(["Other work area", String(f.sectors.otherText)]);
+  rows.push(...answerRows(f, shown).filter(([, v]) => v !== item.message && v !== item.organization));
+  if (f.profilePhotoUrl) {
+    rows.push(["Profile photo", <img key="photo" src={f.profilePhotoUrl} alt={item.fullName} className="mt-1 w-16 h-16 rounded-xl object-cover border border-slate-200" />]);
+  }
+  return rows;
+}
 
 /**
  * All applications and enquiries, one tab per kind.
@@ -204,6 +222,8 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
     if (fileUrlOrKey.startsWith("http://") || fileUrlOrKey.startsWith("https://")) {
       return fileUrlOrKey;
     }
+    // Saved as private: only the backend can open it, whatever its name is.
+    if (/^\/?api\/upload\/private\//.test(fileUrlOrKey)) return staffFileLink(fileUrlOrKey);
     const cleanKey = fileUrlOrKey.replace(/^\/?api\/upload\/private\//, "").replace(/^\/+/, "");
 
     // 2. If it's a PAN card or explicitly confidential, route via secure backend presigned URL
@@ -365,13 +385,16 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
                       <Phone className="w-3.5 h-3.5 text-slate-500" />
                       <span>{c.countryCode || "+91"} {c.phone}</span>
                     </span>
-                    {c.cityDistrict && <span>📍 {c.cityDistrict}, {c.state || ""}</span>}
+                    {(c.cityDistrict || c.state) && <span>📍 {[c.cityDistrict, c.state, c.pinCode].filter(Boolean).join(", ")}</span>}
+                    {c.preferredContactMethod && <span>Reply by: <b className="text-slate-700">{c.preferredContactMethod}</b></span>}
+                    {c.regionalOfficeTarget && <span>Office: <b className="text-slate-700">{c.regionalOfficeTarget}</b></span>}
                   </div>
 
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 mt-2 text-xs text-slate-700">
                     <div className="font-semibold text-[#071527] mb-1">{c.subject || "Subject"}</div>
-                    <p className="line-clamp-3 italic">"{c.message}"</p>
+                    <p className="whitespace-pre-line break-words">{c.message}</p>
                   </div>
+                  <EnglishTranslation kind="contact" id={c._id} language={c.preferredLanguage} typed={c.metadata?.typed} saved={c.englishTranslation} canEdit={can("cms.contact:edit")} />
                 </div>
 
                 <div className="flex md:flex-col items-center md:items-end justify-between gap-2 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-slate-200">
@@ -469,6 +492,8 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
                   )}
 
                   <ApplicationFiles item={item} linkFor={getDocDownloadUrl} />
+                  <AllDetails rows={applicationRows(item)} />
+                  <EnglishTranslation kind="application" id={item._id} language={item.preferredLanguage} typed={item.formData?.typed} saved={item.englishTranslation} canEdit={canReview(item.type)} />
                 </div>
 
                 {/* Restore / Status Actions */}
@@ -539,13 +564,16 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
                       <Phone className="w-3.5 h-3.5 text-slate-400" />
                       <span>{c.countryCode || "+91"} {c.phone}</span>
                     </span>
-                    {c.cityDistrict && <span>📍 {c.cityDistrict}, {c.state || ""}</span>}
+                    {(c.cityDistrict || c.state) && <span>📍 {[c.cityDistrict, c.state, c.pinCode].filter(Boolean).join(", ")}</span>}
+                    {c.preferredContactMethod && <span>Reply by: <b className="text-slate-700">{c.preferredContactMethod}</b></span>}
+                    {c.regionalOfficeTarget && <span>Office: <b className="text-slate-700">{c.regionalOfficeTarget}</b></span>}
                   </div>
 
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 mt-2 text-xs text-slate-700">
                     <div className="font-semibold text-[#071527] mb-1">{c.subject || "Subject"}</div>
-                    <p className="line-clamp-3 italic">"{c.message}"</p>
+                    <p className="whitespace-pre-line break-words">{c.message}</p>
                   </div>
+                  <EnglishTranslation kind="contact" id={c._id} language={c.preferredLanguage} typed={c.metadata?.typed} saved={c.englishTranslation} canEdit={can("cms.contact:edit")} />
                 </div>
 
                 <div className="flex md:flex-col items-center md:items-end justify-between gap-2 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-slate-200">
@@ -663,6 +691,8 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
                   )}
 
                   <ApplicationFiles item={item} linkFor={getDocDownloadUrl} />
+                  <AllDetails rows={applicationRows(item)} />
+                  <EnglishTranslation kind="application" id={item._id} language={item.preferredLanguage} typed={item.formData?.typed} saved={item.englishTranslation} canEdit={canReview(item.type)} />
                 </div>
 
                 {/* Status Action */}

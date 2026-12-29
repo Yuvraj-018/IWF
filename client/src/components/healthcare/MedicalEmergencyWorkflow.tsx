@@ -201,7 +201,7 @@ export default function MedicalEmergencyWorkflow({
 
                     {/* Step connectors for desktop */}
                     {idx < 7 && (
-                      <div className="hidden lg:block absolute -right-3.5 top-1/2 -translate-y-1/2 z-10">
+                      <div className="hidden lg:block absolute -end-3.5 top-1/2 -translate-y-1/2 z-10">
                         {idx === 3 ? (
                           <div className="hidden" />
                         ) : (
@@ -232,7 +232,7 @@ export default function MedicalEmergencyWorkflow({
                   );
                 })}
               </div>
-              <p className="text-xs text-slate-600 lg:border-l lg:border-emerald-200 lg:pl-5 lg:shrink-0">
+              <p className="text-xs text-slate-600 lg:border-s lg:border-emerald-200 lg:ps-5 lg:shrink-0">
                 <span className="inline-flex items-center gap-1.5">
                   <HeartHandshake className="w-4 h-4 text-emerald-700" />
                   Every case verified · every rupee tracked ·{" "}

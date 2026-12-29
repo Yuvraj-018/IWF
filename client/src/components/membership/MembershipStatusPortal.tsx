@@ -630,7 +630,7 @@ export function MembershipStatusPortal() {
           <div className="flex items-center gap-4 min-w-0">
           <ProfilePhoto name={donorView.name} photoUrl={supporterData?.account?.photoUrl} />
           <div>
-            <h3 className="text-xl sm:text-2xl font-bold text-[#071527]">{donorView.name}</h3>
+            <h3 data-personal className="text-xl sm:text-2xl font-bold text-[#071527]">{donorView.name}</h3>
             <p className="text-xs text-slate-500 mt-0.5">
               {[...roles, gifts.length > 0 && `${gifts.length} donation${gifts.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
             </p>
@@ -924,7 +924,7 @@ export function MembershipStatusPortal() {
         <div className="flex items-center gap-4 min-w-0">
           <ProfilePhoto name={member.name} photoUrl={supporterData?.account?.photoUrl} />
           <div className="min-w-0">
-            <h3 className="text-xl sm:text-2xl font-bold text-[#071527] truncate">{member.name}</h3>
+            <h3 data-personal className="text-xl sm:text-2xl font-bold text-[#071527] truncate">{member.name}</h3>
             <div className="flex flex-wrap items-center gap-2 mt-1">
               <span className="text-sm text-slate-500 font-mono">{member.id}</span>
               <span
@@ -1005,7 +1005,7 @@ export function MembershipStatusPortal() {
           <Receipt className="w-3.5 h-3.5" />
           <span>Donations &amp; Receipts</span>
           {donations.length > 0 && (
-            <span className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${activeTab === "donations" ? "bg-white/20 text-white" : "bg-emerald-100 text-emerald-800"}`}>
+            <span className={`ms-1 px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${activeTab === "donations" ? "bg-white/20 text-white" : "bg-emerald-100 text-emerald-800"}`}>
               {donations.length}
             </span>
           )}
@@ -1023,7 +1023,7 @@ export function MembershipStatusPortal() {
           <ShieldCheck className="w-3.5 h-3.5" />
           <span>Verifications</span>
           {verifications.length > 0 && (
-            <span className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${activeTab === "verifications" ? "bg-white/20 text-white" : "bg-blue-100 text-blue-800"}`}>
+            <span className={`ms-1 px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${activeTab === "verifications" ? "bg-white/20 text-white" : "bg-blue-100 text-blue-800"}`}>
               {verifications.length}
             </span>
           )}
@@ -1191,7 +1191,7 @@ export function MembershipStatusPortal() {
               ].map(([k, val]) => (
                 <div key={k} className="flex justify-between gap-3 px-4 py-2.5">
                   <dt className="text-slate-500">{k}</dt>
-                  <dd className="font-medium text-[#071527] text-right">{val}</dd>
+                  <dd data-personal className="font-medium text-[#071527] text-end">{val}</dd>
                 </div>
               ))}
             </dl>
@@ -1220,7 +1220,7 @@ export function MembershipStatusPortal() {
                 <button
                   type="button"
                   onClick={() => startRenewal("same")}
-                  className="w-full p-3.5 rounded-xl border border-slate-200 hover:border-brand-orange hover:bg-orange-50/40 text-left transition group"
+                  className="w-full p-3.5 rounded-xl border border-slate-200 hover:border-brand-orange hover:bg-orange-50/40 text-start transition group"
                 >
                   <span className="flex items-center justify-between">
                     <span className="text-sm font-semibold text-[#071527]">
@@ -1236,7 +1236,7 @@ export function MembershipStatusPortal() {
                   type="button"
                   onClick={() => startRenewal("change")}
                   disabled={member.isOrganisation}
-                  className="w-full p-3.5 rounded-xl border border-slate-200 hover:border-brand-orange hover:bg-orange-50/40 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:opacity-60 text-left transition group"
+                  className="w-full p-3.5 rounded-xl border border-slate-200 hover:border-brand-orange hover:bg-orange-50/40 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:opacity-60 text-start transition group"
                 >
                   <span className="flex items-center justify-between">
                     <span className="text-sm font-semibold text-[#071527]">Change my plan</span>
@@ -1337,7 +1337,7 @@ export function MembershipStatusPortal() {
                               setNewTier(t);
                               setErrors(({ newTier: _n, ...rest }) => rest);
                             }}
-                            className={`p-3 rounded-xl border text-left transition disabled:opacity-55 disabled:cursor-not-allowed ${
+                            className={`p-3 rounded-xl border text-start transition disabled:opacity-55 disabled:cursor-not-allowed ${
                               active && !isCurrent
                                 ? "border-brand-orange bg-orange-50/50 ring-1 ring-brand-orange/25"
                                 : "border-slate-200 bg-white hover:bg-slate-50"
@@ -1440,7 +1440,7 @@ export function MembershipStatusPortal() {
                     ].map(([k, val]) => (
                       <div key={k} className="flex gap-2">
                         <dt className="text-slate-500 w-16 shrink-0">{k}</dt>
-                        <dd className="text-slate-800 min-w-0 break-words">{val || "–"}</dd>
+                        <dd data-personal className="text-slate-800 min-w-0 break-words">{val || "–"}</dd>
                       </div>
                     ))}
                   </dl>
@@ -1559,12 +1559,12 @@ export function MembershipStatusPortal() {
                 ].map(([k, val]) => (
                   <div key={k} className="flex justify-between gap-2">
                     <dt className="text-slate-500">{k}</dt>
-                    <dd className="text-slate-800 text-right">{val}</dd>
+                    <dd data-personal className="text-slate-800 text-end">{val}</dd>
                   </div>
                 ))}
                 <div className="flex justify-between gap-2 pt-2 border-t border-slate-100">
                   <dt className="text-slate-700 font-medium">Amount payable</dt>
-                  <dd className="text-[#071527] font-semibold text-base">
+                  <dd data-personal className="text-[#071527] font-semibold text-base">
                     ₹{(fee || 0).toLocaleString("en-IN")}
                   </dd>
                 </div>
@@ -1650,7 +1650,7 @@ export function MembershipStatusPortal() {
                 ].map(([k, val]) => (
                   <div key={k} className="flex justify-between gap-3 px-4 py-2.5">
                     <dt className="text-slate-500">{k}</dt>
-                    <dd className="font-medium text-[#071527] text-right">{val}</dd>
+                    <dd data-personal className="font-medium text-[#071527] text-end">{val}</dd>
                   </div>
                 ))}
               </dl>

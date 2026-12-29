@@ -429,7 +429,7 @@ function OverviewSection() {
                 Welfare Foundation&apos;s Critical Life &amp; Emergency Support Initiative provides emergency assistance and
                 life-saving support to poor and vulnerable patients admitted to hospitals in critical condition.
               </p>
-              <p className="text-sm text-[#0b1f3b] font-semibold leading-relaxed text-pretty border-l-2 border-brand-orange pl-3">
+              <p className="text-sm text-[#0b1f3b] font-semibold leading-relaxed text-pretty border-s-2 border-brand-orange ps-3">
                 Our goal: no one should be denied emergency medical care because of poverty or financial hardship.
               </p>
             </div>
@@ -501,7 +501,7 @@ function ImpactSection() {
           ))}
         </div>
 
-        <figure className="mt-6 rounded-xl border border-slate-200 border-l-4 border-l-brand-orange bg-slate-50/70 px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-x-4 gap-y-1">
+        <figure className="mt-6 rounded-xl border border-slate-200 border-s-4 border-s-brand-orange bg-slate-50/70 px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-x-4 gap-y-1">
           <blockquote className="text-base text-slate-800 italic leading-relaxed text-pretty">
             “Standing with vulnerable patients in their most critical moments — because timely support can save lives.”
           </blockquote>

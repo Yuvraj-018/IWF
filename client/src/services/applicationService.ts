@@ -1,4 +1,6 @@
 import { apiRequest } from "./apiClient";
+import { formLanguage } from "@/lib/i18n/languages";
+import { inEnglish } from "@/lib/i18n/toEnglish";
 import { memberHeaders } from "./memberService";
 
 export type ApplicationType =
@@ -41,9 +43,10 @@ export interface ApplicationResponse {
 export async function submitApplication(
   payload: ApplicationPayload
 ): Promise<ApplicationResponse> {
+  const form = await inEnglish(payload, "formData");
   return apiRequest<ApplicationResponse>("/applications", {
     method: "POST",
     headers: memberHeaders(),
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...form, preferredLanguage: formLanguage() }),
   });
 }

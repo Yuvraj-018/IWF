@@ -29,6 +29,9 @@ import {
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
+import EnglishTranslation from "../../components/common/EnglishTranslation";
+import { useAuth } from "../../context/AuthContext";
+import { AnswerList, FileLinks, answerRows } from "../../components/common/FormAnswers";
 import {
   financeApi,
   TransactionItem,
@@ -55,6 +58,72 @@ const WORK_AREA_NAMES: Record<string, string> = {
   ENV: "Environment & Climate",
   HRR: "Humanitarian Relief",
 };
+
+const when = (d?: string) => (d ? new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "");
+
+/** Only what the record says; nothing is shown as done before it is. */
+function donationSteps(tx: TransactionItem): Array<{ title: string; note?: string; done: boolean }> {
+  const paid = tx.paymentStatus !== "Pending" && tx.paymentStatus !== "Failed";
+  const reference = tx.razorpayPaymentId || tx.transactionId;
+  const steps = [
+    { title: tx.submittedBy ? "Entered by staff" : "Donation started", note: [when(tx.createdAt), tx.submittedBy].filter(Boolean).join(" · "), done: true },
+    {
+      title: paid ? "Payment received" : tx.paymentStatus === "Failed" ? "Payment failed" : "Waiting for payment",
+      note: reference ? `Reference: ${reference}` : undefined,
+      done: paid,
+    },
+  ];
+  if (tx.approvalStatus) {
+    const titles = { submitted: "Waiting for approval", approved: "Approved", rejected: "Rejected" };
+    steps.push({
+      title: titles[tx.approvalStatus],
+      note: [when(tx.approval?.at), tx.approval?.by, tx.approval?.comments].filter(Boolean).join(" · "),
+      done: tx.approvalStatus === "approved",
+    });
+  }
+  const refunded = /refunded/i.test(tx.paymentStatus);
+  if (refunded) steps.push({ title: tx.paymentStatus as string, note: undefined, done: true });
+  steps.push({
+    title: tx.receiptEmailSentAt ? "Receipt emailed" : "No receipt email recorded yet",
+    note: [tx.receiptNo, when(tx.receiptEmailSentAt)].filter(Boolean).join(" · "),
+    done: Boolean(tx.receiptEmailSentAt),
+  });
+  if (tx.taxExemption) {
+    const issued = tx.certificate80G;
+    steps.push({
+      title: issued ? "80G certificate issued" : "80G certificate pending",
+      note: issued ? [issued.number, issued.issuedOn && new Date(issued.issuedOn).toLocaleDateString("en-IN")].filter(Boolean).join(" · ") : undefined,
+      done: Boolean(issued),
+    });
+  }
+  return steps;
+}
+
+/** Everything else the donor filled in on the form, with the files. */
+function DonationFormDetails({ tx }: { tx: TransactionItem }) {
+  const { can } = useAuth();
+  const meta = tx.metadata || {};
+  const choice = meta.recognition || (tx.isPublicConsent ? "public" : "private");
+  const rows = [
+    ...answerRows({ address: tx.address, pincode: tx.pincode, recognition: choice, notes: tx.notes }),
+    ...answerRows(meta, ["recognition", "fullName", "address"]),
+  ];
+  const files = [
+    { label: "PAN card", url: tx.panFileUrl },
+    { label: "Donor photo", url: tx.donorPhotoUrl },
+    { label: "Organisation logo", url: meta.orgLogoUrl },
+    ...(tx.evidenceUrls || []).map((url, i) => ({ label: `Payment proof ${i + 1}`, url })),
+  ].filter((f) => f.url);
+  if (!rows.length && !files.length) return null;
+  return (
+    <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-3">
+      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">From the donation form</h4>
+      <AnswerList rows={rows} />
+      <FileLinks files={files} />
+      <EnglishTranslation key={tx._id} kind="donation" id={tx._id} language={meta.preferredLanguage} typed={meta.typed} saved={tx.englishTranslation} canEdit={can("finance.donation:edit")} />
+    </div>
+  );
+}
 
 export default function TransactionsManager() {
   const [transactions, setTransactions] = useState<TransactionItem[]>([]);
@@ -525,48 +594,20 @@ export default function TransactionsManager() {
               </div>
             </div>
 
-            {/* Lifecycle Milestone Timeline */}
+            {/* What has really happened with this payment, from its record */}
             <div className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Audit Timeline &amp; Reconciliation Milestones
-              </h4>
-              <div className="space-y-3 pl-2 border-l-2 border-emerald-500">
-                <div className="pl-3 relative">
-                  <div className="absolute -left-[19px] top-1 w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-white" />
-                  <p className="text-xs font-bold text-slate-900">Donation Initiated</p>
-                  <p className="text-[10px] text-slate-500 font-mono">
-                    {new Date(selectedTx.createdAt).toLocaleString("en-IN")}
-                  </p>
-                </div>
-
-                <div className="pl-3 relative">
-                  <div className="absolute -left-[19px] top-1 w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-white" />
-                  <p className="text-xs font-bold text-slate-900">Payment Verified &amp; Captured</p>
-                  <p className="text-[10px] text-slate-500 font-mono">
-                    Ref ID: {selectedTx.transactionId || selectedTx.razorpayPaymentId || "DIRECT_DEPOSIT"}
-                  </p>
-                </div>
-
-                <div className="pl-3 relative">
-                  <div className="absolute -left-[19px] top-1 w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-white" />
-                  <p className="text-xs font-bold text-slate-900">Official 80G Receipt &amp; Certificate Issued</p>
-                  <p className="text-[10px] text-slate-500 font-mono">
-                    Receipt: {selectedTx.receiptNo} • Cert: {selectedTx.certificateNo || "Generated"}
-                  </p>
-                </div>
-
-                <div className="pl-3 relative">
-                  <div className="absolute -left-[19px] top-1 w-3 h-3 rounded-full bg-teal-500 ring-4 ring-white" />
-                  <p className="text-xs font-bold text-slate-900">Append-Only Dual-Entry Ledger Entry Created</p>
-                  <p className="text-[10px] text-slate-500 font-mono">Credit to General Fund Paired Account</p>
-                </div>
-
-                <div className="pl-3 relative">
-                  <div className="absolute -left-[19px] top-1 w-3 h-3 rounded-full bg-slate-300 ring-4 ring-white" />
-                  <p className="text-xs font-bold text-slate-700">Bank Statement Reconciliation</p>
-                  <p className="text-[10px] text-slate-400">Matched to SBI Current Account (*****1092)</p>
-                </div>
-              </div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Progress</h4>
+              <ol className="space-y-3 pl-2 border-l-2 border-slate-200">
+                {donationSteps(selectedTx).map((step) => (
+                  <li key={step.title} className="pl-3 relative">
+                    <span
+                      className={`absolute -left-[15px] top-1 w-3 h-3 rounded-full ring-4 ring-white ${step.done ? "bg-emerald-500" : "bg-slate-300"}`}
+                    />
+                    <p className={`text-xs font-bold ${step.done ? "text-slate-900" : "text-slate-600"}`}>{step.title}</p>
+                    {step.note && <p className="text-[11px] text-slate-500 break-words">{step.note}</p>}
+                  </li>
+                ))}
+              </ol>
             </div>
 
             {/* Donor Information */}
@@ -626,6 +667,8 @@ export default function TransactionsManager() {
               <p className="text-[11px] text-slate-500">{selectedTx.financialType}</p>
             </div>
 
+            <DonationFormDetails tx={selectedTx} />
+
             {/* Action Buttons */}
             <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row items-center gap-2.5">
               <button
@@ -634,7 +677,7 @@ export default function TransactionsManager() {
                 className="w-full sm:flex-1 py-2.5 px-3 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
               >
                 {isDownloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                <span>Download Official 80G PDF</span>
+                <span>{selectedTx.taxExemption ? "Download 80G receipt" : "Download receipt"}</span>
               </button>
 
               <button

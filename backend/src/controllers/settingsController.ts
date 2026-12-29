@@ -9,6 +9,7 @@ import { NewsEvent } from "../models/NewsEvent.js";
 import { Media } from "../models/Media.js";
 import { Publication } from "../models/Publication.js";
 import { SuccessStory } from "../models/SuccessStory.js";
+import { REAL_VIDEO } from "./mediaController.js";
 import { ProgrammeInitiative } from "../models/ProgrammeInitiative.js";
 
 /**
@@ -25,7 +26,7 @@ export async function getLiveCounts(): Promise<Record<string, number>> {
     NewsEvent.countDocuments({ published: true }),
     NewsEvent.countDocuments({ published: true, category: "Events" }),
     Media.countDocuments({ mediaType: "photo" }),
-    Media.countDocuments({ mediaType: "video" }),
+    Media.countDocuments(REAL_VIDEO),
     // Same rule as the public publications list: hidden only when private or still pending.
     Publication.countDocuments({ visibility: { $ne: "private" }, approvalStatus: { $ne: "pending" } }),
     SuccessStory.countDocuments({}),

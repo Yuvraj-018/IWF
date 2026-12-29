@@ -34,6 +34,8 @@ export function applicationFilter(req: Request, leaveOut: Array<"status"> = []):
   // A job application's position is also its message, which older ones may have on its own.
   const position = text(q.position);
   if (position) and.push({ $or: [{ "formData.position": position }, { "formData.position": null, message: position }] });
+  const language = text(q.language);
+  if (language) and.push({ preferredLanguage: language === "en" ? { $in: ["en", null] } : language });
   if (text(q.qualification)) and.push({ "formData.qualification": text(q.qualification) });
   if (text(q.experience)) and.push({ "formData.experience": text(q.experience) });
 
@@ -56,7 +58,7 @@ export function applicationFilter(req: Request, leaveOut: Array<"status"> = []):
 export async function applicationSummary(req: Request) {
   const type = careersOnly(req) ? "career" : text(req.query.type);
   const ofType: Record<string, any> = type ? { type } : {};
-  const [groups, positions, messages, qualifications, experiences, states] = await Promise.all([
+  const [groups, positions, messages, qualifications, experiences, states, languages] = await Promise.all([
     Application.aggregate<{ _id: { position: string | null; status: string }; count: number }>([
       { $match: applicationFilter(req, ["status"]) },
       { $group: { _id: { position: { $ifNull: ["$formData.position", "$message"] }, status: "$status" }, count: { $sum: 1 } } },
@@ -66,6 +68,7 @@ export async function applicationSummary(req: Request) {
     Application.distinct("formData.qualification", ofType),
     Application.distinct("formData.experience", ofType),
     Application.distinct("state", ofType),
+    Application.distinct("preferredLanguage", ofType),
   ]);
 
   const byStatus: Record<string, number> = {};
@@ -91,6 +94,7 @@ export async function applicationSummary(req: Request) {
       qualifications: list(qualifications),
       experiences: list(experiences),
       states: list(states),
+      languages: list(languages),
     },
   };
 }
@@ -99,7 +103,7 @@ export async function applicationSummary(req: Request) {
 const NOT_EXTRA = new Set([
   "position", "qualification", "experience", "currentLocation", "cvFileUrl", "cvFileName", "resume", "photoUrl",
   "documents", "accountContact", "profilePhotoUrl", "reviewNotes", "fullName", "name", "email", "phone", "countryCode", "city", "state",
-  "organization", "organisation", "message", "declaration", "turnstileToken",
+  "organization", "organisation", "message", "declaration", "turnstileToken", "typed",
 ]);
 const IDENTITY = /^(pan|aadhaar|aadhar)(card|no|number)?$/i;
 
@@ -134,6 +138,15 @@ function filesOf(r: any): { resume: string; photo: string; others: string } {
 const RESUME_KEYS = ["cv", "supportingDoc", "resume"];
 
 /** One row per application and one column per answer, ready for filters and pivot tables in Excel. */
+const names = new Intl.DisplayNames(["en"], { type: "language" });
+const languageName = (code?: string) => {
+  try {
+    return names.of(code || "en") || code;
+  } catch {
+    return code;
+  }
+};
+
 export function applicationsCsv(rows: any[], { showIdentity }: { showIdentity: boolean }): string {
   const hasCareers = rows.some((r) => r.type === "career");
   const extraKeys = new Set<string>();
@@ -169,6 +182,9 @@ export function applicationsCsv(rows: any[], { showIdentity }: { showIdentity: b
     ["Photo", (r) => filesOf(r).photo],
     ["Other files", (r) => filesOf(r).others],
     ["Review notes", (r) => r.formData?.reviewNotes],
+    ["Form language", (r) => languageName(r.preferredLanguage)],
+    ["In their own words", (r) => Object.entries(r.formData?.typed || {}).filter(([key]) => showIdentity || !IDENTITY.test(key)).map(([key, words]) => `${heading(key)}: ${words}`).join(" | ")],
+    ["Checked English", (r) => r.englishTranslation?.text],
     ...extras.map((key): [string, (r: any) => unknown] => [heading(key), (r) => plain(r.formData?.[key])]),
   ];
   return csvFile(columns.map(([title]) => title), rows.map((row) => columns.map(([, value]) => plain(value(row)))));

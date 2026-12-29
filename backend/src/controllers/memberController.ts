@@ -53,6 +53,7 @@ import {
 import { addressLine } from "../services/donationReceiptPdf.js";
 import { confirmContactChange, sendContactChangeOtp } from "./accountContactController.js";
 import { projectMember, maskPhone, maskEmail } from "../utils/piiFilter.js";
+import { holds } from "../middlewares/rbac.js";
 import { getActor, logAudit } from "../services/auditService.js";
 import { escapeRegex, maskPan } from "../utils/escapeRegex.js";
 import { MEMBERSHIP_ANNUAL_FEES } from "../config/membership.js";
@@ -254,6 +255,7 @@ export async function registerMember(req: Request, res: Response): Promise<void>
         validTill: member.validTill.toISOString().split("T")[0],
         annualFee: member.annualFee,
         receiptNo: member.receiptNo,
+        language: member.metadata?.preferredLanguage,
       }).catch((e) => console.warn("Membership email failed:", e));
     }
 
@@ -649,7 +651,7 @@ export async function listMembers(req: Request, res: Response): Promise<void> {
         consentDisplay: memberVisibility(m),
         isPublicConsent: memberVisibility(m) !== "private",
         // Staff only, with whether the member has set a password for My Account.
-        ...(isAdmin ? { cardName: memberDocumentName(m), receiptNo: m.receiptNo, certificateNo: m.certificateNo, hasLoginPassword: Boolean(m.passwordSetAt) } : {}),
+        ...(isAdmin ? { cardName: memberDocumentName(m), photoUrl: m.photoUrl, receiptNo: m.receiptNo, certificateNo: m.certificateNo, hasLoginPassword: Boolean(m.passwordSetAt) } : {}),
       };
     });
 
@@ -661,6 +663,25 @@ export async function listMembers(req: Request, res: Response): Promise<void> {
     });
   } catch (error) {
     console.error("listMembers error:", error);
+    res.status(500).json({ success: false, message: "Internal server error" });
+  }
+}
+
+/** Everything a member gave on the form and in My Account, for staff. Contact details need view_pii. */
+export async function getMemberDetails(req: Request, res: Response): Promise<void> {
+  try {
+    const id = String(req.params.id);
+    const member = await Member.findOne(
+      /^[a-f0-9]{24}$/i.test(id) ? { $or: [{ memberNo: id }, { _id: id }] } : { memberNo: id }
+    ).lean();
+    if (!member) {
+      res.status(404).json({ success: false, message: "Member not found" });
+      return;
+    }
+    const m = projectMember(member, holds((req as any).adminUser, "membership.member:view_pii"));
+    res.json({ success: true, data: { ...m, cardName: memberDocumentName(member as any), consentDisplay: memberVisibility(member as any) } });
+  } catch (error) {
+    console.error("getMemberDetails error:", error);
     res.status(500).json({ success: false, message: "Internal server error" });
   }
 }
@@ -704,9 +725,9 @@ export async function toggleMemberVisibility(req: Request, res: Response): Promi
 
     res.json({
       success: true,
-      message: `Member visibility updated to ${nextConsent ? "Public" : "Hidden"}`,
+      message: `Member visibility updated to ${{ public: "Public", anonymous: "Anonymous", private: "Hidden" }[memberVisibility(member)]}`,
       isPublicConsent: nextConsent,
-      member,
+      consentDisplay: memberVisibility(member),
     });
   } catch (error) {
     console.error("toggleMemberVisibility error:", error);
@@ -1022,6 +1043,7 @@ export async function renewMember(req: Request, res: Response): Promise<void> {
         validTill: newValidTill.toISOString().split("T")[0],
         annualFee: member.annualFee,
         receiptNo: renewalReceiptNo,
+        language: member.metadata?.preferredLanguage,
       }).catch((e) => console.warn("Renewal email notification failed:", e));
     }
 

@@ -30,12 +30,12 @@ export function StoryModal({ story, onClose }: StoryModalProps) {
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/30 to-transparent" />
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 bg-black/50 hover:bg-black/70 text-white rounded-full transition cursor-pointer"
+            className="absolute top-4 end-4 p-2 bg-black/50 hover:bg-black/70 text-white rounded-full transition cursor-pointer"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
           </button>
-          <div className="absolute bottom-4 left-6 right-6">
+          <div className="absolute bottom-4 start-6 end-6">
             <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-600 text-white shadow-sm inline-block mb-2">
               {story.category}
             </span>
@@ -51,7 +51,7 @@ export function StoryModal({ story, onClose }: StoryModalProps) {
         <div className="p-6 overflow-y-auto space-y-6">
           {/* Quote */}
           {story.quote && (
-            <div className="p-4 rounded-xl bg-emerald-50 border-l-4 border-emerald-600 flex items-start gap-3">
+            <div className="p-4 rounded-xl bg-emerald-50 border-s-4 border-emerald-600 flex items-start gap-3">
               <Quote className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <div>
                 <p className="text-sm font-semibold italic text-emerald-950">“{story.quote}”</p>

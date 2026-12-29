@@ -228,7 +228,7 @@ export default function AcademicPathwaysPage() {
                 { step: "05", title: "Recognise", desc: "Achievement & Potential", color: "#7c3aed" },
                 { step: "06", title: "Progress", desc: "Higher Education & Opportunity", color: "#0b1f3b" },
               ].map((st) => (
-                <div key={st.step} className="p-4 rounded-2xl bg-white border border-slate-200 text-left space-y-1.5 shadow-2xs">
+                <div key={st.step} className="p-4 rounded-2xl bg-white border border-slate-200 text-start space-y-1.5 shadow-2xs">
                   <span className="text-xs font-bold" style={{ color: st.color }}>{st.step}</span>
                   <h4 className="font-bold text-sm text-slate-900">{st.title}</h4>
                   <p className="text-[11px] text-slate-500 leading-snug">{st.desc}</p>
@@ -277,7 +277,7 @@ export default function AcademicPathwaysPage() {
         <section className="py-14 bg-gradient-to-r from-[#071527] to-[#0c2340] text-white">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-              <div className="space-y-2 max-w-2xl text-center md:text-left">
+              <div className="space-y-2 max-w-2xl text-center md:text-start">
                 <blockquote className="text-base sm:text-lg font-medium text-slate-200 leading-relaxed italic">
                   “Empowering rural students with knowledge, mentorship, guidance, and opportunity to dream bigger, achieve higher, and shape a better future.”
                 </blockquote>

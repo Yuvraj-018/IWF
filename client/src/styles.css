@@ -75,7 +75,7 @@ input, textarea {
   --color-brand-orange-dark: var(--brand-orange-dark);
   --color-brand-red: var(--brand-red);
   --color-brand-blue: var(--brand-blue);
-  --font-sans: "Open Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Open Sans", var(--font-language, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -542,6 +542,42 @@ html {
 
 .animate-marquee-slow:hover {
   animation-play-state: paused;
+}
+
+/* ── Languages ────────────────────────────────────────────────────────────────
+   The language's own font (--font-language, set with <html lang>) draws the letters Open Sans lacks. */
+html:not([lang="en"]) body * {
+  letter-spacing: normal;
+}
+html[lang="ur"] body {
+  line-height: 1.9;
+}
+html[dir="rtl"] :is(em, i, .italic) {
+  font-style: normal;
+}
+/* Sliders move the other way. */
+html[dir="rtl"] {
+  --flow: -1;
+}
+/* Arrows and chevrons point the way the text runs. */
+html[dir="rtl"] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-arrow-up-right, .lucide-chevron-right, .lucide-chevron-left) {
+  scale: -1 1;
+}
+/* Phone numbers, emails, links and codes always read left to right. */
+html[dir="rtl"] :is(input[type="tel"], input[type="email"], input[type="url"], input[inputmode="numeric"], input[inputmode="tel"], a[href^="tel:"], a[href^="mailto:"], .font-mono) {
+  unicode-bidi: plaintext;
+}
+html[dir="rtl"] :is(input[type="tel"], input[type="email"], input[type="url"], input[inputmode="numeric"], input[inputmode="tel"]) {
+  /* Browsers lay phone fields out left to right; the page's own direction keeps their icons and hints in place. */
+  direction: rtl;
+  text-align: right;
+}
+/* The running lines slide by half their own width, which only works from the left. */
+html[dir="rtl"] :is(.animate-marquee, .animate-marquee-slow) {
+  direction: ltr;
+}
+html[dir="rtl"] :is(.animate-marquee, .animate-marquee-slow) > * {
+  direction: rtl;
 }
 
 /* ── Donation Receipt Print Formatting ────────────────────────────────────── */

@@ -41,7 +41,7 @@ import { useSiteSettings } from "@/hooks/useSiteSettings";
 
 export { RoleFormModal } from "@/components/forms/RoleFormModal";
 export type { RoleType } from "@/components/forms/RoleFormModal";
-import { TranslateButton, useCurrentLanguage, getLocalizedAddress } from "@/components/TranslateButton";
+import { TranslateButton } from "@/components/TranslateButton";
 import newLogo from "@/assets/new logo.png";
 
 export const NAV_ITEMS = [
@@ -216,7 +216,7 @@ export function NotificationTicker() {
 
   return (
     <div data-site-part className="bg-gradient-to-r from-[#0f1b2d] via-[#1c558c] to-[#2b88d8] text-white py-2 overflow-hidden flex items-center relative select-none border-b border-white/10 shadow-sm group">
-      <div className="bg-red-600 text-[10px] uppercase px-2 py-0.5 rounded font-black tracking-wider shadow z-10 shrink-0 ml-4 mr-4 animate-pulse">
+      <div className="bg-red-600 text-[10px] uppercase px-2 py-0.5 rounded font-black tracking-wider shadow z-10 shrink-0 ms-4 me-4 animate-pulse">
         NEW
       </div>
       <div className="flex-1 overflow-hidden relative w-full">
@@ -247,10 +247,8 @@ export function UtilityBar({ lang = "en", setLang }: UtilityBarProps) {
 }
 
 export function Header() {
-  const currentLang = useCurrentLanguage();
   const memberSignedIn = useMemberSignedIn();
   const { socialLinks: menuSocial, contactDetails: menuContact } = useSiteSettings();
-  void currentLang; // the address stays in English in every language
   // Address under the logo: the administrative office saved in the CMS (Website Pages → Contact).
   const localizedAddress = useSiteSettings().org.adminOffice;
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
@@ -326,23 +324,23 @@ export function Header() {
       {/* White Branding Logo Banner (Scrolls away) */}
       <div className="bg-white py-4 border-b border-gray-100 relative z-30">
         <div className="max-w-7xl mx-auto px-4 md:px-6 flex items-center justify-center relative">
-          <a href="/" className="flex flex-col md:flex-row items-center gap-4 md:gap-6 group text-center md:text-left" aria-label="Islah Home">
+          <a href="/" className="flex flex-col md:flex-row items-center gap-4 md:gap-6 group text-center md:text-start" aria-label="Islah Home">
             <img src={newLogo} alt="Islah Logo" className="h-16 md:h-20 w-auto object-contain transition-transform group-hover:scale-105 shrink-0" />
             <div className="flex flex-col items-center md:items-start notranslate brand-fixed" translate="no" dir="ltr">
-              <span className="text-xl md:text-3xl font-extrabold text-[#0b1f3b] tracking-wide font-sans leading-tight text-center md:text-left notranslate" translate="no" dir="ltr">
+              <span className="text-xl md:text-3xl font-extrabold text-[#0b1f3b] tracking-wide font-sans leading-tight text-center md:text-start notranslate" translate="no" dir="ltr">
                 ISLAH
               </span>
-              <span className="text-xs md:text-sm font-semibold italic text-brand-orange mt-1.5 leading-none text-center md:text-left notranslate" translate="no" dir="ltr">
+              <span className="text-xs md:text-sm font-semibold italic text-brand-orange mt-1.5 leading-none text-center md:text-start notranslate" translate="no" dir="ltr">
                 Knowledge, Opportunity, A Better Future.
               </span>
-              <span className="text-[10px] md:text-xs text-gray-500 font-medium mt-1.5 leading-none text-center md:text-left notranslate address-fixed" dir="ltr" translate="no">
+              <span className="text-[10px] md:text-xs text-gray-500 font-medium mt-1.5 leading-none text-center md:text-start notranslate address-fixed" dir="ltr" translate="no">
                 {localizedAddress}
               </span>
             </div>
           </a>
 
           {/* Top-Right Language Dropdown as shown in Screenshot 1 */}
-          <div className="hidden md:flex items-center absolute right-4 md:right-6 top-1/2 -translate-y-1/2 z-30 notranslate" translate="no">
+          <div className="hidden md:flex items-center absolute end-4 md:end-6 top-1/2 -translate-y-1/2 z-30 notranslate" translate="no">
             <TranslateButton />
           </div>
         </div>
@@ -391,7 +389,7 @@ export function Header() {
                       />
                     )}
                     {/* Sliding underline */}
-                    <span className="absolute bottom-1 left-2 right-2 xl:left-3 xl:right-3 h-[2px] bg-brand-orange scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-200 ease-out" />
+                    <span className="absolute bottom-1 start-2 end-2 xl:start-3 xl:end-3 h-[2px] bg-brand-orange scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-200 ease-out" />
                   </a>
                 </div>
               );
@@ -399,7 +397,7 @@ export function Header() {
           </nav>
 
           {/* Right Group: Translate on scroll/mobile (shrunk to logo), Donate Button & Mobile Hamburger */}
-          <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 shrink-0 py-1.5 ml-auto lg:ml-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 shrink-0 py-1.5 ms-auto lg:ms-0">
             <div className={isScrolled ? "block shrink-0" : "block md:hidden shrink-0"}>
               <TranslateButton isFloating={true} />
             </div>
@@ -428,7 +426,7 @@ export function Header() {
         {/* Full-Width Mega Menu Dropdown Window */}
         {activeMenu && MEGA_DATA[activeMenu] && (
           <div
-            className="hidden lg:block absolute top-full left-0 right-0 w-full bg-white border-b-2 border-brand-orange shadow-2xl text-slate-800 z-50 animate-in fade-in slide-in-from-top-1 duration-150 py-6 px-4 md:px-8"
+            className="hidden lg:block absolute top-full start-0 end-0 w-full bg-white border-b-2 border-brand-orange shadow-2xl text-slate-800 z-50 animate-in fade-in slide-in-from-top-1 duration-150 py-6 px-4 md:px-8"
             onMouseEnter={cancelClose}
             onMouseLeave={scheduleClose}
           >
@@ -542,7 +540,7 @@ export function Header() {
                     )}
                   </div>
                   {hasMega && isExpanded && (
-                    <div className="bg-slate-50 border-l-4 border-brand-green ml-4 mr-2 rounded-sm mb-1.5 py-1">
+                    <div className="bg-slate-50 border-s-4 border-brand-green ms-4 me-2 rounded-sm mb-1.5 py-1">
                       {MEGA_DATA[item].items.map((sub) => (
                         <a
                           key={sub}
@@ -560,7 +558,7 @@ export function Header() {
               );
             })}
           </nav>
-          <div className="pl-4 pr-12 pt-3 pb-24 space-y-2">
+          <div className="ps-4 pe-12 pt-3 pb-24 space-y-2">
             <a
               href="/my-account"
               onClick={() => setMobileOpen(false)}
@@ -579,7 +577,7 @@ export function Header() {
           </div>
 
           {/* Social links, call and WhatsApp on the right edge (same style as the desktop sidebar) */}
-          <div className="absolute right-0 bottom-3 flex flex-col shadow-2xl rounded-l-xl overflow-hidden select-none">
+          <div className="absolute end-0 bottom-3 flex flex-col shadow-2xl rounded-s-xl overflow-hidden select-none">
             {[
               { Icon: Facebook, color: "bg-[#1877f2]", href: menuSocial.facebook, name: "Facebook" },
               { Icon: Twitter, color: "bg-[#1da1f2]", href: menuSocial.twitter, name: "Twitter / X" },
@@ -630,12 +628,10 @@ export function Header() {
 }
 
 export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
-  const currentLang = useCurrentLanguage();
   const { socialLinks, contactDetails, org } = useSiteSettings();
   // Footer address: the administrative office saved in the CMS (Website Pages → Contact).
   const footerAddress = org.adminOffice;
   const localizedAddress = footerAddress;
-  void currentLang;
   const quickLinks = [
     ["Home", "/"],
     ["About Us", "/about"],
@@ -703,7 +699,7 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
               key={title}
               href={link}
               className={`flex items-center gap-2.5 px-2.5 py-2.5 md:py-1 hover:bg-white/5 transition-colors group ${
-                idx !== 0 ? "md:pl-3.5" : ""
+                idx !== 0 ? "md:ps-3.5" : ""
               }`}
             >
               <div className="w-9 h-9 rounded-full border border-sky-400/40 bg-sky-950/50 text-sky-400 flex items-center justify-center shrink-0 group-hover:border-sky-400 group-hover:scale-105 transition-all">
@@ -758,14 +754,14 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
 
           {/* Section 1: Quick Links */}
           <div className="space-y-4">
-            <h4 className="flex items-center gap-2 text-white font-semibold text-sm uppercase border-l-2 border-brand-orange pl-2 tracking-wide">
+            <h4 className="flex items-center gap-2 text-white font-semibold text-sm uppercase border-s-2 border-brand-orange ps-2 tracking-wide">
               <Leaf className="w-4 h-4 text-brand-orange" /> Quick Links
             </h4>
             <ul className="space-y-3">
               {quickLinks.map(([label, href]) => (
                 <li key={label}>
                   <a href={href} className="flex items-start text-white text-sm leading-snug hover:text-brand-orange hover:translate-x-1 transition-all duration-200">
-                    <span className="text-brand-orange text-xs mr-2 mt-0.5 shrink-0 select-none">→</span>
+                    <span className="text-brand-orange text-xs me-2 mt-0.5 shrink-0 select-none">→</span>
                     <span>{label}</span>
                   </a>
                 </li>
@@ -775,7 +771,7 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
 
           {/* Section 2: Get Involved */}
           <div className="space-y-4">
-            <h4 className="flex items-center gap-2 text-white font-semibold text-sm uppercase border-l-2 border-brand-orange pl-2 tracking-wide">
+            <h4 className="flex items-center gap-2 text-white font-semibold text-sm uppercase border-s-2 border-brand-orange ps-2 tracking-wide">
               <Building2 className="w-4 h-4 text-brand-orange" /> Get Involved
             </h4>
             <ul className="space-y-3">
@@ -794,17 +790,17 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
                   {item.href ? (
                     <a
                       href={item.href}
-                      className="flex items-start text-left text-white text-sm leading-snug hover:text-brand-orange hover:translate-x-1 transition-all duration-200"
+                      className="flex items-start text-start text-white text-sm leading-snug hover:text-brand-orange hover:translate-x-1 transition-all duration-200"
                     >
-                      <span className="text-brand-orange text-xs mr-2 mt-0.5 shrink-0 select-none">→</span>
+                      <span className="text-brand-orange text-xs me-2 mt-0.5 shrink-0 select-none">→</span>
                       <span>{item.label}</span>
                     </a>
                   ) : (
                     <button
                       onClick={() => onOpenModal?.(item.type as RoleType)}
-                      className="flex items-start text-left text-white text-sm leading-snug hover:text-brand-orange hover:translate-x-1 transition-all duration-200 cursor-pointer"
+                      className="flex items-start text-start text-white text-sm leading-snug hover:text-brand-orange hover:translate-x-1 transition-all duration-200 cursor-pointer"
                     >
-                      <span className="text-brand-orange text-xs mr-2 mt-0.5 shrink-0 select-none">→</span>
+                      <span className="text-brand-orange text-xs me-2 mt-0.5 shrink-0 select-none">→</span>
                       <span>{item.label}</span>
                     </button>
                   )}
@@ -815,14 +811,14 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
 
           {/* Section 3: Our Work */}
           <div className="space-y-4">
-            <h4 className="flex items-center gap-2 text-white font-semibold text-sm uppercase border-l-2 border-brand-orange pl-2 tracking-wide">
+            <h4 className="flex items-center gap-2 text-white font-semibold text-sm uppercase border-s-2 border-brand-orange ps-2 tracking-wide">
               <Briefcase className="w-4 h-4 text-brand-orange" /> Our Work
             </h4>
             <ul className="space-y-3">
               {ourWorkLinks.map(([label, href]) => (
                 <li key={label}>
                   <a href={href} className="flex items-start text-white text-sm leading-snug hover:text-brand-orange hover:translate-x-1 transition-all duration-200">
-                    <span className="text-brand-orange text-xs mr-2 mt-0.5 shrink-0 select-none">→</span>
+                    <span className="text-brand-orange text-xs me-2 mt-0.5 shrink-0 select-none">→</span>
                     <span>{label}</span>
                   </a>
                 </li>
@@ -832,7 +828,7 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
 
           {/* Contact Column */}
           <div className="space-y-4 notranslate address-fixed" translate="no" dir="ltr">
-            <h4 className="flex items-center gap-2 text-white font-semibold text-sm uppercase border-l-2 border-brand-orange pl-2 tracking-wide notranslate" translate="no" dir="ltr">
+            <h4 className="flex items-center gap-2 text-white font-semibold text-sm uppercase border-s-2 border-brand-orange ps-2 tracking-wide notranslate" translate="no" dir="ltr">
               <Phone className="w-4 h-4 text-brand-orange" /> Contact Us
             </h4>
             <div className="space-y-3 text-white text-sm notranslate" translate="no" dir="ltr">
@@ -866,7 +862,7 @@ export function Footer({ onOpenModal }: { onOpenModal?: (type: any) => void }) {
       {/* Small Bottom Strip Footer with Legal & Policies */}
       <div className="bg-[#091f12] py-4 px-4 md:px-10">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white">
-          <div className="notranslate" translate="no" dir="ltr">© 2026 Islah Welfare Foundation. All Rights Reserved.</div>
+          <div>© 2026 Islah Welfare Foundation. All Rights Reserved.</div>
           <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-[11px] sm:text-xs">
             <span className="text-brand-orange font-bold">Legal &amp; Policies:</span>
             <a href="/disclaimer" className="hover:text-brand-orange transition-colors">Disclaimer</a>

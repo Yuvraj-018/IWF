@@ -327,7 +327,7 @@ export default function CareerGuidance() {
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                               <span>{card.title}</span>
                             </div>
-                            <p className="text-[11px] text-slate-500 pl-5 leading-tight">
+                            <p className="text-[11px] text-slate-500 ps-5 leading-tight">
                               {card.desc}
                             </p>
                           </div>
@@ -350,8 +350,8 @@ export default function CareerGuidance() {
         <section className="py-12 bg-white border-y border-slate-200">
           <div className="max-w-5xl mx-auto px-4">
             <div className="p-8 md:p-10 rounded-3xl bg-gradient-to-br from-[#004724] to-[#0b1f3b] text-white shadow-xl relative overflow-hidden">
-              <div className="absolute right-0 top-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-              <div className="relative z-10 flex flex-col md:flex-row items-center gap-6 text-center md:text-left">
+              <div className="absolute end-0 top-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+              <div className="relative z-10 flex flex-col md:flex-row items-center gap-6 text-center md:text-start">
                 <div className="w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shrink-0">
                   <Target className="w-8 h-8 text-amber-400" />
                 </div>
@@ -488,7 +488,7 @@ export default function CareerGuidance() {
         <section className="py-12 bg-white border-b border-slate-200">
           <div className="max-w-4xl mx-auto px-4">
             <div className="grid sm:grid-cols-2 gap-5">
-              <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "Career Guidance & Mentorship (CGM)" }} className="p-6 rounded-2xl bg-white border border-slate-200 hover:border-orange-300 hover:bg-orange-50/20 text-slate-900 text-left shadow-xs hover:shadow-md transition-all flex items-center justify-between group hover:scale-[1.01] active:scale-95">
+              <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "Career Guidance & Mentorship (CGM)" }} className="p-6 rounded-2xl bg-white border border-slate-200 hover:border-orange-300 hover:bg-orange-50/20 text-slate-900 text-start shadow-xs hover:shadow-md transition-all flex items-center justify-between group hover:scale-[1.01] active:scale-95">
                 <div>
                   <div className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider text-brand-orange bg-orange-50 px-2.5 py-0.5 rounded border border-orange-200 mb-2">
                     Direct Sponsorship
@@ -500,12 +500,12 @@ export default function CareerGuidance() {
                     Your contribution can guide and transform young lives.
                   </p>
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-orange-100/70 text-brand-orange flex items-center justify-center shrink-0 ml-4 group-hover:bg-brand-orange group-hover:text-white transition-all">
+                <div className="w-10 h-10 rounded-xl bg-orange-100/70 text-brand-orange flex items-center justify-center shrink-0 ms-4 group-hover:bg-brand-orange group-hover:text-white transition-all">
                   <ArrowRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
                 </div>
               </Link>
 
-              <Link to="/mentor" hash="mentor-form" className="p-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-left shadow-md hover:shadow-lg transition-all flex items-center justify-between group hover:scale-[1.01] active:scale-95">
+              <Link to="/mentor" hash="mentor-form" className="p-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-start shadow-md hover:shadow-lg transition-all flex items-center justify-between group hover:scale-[1.01] active:scale-95">
                 <div>
                   <div className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider text-emerald-300 bg-emerald-950/60 px-2.5 py-0.5 rounded border border-emerald-700/50 mb-2">
                     Share Your Expertise
@@ -517,7 +517,7 @@ export default function CareerGuidance() {
                     Share your knowledge. Shape a brighter future.
                   </p>
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center shrink-0 ml-4 group-hover:bg-white group-hover:text-slate-900 transition-all">
+                <div className="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center shrink-0 ms-4 group-hover:bg-white group-hover:text-slate-900 transition-all">
                   <ArrowRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
                 </div>
               </Link>

@@ -228,6 +228,20 @@ export interface TransactionItem {
   razorpaySignature?: string;
   notes?: string;
   createdAt: string;
+  receivedDate?: string;
+  approvalStatus?: "submitted" | "approved" | "rejected";
+  approval?: { by?: string; at?: string; comments?: string };
+  submittedBy?: string;
+  receiptEmailSentAt?: string;
+  certificate80G?: { number?: string; issuedOn?: string };
+  isPublicConsent?: boolean;
+  /** Hidden from staff who may not see donors' contact details. */
+  panFileUrl?: string;
+  donorPhotoUrl?: string;
+  evidenceUrls?: string[];
+  /** The other answers of the donation form. */
+  metadata?: Record<string, any>;
+  englishTranslation?: { text: string; by?: string; at?: string };
 }
 
 export interface TransactionFilterParams {

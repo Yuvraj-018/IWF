@@ -23,6 +23,8 @@ const FIELDS: Array<{ key: string; label: string; wide?: boolean; type?: string;
   { key: "regDate", label: "Date of registration", type: "date" },
   { key: "regAuthority", label: "Registration authority" },
   { key: "registeredAddress", label: "Registered office address", wide: true },
+  { key: "cardRegisteredAddress", label: "Registered address on the membership card (empty: short form of the address above)", wide: true },
+  { key: "cardAdminOffice", label: "Administrative office on the membership card (empty: the address below)", wide: true },
   { key: "website", label: "Website" },
   { key: "receiptEmail", label: "Email on donation receipts" },
   { key: "pan", label: "PAN" },

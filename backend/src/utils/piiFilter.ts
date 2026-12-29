@@ -40,6 +40,26 @@ export function maskAadhaar(aadhaar?: string | null): string {
 }
 
 /**
+ * Form answers (metadata, formData) for staff who may not see contact details: phones, emails, PAN and
+ * addresses inside them are masked, and uploaded documents keep only their name.
+ */
+export function maskAnswers(value: any, key = ""): any {
+  if (key === "documents" && value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, d]: [string, any]) => [k, { name: d?.name }]));
+  }
+  if (Array.isArray(value)) return value.map((v) => maskAnswers(v, key));
+  if (value && typeof value === "object" && !(value instanceof Date)) {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, maskAnswers(v, k)]));
+  }
+  if (typeof value !== "string" || !value) return value;
+  if (/phone|mobile|whatsapp(?!code)/i.test(key)) return maskPhone(value);
+  if (/email/i.test(key)) return maskEmail(value);
+  if (/^pan$|Pan$|^pan(Card|No|Number)/.test(key)) return maskPan(value);
+  if (/address/i.test(key)) return "[Hidden]";
+  return value;
+}
+
+/**
  * PII Projections
  */
 export function projectDonor(donor: any, canViewPii = false): any {
@@ -55,6 +75,9 @@ export function projectDonor(donor: any, canViewPii = false): any {
   if (d.pan) d.pan = maskPan(d.pan);
   if (d.donorAddress) d.donorAddress = "[Redacted - Confidential]";
   if (d.address) d.address = "[Redacted - Confidential]";
+  if (d.metadata) d.metadata = maskAnswers(d.metadata);
+  delete d.panFileUrl;
+  delete d.englishTranslation;
   return d;
 }
 
@@ -67,6 +90,8 @@ export function projectMember(member: any, canViewPii = false): any {
   if (m.email) m.email = maskEmail(m.email);
   if (m.address) m.address = "[Redacted]";
   if (m.emergencyContact) m.emergencyContact = maskPhone(m.emergencyContact);
+  if (m.metadata) m.metadata = maskAnswers(m.metadata);
+  delete m.englishTranslation;
   return m;
 }
 

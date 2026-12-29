@@ -267,10 +267,10 @@ export default function TechnicalVocationalPage() {
                         TVET Creates Pathways
                       </h3>
 
-                      <div className="relative pl-6 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-emerald-300/40">
+                      <div className="relative ps-6 space-y-4 before:absolute before:start-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-emerald-300/40">
                         {PATHWAY_STEPS.map((step, idx) => (
                           <div key={idx} className="relative flex items-center gap-3">
-                            <span className="absolute -left-6 w-4 h-4 rounded-full bg-emerald-600 border-2 border-white flex items-center justify-center text-[9px] font-bold text-white shadow-xs" />
+                            <span className="absolute -start-6 w-4 h-4 rounded-full bg-emerald-600 border-2 border-white flex items-center justify-center text-[9px] font-bold text-white shadow-xs" />
                             <div>
                               <div className="text-xs font-bold text-slate-900">
                                 {step.label}

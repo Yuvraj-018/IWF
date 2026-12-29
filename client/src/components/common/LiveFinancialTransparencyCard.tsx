@@ -75,7 +75,7 @@ export default function LiveFinancialTransparencyCard() {
           </p>
         </div>
 
-        <div className="text-right shrink-0">
+        <div className="text-end shrink-0">
           <span className="text-[11px] text-slate-400 block">Published {fmtDate(data.publishedAt || data.lastAuditedAt)}</span>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />

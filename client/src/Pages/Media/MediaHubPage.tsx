@@ -14,7 +14,8 @@ import { fetchNewsEvents, type NewsEventItem } from "@/services/newsService";
 
 export function MediaHubPage() {
   const { mediaHubStats, liveCounts } = useSiteSettings();
-  const { getMedia } = useMedia();
+  const { getMedia, getVideo } = useMedia();
+  const video = getVideo("video-doc-1");
   const [activeStory, setActiveStory] = useState<SuccessStoryItem | null>(null);
   const [videoOpen, setVideoOpen] = useState(false);
 
@@ -105,20 +106,20 @@ export function MediaHubPage() {
             </Link>
           </div>
         }
-        rightOverlay={
+        rightOverlay={video && (
           <button
             onClick={() => setVideoOpen(true)}
             className="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-black/60 hover:bg-black/80 backdrop-blur-md text-white text-xs font-bold transition border border-white/20 cursor-pointer shadow-lg w-full"
           >
             <div className="w-7 h-7 rounded-full bg-brand-orange flex items-center justify-center shrink-0">
-              <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
+              <Play className="w-3.5 h-3.5 fill-white ms-0.5" />
             </div>
-            <div className="text-left">
+            <div className="text-start">
               <div className="text-[10px] text-sky-300 uppercase tracking-wider">Watch Video</div>
-              <div className="text-[11px] font-semibold line-clamp-1">{MEDIA_HUB_DATA.hero.videoBadge}</div>
+              <div className="text-[11px] font-semibold line-clamp-1">{video.title}</div>
             </div>
           </button>
-        }
+        )}
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
@@ -165,7 +166,7 @@ export function MediaHubPage() {
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                  <div className="absolute bottom-3 left-4">
+                  <div className="absolute bottom-3 start-4">
                     <h3 className="text-lg font-black text-white drop-shadow">{sec.title}</h3>
                   </div>
                 </div>
@@ -210,7 +211,7 @@ export function MediaHubPage() {
                     alt={item.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                   />
-                  <div className="absolute top-3 left-3">
+                  <div className="absolute top-3 start-3">
                     <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-sm">
                       {item.category}
                     </span>
@@ -249,15 +250,7 @@ export function MediaHubPage() {
 
       {/* Video Modal */}
       <VideoModal
-        video={
-          videoOpen
-            ? {
-                title: "A Decade of Community Transformation — Islah Welfare Foundation",
-                videoUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ",
-                desc: "Discover how our grassroots initiatives across Bihar and beyond are empowering lives.",
-              }
-            : null
-        }
+        video={videoOpen ? video : null}
         onClose={() => setVideoOpen(false)}
       />
       </div>

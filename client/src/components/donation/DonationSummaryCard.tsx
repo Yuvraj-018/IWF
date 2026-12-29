@@ -58,7 +58,7 @@ export function DonationSummaryCard({
   const TierIcon = style.icon;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden text-left">
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden text-start">
       <div className="p-5 border-b border-slate-100">
         <span className="text-xs font-bold uppercase tracking-wider text-brand-orange">
           Your Donation

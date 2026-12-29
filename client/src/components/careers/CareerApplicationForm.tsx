@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { EnglishName } from "@/components/forms/EnglishName";
 import { AlertCircle, ArrowRight, CheckCheck, RefreshCw } from "lucide-react";
 import Turnstile from "@/components/common/Turnstile";
 import { submitApplication } from "@/services/applicationService";
@@ -213,6 +214,7 @@ export function CareerApplicationForm({
             placeholder="Enter your full name"
             className={inputClass(has("fullName"))}
           />
+          <EnglishName value={v.fullName} />
         </Field>
         <Field name="phone" label="Mobile Number" required error={errors.phone}>
           <PhoneInput

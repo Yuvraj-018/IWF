@@ -289,20 +289,20 @@ export default function WomenLanding() {
               <div className="lg:col-span-7 space-y-4">
                 <ScrollReveal>
                   <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden text-slate-800">
-                    <div className="absolute -top-4 -right-4 text-slate-100 select-none pointer-events-none">
+                    <div className="absolute -top-4 -end-4 text-slate-100 select-none pointer-events-none">
                       <Users className="w-36 h-36" />
                     </div>
                     <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-4">
                       <span>🌿</span> Context &amp; Imperative
                     </div>
                     <div className="space-y-4 relative z-10">
-                      <p className="text-slate-800 text-sm font-semibold leading-relaxed border-l-3 border-[#004724] pl-3">
+                      <p className="text-slate-800 text-sm font-semibold leading-relaxed border-s-3 border-[#004724] ps-3">
                         Women and young people are among the most important drivers of social and economic development. Yet, in many rural and underserved communities, they continue to face barriers that limit their access to education, skills, employment, healthcare, entrepreneurship, leadership and meaningful participation in society.
                       </p>
-                      <p className="text-slate-600 text-sm leading-relaxed pl-3 border-l-3 border-brand-orange">
+                      <p className="text-slate-600 text-sm leading-relaxed ps-3 border-s-3 border-brand-orange">
                         Women often experience financial dependency, limited livelihood opportunities, social inequality and inadequate awareness of health and rights. At the same time, many young people face unemployment, limited career guidance, lack of market-relevant skills and restricted access to opportunities that can help them build sustainable futures.
                       </p>
-                      <p className="text-slate-800 text-sm font-semibold leading-relaxed pl-3 border-l-3 border-slate-300">
+                      <p className="text-slate-800 text-sm font-semibold leading-relaxed ps-3 border-s-3 border-slate-300">
                         ISLAH believes that empowering women and youth is not simply about helping—it is about creating pathways to capability, dignity, independence and participation.
                       </p>
                     </div>
@@ -455,7 +455,7 @@ export default function WomenLanding() {
                       key={idx}
                       className="group bg-white hover:bg-slate-50/80 rounded-xl p-6 border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between relative overflow-hidden hover:-translate-y-1"
                     >
-                      <span className="absolute top-2 right-4 text-5xl font-extrabold text-slate-100 select-none group-hover:text-brand-green/10 transition-colors">
+                      <span className="absolute top-2 end-4 text-5xl font-extrabold text-slate-100 select-none group-hover:text-brand-green/10 transition-colors">
                         {pillar.num}
                       </span>
                       <div className="relative z-10">
@@ -526,7 +526,7 @@ export default function WomenLanding() {
                       to={init.href}
                       className="group bg-white hover:bg-slate-50/80 rounded-2xl p-7 border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between relative overflow-hidden hover:-translate-y-1"
                     >
-                      <span className="absolute top-3 right-4 text-5xl font-extrabold text-slate-100 select-none group-hover:text-brand-green/10 transition-colors">
+                      <span className="absolute top-3 end-4 text-5xl font-extrabold text-slate-100 select-none group-hover:text-brand-green/10 transition-colors">
                         {init.num}
                       </span>
                       <div className="relative z-10">

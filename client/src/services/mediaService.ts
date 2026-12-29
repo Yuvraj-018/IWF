@@ -5,7 +5,7 @@ export interface MediaItem {
   _id: string;
   key: string;
   title: string;
-  category: "hero" | "causes" | "thematic" | "gallery" | "patients" | "people" | "reports" | "general" | "partners";
+  category: "hero" | "causes" | "thematic" | "gallery" | "videos" | "patients" | "people" | "reports" | "general" | "partners";
   mediaType?: "photo" | "video" | "document";
   url: string;
   videoUrl?: string;
@@ -149,10 +149,18 @@ export function useMedia(category?: string) {
     return mediaMap[key] || fallback;
   };
 
+  /** The video saved in the CMS under this key; nothing until a real one is there (the first setup saved a sample link). */
+  const getVideo = (key: string) => {
+    const item = mediaList.find((m) => m.key === key);
+    if (!item?.videoUrl || !/^https?:\/\//i.test(item.videoUrl) || item.videoUrl.includes("dQw4w9WgXcQ")) return null;
+    return { title: item.title, videoUrl: item.videoUrl, desc: item.caption, poster: item.thumbnailUrl || (item.url === item.videoUrl ? undefined : item.url) };
+  };
+
   return {
     mediaMap,
     mediaList,
     loading,
     getMedia,
+    getVideo,
   };
 }

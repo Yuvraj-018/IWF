@@ -38,7 +38,7 @@ function CopyRow({ label, value, mono }: { label: string; value: string; mono?: 
       <span className="text-slate-500 shrink-0">{label}</span>
       <span className="flex items-center gap-1.5 min-w-0">
         <span
-          className={`text-[#071527] font-semibold text-right break-words ${mono ? "font-mono" : ""}`}
+          className={`text-[#071527] font-semibold text-end break-words ${mono ? "font-mono" : ""}`}
         >
           {value}
         </span>
@@ -95,7 +95,7 @@ export default function DonatePage() {
           ]}
         >
           {patient ? (
-            <div className="inline-flex items-center gap-3 p-2.5 pr-5 bg-white/10 border border-white/20 rounded-2xl backdrop-blur-md max-w-md">
+            <div className="inline-flex items-center gap-3 p-2.5 pe-5 bg-white/10 border border-white/20 rounded-2xl backdrop-blur-md max-w-md">
               <img
                 src={patient.image}
                 alt={patient.name}
@@ -111,7 +111,7 @@ export default function DonatePage() {
               </div>
             </div>
           ) : prefill.contextLabel ? (
-            <div className="inline-flex items-center gap-3 p-2 pr-5 bg-white/10 border border-white/20 rounded-2xl backdrop-blur-md max-w-md">
+            <div className="inline-flex items-center gap-3 p-2 pe-5 bg-white/10 border border-white/20 rounded-2xl backdrop-blur-md max-w-md">
               <span className="w-9 h-9 rounded-xl bg-brand-orange text-white flex items-center justify-center shrink-0">
                 <Heart className="w-4 h-4 fill-white" />
               </span>

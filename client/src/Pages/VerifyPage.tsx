@@ -271,7 +271,7 @@ export default function VerifyPage() {
                         className="flex justify-between gap-3 text-xs sm:text-[13px]"
                       >
                         <dt className="text-slate-500 shrink-0">{label}</dt>
-                        <dd className="text-slate-800 text-right min-w-0 break-words font-medium">
+                        <dd data-personal className="text-slate-800 text-end min-w-0 break-words font-medium">
                           {value}
                         </dd>
                       </div>

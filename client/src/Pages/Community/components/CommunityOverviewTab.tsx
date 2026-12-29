@@ -112,7 +112,7 @@ export function CommunityOverviewTab({
             {/* Card 1: Members (Ice Blue Theme) */}
             <div className="bg-[#f0f5fa] border border-[#d5e3f0] rounded-2xl p-4 sm:p-4.5 flex flex-col justify-between relative overflow-hidden shadow-xs hover:shadow-md transition-all">
               {/* Faint watermark in top right */}
-              <div className="absolute top-0 right-0 w-20 h-20 text-[#0f3b68]/5 pointer-events-none">
+              <div className="absolute top-0 end-0 w-20 h-20 text-[#0f3b68]/5 pointer-events-none">
                 <svg viewBox="0 0 100 100" fill="currentColor">
                   <path d="M90,10 C60,25 30,55 20,95 C40,85 65,70 90,10 Z" />
                 </svg>
@@ -156,7 +156,7 @@ export function CommunityOverviewTab({
             {/* Card 2: Donors */}
             <div className="bg-[#fdf6e9] border border-[#f5e4c3] rounded-2xl p-4 sm:p-4.5 flex flex-col justify-between relative overflow-hidden shadow-xs hover:shadow-md transition-all">
               {/* Leaf watermark */}
-              <div className="absolute top-0 right-0 w-20 h-20 text-[#d97706]/10 pointer-events-none">
+              <div className="absolute top-0 end-0 w-20 h-20 text-[#d97706]/10 pointer-events-none">
                 <svg viewBox="0 0 100 100" fill="currentColor">
                   <path d="M90,10 C60,25 30,55 20,95 C40,85 65,70 90,10 Z" />
                 </svg>
@@ -200,7 +200,7 @@ export function CommunityOverviewTab({
             {/* Card 3: Partners & Sponsors */}
             <div className="bg-[#edf5fc] border border-[#d0e4f7] rounded-2xl p-4 sm:p-4.5 flex flex-col justify-between relative overflow-hidden shadow-xs hover:shadow-md transition-all">
               {/* Leaf watermark */}
-              <div className="absolute top-0 right-0 w-20 h-20 text-[#2563eb]/10 pointer-events-none">
+              <div className="absolute top-0 end-0 w-20 h-20 text-[#2563eb]/10 pointer-events-none">
                 <svg viewBox="0 0 100 100" fill="currentColor">
                   <path d="M90,10 C60,25 30,55 20,95 C40,85 65,70 90,10 Z" />
                 </svg>
@@ -244,7 +244,7 @@ export function CommunityOverviewTab({
             {/* Card 4: Volunteers & Mentors */}
             <div className="bg-[#f4effa] border border-[#e2d5f5] rounded-2xl p-4 sm:p-4.5 flex flex-col justify-between relative overflow-hidden shadow-xs hover:shadow-md transition-all">
               {/* Leaf watermark */}
-              <div className="absolute top-0 right-0 w-20 h-20 text-[#7c3aed]/10 pointer-events-none">
+              <div className="absolute top-0 end-0 w-20 h-20 text-[#7c3aed]/10 pointer-events-none">
                 <svg viewBox="0 0 100 100" fill="currentColor">
                   <path d="M90,10 C60,25 30,55 20,95 C40,85 65,70 90,10 Z" />
                 </svg>
@@ -314,9 +314,9 @@ export function CommunityOverviewTab({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by name, organisation or keyword..."
-                className="w-full pl-4 pr-10 py-2.5 bg-white text-xs sm:text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1c558c]/20 focus:border-[#1c558c] shadow-xs"
+                className="w-full ps-4 pe-10 py-2.5 bg-white text-xs sm:text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1c558c]/20 focus:border-[#1c558c] shadow-xs"
               />
-              <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-slate-400 absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
 
@@ -502,7 +502,7 @@ export function CommunityOverviewTab({
           {/* Right Card: Want to Join Our Community? */}
           <div className="lg:col-span-5 bg-[#f0f5fa] rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-[#d5e3f0] flex flex-col justify-between relative overflow-hidden">
             {/* Watermark */}
-            <div className="absolute top-0 right-0 w-32 h-32 text-[#0f3b68]/5 pointer-events-none">
+            <div className="absolute top-0 end-0 w-32 h-32 text-[#0f3b68]/5 pointer-events-none">
               <svg viewBox="0 0 100 100" fill="currentColor">
                 <path d="M90,10 C60,25 30,55 20,95 C40,85 65,70 90,10 Z" />
               </svg>
@@ -546,7 +546,7 @@ export function CommunityOverviewTab({
               className="w-full h-full object-cover object-left"
             />
             {/* Luminous Right Gradient Fade into the white content area */}
-            <div className="hidden lg:block absolute inset-y-0 right-0 w-32 xl:w-48 bg-gradient-to-r from-transparent via-white/50 to-white pointer-events-none" />
+            <div className="hidden lg:block absolute inset-y-0 end-0 w-32 xl:w-48 bg-gradient-to-r from-transparent via-white/50 to-white pointer-events-none" />
             <div className="lg:hidden absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white via-white/50 to-transparent pointer-events-none" />
           </div>
 
@@ -613,7 +613,7 @@ export function CommunityOverviewTab({
               </div>
 
               {/* Golden Cursive Tagline */}
-              <div className="relative text-left sm:text-right shrink-0">
+              <div className="relative text-start sm:text-end shrink-0">
                 <p className="font-['Caveat',cursive] text-2xl sm:text-3xl text-[#c28b38] leading-tight select-none rotate-[-2deg]">
                   Together,<br />
                   we can make a<br />
@@ -621,7 +621,7 @@ export function CommunityOverviewTab({
                 </p>
                 <svg
                   viewBox="0 0 110 14"
-                  className="w-24 sm:w-28 h-3 text-[#c28b38] sm:ml-auto mt-0.5"
+                  className="w-24 sm:w-28 h-3 text-[#c28b38] sm:ms-auto mt-0.5"
                   fill="none"
                 >
                   <path

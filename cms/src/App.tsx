@@ -31,6 +31,7 @@ import StoriesManager from "./pages/StoriesManager";
 import CMSDashboard from "./pages/cms/CMSDashboard";
 import ContentApprovals from "./pages/cms/ContentApprovals";
 import SitePages from "./pages/cms/SitePages";
+import LanguagesManager from "./pages/settings/LanguagesManager";
 import OrganisationProfile from "./pages/settings/OrganisationProfile";
 import ImpactFigures from "./pages/settings/ImpactFigures";
 import PoliciesEditor from "./pages/settings/PoliciesEditor";
@@ -154,6 +155,14 @@ export default function App() {
             element={
               <ProtectedRoute permission="cms.settings:view" moduleName="Impact Figures">
                 <ImpactFigures />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/cms/languages"
+            element={
+              <ProtectedRoute permission="cms.settings:view" moduleName="Languages">
+                <LanguagesManager />
               </ProtectedRoute>
             }
           />

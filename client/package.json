@@ -8,6 +8,7 @@
     "build": "vite build && node scripts/finish-build.mjs",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
+    "i18n": "node scripts/i18n-extract.mjs",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

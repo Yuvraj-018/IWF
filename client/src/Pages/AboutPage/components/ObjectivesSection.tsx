@@ -88,7 +88,7 @@ export default function ObjectivesSection() {
               It serves the purpose of humanity and the Almighty as well. It is dedicated to going beyond charity by enabling people to reach their fullest extent. It calls for a society with equality for the maximum of the masses at large. It enables the have-nots to access the resources for a total change in their lives and hence promotes the country to step into a new world. It helps people meet their social and spiritual needs through their own efforts. It is all about a total upliftment of the Indian society with a view to vertical mobility of every individual and group of people.
             </p>
 
-            <div className="bg-slate-100 border-l-4 border-brand-orange rounded-r-lg p-4 mt-4 text-xs text-slate-700 italic leading-relaxed">
+            <div className="bg-slate-100 border-s-4 border-brand-orange rounded-e-lg p-4 mt-4 text-xs text-slate-700 italic leading-relaxed">
               We don't know how many years it will take us to do it, but it will continue till the day we don't see any kid on the streets begging and picking up rags and instead study in schools or play in the playground, enjoying the innocence of their childhood.
             </div>
           </div>

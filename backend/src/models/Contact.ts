@@ -34,6 +34,8 @@ export interface IContact extends Document {
   respondedAt?: Date;
   resolvedAt?: Date;
   metadata?: Record<string, any>;
+  preferredLanguage?: string;
+  englishTranslation?: { text: string; by?: string; at?: Date };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -64,6 +66,10 @@ const ContactSchema = new Schema<IContact>(
     respondedAt: { type: Date },
     resolvedAt: { type: Date },
     metadata: { type: Schema.Types.Mixed, default: {} },
+    /** Language the form was filled in, e.g. "ur". Choices are saved in English whatever it is. */
+    preferredLanguage: { type: String, default: "en" },
+    /** Staff's checked English of answers given in another language. */
+    englishTranslation: { type: { text: String, by: String, at: Date }, _id: false, default: undefined },
   },
   { timestamps: true }
 );

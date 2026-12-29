@@ -22,6 +22,8 @@ export interface IApplication extends Document {
   approvedAt?: Date;
   /** Name on the registration certificate, kept when the person changes their name in My Account. */
   issuedName?: string;
+  preferredLanguage?: string;
+  englishTranslation?: { text: string; by?: string; at?: Date };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -54,6 +56,10 @@ const ApplicationSchema = new Schema<IApplication>(
     formData: { type: Schema.Types.Mixed, default: {} },
     approvedAt: { type: Date },
     issuedName: { type: String },
+    /** Language the form was filled in, e.g. "ur". Choices are saved in English whatever it is. */
+    preferredLanguage: { type: String, default: "en" },
+    /** Staff's checked English of answers given in another language. */
+    englishTranslation: { type: { text: String, by: String, at: Date }, _id: false, default: undefined },
   },
   { timestamps: true }
 );

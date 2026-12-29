@@ -492,7 +492,7 @@ export const SITE_PAGES: SitePage[] = [
     title: "Success Stories",
     route: "/media/success-stories",
     group: "Media",
-    summary: "Beneficiary stories, quotes and impact metrics.",
+    summary: "Beneficiary stories. The lives, villages and years figures come from Outcomes & Impact; the video button from Gallery & Media Library > Videos.",
     live: [{ countKey: "stories", label: "Stories" }],
     lists: [{ label: "Success stories", to: "/stories", countKey: "totalStories" }],
   },

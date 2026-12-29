@@ -1,4 +1,7 @@
 import { fetchSiteSettings } from "@/services/settingsService";
+import { alreadyFilled, autoFill, startAutoFill } from "@/lib/i18n/autoFill";
+import { applyDocumentLanguage, buildLanguages, chosenLanguage, type SiteLanguage } from "@/lib/i18n/languages";
+import { currentLanguage, loadLanguage, translate } from "@/lib/i18n/translator";
 
 /**
  * Page text and photos edited in the CMS (Website Pages › Edit text & photos).
@@ -90,34 +93,154 @@ export function originalImage(img: HTMLImageElement): { original: string; scope:
  * before that makes React throw the part away and draw it again, so those are left for a later pass.
  */
 let waiting = false;
+const settled = new WeakSet<Element>();
 const takenOver = (el: Element | null) => {
-  const yes = Boolean(el && Object.keys(el).some((k) => k.startsWith("__reactFiber$")));
-  if (!yes) waiting = true;
+  if (!el) return false;
+  if (settled.has(el)) return true;
+  const key = Object.keys(el).find((k) => k.startsWith("__reactFiber$"));
+  // React marks an element when it first reads it, but may still start that part again. Only when nothing
+  // above it is waiting to be placed or taken over (React's own test, flags 2 and 4096) is the part finished.
+  let fiber = key ? (el as any)[key] : null;
+  let yes = Boolean(fiber);
+  if (fiber && !fiber.alternate) for (; fiber && yes; fiber = fiber.return) if (fiber.flags & 4098) yes = false;
+  if (yes) settled.add(el);
+  else {
+    waiting = true;
+    if (watching) void finishWaiting();
+  }
   return yes;
 };
 
-function applyText(node: Text) {
-  if (!node.data.trim()) return;
-  if (!seenText.has(node) && !takenOver(node.parentElement)) return;
-  const found = originalText(node);
-  if (!found) return;
-  const { original, scope } = found;
-  const replacement = content[scope]?.text?.[tidy(original)];
-  const next = replacement
-    ? (/^\s*/.exec(original)?.[0] || "") + replacement + (/\s*$/.exec(original)?.[0] || "")
-    : original;
-  if (next !== original || seenText.has(node)) seenText.set(node, { original, applied: next, scope });
-  if (next !== node.data) node.data = next;
+/** Not translated: what a visitor typed, issued documents, addresses and the organisation's name. */
+const FIXED = "script,style,textarea,svg,option:not([value]),[contenteditable],.notranslate,[translate=no]";
+/** People's own details: only words the website knows ("Yes", "Bihar") are translated, nothing goes to Google. */
+const PERSONAL = "[data-personal]";
+const INLINE = new Set(["A", "B", "STRONG", "I", "EM", "U", "SPAN", "SMALL", "MARK", "CODE", "SUP", "SUB"]);
+
+const outerSpace = (s: string, inner: string) => (/^\s*/.exec(s)?.[0] || "") + inner.trim() + (/\s*$/.exec(s)?.[0] || "");
+
+/** The English wording a text shows: the CMS's edit, or what is written in the code. */
+function englishOf(node: Text): { original: string; scope: string; english: string } | null {
+  const parent = node.parentElement;
+  if (!parent) return null;
+  const seen = seenText.get(node);
+  const { original, scope } = seen && seen.applied === node.data ? seen : { original: node.data, scope: scopeOf(parent) };
+  const edit = parent.closest(SKIP) ? undefined : content[scope]?.text?.[tidy(original)];
+  return { original, scope, english: edit ? outerSpace(original, edit) : original };
 }
 
+/** "Step {n} of {m}" is several texts for React and one sentence for the reader. */
+function sentenceOf(node: Text): Text[] {
+  const parts = [...(node.parentElement?.childNodes || [])];
+  return parts.every((p) => p instanceof Text || p instanceof Comment) ? parts.filter((p): p is Text => p instanceof Text) : [node];
+}
+
+/**
+ * A sentence with links or bold words in it: its pieces in order, plain text at even places and the words inside
+ * a link or bold text at odd ones. Null when the text stands on its own.
+ */
+function piecesOf(node: Text): { nodes: (Text | null)[]; at: number } | null {
+  let block = node.parentElement;
+  while (block && INLINE.has(block.tagName) && block.parentElement && (INLINE.has(block.parentElement.tagName) || [...block.parentElement.childNodes].some((n) => n instanceof Text && n.data.trim()))) {
+    block = block.parentElement;
+  }
+  if (!block || !block.children.length) return null;
+  const nodes: (Text | null)[] = [null];
+  for (const child of block.childNodes) {
+    if (child instanceof Comment) continue;
+    if (child instanceof Text) {
+      if (nodes.length % 2 === 0) nodes.push(null);
+      if (nodes[nodes.length - 1]) return null;
+      nodes[nodes.length - 1] = child;
+    } else if (child instanceof HTMLElement && INLINE.has(child.tagName) && child.childNodes.length === 1 && child.firstChild instanceof Text && !child.matches(FIXED)) {
+      if (nodes.length % 2 === 0) nodes.push(null);
+      nodes.push(child.firstChild);
+    } else return null;
+  }
+  const at = nodes.indexOf(node);
+  return at >= 0 && nodes.filter((n) => n && englishOf(n)?.english.trim()).length > 1 ? { nodes, at } : null;
+}
+
+/** The text in the visitor's language; null leaves it in English. */
+function inLanguage(nodes: Text[], english: string): string | null {
+  const own = translate(english);
+  const parent = nodes[0].parentElement!;
+  const personal = parent.closest(PERSONAL);
+  if (personal) {
+    if (own !== null) return own;
+    const known = (text: string) => translate(text) ?? alreadyFilled(tidy(text));
+    const list = english.split(", ").map(known);
+    return known(english) ?? (list.every((w) => w !== null) ? list.join(document.documentElement.dir === "rtl" ? "\u060c " : ", ") : null);
+  }
+  const auto = autoFillOn;
+  const pieces = nodes.length === 1 && auto ? piecesOf(nodes[0]) : null;
+  if (pieces) {
+    const words = pieces.nodes.map((n) => (n ? englishOf(n)!.english : ""));
+    // Every piece has a translation of its own: those were written to be read together.
+    if (words.every((w) => !/\p{L}/u.test(w) || translate(w) !== null)) return own;
+    const filled = autoFill(words);
+    if (filled && filled.every((f, i) => pieces.nodes[i] || !f.trim())) return filled[pieces.at];
+    if (filled === undefined) return own;
+  }
+  if (own !== null || !auto || !/\p{L}{2}/u.test(english) || /^\s*\S*(@|:\/\/|www\.)\S*\s*$/.test(english)) return own;
+  return autoFill([tidy(english)])?.[0] || null;
+}
+
+function applyText(node: Text) {
+  const parent = node.parentElement;
+  if (!parent || (!node.data.trim() && !seenText.has(node))) return;
+  if (!seenText.has(node) && !takenOver(parent)) return;
+  const nodes = currentLanguage() && !parent.closest(FIXED) ? sentenceOf(node) : [node];
+  const found = nodes.map((n) => englishOf(n)!);
+  const next = found.map((f) => f.english);
+  if (currentLanguage() && !parent.closest(FIXED)) {
+    const sentence = next.join("");
+    const translated = /\p{L}/u.test(sentence) ? inLanguage(nodes, sentence) : translate(sentence);
+    if (translated !== null) next.forEach((_, i) => (next[i] = i === 0 ? outerSpace(sentence, translated) : ""));
+  }
+  nodes.forEach((n, i) => {
+    const { original, scope } = found[i];
+    if (next[i] !== original || seenText.has(n)) seenText.set(n, { original, applied: next[i], scope });
+    if (next[i] !== n.data) n.data = next[i];
+  });
+}
+
+/** The hint in an empty box (which the CMS can edit too), and the labels read out by screen readers. */
 function applyHint(el: Element) {
   if (!seenHint.has(el) && !takenOver(el)) return;
   const found = originalHint(el);
   if (!found) return;
   const { original, scope } = found;
-  const next = content[scope]?.text?.[tidy(original)] || original;
+  const english = content[scope]?.text?.[tidy(original)] || original;
+  const next = el.closest(".notranslate") ? english : translate(english) ?? (autoFillOn && /\p{L}{2}/u.test(english) ? autoFill([tidy(english)])?.[0] : null) ?? english;
   if (next !== original || seenHint.has(el)) seenHint.set(el, { original, applied: next, scope });
   if (next !== el.getAttribute("placeholder")) el.setAttribute("placeholder", next);
+}
+
+const LABELS = ["title", "aria-label", "alt"];
+const seenLabel = new WeakMap<Element, Record<string, { original: string; applied: string }>>();
+function applyLabels(el: Element) {
+  if (el.closest(FIXED) || (!seenLabel.has(el) && (!currentLanguage() || !takenOver(el)))) return;
+  const seen = seenLabel.get(el) || {};
+  for (const name of LABELS) {
+    const now = el.getAttribute(name);
+    if (!now) continue;
+    const original = seen[name]?.applied === now ? seen[name].original : now;
+    const next = translate(original) ?? original;
+    seen[name] = { original, applied: next };
+    if (next !== now) el.setAttribute(name, next);
+  }
+  seenLabel.set(el, seen);
+}
+
+/** The browser tab's title. */
+let seenTitle = { original: "", applied: "" };
+function applyTitle() {
+  const now = document.title;
+  const original = seenTitle.applied === now ? seenTitle.original : now;
+  const next = translate(original) ?? original;
+  seenTitle = { original, applied: next };
+  if (next !== now) document.title = next;
 }
 
 function applyImage(img: HTMLImageElement) {
@@ -132,9 +255,12 @@ function applyImage(img: HTMLImageElement) {
   if (next !== img.getAttribute("src")) img.setAttribute("src", next);
 }
 
+const LABELLED = LABELS.map((l) => `[${l}]`).join(",");
+
 function applyTo(root: Node) {
   if (root instanceof Text) return applyText(root);
   if (!(root instanceof Element)) return;
+  if (root.matches(LABELLED)) applyLabels(root);
   if (root instanceof HTMLImageElement) return applyImage(root);
   if (root.matches(HINTS)) return applyHint(root);
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -143,6 +269,7 @@ function applyTo(root: Node) {
   nodes.forEach(applyText);
   root.querySelectorAll("img").forEach(applyImage);
   root.querySelectorAll(HINTS).forEach(applyHint);
+  root.querySelectorAll(LABELLED).forEach(applyLabels);
 }
 
 export function setContent(next: Record<string, PageContent>) {
@@ -163,12 +290,71 @@ function readContent(settings: Record<string, any>): Record<string, PageContent>
   );
 }
 
+let finishing = false;
 async function finishWaiting() {
+  if (finishing) return;
+  finishing = true;
   for (let tries = 0; waiting && tries < 60; tries++) {
-    await new Promise((r) => setTimeout(r, 250));
+    await new Promise((r) => setTimeout(r, tries < 20 ? 100 : 400));
     waiting = false;
     applyTo(document.body);
   }
+  finishing = false;
+}
+
+/** Watches the page, so that whatever React draws next gets the edited wording and the visitor's language. */
+let watching = false;
+function watch() {
+  if (watching) return;
+  watching = true;
+  new MutationObserver((changes) => {
+    for (const c of changes) {
+      if (c.type !== "childList") {
+        if (c.type === "attributes" && LABELS.includes(c.attributeName!)) applyLabels(c.target as Element);
+        else applyTo(c.target);
+        continue;
+      }
+      c.addedNodes.forEach(applyTo);
+      // Part of a sentence went away: the rest is read again.
+      if ([...c.removedNodes].some((n) => n instanceof Text)) c.target.childNodes.forEach((n) => n instanceof Text && applyText(n));
+    }
+  }).observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ["src", "placeholder", ...LABELS],
+  });
+  new MutationObserver(applyTitle).observe(document.head, { subtree: true, childList: true, characterData: true });
+  void finishWaiting();
+}
+
+let autoFillOn = false;
+let languages: SiteLanguage[] = buildLanguages();
+export const siteLanguages = () => languages;
+
+let shown: { language: string; done: Promise<void> } | null = null;
+
+/** Shows the page in a language. The English wording is kept, so any language can be chosen next. */
+export function showLanguage(code: string): Promise<void> {
+  const chosen = languages.find((l) => l.code === code) || languages[0];
+  const language = JSON.stringify(chosen);
+  if (shown?.language !== language) shown = { language, done: show(chosen) };
+  return shown.done;
+}
+
+async function show(chosen: SiteLanguage) {
+  await loadLanguage(chosen);
+  autoFillOn = Boolean(currentLanguage()?.autoFill);
+  startAutoFill(autoFillOn ? chosen.code : null, () => applyTo(document.body));
+  applyDocumentLanguage(chosen);
+  if (currentLanguage()) watch();
+  if (watching) {
+    applyTo(document.body);
+    applyTitle();
+    void finishWaiting();
+  }
+  window.dispatchEvent(new CustomEvent("islahLanguageChange", { detail: chosen.code }));
 }
 
 let started = false;
@@ -176,24 +362,21 @@ export async function startPageContent() {
   if (started || typeof window === "undefined") return;
   started = true;
   const editing = window.parent !== window && new URLSearchParams(window.location.search).has("cms-edit");
+  // A returning visitor's language does not wait for the settings.
+  const chosen = editing ? "en" : chosenLanguage();
+  if (chosen && chosen !== "en") void showLanguage(chosen);
   const settings = (await fetchSiteSettings()) as Record<string, any>;
+  languages = buildLanguages(settings.languages);
+  const wanted = chosen || (editing ? "en" : settings.languages?.default || "en");
+  const now = currentLanguage()?.code || "en";
+  const target = languages.find((l) => l.code === wanted);
+  // Switched off, added or changed in the CMS since the built-in list.
+  if ((target?.code || "en") !== now || settings.languages) await showLanguage(target?.code || "en");
+  else window.dispatchEvent(new CustomEvent("islahLanguageChange", { detail: now }));
   const saved = readContent(settings);
-  // Nothing edited and not open in the CMS: visitors pay no cost.
+  // Nothing edited, in English and not open in the CMS: visitors pay no cost.
   if (!editing && Object.keys(saved).length === 0) return;
-
-  new MutationObserver((changes) => {
-    for (const c of changes) {
-      if (c.type === "childList") c.addedNodes.forEach(applyTo);
-      else if (c.type === "characterData") applyTo(c.target);
-      else applyTo(c.target);
-    }
-  }).observe(document.body, {
-    subtree: true,
-    childList: true,
-    characterData: true,
-    attributes: true,
-    attributeFilter: ["src", "placeholder"],
-  });
+  watch();
   setContent(saved);
   void finishWaiting();
   if (editing) (await import("./editMode")).startEditMode(settings);

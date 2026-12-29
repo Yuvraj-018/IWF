@@ -1,4 +1,6 @@
 import { apiRequest } from "./apiClient";
+import { formLanguage } from "@/lib/i18n/languages";
+import { inEnglish } from "@/lib/i18n/toEnglish";
 
 export interface ContactPayload {
   name: string;
@@ -29,8 +31,9 @@ export interface ContactResponse {
 export async function submitContact(
   payload: ContactPayload
 ): Promise<ContactResponse> {
+  const form = await inEnglish(payload, "metadata");
   return apiRequest<ContactResponse>("/contact", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...form, preferredLanguage: formLanguage() }),
   });
 }

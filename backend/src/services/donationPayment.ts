@@ -147,6 +147,7 @@ async function emailReceiptOnce(donation: IDonation): Promise<void> {
     donationRef: donation.donationNo,
     certificateNo: donation.certificateNo,
     frequency: donation.frequency,
+    language: donation.metadata?.preferredLanguage,
     purpose: typeof donation.metadata?.purpose === "string" ? donation.metadata.purpose : undefined,
   }).catch((e) => {
     console.warn("Donation receipt email failed:", e);

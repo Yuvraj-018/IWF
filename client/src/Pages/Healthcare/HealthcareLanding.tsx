@@ -344,7 +344,7 @@ export default function HealthcareLanding() {
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-[#004724] uppercase tracking-wider">
                       <span>🌿</span> Health & Poverty Cycle
                     </div>
-                    <p className="text-slate-800 text-sm md:text-base font-semibold leading-relaxed border-l-3 border-[#004724] pl-3">
+                    <p className="text-slate-800 text-sm md:text-base font-semibold leading-relaxed border-s-3 border-[#004724] ps-3">
                       Health is one of the most critical pillars of human
                       development, yet it continues to remain a major challenge
                       in rural India. The relationship between health and poverty
@@ -353,7 +353,7 @@ export default function HealthcareLanding() {
                       healthcare, creating a continuous cycle of deprivation and
                       vulnerability.
                     </p>
-                    <p className="text-slate-600 text-xs md:text-sm leading-relaxed pl-3 border-l-3 border-[#ea580c]">
+                    <p className="text-slate-600 text-xs md:text-sm leading-relaxed ps-3 border-s-3 border-[#ea580c]">
                       In recent years, the rising cost and commercialisation of
                       healthcare services have made quality medical treatment
                       increasingly unaffordable for economically weaker
@@ -362,7 +362,7 @@ export default function HealthcareLanding() {
                       preventive healthcare, emergency medical support, and
                       essential treatment services.
                     </p>
-                    <p className="text-slate-600 text-xs md:text-sm leading-relaxed pl-3 border-l-3 border-slate-300">
+                    <p className="text-slate-600 text-xs md:text-sm leading-relaxed ps-3 border-s-3 border-slate-300">
                       Women, children, elderly persons, and economically
                       disadvantaged families are among the most affected due to
                       limited healthcare infrastructure, lack of awareness, and

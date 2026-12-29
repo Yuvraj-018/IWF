@@ -196,7 +196,7 @@ export default function LivelihoodRecoveryRehabilitation() {
             <div className="lg:col-span-5">
               <ScrollReveal>
                 <div className="bg-[#f8faf8] border border-brand-green/20 rounded-xl p-8 relative overflow-hidden">
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-brand-green/5 rounded-full -mr-10 -mt-10" />
+                  <div className="absolute top-0 end-0 w-32 h-32 bg-brand-green/5 rounded-full -me-10 -mt-10" />
                   <div className="relative">
                     <span className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-3 block">
                       Our Objective

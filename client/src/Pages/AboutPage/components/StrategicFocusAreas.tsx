@@ -114,14 +114,14 @@ export default function StrategicFocusAreas() {
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   {/* <ImgFallback label={area.imgLabel} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" /> */}
-                  <div className="absolute top-3 left-3 w-9 h-9 bg-white shadow rounded-full flex items-center justify-center">
+                  <div className="absolute top-3 start-3 w-9 h-9 bg-white shadow rounded-full flex items-center justify-center">
                     <area.Icon className="w-4 h-4 text-brand-green" />
                   </div>
                 </div>
 
                 {/* Body */}
                 <div className="p-4 flex-1">
-                  <h3 className="text-brand-green-dark font-bold text-xs uppercase tracking-wide border-l-2 border-brand-orange pl-2 mb-3">
+                  <h3 className="text-brand-green-dark font-bold text-xs uppercase tracking-wide border-s-2 border-brand-orange ps-2 mb-3">
                     {area.title}
                   </h3>
                   <ul className="space-y-1.5">

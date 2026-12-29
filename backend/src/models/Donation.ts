@@ -71,6 +71,7 @@ export interface IDonation extends Document {
   reminder?: "None" | "Monthly" | "Yearly";
   notes?: string;
   metadata?: Record<string, any>;
+  englishTranslation?: { text: string; by?: string; at?: Date };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -145,6 +146,8 @@ const DonationSchema = new Schema<IDonation>(
     reminder: { type: String, enum: ["None", "Monthly", "Yearly"], default: "None" },
     notes: { type: String },
     metadata: { type: Schema.Types.Mixed, default: {} },
+    /** Staff's checked English of answers given in another language. */
+    englishTranslation: { type: { text: String, by: String, at: Date }, _id: false, default: undefined },
   },
   { timestamps: true }
 );

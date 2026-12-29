@@ -150,9 +150,26 @@ function walk(value: any, texts: TextChange[]): any {
   return value;
 }
 
+/**
+ * Page edits are [original wording, new wording]. The website finds the text by its original wording, which
+ * stays when it is written in the code and changes when it comes from a setting, so both are kept.
+ */
+function followPageText(data: any, texts: TextChange[]): any {
+  const pairs: [string, string][] = Array.isArray(data.text) ? data.text : Object.entries(data.text || {});
+  const next = new Map<string, string>();
+  for (const [original, wording] of pairs) next.set(original, walk(wording, texts));
+  for (const [original] of pairs) {
+    const now = walk(original, texts);
+    if (!next.has(now)) next.set(now, next.get(original)!);
+  }
+  const same = pairs.length === next.size && pairs.every(([o, w]) => next.get(o) === w);
+  return same ? data : { ...data, text: [...next] };
+}
+
 /** The setting with the changes applied; the same content when it repeats none of them. */
 export function followChanges(key: string, data: any, changes: Changes): any {
   if (!data || NOT_LINKED.includes(key)) return data;
+  if (key.startsWith("page_text_")) return followPageText(data, changes.texts);
   const next = walk(data, changes.texts);
   if (changes.registeredAddress) {
     if (key === "org_profile") next.registeredAddress = changes.registeredAddress;

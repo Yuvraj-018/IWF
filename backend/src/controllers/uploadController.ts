@@ -152,7 +152,9 @@ export async function getPrivateFile(req: Request, res: Response): Promise<void>
     const isPanOrConfidential =
       rawKey.toLowerCase().includes("pan") ||
       rawKey.toLowerCase().includes("tax-exemption") ||
-      rawKey.toLowerCase().includes("confidential");
+      rawKey.toLowerCase().includes("confidential") ||
+      // The membership form's identity proof, registration certificate and authorisation letter.
+      /^members\/(documents|organizations)\//i.test(rawKey);
 
     // If it's a public document (CV, Resume, Photo), redirect directly to Cloudflare Public Edge CDN
     if (!isPanOrConfidential && process.env.CLOUDFLARE_R2_PUBLIC_URL) {

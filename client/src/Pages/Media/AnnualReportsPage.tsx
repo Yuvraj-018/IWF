@@ -117,7 +117,7 @@ export function AnnualReportsPage() {
                       alt={report.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                     />
-                    <div className="absolute top-2 left-2">
+                    <div className="absolute top-2 start-2">
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-700 text-white shadow-sm">
                         {report.year}
                       </span>

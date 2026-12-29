@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Translation helper</title></head>
+<body>
+<div id="widget" style="display:none"></div>
+<div id="work" style="position:fixed;inset:0;overflow:hidden"></div>
+<script>
+/* Hidden helper of the website. Google Translate runs only in here, on the pieces it is given: website text that
+   has no translation yet (src/lib/i18n/autoFill.ts), and what a person typed in another language, for its English
+   form (src/lib/i18n/toEnglish.ts). The page itself is never handed to it. */
+(function () {
+  var asked = new URLSearchParams(location.search), code = asked.get("l") || "", from = asked.get("from") || "en";
+  if (!/^[a-zA-Z-]{2,12}$/.test(code) || !/^[a-zA-Z-]{2,12}$/.test(from) || parent === window) return;
+  var work = document.getElementById("work"), open = {}, ready = false;
+  window.googleTranslateElementInit = function () {
+    // Read once, on the next line; another helper frame may need another pair of languages.
+    document.cookie = "googtrans=/" + from + "/" + code + "; path=/";
+    new google.translate.TranslateElement({ pageLanguage: from, includedLanguages: code, autoDisplay: false }, "widget");
+    ready = true;
+  };
+  function finish(id) {
+    var box = open[id];
+    if (!box) return;
+    delete open[id];
+    parent.postMessage({ type: "islah-translated", code: code, id: id, html: box.innerHTML }, location.origin);
+    box.remove();
+  }
+  new MutationObserver(function () {
+    Object.keys(open).forEach(function (id) {
+      var box = open[id], parts = box.querySelectorAll("p"), left = 0;
+      for (var i = 0; i < parts.length; i++) if (!parts[i].querySelector("font")) left++;
+      if (left === parts.length) return;
+      // Google leaves some pieces alone (names, numbers): do not wait for those for ever.
+      clearTimeout(box.timer);
+      box.timer = setTimeout(finish, left ? 1500 : 120, id);
+    });
+  }).observe(work, { childList: true, subtree: true, characterData: true });
+  addEventListener("message", function (e) {
+    if (e.origin !== location.origin || e.source !== parent || !e.data || e.data.type !== "islah-translate") return;
+    var box = document.createElement("div");
+    e.data.items.forEach(function (slots) {
+      var p = document.createElement("p");
+      p.style.cssText = "position:absolute;top:0;left:0;margin:0";
+      slots.forEach(function (text, i) {
+        var part = document.createElement("i");
+        part.dataset.i = i;
+        part.textContent = text;
+        p.appendChild(part);
+      });
+      box.appendChild(p);
+    });
+    open[e.data.id] = box;
+    work.appendChild(box);
+  });
+  parent.postMessage({ type: "islah-translate-ready", code: code }, location.origin);
+})();
+</script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script>
+</body>
+</html>

@@ -66,6 +66,7 @@ import {
   type FieldErrors,
   type UploadedFile,
 } from "@/components/forms/formFields";
+import { EnglishName } from "@/components/forms/EnglishName";
 import { LockedName, useAccountName } from "@/components/forms/accountName";
 import { MemberCardViewer, type MemberCardData } from "./MemberCard";
 import { downloadReceiptPdf, type ReceiptData } from "./membershipReceipt";
@@ -867,7 +868,7 @@ export function MembershipApplicationForm({
               ].map(([k, val]) => (
                 <div key={k} className="flex justify-between gap-3 px-4 py-2.5">
                   <dt className="text-slate-500">{k}</dt>
-                  <dd className="font-medium text-[#071527] text-right">{val}</dd>
+                  <dd data-personal className="font-medium text-[#071527] text-end">{val}</dd>
                 </div>
               ))}
             </dl>
@@ -908,13 +909,16 @@ export function MembershipApplicationForm({
   ) => {
     const { sanitize, ...rest } = props;
     return (
-      <input
-        type="text"
-        value={v[key] as string}
-        onChange={(e) => set(key, (sanitize ? sanitize(e.target.value) : e.target.value) as never)}
-        className={inputClass(has(key))}
-        {...rest}
-      />
+      <>
+        <input
+          type="text"
+          value={v[key] as string}
+          onChange={(e) => set(key, (sanitize ? sanitize(e.target.value) : e.target.value) as never)}
+          className={inputClass(has(key))}
+          {...rest}
+        />
+        {/^(fullName|orgLegalName|orgCommonName|repName|declRepName)$/.test(key) && <EnglishName value={String(v[key] || "")} />}
+      </>
     );
   };
   const textArea = (key: keyof FormValues, placeholder: string, rows = 3) => (
@@ -965,7 +969,7 @@ export function MembershipApplicationForm({
                   onClick={() =>
                     s.id < step ? (setErrors({}), setStep(s.id), scrollToFormTop()) : goTo(s.id)
                   }
-                  className={`flex items-center gap-2 text-xs rounded-md px-1 py-0.5 transition ${
+                  className={`flex items-center gap-2 min-w-0 text-xs rounded-md px-1 py-0.5 transition ${
                     isCurrent
                       ? "text-[#071527] font-semibold"
                       : isDone
@@ -1492,7 +1496,7 @@ export function MembershipApplicationForm({
                         role="radio"
                         aria-checked={active}
                         onClick={() => onTierChange(t)}
-                        className={`p-3.5 rounded-xl border text-left transition ${
+                        className={`p-3.5 rounded-xl border text-start transition ${
                           active
                             ? "border-brand-orange bg-orange-50/50 ring-1 ring-brand-orange/25"
                             : "border-slate-200 bg-white hover:bg-slate-50"
@@ -1571,14 +1575,13 @@ export function MembershipApplicationForm({
                     )}
                   </div>
                 </Field>
-                <div className="sm:text-right">
+                <div className="sm:text-end">
                   <span className="text-[11px] text-slate-500 block">Membership Fee</span>
                   <span className="text-xl font-semibold text-[#071527]">
                     ₹{(fee || 0).toLocaleString("en-IN")}
                   </span>
                   <span className="text-[11px] text-slate-500 block">
-                    for {years || "–"} year{years === 1 ? "" : "s"} · start date confirmed on
-                    approval
+                    {`for ${years || "–"} year${years === 1 ? "" : "s"} · start date confirmed on approval`}
                   </span>
                 </div>
               </div>
@@ -2148,8 +2151,8 @@ function SummaryRow({ label, value, strong }: { label: string; value: string; st
   return (
     <div className="flex justify-between gap-3 text-xs sm:text-[13px]">
       <dt className="text-slate-500 shrink-0">{label}</dt>
-      <dd
-        className={`text-right break-words min-w-0 ${strong ? "font-semibold text-[#071527]" : "text-slate-800"}`}
+      <dd data-personal
+        className={`text-end break-words min-w-0 ${strong ? "font-semibold text-[#071527]" : "text-slate-800"}`}
       >
         {value || "–"}
       </dd>

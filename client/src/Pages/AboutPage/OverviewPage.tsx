@@ -255,7 +255,7 @@ export default function OverviewPage() {
                   </div>
                   <h3 className="font-extrabold text-[#0b1f3b] text-sm sm:text-base">Our Purpose is Simple</h3>
                 </div>
-                <p className="text-slate-800 text-xs sm:text-sm font-semibold italic leading-relaxed pl-9">
+                <p className="text-slate-800 text-xs sm:text-sm font-semibold italic leading-relaxed ps-9">
                   “To create the conditions in which individuals can become empowered, families can
                   become resilient, and communities can become self-reliant.”
                 </p>
@@ -291,7 +291,7 @@ export default function OverviewPage() {
                         <span className="absolute w-16 h-16 rounded-full bg-brand-orange/40 animate-ping" />
                         <span className="absolute w-12 h-12 rounded-full bg-brand-orange/60" />
                         <div className="relative w-12 h-12 rounded-full bg-brand-orange text-white flex items-center justify-center shadow-xl transition-transform duration-300 group-hover:scale-110">
-                          <Play className="w-5 h-5 fill-white text-white ml-0.5" />
+                          <Play className="w-5 h-5 fill-white text-white ms-0.5" />
                         </div>
                       </div>
                     </div>

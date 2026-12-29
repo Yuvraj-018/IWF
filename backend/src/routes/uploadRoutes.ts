@@ -32,6 +32,12 @@ function mayOpenPrivateFile(req: RbacRequest, res: Response, next: NextFunction)
   if (key.startsWith("islah/finance/") && !key.includes("..")) {
     return requireAnyPermission("finance.donation:view", "finance.expense:view")(req, res, next);
   }
+  if (key.startsWith("members/") && !key.includes("..")) {
+    return requireAnyPermission("membership.member:view_pii", "membership.application:view_pii")(req, res, next);
+  }
+  if (key.startsWith("donations/") && !key.includes("..")) {
+    return requireAnyPermission("finance.donation:view_pii", "membership.application:view_pii")(req, res, next);
+  }
   return requirePermission("membership.application:view_pii")(req, res, next);
 }
 

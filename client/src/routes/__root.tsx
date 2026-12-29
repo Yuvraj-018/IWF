@@ -9,7 +9,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { initGoogleTranslate, getCookieLang } from "@/components/TranslateButton";
+import { EARLY_LANGUAGE_SCRIPT } from "@/lib/i18n/languages";
 import {
   Facebook,
   Twitter,
@@ -208,8 +208,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // The visitor's language is set before the page is drawn, so these two differ from the ready-made page.
+    <html lang="en" dir="ltr" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: EARLY_LANGUAGE_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
@@ -227,12 +229,6 @@ function RootComponent() {
   // Page text and photos edited in the CMS.
   useEffect(() => void startPageContent(), []);
 
-  useEffect(() => {
-    const initialLang = typeof document !== "undefined" ? getCookieLang() : "en";
-    if (initialLang && initialLang !== "en") {
-      initGoogleTranslate();
-    }
-  }, []);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isHomepage = pathname === "/";
   // The verification page stands alone: no social bar or message button over it.
@@ -249,7 +245,7 @@ function RootComponent() {
       </div>
 
       {/* Sticky Social Links Sidebar on Right Edge */}
-      {!isStandalone && <div data-site-part className="floating-social-sidebar fixed right-0 top-[62%] -translate-y-1/2 z-50 hidden sm:flex flex-col shadow-2xl rounded-l-xl overflow-hidden select-none">
+      {!isStandalone && <div data-site-part className="floating-social-sidebar fixed end-0 top-[62%] -translate-y-1/2 z-50 hidden sm:flex flex-col shadow-2xl rounded-s-xl overflow-hidden select-none">
         {[
           { Icon: Facebook, color: "bg-[#1877f2] hover:bg-[#166fe5]", href: socialLinks.facebook || "https://www.facebook.com/islahindia/", name: "Facebook" },
           { Icon: Twitter, color: "bg-[#1da1f2] hover:bg-[#0d95e8]", href: socialLinks.twitter || "https://x.com/islahindia/", name: "Twitter / X" },

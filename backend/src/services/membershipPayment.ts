@@ -173,6 +173,7 @@ export async function applyMembershipPayment(payment: MembershipPayment): Promis
           validTill: member.validTill.toISOString().split("T")[0],
           annualFee: member.annualFee,
           receiptNo: member.receiptNo,
+          language: member.metadata?.preferredLanguage,
         })
       ).catch((e) => console.warn("Membership email failed:", e));
     }

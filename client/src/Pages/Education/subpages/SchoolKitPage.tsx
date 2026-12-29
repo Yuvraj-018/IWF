@@ -361,7 +361,7 @@ export default function SchoolKitPage() {
 
         {/* Section 5: Warm Light Callout / CTA (Matching About Us Overview - Zero Black Boxes) */}
         <ScrollReveal>
-          <div className="bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-8 sm:p-10 shadow-xs flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+          <div className="bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-8 sm:p-10 shadow-xs flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-start">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-orange-100 text-brand-orange flex items-center justify-center shrink-0">
                 <Heart className="w-6 h-6 fill-brand-orange text-brand-orange" />

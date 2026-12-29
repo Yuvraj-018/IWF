@@ -38,6 +38,7 @@ import { URGENT_PATIENTS } from "@/content/patients";
 import newLogo from "@/assets/new logo.png";
 import { NotificationTicker, UtilityBar, Header, Footer } from "@/components/layout/SiteLayout";
 import { useMedia, fetchGalleryAlbums, type GalleryAlbum } from "@/services/mediaService";
+import { VideoPlayer, videoPoster } from "@/components/media/VideoPlayer";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { API_BASE_URL } from "@/services/apiClient";
 
@@ -119,7 +120,7 @@ interface SectionHeaderProps {
 
 function SectionHeader({ tag, title, subtitle, center = true }: SectionHeaderProps) {
   return (
-    <div className={`mb-6 ${center ? "text-center" : "text-left"}`}>
+    <div className={`mb-6 ${center ? "text-center" : "text-start"}`}>
       <p className="text-xs font-bold uppercase tracking-widest text-[#f97316] mb-1.5">
         {tag}
       </p>
@@ -207,7 +208,7 @@ function HeroSection({ lang }: LanguageProp) {
       <div className="max-w-7xl mx-auto px-4 md:px-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
           {/* Left Column (50%): Welcome text & copy */}
-          <div className="flex flex-col justify-center text-left">
+          <div className="flex flex-col justify-center text-start">
             <h1 className="text-xl md:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight mb-2">
               Welcome to <span className="text-brand-orange">ISLAH</span>
             </h1>
@@ -226,7 +227,7 @@ function HeroSection({ lang }: LanguageProp) {
               ISLAH therefore follows an integrated and community-centred approach, bringing together education, healthcare, livelihoods, agriculture, women and youth empowerment, environmental sustainability, humanitarian assistance, and community development.
             </p>
 
-            <div className="bg-slate-50 border-l-4 border-[#0b1f3b] p-3 rounded-r-lg mb-3">
+            <div className="bg-slate-50 border-s-4 border-[#0b1f3b] p-3 rounded-e-lg mb-3">
               <p className="text-xs md:text-sm font-bold text-slate-900">
                 Our purpose is simple:
               </p>
@@ -235,7 +236,7 @@ function HeroSection({ lang }: LanguageProp) {
               </p>
             </div>
 
-            <blockquote className="border-l-4 border-brand-orange bg-sky-50/50 p-3 rounded-r-lg my-3 max-w-2xl">
+            <blockquote className="border-s-4 border-brand-orange bg-sky-50/50 p-3 rounded-e-lg my-3 max-w-2xl">
               <p className="text-xs md:text-sm italic text-black font-semibold leading-relaxed">
                 “We ourselves feel that what we are doing is just a drop in the ocean. But the ocean would be less because of that missing drop.”
               </p>
@@ -348,7 +349,7 @@ function HeroSection({ lang }: LanguageProp) {
                     {/* Centered Play Button */}
                     <div className="absolute inset-0 flex items-center justify-center">
                       <div className="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-red-500 transition-all duration-300">
-                        <Play className="w-5 h-5 fill-white ml-0.5" />
+                        <Play className="w-5 h-5 fill-white ms-0.5" />
                       </div>
                     </div>
                   </button>
@@ -473,7 +474,7 @@ function FeaturedCauses({ lang }: LanguageProp) {
                 <div className="relative h-36 w-full">
                   <img src={c.img} alt={c.title} className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-                  <div className="absolute bottom-2 left-2 w-8 h-8 rounded-full bg-white shadow flex items-center justify-center">
+                  <div className="absolute bottom-2 start-2 w-8 h-8 rounded-full bg-white shadow flex items-center justify-center">
                     <c.icon className="w-4 h-4 text-brand-green" />
                   </div>
                 </div>
@@ -1144,7 +1145,7 @@ function GallerySection({ lang }: LanguageProp) {
           <div
             className="flex gap-4 w-full transition-transform duration-500 ease-out"
             style={{
-              transform: `translateX(calc(-${currentIndex} * (${100 / colsPerView}% + ${16 / colsPerView}px)))`,
+              transform: `translateX(calc(var(--flow, 1) * -${currentIndex} * (${100 / colsPerView}% + ${16 / colsPerView}px)))`,
             }}
           >
             {albums.map((album, idx) => (
@@ -1155,7 +1156,7 @@ function GallerySection({ lang }: LanguageProp) {
               >
                 {/* Image */}
                 <img
-                  src={album.coverUrl}
+                  src={album.mediaType === "video" ? videoPoster(album.coverUrl, album.videoUrl, g1) : album.coverUrl}
                   alt={album.albumTitle}
                   loading="lazy"
                   className="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
@@ -1165,7 +1166,7 @@ function GallerySection({ lang }: LanguageProp) {
                 {album.mediaType === "video" && (
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm border border-white/50 flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-white/40 transition-all duration-300">
-                      <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center pl-1 shadow-md">
+                      <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center ps-1 shadow-md">
                         <svg className="w-5 h-5 text-slate-900 fill-current" viewBox="0 0 24 24">
                           <path d="M8 5v14l11-7z" />
                         </svg>
@@ -1175,7 +1176,7 @@ function GallerySection({ lang }: LanguageProp) {
                 )}
 
                 {/* Photo Count Badge */}
-                <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/20 flex items-center gap-1">
+                <div className="absolute top-3 end-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/20 flex items-center gap-1">
                   <span>{album.items.length || album.count || 1} Media</span>
                 </div>
 
@@ -1259,7 +1260,7 @@ function GallerySection({ lang }: LanguageProp) {
               {/* Previous Photo Button */}
               {selectedAlbum.items.length > 1 && (
                 <button
-                  className="absolute left-2 sm:left-4 z-20 text-white hover:text-brand-orange transition-colors p-3 rounded-full bg-white/10 hover:bg-white/25 cursor-pointer backdrop-blur-sm"
+                  className="absolute start-2 sm:start-4 z-20 text-white hover:text-brand-orange transition-colors p-3 rounded-full bg-white/10 hover:bg-white/25 cursor-pointer backdrop-blur-sm"
                   onClick={() => setActivePhotoIdx((prev) => (prev > 0 ? prev - 1 : selectedAlbum.items.length - 1))}
                   aria-label="Previous photo in album"
                 >
@@ -1271,12 +1272,11 @@ function GallerySection({ lang }: LanguageProp) {
               <div className="max-w-4xl max-h-[62vh] sm:max-h-[68vh] flex flex-col items-center justify-center">
                 {selectedAlbum.items[activePhotoIdx]?.mediaType === "video" && selectedAlbum.items[activePhotoIdx]?.videoUrl ? (
                   <div className="aspect-video w-full max-w-3xl rounded-2xl overflow-hidden shadow-2xl border border-white/10 bg-black">
-                    <iframe
-                      src={selectedAlbum.items[activePhotoIdx].videoUrl}
+                    <VideoPlayer
+                      key={activePhotoIdx}
+                      link={selectedAlbum.items[activePhotoIdx].videoUrl!}
                       title={selectedAlbum.items[activePhotoIdx].title}
-                      className="w-full h-full"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
+                      poster={videoPoster(selectedAlbum.items[activePhotoIdx].thumbnailUrl, selectedAlbum.items[activePhotoIdx].videoUrl, g1)}
                     />
                   </div>
                 ) : (
@@ -1298,7 +1298,7 @@ function GallerySection({ lang }: LanguageProp) {
               {/* Next Photo Button */}
               {selectedAlbum.items.length > 1 && (
                 <button
-                  className="absolute right-2 sm:right-4 z-20 text-white hover:text-brand-orange transition-colors p-3 rounded-full bg-white/10 hover:bg-white/25 cursor-pointer backdrop-blur-sm"
+                  className="absolute end-2 sm:end-4 z-20 text-white hover:text-brand-orange transition-colors p-3 rounded-full bg-white/10 hover:bg-white/25 cursor-pointer backdrop-blur-sm"
                   onClick={() => setActivePhotoIdx((prev) => (prev < selectedAlbum.items.length - 1 ? prev + 1 : 0))}
                   aria-label="Next photo in album"
                 >
@@ -1319,7 +1319,7 @@ function GallerySection({ lang }: LanguageProp) {
                       : "border-white/20 opacity-60 hover:opacity-100"
                       }`}
                   >
-                    <img src={item.thumbnailUrl || item.url} alt={item.title} className="w-full h-full object-cover" />
+                    <img src={item.videoUrl ? videoPoster(item.thumbnailUrl || item.url, item.videoUrl, g1) : item.thumbnailUrl || item.url} alt={item.title} className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -1456,12 +1456,12 @@ function HeroCarouselSection() {
       <div className="absolute inset-0 z-[3] pointer-events-none bg-gradient-to-t from-black/20 via-transparent to-black/10" />
 
       {/* Gradient overlays for arrow hover areas */}
-      <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-black/25 to-transparent z-[4] pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-      <div className="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-black/25 to-transparent z-[4] pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+      <div className="absolute inset-y-0 start-0 w-24 bg-gradient-to-r from-black/25 to-transparent z-[4] pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+      <div className="absolute inset-y-0 end-0 w-24 bg-gradient-to-l from-black/25 to-transparent z-[4] pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
 
       {/* Visual indicator when user presses mouse to hold/pause */}
       {isPressed && (
-        <div className="absolute top-4 right-4 z-[10] bg-black/75 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5 shadow-xl pointer-events-none animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute top-4 end-4 z-[10] bg-black/75 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5 shadow-xl pointer-events-none animate-in fade-in zoom-in-95 duration-100">
           <Pause className="w-3 h-3 fill-white text-white" />
           <span>Paused</span>
         </div>
@@ -1471,14 +1471,14 @@ function HeroCarouselSection() {
       <button
         onClick={prevSlide}
         aria-label="Previous slide"
-        className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 z-[5] w-9 h-9 md:w-11 md:h-11 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center backdrop-blur-md border border-white/15 opacity-0 group-hover:opacity-100 transition-all duration-500 hover:scale-110 cursor-pointer shadow-2xl"
+        className="absolute start-4 md:start-8 top-1/2 -translate-y-1/2 z-[5] w-9 h-9 md:w-11 md:h-11 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center backdrop-blur-md border border-white/15 opacity-0 group-hover:opacity-100 transition-all duration-500 hover:scale-110 cursor-pointer shadow-2xl"
       >
         <ChevronLeft className="w-5 h-5 md:w-6 md:h-6" />
       </button>
       <button
         onClick={nextSlide}
         aria-label="Next slide"
-        className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-[5] w-9 h-9 md:w-11 md:h-11 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center backdrop-blur-md border border-white/15 opacity-0 group-hover:opacity-100 transition-all duration-500 hover:scale-110 cursor-pointer shadow-2xl"
+        className="absolute end-4 md:end-8 top-1/2 -translate-y-1/2 z-[5] w-9 h-9 md:w-11 md:h-11 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center backdrop-blur-md border border-white/15 opacity-0 group-hover:opacity-100 transition-all duration-500 hover:scale-110 cursor-pointer shadow-2xl"
       >
         <ChevronRight className="w-5 h-5 md:w-6 md:h-6" />
       </button>
@@ -1493,10 +1493,10 @@ function HeroCarouselSection() {
           }}
           aria-label={isPaused ? "Resume auto-slider" : "Pause auto-slider"}
           title={isPaused ? "Resume auto-slider" : "Pause auto-slider"}
-          className="w-6 h-6 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all cursor-pointer mr-0.5"
+          className="w-6 h-6 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all cursor-pointer me-0.5"
         >
           {isPaused ? (
-            <Play className="w-3 h-3 fill-white text-white ml-0.5" />
+            <Play className="w-3 h-3 fill-white text-white ms-0.5" />
           ) : (
             <Pause className="w-3 h-3 fill-white text-white" />
           )}
@@ -1517,7 +1517,7 @@ function HeroCarouselSection() {
             />
             {currentSlide === idx && (
               <div
-                className="absolute top-0 left-0 h-2 rounded-full bg-brand-orange"
+                className="absolute top-0 start-0 h-2 rounded-full bg-brand-orange"
                 style={{
                   width: `${progress}%`,
                   transition: "width 50ms linear",

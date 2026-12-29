@@ -315,6 +315,7 @@ export async function resendReceiptEmail(req: Request, res: Response): Promise<v
       donationRef: donation.donationNo?.startsWith("ISLAH-DON") ? donation.donationNo : undefined,
       frequency: donation.frequency,
       purpose: typeof donation.metadata?.purpose === "string" ? donation.metadata.purpose : undefined,
+      language: donation.metadata?.preferredLanguage,
     });
     if (!sent) {
       res.status(502).json({
@@ -619,6 +620,7 @@ export async function reviewManualDonation(req: Request, res: Response): Promise
         createdAt: claimed.createdAt,
         certificateNo,
         frequency: claimed.frequency,
+        language: claimed.metadata?.preferredLanguage,
       }).then(async (sent) => {
         if (sent) await Donation.updateOne({ _id: claimed._id }, { $set: { receiptEmailSentAt: new Date() } });
       }))

@@ -10,6 +10,9 @@
     { "source": "/media/publications", "destination": "/media", "permanent": true },
     { "source": "/media/newsletters", "destination": "/media", "permanent": true }
   ],
+  "headers": [
+    { "source": "/i18n/(.*)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] }
+  ],
   "rewrites": [
     {
       "source": "/patients/:slug",

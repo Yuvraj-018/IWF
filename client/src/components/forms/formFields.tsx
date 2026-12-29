@@ -63,8 +63,8 @@ export function Field({
     <div id={`field-${name}`} className={`scroll-mt-28 ${className}`}>
       <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">
         {label}
-        {required && <span className="text-red-500 ml-0.5">*</span>}
-        {optional && <span className="text-slate-400 font-normal ml-1">(Optional)</span>}
+        {required && <span className="text-red-500 ms-0.5">*</span>}
+        {optional && <span className="text-slate-400 font-normal ms-1">(Optional)</span>}
       </label>
       {children}
       {error ? (
@@ -281,7 +281,7 @@ export function CheckChips({
             role="checkbox"
             aria-checked={checked}
             onClick={() => onToggle(opt)}
-            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-left text-[13px] sm:text-sm transition ${
+            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-start text-[13px] sm:text-sm transition ${
               checked
                 ? "border-emerald-400 bg-emerald-50/70 text-emerald-900"
                 : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -366,7 +366,7 @@ export function RadioCards<T extends string>({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(opt.id)}
-            className={`p-3 rounded-lg border text-left transition flex gap-2.5 ${
+            className={`p-3 rounded-lg border text-start transition flex gap-2.5 ${
               active
                 ? "border-brand-orange bg-orange-50/50 ring-1 ring-brand-orange/25"
                 : hasError
@@ -423,7 +423,7 @@ export function CheckboxRow({
       />
       <span className="leading-relaxed">
         {children}
-        {required && <span className="text-red-500 ml-0.5">*</span>}
+        {required && <span className="text-red-500 ms-0.5">*</span>}
       </span>
     </label>
   );

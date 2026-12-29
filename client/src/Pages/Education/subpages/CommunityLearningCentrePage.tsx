@@ -318,7 +318,7 @@ export default function CommunityLearningCentrePage() {
         <section className="py-14 bg-gradient-to-r from-[#071527] to-[#0c2340] text-white">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-              <div className="space-y-2 max-w-2xl text-center md:text-left">
+              <div className="space-y-2 max-w-2xl text-center md:text-start">
                 <blockquote className="text-base sm:text-lg font-medium text-slate-200 leading-relaxed italic">
                   “Nurturing minds and building character — empowering rural communities through education, values, and collective growth.”
                 </blockquote>

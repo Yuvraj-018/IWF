@@ -106,7 +106,7 @@ function CollapsibleCard({ title, children, badge, badgeColor = "#15803d" }: {
       <button onClick={() => setOpen((v) => !v)} className="w-full flex items-center justify-between px-6 py-4 hover:bg-slate-50 transition">
         <div className="flex items-center gap-3">
           <span className="text-xs font-bold px-2.5 py-1 rounded-full text-white" style={{ backgroundColor: badgeColor }}>{badge}</span>
-          <h3 className="font-bold text-brand-green-dark text-base text-left">{title}</h3>
+          <h3 className="font-bold text-brand-green-dark text-base text-start">{title}</h3>
         </div>
         {open ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
       </button>
@@ -205,7 +205,7 @@ export default function GovernancePage() {
                   <thead className="bg-slate-50">
                     <tr>
                       {["Level", "Frequency", "Agency", "Scope"].map((h) => (
-                        <th key={h} className="px-4 py-3 text-left font-bold text-slate-500 uppercase tracking-wider">{h}</th>
+                        <th key={h} className="px-4 py-3 text-start font-bold text-slate-500 uppercase tracking-wider">{h}</th>
                       ))}
                     </tr>
                   </thead>

@@ -13,6 +13,7 @@ import {
 import { Application } from "../models/Application.js";
 import { applicationFilter, applicationSummary, applicationsCsv, careersOnly, EXPORT_LIMIT } from "../services/applicationReport.js";
 import { logAudit } from "../services/auditService.js";
+import { formLanguage } from "../services/translationService.js";
 import { holds, type RbacRequest } from "../middlewares/rbac.js";
 import { istDay } from "../utils/dateUtils.js";
 import {
@@ -163,6 +164,7 @@ export async function submitApplication(req: Request, res: Response): Promise<vo
       resumeUrl: extractedResumeUrl || undefined,
       message,
       formData: appFormData,
+      preferredLanguage: formLanguage(req.body.preferredLanguage),
     };
 
     // Two people submitting at the same moment can draw the same number: retry with the next one.
@@ -190,6 +192,7 @@ export async function submitApplication(req: Request, res: Response): Promise<vo
         selectedSectors,
         message,
         resumeFileName: fileNames || extractedResumeName,
+        language: application.preferredLanguage,
       }).catch((e) => console.warn("Application email dispatch failed:", e));
 
       sendAdminInboundNotificationEmail(`New ${normalizedType.toUpperCase()} Application: ${trimmedName}`, {

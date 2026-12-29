@@ -303,10 +303,10 @@ export default function KnowledgeResearchPage() {
                         Connecting Gaps to Action
                       </h3>
 
-                      <div className="relative pl-6 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-300">
+                      <div className="relative ps-6 space-y-4 before:absolute before:start-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-300">
                         {PATHWAY_FLOW.map((step, idx) => (
                           <div key={idx} className="relative flex items-center gap-3">
-                            <span className="absolute -left-6 w-4 h-4 rounded-full bg-brand-orange border-2 border-white flex items-center justify-center text-[9px] font-bold text-white shadow-xs" />
+                            <span className="absolute -start-6 w-4 h-4 rounded-full bg-brand-orange border-2 border-white flex items-center justify-center text-[9px] font-bold text-white shadow-xs" />
                             <span className="text-xs font-semibold text-slate-700">
                               {step}
                             </span>
@@ -439,7 +439,7 @@ export default function KnowledgeResearchPage() {
                             </span>
                             <span>{step.title}</span>
                           </div>
-                          <p className="text-[11px] text-slate-600 leading-snug pl-7">
+                          <p className="text-[11px] text-slate-600 leading-snug ps-7">
                             {step.desc}
                           </p>
                         </div>

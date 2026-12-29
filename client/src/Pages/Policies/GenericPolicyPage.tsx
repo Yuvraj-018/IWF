@@ -144,7 +144,7 @@ export default function GenericPolicyPage({ slug }: { slug: ExtendedPolicySlug }
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
                     On this page
                   </p>
-                  <ol className="space-y-1.5 max-h-[50vh] overflow-y-auto pr-1">
+                  <ol className="space-y-1.5 max-h-[50vh] overflow-y-auto pe-1">
                     {content.sections.map((sec, idx) => (
                       <li key={idx}>
                         <a
@@ -167,7 +167,7 @@ export default function GenericPolicyPage({ slug }: { slug: ExtendedPolicySlug }
                 <dl className="text-xs space-y-1.5">
                   <div className="flex justify-between gap-3">
                     <dt className="text-slate-500">Category</dt>
-                    <dd className="font-medium text-slate-800 text-right">{content.category}</dd>
+                    <dd className="font-medium text-slate-800 text-end">{content.category}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-slate-500">Effective date</dt>
@@ -177,7 +177,7 @@ export default function GenericPolicyPage({ slug }: { slug: ExtendedPolicySlug }
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-slate-500">Issued by</dt>
-                    <dd className="font-medium text-slate-800 text-right">
+                    <dd className="font-medium text-slate-800 text-end">
                       Islah Welfare Foundation
                     </dd>
                   </div>

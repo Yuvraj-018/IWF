@@ -47,7 +47,7 @@ export function PatientCarousel({ patients }: { patients: CardPatient[] }) {
     const onScroll = () => {
       const s = step();
       if (s) {
-        const idx = Math.round(track.scrollLeft / s);
+        const idx = Math.round(Math.abs(track.scrollLeft) / s);
         setActive(Math.min(Math.max(0, idx), totalPositions - 1));
       }
     };
@@ -56,8 +56,8 @@ export function PatientCarousel({ patients }: { patients: CardPatient[] }) {
       if (desktop.matches || pausedRef.current || document.hidden || patients.length <= 1) return;
       const s = step();
       if (!s) return;
-      const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 8;
-      track.scrollTo({ left: atEnd ? 0 : track.scrollLeft + s, behavior: "smooth" });
+      const atEnd = Math.abs(track.scrollLeft) + track.clientWidth >= track.scrollWidth - 8;
+      track.scrollTo({ left: atEnd ? 0 : track.scrollLeft + (getComputedStyle(track).direction === "rtl" ? -s : s), behavior: "smooth" });
     }, 4500);
     return () => {
       window.clearInterval(id);
@@ -87,7 +87,7 @@ export function PatientCarousel({ patients }: { patients: CardPatient[] }) {
     const clamped = Math.min(Math.max(0, index), totalPositions - 1);
     setActive(clamped);
     if (track && s) {
-      track.scrollTo({ left: clamped * s, behavior: "smooth" });
+      track.scrollTo({ left: clamped * s * (getComputedStyle(track).direction === "rtl" ? -1 : 1), behavior: "smooth" });
     }
   };
 
@@ -127,7 +127,7 @@ export function PatientCarousel({ patients }: { patients: CardPatient[] }) {
             aria-label="Previous patients"
             onClick={() => nudge(-1)}
             disabled={active <= 0}
-            className="hidden lg:flex absolute -left-4 top-[42%] -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-600 hover:text-brand-orange disabled:opacity-0 transition cursor-pointer"
+            className="hidden lg:flex absolute -start-4 top-[42%] -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-600 hover:text-brand-orange disabled:opacity-0 transition cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -136,7 +136,7 @@ export function PatientCarousel({ patients }: { patients: CardPatient[] }) {
             aria-label="More patients"
             onClick={() => nudge(1)}
             disabled={active >= totalPositions - 1}
-            className="hidden lg:flex absolute -right-4 top-[42%] -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-600 hover:text-brand-orange disabled:opacity-0 transition cursor-pointer"
+            className="hidden lg:flex absolute -end-4 top-[42%] -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-600 hover:text-brand-orange disabled:opacity-0 transition cursor-pointer"
           >
             <ChevronRight className="w-5 h-5" />
           </button>

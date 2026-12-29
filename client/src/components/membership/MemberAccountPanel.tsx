@@ -105,7 +105,7 @@ function VisibilityRow({
             aria-checked={value === o.id}
             disabled={locked}
             onClick={() => onChange(o.id)}
-            className={`px-2.5 py-1.5 text-xs font-semibold border-l first:border-l-0 border-slate-200 ${
+            className={`px-2.5 py-1.5 text-xs font-semibold border-s first:border-s-0 border-slate-200 ${
               value === o.id ? "bg-[#071527] text-white" : "bg-white text-slate-600 enabled:hover:bg-slate-50"
             } ${locked ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
           >
@@ -254,7 +254,7 @@ function ContactRows({ phone, email, onUpdated }: { phone?: string; email?: stri
         <div key={kind} className="py-2 border-b border-slate-100 text-sm">
           <div className="flex justify-between gap-4">
             <span className="text-slate-500">{label}</span>
-            <span className="flex flex-wrap justify-end gap-x-3 font-medium text-slate-800 text-right min-w-0">
+            <span className="flex flex-wrap justify-end gap-x-3 font-medium text-slate-800 text-end min-w-0">
               <span className="break-all">{current || "—"}</span>
               <button
                 type="button"
@@ -410,7 +410,7 @@ export function MemberAccountTab({
   const row = (label: string, value?: string) => (
     <div className="flex justify-between gap-4 py-2 border-b border-slate-100 last:border-0 text-sm">
       <dt className="text-slate-500">{label}</dt>
-      <dd className="font-medium text-slate-800 text-right">{value || "—"}</dd>
+      <dd data-personal className="font-medium text-slate-800 text-end">{value || "—"}</dd>
     </div>
   );
 
@@ -596,10 +596,10 @@ export function MemberInvolvementTab({
       <table className="w-full text-sm">
         <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
           <tr>
-            <th className="text-left px-4 py-2.5">Applied for</th>
-            <th className="hidden sm:table-cell text-left px-4 py-2.5">Reference</th>
-            <th className="hidden sm:table-cell text-left px-4 py-2.5">Date</th>
-            <th className="text-left px-4 py-2.5">Status</th>
+            <th className="text-start px-4 py-2.5">Applied for</th>
+            <th className="hidden sm:table-cell text-start px-4 py-2.5">Reference</th>
+            <th className="hidden sm:table-cell text-start px-4 py-2.5">Date</th>
+            <th className="text-start px-4 py-2.5">Status</th>
           </tr>
         </thead>
         <tbody>

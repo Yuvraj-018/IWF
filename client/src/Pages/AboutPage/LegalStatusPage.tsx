@@ -314,7 +314,7 @@ export default function LegalStatusPage() {
                         <Icon className="w-4 h-4" />
                       </div>
                       <span className="font-semibold text-xs sm:text-sm text-black">{title}</span>
-                      <CheckCircle2 className="w-4 h-4 text-brand-green ml-auto shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-brand-green ms-auto shrink-0" />
                     </div>
                   ))}
                 </div>
@@ -418,19 +418,19 @@ export default function LegalStatusPage() {
                 <p className="text-sm text-slate-600">Reports will be listed here once they are published.</p>
               )}
               <div className={statutoryReports.length === 0 ? "hidden" : "overflow-x-auto"}>
-                <table className="w-full text-xs text-left">
+                <table className="w-full text-xs text-start">
                   <thead>
                     <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-                      <th className="py-2.5 pr-3">Document</th>
+                      <th className="py-2.5 pe-3">Document</th>
                       <th className="py-2.5 px-2">Financial Year</th>
                       <th className="py-2.5 px-2">Status</th>
-                      <th className="py-2.5 pl-2 text-right">Action</th>
+                      <th className="py-2.5 ps-2 text-end">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {statutoryReports.map((report) => (
                       <tr key={report.id || `${report.title}-${report.year}`} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="py-3 pr-3 font-semibold text-black">
+                        <td className="py-3 pe-3 font-semibold text-black">
                           <div className="flex items-center gap-2">
                             <span>{report.title}</span>
                             {report.fileSize && (
@@ -447,7 +447,7 @@ export default function LegalStatusPage() {
                             {report.status}
                           </span>
                         </td>
-                        <td className="py-3 pl-2 text-right">
+                        <td className="py-3 ps-2 text-end">
                           {report.fileUrl ? (
                             <a
                               href={report.fileUrl}

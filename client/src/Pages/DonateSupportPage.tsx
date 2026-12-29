@@ -263,12 +263,12 @@ export default function DonateSupportPage() {
             desc="Based on a single contribution. Every donor receives an acknowledgement; public recognition is always your choice."
           />
           <div className="rounded-xl border border-slate-200 bg-white overflow-hidden max-w-4xl">
-            <table className="w-full text-left">
+            <table className="w-full text-start">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   <th className="px-4 sm:px-5 py-3">Level</th>
                   <th className="px-4 sm:px-5 py-3">Contribution</th>
-                  <th className="px-4 sm:px-5 py-3 text-right">
+                  <th className="px-4 sm:px-5 py-3 text-end">
                     <span className="sr-only">Donate</span>
                   </th>
                 </tr>
@@ -292,7 +292,7 @@ export default function DonateSupportPage() {
                       <td className="px-4 sm:px-5 py-3 text-xs sm:text-sm text-slate-700">
                         {tierRangeText(t)}
                       </td>
-                      <td className="px-4 sm:px-5 py-3 text-right">
+                      <td className="px-4 sm:px-5 py-3 text-end">
                         <Link
                           to="/donate" hash="donation-form"
                           search={(t.min ? { amount: String(t.min) } : {}) as never}
@@ -420,7 +420,7 @@ export default function DonateSupportPage() {
                       type="button"
                       onClick={() => setOpenFaq(isOpen ? null : index)}
                       aria-expanded={isOpen}
-                      className="w-full px-5 py-3.5 text-left flex items-center justify-between gap-4 bg-slate-50/50 hover:bg-slate-50 transition"
+                      className="w-full px-5 py-3.5 text-start flex items-center justify-between gap-4 bg-slate-50/50 hover:bg-slate-50 transition"
                     >
                       <span className="font-semibold text-xs sm:text-sm text-[#071527]">
                         {faq.q}

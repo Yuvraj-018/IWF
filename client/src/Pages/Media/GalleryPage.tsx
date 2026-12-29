@@ -4,6 +4,7 @@ import { MediaSubpageHero } from "@/components/media/MediaSubpageHero";
 import { ActionStrip } from "@/components/media/ActionStrip";
 import { ImageLightboxModal, VideoModal, AlbumLightboxModal } from "@/components/media/MediaLightboxModals";
 import { MediaLayout } from "@/components/media/MediaLayout";
+import { videoPoster } from "@/components/media/VideoPlayer";
 import { GALLERY_DATA } from "@/content/mediaContent";
 import type { GalleryItem } from "@/content/mediaContent";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
@@ -25,12 +26,14 @@ export function GalleryPage() {
       url: string;
       thumbnailUrl?: string;
       caption?: string;
+      videoUrl?: string;
     }>;
   } | null>(null);
   const [activeVideo, setActiveVideo] = useState<{
     title: string;
     videoUrl: string;
     desc?: string;
+    poster?: string;
   } | null>(null);
 
   // Albums load 12 at a time (newest first); "Load more" fetches the next page.
@@ -68,7 +71,7 @@ export function GalleryPage() {
         category: alb.items[0]?.tags?.[0] || "Community Development",
         location: alb.location || "",
         date: alb.date || "",
-        thumbnail: alb.coverUrl,
+        thumbnail: alb.mediaType === "video" ? videoPoster(alb.coverUrl, alb.videoUrl, GALLERY_DATA.hero.image) : alb.coverUrl,
         image: alb.coverUrl,
         videoUrl: alb.videoUrl || alb.items.find((i) => i.videoUrl)?.videoUrl,
         count: alb.count,
@@ -121,11 +124,12 @@ export function GalleryPage() {
   }, [displayItems, selectedFilter]);
 
   const handleItemClick = (item: any) => {
-    if (item.type === "video") {
+    if (item.type === "video" && item.videoUrl && !(item.items?.length > 1)) {
       setActiveVideo({
         title: item.title,
-        videoUrl: item.videoUrl || "https://www.youtube.com/embed/dQw4w9WgXcQ",
-        desc: `${item.title} — Recorded on-site in ${item.location}.`,
+        videoUrl: item.videoUrl,
+        desc: item.items?.[0]?.caption || [item.location, item.date].filter(Boolean).join(" • "),
+        poster: item.thumbnail,
       });
     } else if (item.items && item.items.length > 1) {
       setActiveAlbum({
@@ -136,8 +140,11 @@ export function GalleryPage() {
         items: item.items.map((it: any) => ({
           title: it.title || item.title,
           url: it.url || it.image || item.image,
-          thumbnailUrl: it.thumbnailUrl || it.thumbnail || item.thumbnail,
+          thumbnailUrl: it.videoUrl
+            ? videoPoster(it.thumbnailUrl || it.url, it.videoUrl, item.thumbnail)
+            : it.thumbnailUrl || it.url || item.thumbnail,
           caption: it.caption,
+          videoUrl: it.videoUrl,
         })),
       });
     } else {
@@ -230,7 +237,7 @@ export function GalleryPage() {
         {/* 3. Filter Bar */}
         <section className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
           <div className="flex items-center gap-2 overflow-x-auto w-full pb-2 scrollbar-none">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 mr-2 shrink-0">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 me-2 shrink-0">
               <Filter className="w-4 h-4" />
               <span className="uppercase tracking-wider">Filter:</span>
             </div>
@@ -284,14 +291,14 @@ export function GalleryPage() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-80 transition duration-300" />
 
                     {/* Type Badge & Category */}
-                    <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
+                    <div className="absolute top-3 start-3 flex items-center gap-1.5 flex-wrap">
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-sm">
                         {item.category}
                       </span>
                       {item.items && item.items.length > 1 && (
                         <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-700/90 text-white backdrop-blur-sm flex items-center gap-1">
                           <Layers className="w-3 h-3" />
-                          <span>{item.items.length} Photos</span>
+                          <span>{item.items.length} Media</span>
                         </span>
                       )}
                     </div>
@@ -300,7 +307,7 @@ export function GalleryPage() {
                     <div className="absolute inset-0 flex items-center justify-center">
                       {item.type === "video" ? (
                         <div className="w-12 h-12 rounded-full bg-orange-600/90 text-white flex items-center justify-center group-hover:scale-110 transition shadow-lg backdrop-blur-sm">
-                          <Play className="w-5 h-5 fill-white ml-0.5" />
+                          <Play className="w-5 h-5 fill-white ms-0.5" />
                         </div>
                       ) : item.items && item.items.length > 1 ? (
                         <div className="w-11 h-11 rounded-full bg-emerald-600/90 text-white flex items-center justify-center group-hover:scale-110 transition shadow-lg backdrop-blur-sm">
@@ -314,7 +321,7 @@ export function GalleryPage() {
                     </div>
 
                     {/* Bottom Metadata */}
-                    <div className="absolute bottom-3 left-3 right-3 text-white">
+                    <div className="absolute bottom-3 start-3 end-3 text-white">
                       <h3 className="text-xs font-bold leading-snug drop-shadow line-clamp-2">
                         {item.title}
                       </h3>

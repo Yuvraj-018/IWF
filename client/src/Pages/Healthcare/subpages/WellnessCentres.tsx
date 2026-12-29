@@ -155,7 +155,7 @@ function AccordionPanel({ area, isOpen, onToggle }: {
     >
       {/* Accordion Header */}
       <button
-        className="w-full flex items-center gap-4 p-5 transition-colors text-left cursor-pointer bg-transparent"
+        className="w-full flex items-center gap-4 p-5 transition-colors text-start cursor-pointer bg-transparent"
         onClick={onToggle}
         aria-expanded={isOpen}
       >
@@ -247,20 +247,20 @@ function OverviewSection() {
           <div className="lg:col-span-7">
             <ScrollReveal>
               <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden text-slate-800">
-                <div className="absolute -top-4 -right-4 text-slate-100 select-none pointer-events-none">
+                <div className="absolute -top-4 -end-4 text-slate-100 select-none pointer-events-none">
                   <Building2 className="w-32 h-32" />
                 </div>
                 <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-4">
                   <span>🌿</span> Context &amp; Challenge
                 </div>
                 <div className="space-y-4 relative z-10">
-                  <p className="text-slate-800 text-sm font-semibold leading-relaxed border-l-3 border-[#004724] pl-3">
+                  <p className="text-slate-800 text-sm font-semibold leading-relaxed border-s-3 border-[#004724] ps-3">
                     Access to quality healthcare remains one of the biggest challenges in rural India. Millions of people living in villages and underserved communities continue to face difficulties in obtaining timely medical consultation, basic treatment, preventive healthcare services, and emergency medical support due to inadequate healthcare infrastructure and a shortage of healthcare professionals.
                   </p>
-                  <p className="text-slate-600 text-sm leading-relaxed pl-3 border-l-3 border-brand-orange">
+                  <p className="text-slate-600 text-sm leading-relaxed ps-3 border-s-3 border-brand-orange">
                     In many rural areas, people are forced to travel long distances even for minor medical treatment, resulting in delayed care, increased expenses, and worsening health conditions. The lack of accessible and affordable healthcare services particularly affects economically weaker families, women, children, elderly individuals, and persons with chronic illnesses.
                   </p>
-                  <p className="text-slate-800 text-sm font-semibold leading-relaxed pl-3 border-l-3 border-slate-300">
+                  <p className="text-slate-800 text-sm font-semibold leading-relaxed ps-3 border-s-3 border-slate-300">
                     Rural communities commonly face:
                   </p>
                 </div>

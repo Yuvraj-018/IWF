@@ -148,7 +148,7 @@ export default function VolunteerPage() {
                   <button
                     type="button"
                     onClick={() => scrollTo("volunteer-form")}
-                    className="mt-4 text-xs font-semibold text-brand-orange hover:text-orange-700 text-left"
+                    className="mt-4 text-xs font-semibold text-brand-orange hover:text-orange-700 text-start"
                   >
                     Volunteer in this sector →
                   </button>
@@ -195,7 +195,7 @@ export default function VolunteerPage() {
                 );
               })}
             </div>
-            <figure className="rounded-xl border border-slate-200 border-l-4 border-l-brand-orange bg-slate-50/70 px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-x-4 gap-y-1">
+            <figure className="rounded-xl border border-slate-200 border-s-4 border-s-brand-orange bg-slate-50/70 px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-x-4 gap-y-1">
               <blockquote className="text-base font-serif italic text-slate-700 leading-relaxed">
                 “Alone we can do so little; together we can do so much.”
               </blockquote>

@@ -99,9 +99,9 @@ export function LockedName({ account }: { account: AccountLookup }) {
           value={account.name}
           readOnly
           aria-label="Full name"
-          className={`${inputClass(false)} pr-10 !bg-slate-50 cursor-not-allowed`}
+          className={`${inputClass(false)} pe-10 !bg-slate-50 cursor-not-allowed`}
         />
-        <Lock className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+        <Lock className="w-4 h-4 text-slate-400 absolute end-3.5 top-1/2 -translate-y-1/2" />
       </div>
       <p className="mt-1 text-xs text-slate-600 leading-snug">
         {account.owner ? "This is the name on your account. " : "This mobile number or email already has an account. "}

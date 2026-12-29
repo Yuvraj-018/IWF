@@ -39,6 +39,7 @@ import {
   type FieldErrors,
   type UploadedFile,
 } from "@/components/forms/formFields";
+import { EnglishName } from "@/components/forms/EnglishName";
 import { ContactInUse, LockedName, useAccountName } from "@/components/forms/accountName";
 import { ApiError } from "@/services/apiClient";
 import type { AccountLookup } from "@/services/memberService";
@@ -821,6 +822,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
         className={spanClass(f.span)}
       >
         {f.key === "fullName" && account && nameConfirmed ? <LockedName account={account} /> : control}
+        {/^(fullName|contactName|orgName|displayName)$/.test(f.key) && !(f.key === "fullName" && nameConfirmed) && <EnglishName value={String(v[f.key] || "")} />}
         {account && f.key === accountField && !account.owner && (
           <ContactInUse
             account={account}
@@ -884,7 +886,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
                   type="button"
                   disabled={!reachable || isCurrent}
                   onClick={() => goTo(i)}
-                  className={`flex items-center gap-2 text-xs rounded-md px-1 py-0.5 transition ${
+                  className={`flex items-center gap-2 min-w-0 text-xs rounded-md px-1 py-0.5 transition ${
                     isCurrent
                       ? "text-[#071527] font-semibold"
                       : isDone
@@ -978,7 +980,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
                         <dt className="text-slate-500 shrink-0 max-w-[45%]">
                           {f.label.replace(/\s*\(.*\)$/, "")}
                         </dt>
-                        <dd className="text-slate-800 text-right min-w-0 break-words line-clamp-2">
+                        <dd data-personal className="text-slate-800 text-end min-w-0 break-words line-clamp-2">
                           {text}
                         </dd>
                       </div>

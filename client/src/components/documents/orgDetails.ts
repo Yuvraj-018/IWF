@@ -25,6 +25,9 @@ export const ORG = {
   registeredAddress: "Bathiya, Post-Bathiya, Bathia, Darbhanga, Bihar-847423, India",
   registeredOffice: "Bathiya, Post-Bathiya, Bathia, Darbhanga, Bihar",
   adminOffice: "B-144, Abul Fazal Enclave-II, Okhla, New Delhi, Delhi-110025",
+  /** Short forms printed on the back of the membership card. */
+  cardRegisteredAddress: "Bathiya, Darbhanga, Bihar-847423",
+  cardAdminOffice: "B-144, Abul Fazal Enclave-II, Okhla, New Delhi, Delhi-110025",
   phone: "+91 9811861633",
   email: "info@iwfindia.org",
   /** Printed at the foot of donation receipts. */
@@ -57,6 +60,8 @@ export interface SavedOrgProfile {
   regAuthority?: string;
   registeredAddress?: string;
   adminOffice?: string;
+  cardRegisteredAddress?: string;
+  cardAdminOffice?: string;
   website?: string;
   receiptEmail?: string;
   pan?: string;
@@ -134,9 +139,26 @@ export function buildOrg(
   // Administrative office: edited once, on the Contact page's office list.
   const admin = offices?.find((o) => /administrative/i.test(o.badge || ""))?.address?.trim();
   if (admin) org.adminOffice = admin;
+  org.cardRegisteredAddress = cardAddress(saved?.cardRegisteredAddress, org.registeredAddress, "registeredAddress", "cardRegisteredAddress");
+  org.cardAdminOffice = cardAddress(saved?.cardAdminOffice, org.adminOffice, "adminOffice", "cardAdminOffice");
   if (contact?.primaryPhone) org.phone = contact.primaryPhone;
   if (contact?.primaryEmail) org.email = contact.primaryEmail;
   return org;
+}
+
+/**
+ * The address on the membership card: its own wording from the CMS, else the built-in short form while the
+ * office has not moved, else the office's full address, so the card never shows an old office.
+ */
+function cardAddress(
+  own: string | undefined,
+  full: string,
+  fullKey: "registeredAddress" | "adminOffice",
+  cardKey: "cardRegisteredAddress" | "cardAdminOffice"
+): string {
+  if (own?.trim()) return own.trim();
+  const same = (v: string) => v.toLowerCase().replace(/\bindia\b/g, "").replace(/[^\p{L}\p{N}]+/gu, "");
+  return same(full) === same(ORG_DEFAULTS[fullKey]) ? ORG_DEFAULTS[cardKey] : full.replace(/[\s,]+India\s*$/i, "");
 }
 
 /**

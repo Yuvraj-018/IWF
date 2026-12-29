@@ -495,7 +495,7 @@ export default function LeadershipPage() {
             </div>
 
             {/* Exact Governance & Role & Responsibility Box from ISLAH.docx */}
-            <div className="bg-emerald-50/80 border-l-4 border-[#15803d] p-3 rounded-r-xl space-y-1.5">
+            <div className="bg-emerald-50/80 border-s-4 border-[#15803d] p-3 rounded-e-xl space-y-1.5">
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal">
                 The <strong className="text-slate-900 font-bold">Board of Trustees</strong> provides strategic direction, oversight and responsible governance to Islah Welfare Foundation (ISLAH). It safeguards the organisation’s mission, values and long-term objectives while promoting transparency, accountability and ethical stewardship.
               </p>
@@ -589,7 +589,7 @@ export default function LeadershipPage() {
               /* Table View matching ISLAH.docx Table 2 */
               <div className="rounded-xl border border-slate-200 overflow-hidden pt-1">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs">
+                  <table className="w-full text-start border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700 uppercase tracking-wider text-[11px]">
                         <th className="p-3 w-12">Sl. No</th>
@@ -650,7 +650,7 @@ export default function LeadershipPage() {
             </div>
 
             {/* Exact Operations & Role & Responsibility Box from ISLAH.docx */}
-            <div className="bg-amber-50/80 border-l-4 border-brand-orange p-3 rounded-r-xl space-y-1.5">
+            <div className="bg-amber-50/80 border-s-4 border-brand-orange p-3 rounded-e-xl space-y-1.5">
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal">
                 The <strong className="text-slate-900 font-bold">Executive Body</strong> is responsible for translating ISLAH’s vision and strategic priorities into effective programmes and day-to-day organisational action.
               </p>
@@ -702,7 +702,7 @@ export default function LeadershipPage() {
               /* Table View matching ISLAH.docx Table 3 */
               <div className="rounded-xl border border-slate-200 overflow-hidden pt-1">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs">
+                  <table className="w-full text-start border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700 uppercase tracking-wider text-[11px]">
                         <th className="p-3 w-12">Sl. No</th>
@@ -763,7 +763,7 @@ export default function LeadershipPage() {
             </div>
 
             {/* Exact Advisory Role & Strategic Guidance from ISLAH.docx */}
-            <div className="bg-blue-50/80 border-l-4 border-sky-500 p-3 rounded-r-xl space-y-1.5">
+            <div className="bg-blue-50/80 border-s-4 border-sky-500 p-3 rounded-e-xl space-y-1.5">
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal">
                 The <strong className="text-slate-900 font-bold">Advisory Body</strong> of ISLAH brings together experienced professionals, subject experts and distinguished individuals who provide strategic guidance and specialised advice across areas relevant to our mission.
               </p>
@@ -815,7 +815,7 @@ export default function LeadershipPage() {
               /* Table View matching ISLAH.docx Table 4 */
               <div className="rounded-xl border border-slate-200 overflow-hidden pt-1">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs">
+                  <table className="w-full text-start border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700 uppercase tracking-wider text-[11px]">
                         <th className="p-3 w-12">Sl. No</th>
@@ -876,7 +876,7 @@ export default function LeadershipPage() {
             </div>
 
             {/* Exact Field Team Role & Mission Box from ISLAH.docx */}
-            <div className="bg-purple-50/80 border-l-4 border-purple-500 p-3 rounded-r-xl space-y-1.5">
+            <div className="bg-purple-50/80 border-s-4 border-purple-500 p-3 rounded-e-xl space-y-1.5">
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal">
                 The <strong className="text-slate-900 font-bold">Field Team</strong> is the frontline of ISLAH’s work. It connects the organisation with communities, understands local needs, facilitates programme delivery and ensures that initiatives reach the people they are intended to serve.
               </p>
@@ -920,7 +920,7 @@ export default function LeadershipPage() {
               /* Table View matching ISLAH.docx Table 5 */
               <div className="rounded-xl border border-slate-200 overflow-hidden pt-1">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs">
+                  <table className="w-full text-start border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700 uppercase tracking-wider text-[11px]">
                         <th className="p-3 w-12">Sl. No</th>
@@ -1010,7 +1010,7 @@ export default function LeadershipPage() {
 
         {/* ─── Section: Connect with Leadership CTA ────────────────────────── */}
         <ScrollReveal>
-          <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3 text-center md:text-left">
+          <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3 text-center md:text-start">
             <div className="space-y-0.5 max-w-xl">
               <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
                 INSTITUTIONAL DIALOGUE

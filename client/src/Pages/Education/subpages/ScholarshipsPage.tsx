@@ -324,7 +324,7 @@ export default function ScholarshipsPage() {
         <section className="py-12 bg-white border-y border-slate-200">
           <div className="max-w-4xl mx-auto px-4">
             <div className="p-8 md:p-10 rounded-2xl bg-slate-50 border border-slate-200 text-slate-800 shadow-xs relative overflow-hidden">
-              <div className="relative z-10 flex flex-col md:flex-row items-center gap-6 text-center md:text-left">
+              <div className="relative z-10 flex flex-col md:flex-row items-center gap-6 text-center md:text-start">
                 <div className="w-14 h-14 rounded-xl bg-orange-50 border border-orange-200 text-brand-orange flex items-center justify-center shrink-0">
                   <Target className="w-7 h-7 text-brand-orange" />
                 </div>
@@ -518,7 +518,7 @@ export default function ScholarshipsPage() {
         <section className="py-12 bg-white border-b border-slate-200">
           <div className="max-w-4xl mx-auto px-4">
             <div className="grid sm:grid-cols-2 gap-4">
-              <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "Scholarships for Higher Education (SHE)" }} className="p-6 rounded-2xl bg-gradient-to-br from-[#ea580c] to-amber-600 text-white text-left shadow-md hover:shadow-lg transition-all duration-200 hover:scale-[1.02] active:scale-95 flex items-center justify-between group cursor-pointer">
+              <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "Scholarships for Higher Education (SHE)" }} className="p-6 rounded-2xl bg-gradient-to-br from-[#ea580c] to-amber-600 text-white text-start shadow-md hover:shadow-lg transition-all duration-200 hover:scale-[1.02] active:scale-95 flex items-center justify-between group cursor-pointer">
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider text-orange-100 mb-1">
                     Direct Sponsorship
@@ -530,10 +530,10 @@ export default function ScholarshipsPage() {
                     Your contribution can transform a life.
                   </p>
                 </div>
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform shrink-0 ml-4" />
+                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform shrink-0 ms-4" />
               </Link>
 
-              <Link to="/partner" hash="partner-form" className="p-6 rounded-2xl bg-gradient-to-br from-[#071527] to-[#0c2340] text-white text-left shadow-md hover:shadow-lg transition-all duration-200 hover:scale-[1.02] active:scale-95 flex items-center justify-between group cursor-pointer">
+              <Link to="/partner" hash="partner-form" className="p-6 rounded-2xl bg-gradient-to-br from-[#071527] to-[#0c2340] text-white text-start shadow-md hover:shadow-lg transition-all duration-200 hover:scale-[1.02] active:scale-95 flex items-center justify-between group cursor-pointer">
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider text-brand-orange mb-1">
                     Institutional Collaboration
@@ -545,7 +545,7 @@ export default function ScholarshipsPage() {
                     Partner with us to build brighter futures.
                   </p>
                 </div>
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform shrink-0 ml-4" />
+                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform shrink-0 ms-4" />
               </Link>
             </div>
           </div>

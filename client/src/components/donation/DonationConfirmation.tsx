@@ -279,7 +279,7 @@ function DonationSuccess({
           {rows.map(([label, value]) => (
             <div key={label} className="flex justify-between gap-3 text-xs sm:text-[13px]">
               <dt className="text-slate-500 shrink-0">{label}</dt>
-              <dd className="text-slate-800 text-right min-w-0 break-words">{value}</dd>
+              <dd data-personal className="text-slate-800 text-end min-w-0 break-words">{value}</dd>
             </div>
           ))}
         </dl>

@@ -417,7 +417,7 @@ export default function EducationLandingPage() {
               {APPROACH_STAGES.map((st) => (
                 <div
                   key={st.step}
-                  className="bg-white rounded-xl p-4 border border-slate-200 flex flex-col justify-between text-left hover:border-slate-300 transition"
+                  className="bg-white rounded-xl p-4 border border-slate-200 flex flex-col justify-between text-start hover:border-slate-300 transition"
                 >
                   <div className="space-y-1.5">
                     <div className="text-xs font-bold tracking-widest" style={{ color: st.color }}>

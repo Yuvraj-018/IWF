@@ -133,7 +133,7 @@ export function PersonCard({ person, onOpen }: { person: CommunityPerson; onOpen
     <button
       type="button"
       onClick={onOpen}
-      className="w-full h-full text-left bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs hover:shadow-md hover:border-[#1c558c]/40 transition flex flex-col group cursor-pointer"
+      className="w-full h-full text-start bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs hover:shadow-md hover:border-[#1c558c]/40 transition flex flex-col group cursor-pointer"
     >
       <span className="flex items-start gap-3">
         <Avatar person={person} className="w-12 h-12 rounded-xl shrink-0" />
@@ -239,7 +239,7 @@ export function PersonDetails({ person, onClose }: { person: CommunityPerson; on
         <div className="flex items-start gap-3 p-5 border-b border-slate-100">
           <Avatar person={person} className="w-14 h-14 rounded-xl shrink-0" />
           <div className="min-w-0 flex-1 space-y-1.5">
-            <h3 className="text-lg font-bold text-[#071527] leading-snug break-words">{person.name}</h3>
+            <h3 data-personal className="text-lg font-bold text-[#071527] leading-snug break-words">{person.name}</h3>
             <RoleBadges person={person} />
           </div>
           <button
@@ -261,7 +261,7 @@ export function PersonDetails({ person, onClose }: { person: CommunityPerson; on
               {rows.map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-4 py-2 border-b border-slate-100 last:border-0">
                   <dt className="text-slate-500 shrink-0">{label}</dt>
-                  <dd className="font-medium text-slate-800 text-right break-words min-w-0">{value}</dd>
+                  <dd data-personal className="font-medium text-slate-800 text-end break-words min-w-0">{value}</dd>
                 </div>
               ))}
             </dl>

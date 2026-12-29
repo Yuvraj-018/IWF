@@ -114,13 +114,13 @@ export default function CampaignMasterPage() {
 
           {/* Search Box */}
           <div className="relative w-full md:w-64 shrink-0">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search campaigns..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-hidden focus:border-[#15803d] focus:ring-1 focus:ring-[#15803d]"
+              className="w-full ps-9 pe-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-hidden focus:border-[#15803d] focus:ring-1 focus:ring-[#15803d]"
             />
           </div>
         </div>
@@ -155,20 +155,20 @@ export default function CampaignMasterPage() {
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
                       
                       {/* Top Badges */}
-                      <div className="absolute top-3 left-3 flex items-center gap-2">
+                      <div className="absolute top-3 start-3 flex items-center gap-2">
                         <span className="px-2.5 py-1 rounded-md bg-slate-900/90 text-emerald-300 border border-white/20 text-[10px] font-bold uppercase tracking-wider backdrop-blur-xs">
                           {c.badge}
                         </span>
                       </div>
 
-                      <div className="absolute top-3 right-3">
+                      <div className="absolute top-3 end-3">
                         <span className="w-8 h-8 rounded-full bg-white/20 text-white border border-white/30 flex items-center justify-center text-xs font-bold backdrop-blur-xs">
                           {c.num}
                         </span>
                       </div>
 
                       {/* Title over image bottom */}
-                      <div className="absolute bottom-3 left-3 right-3 text-white">
+                      <div className="absolute bottom-3 start-3 end-3 text-white">
                         <div className="flex items-baseline justify-between gap-2">
                           <h3 className="text-lg font-bold tracking-tight text-white group-hover:text-emerald-300 transition-colors">
                             {c.name}
@@ -324,7 +324,7 @@ export default function CampaignMasterPage() {
 
         {/* ─── Bottom CTA Banner (Warm Light Callout matching About Us Overview) ─── */}
         <ScrollReveal>
-          <div className="bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-6 sm:p-8 shadow-xs flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+          <div className="bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-6 sm:p-8 shadow-xs flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-start">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-orange-100 text-brand-orange flex items-center justify-center shrink-0">
                 <Heart className="w-6 h-6 fill-brand-orange text-brand-orange" />

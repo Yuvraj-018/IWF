@@ -3,6 +3,7 @@ import {
   registerMember,
   checkMemberStatus,
   getMemberProfile,
+  getMemberDetails,
   listMembers,
   sendMemberOtp,
   verifyMemberOtp,
@@ -60,5 +61,6 @@ memberRouter.delete("/me/photo", updateMyPhoto);
 memberRouter.get("/me/card-photo", myCardPhoto);
 
 // Protected Admin Member Visibility Management
+memberRouter.get("/:id/details", authenticate, requirePermission("membership.member:view"), getMemberDetails);
 memberRouter.delete("/:id/password", authenticate, requirePermission("membership.member:edit"), clearMemberPassword);
 memberRouter.put("/:id/visibility", authenticate, requirePermission("membership.member:edit"), toggleMemberVisibility);

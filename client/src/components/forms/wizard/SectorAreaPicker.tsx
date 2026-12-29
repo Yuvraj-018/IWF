@@ -64,7 +64,7 @@ export function SectorAreaPicker({
                 aria-checked={selected}
                 aria-expanded={selected}
                 onClick={() => toggleSector(sector.name)}
-                className="w-full flex items-start gap-2.5 px-3 py-2.5 text-left"
+                className="w-full flex items-start gap-2.5 px-3 py-2.5 text-start"
               >
                 <span
                   className={`mt-0.5 w-4 h-4 rounded flex items-center justify-center border shrink-0 ${
@@ -109,7 +109,7 @@ export function SectorAreaPicker({
                         role="checkbox"
                         aria-checked={on}
                         onClick={() => toggleArea(sector.name, area)}
-                        className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left text-xs transition ${
+                        className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-start text-xs transition ${
                           on
                             ? "bg-white text-emerald-900 font-medium"
                             : "text-slate-700 hover:bg-white"
@@ -138,7 +138,7 @@ export function SectorAreaPicker({
       {otherSelected && (
         <div id="field-sectorOther" className="scroll-mt-28 max-w-md">
           <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Other — please specify<span className="text-red-500 ml-0.5">*</span>
+            Other — please specify<span className="text-red-500 ms-0.5">*</span>
           </label>
           <input
             type="text"

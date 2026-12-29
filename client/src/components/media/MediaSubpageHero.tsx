@@ -114,7 +114,7 @@ export function MediaSubpageHero({
         {/* Main Grid: Left Content + Right Organic Composition Slider */}
         <div className="grid md:grid-cols-[1.15fr_0.85fr] gap-4 sm:gap-6 lg:gap-8 items-center">
           {/* Left Column: Heading, Copy & Action Buttons */}
-          <div className="space-y-2 sm:space-y-2.5 text-left">
+          <div className="space-y-2 sm:space-y-2.5 text-start">
             {badge && (
               <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 px-3 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-brand-orange mb-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-brand-orange animate-pulse" />
@@ -141,6 +141,7 @@ export function MediaSubpageHero({
             )}
 
             {actions && <div className="pt-2 flex flex-wrap gap-2.5">{actions}</div>}
+            {rightOverlay && <div className="pt-1.5 flex max-w-xs">{rightOverlay}</div>}
           </div>
 
           {/* Right Column: Native Organic Composition with Smooth Slider */}
@@ -191,7 +192,7 @@ export function MediaSubpageHero({
               </div>
 
               {/* Left Botanical Leaves SVG */}
-              <div className="absolute -left-5 sm:-left-7 top-1/4 w-10 sm:w-14 h-20 sm:h-28 pointer-events-none z-20">
+              <div className="absolute -start-5 sm:-start-7 top-1/4 w-10 sm:w-14 h-20 sm:h-28 pointer-events-none z-20">
                 <svg
                   viewBox="0 0 60 120"
                   fill="none"
@@ -216,7 +217,7 @@ export function MediaSubpageHero({
               </div>
 
               {/* Handwritten Note: Together We Can Do More ♡ */}
-              <div className="absolute -top-3 right-0 sm:right-2 z-20 select-none text-right">
+              <div className="absolute -top-3 end-0 sm:end-2 z-20 select-none text-end">
                 <p className="font-['Caveat',cursive] text-xl sm:text-2xl lg:text-[28px] font-bold text-white leading-tight rotate-[-6deg] drop-shadow-md">
                   Together
                   <br />
@@ -224,11 +225,11 @@ export function MediaSubpageHero({
                   <br />
                   More <span className="inline-block text-sky-200">♡</span>
                 </p>
-                <div className="w-10 sm:w-12 h-[2px] bg-sky-300 ml-auto mt-0.5 rounded-full rotate-[-6deg]" />
+                <div className="w-10 sm:w-12 h-[2px] bg-sky-300 ms-auto mt-0.5 rounded-full rotate-[-6deg]" />
               </div>
 
               {/* Bottom Right Botanical Leaves & Tagline */}
-              <div className="absolute -bottom-2 sm:bottom-1 right-0 sm:right-1 z-20 select-none flex flex-col items-end">
+              <div className="absolute -bottom-2 sm:bottom-1 end-0 sm:end-1 z-20 select-none flex flex-col items-end">
                 <div className="w-8 h-8 mb-1 pointer-events-none">
                   <svg
                     viewBox="0 0 40 40"
@@ -250,7 +251,7 @@ export function MediaSubpageHero({
 
                 <div className="w-8 sm:w-10 h-[1.5px] bg-sky-400/60 mb-1.5" />
 
-                <div className="text-[8px] sm:text-[9px] font-extrabold tracking-[0.22em] text-slate-300 uppercase space-y-0.5 text-right leading-tight">
+                <div className="text-[8px] sm:text-[9px] font-extrabold tracking-[0.22em] text-slate-300 uppercase space-y-0.5 text-end leading-tight">
                   <p>PEOPLE</p>
                   <p>SUPPORT</p>
                   <p>CHANGE</p>

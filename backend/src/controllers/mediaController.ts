@@ -55,6 +55,9 @@ export async function listMedia(req: Request, res: Response): Promise<void> {
   }
 }
 
+/** Every video added in the CMS is in the gallery, except the sample link the first setup saved. */
+export const REAL_VIDEO = { mediaType: "video", videoUrl: { $regex: /^https?:\/\/(?!.*dQw4w9WgXcQ)/i } };
+
 /**
  * Returns Gallery Media grouped into distinct Albums / Event Sections.
  * Each Album has a title, cover image, media count, and all related photos/videos.
@@ -66,7 +69,7 @@ export async function listAlbums(req: Request, res: Response): Promise<void> {
     const paging = readPagination(req, { defaultLimit: 12, maxLimit: 48 });
     const itemFields = ["_id", "key", "title", "url", "thumbnailUrl", "videoUrl", "caption", "mediaType", "tags", "isCover"];
     const grouped: any[] = [
-      { $match: { category: "gallery" } },
+      { $match: { $or: [{ category: "gallery" }, REAL_VIDEO] } },
       { $sort: { order: 1, createdAt: -1 } },
       {
         $group: {
@@ -198,6 +201,12 @@ export async function upsertMedia(req: Request, res: Response): Promise<void> {
       }
     }
 
+    // A file sent with a video is either the video itself or its cover picture.
+    const isVideo = mediaType === "video";
+    const fileIsVideo = Boolean(file?.mimetype?.startsWith("video/"));
+    const playUrl = videoUrl || (isVideo && fileIsVideo ? finalUrl : undefined);
+    const coverUrl = isVideo && file && !fileIsVideo ? finalUrl : thumbnailUrl;
+
     if (!finalUrl && !videoUrl) {
       res.status(400).json({
         success: false,
@@ -219,8 +228,8 @@ export async function upsertMedia(req: Request, res: Response): Promise<void> {
         category: (category as MediaCategory) || "general",
         mediaType: (mediaType as MediaType) || "photo",
         url: finalUrl || videoUrl,
-        videoUrl: videoUrl || undefined,
-        thumbnailUrl: thumbnailUrl || undefined,
+        videoUrl: playUrl || undefined,
+        thumbnailUrl: coverUrl || undefined,
         publicId,
         format,
         bytes,
@@ -262,7 +271,12 @@ export async function deleteAlbum(req: Request, res: Response): Promise<void> {
     }
 
     const result = await Media.deleteMany({
-      $or: [{ albumId }, { key: { $regex: new RegExp(`^gallery-${albumId}`, "i") } }],
+      // A photo or video outside any album is listed as an album of its own, under its key.
+      $or: [
+        { albumId },
+        { key: albumId, albumId: { $in: [null, ""] } },
+        { key: { $regex: new RegExp(`^gallery-${escapeRegex(String(albumId))}-\\d+$`, "i") }, albumId: { $in: [null, ""] } },
+      ],
     });
 
     invalidateCache("media");

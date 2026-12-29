@@ -1,3 +1,4 @@
+import { inEnglish } from "@/lib/i18n/toEnglish";
 import { useEffect, useState } from "react";
 import { blobToDataUrl } from "@/components/documents/docUtils";
 import { API_BASE_URL, apiRequest } from "./apiClient";
@@ -477,10 +478,11 @@ export interface MemberEditableDetails {
 export type Visibility = "public" | "anonymous" | "private";
 
 export async function updateMyMemberDetails(details: MemberEditableDetails) {
+  const changes = await inEnglish(details, null);
   return apiRequest<{ success: boolean; message: string }>("/members/me", {
     method: "PUT",
     headers: memberHeaders(),
-    body: JSON.stringify(details),
+    body: JSON.stringify(changes),
   });
 }
 

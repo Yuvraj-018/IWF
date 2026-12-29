@@ -51,10 +51,6 @@ import galPhoto8 from "@/assets/media/gallery_photo_8.jpg";
 import galPhoto9 from "@/assets/media/gallery_photo_9.jpg";
 import galPhoto10 from "@/assets/media/gallery_photo_10.jpg";
 
-import vidThumb1 from "@/assets/media/video_thumb_1.jpg";
-import vidThumb2 from "@/assets/media/video_thumb_2.jpg";
-import vidThumb3 from "@/assets/media/video_thumb_3.jpg";
-import vidThumb4 from "@/assets/media/video_thumb_4.jpg";
 
 export const MEDIA_HERO_IMAGES = {
   outcomes: outcomesHero,
@@ -261,12 +257,6 @@ export const SUCCESS_STORIES_DATA = {
     tagline: "Changing Lives. Building Futures.",
     image: successStoriesHero,
   },
-  statsRibbon: [
-    { value: "50,000+", label: "Lives Impacted", desc: "Through our community initiatives" },
-    { value: "300+", label: "Inspiring Stories", desc: "Of transformation and new beginnings" },
-    { value: "300+", label: "Villages Reached", desc: "Creating sustainable and lasting change" },
-    { value: "10+", label: "Years of Impact", desc: "Dedicated to building stronger communities" },
-  ],
   categories: [
     "All Stories",
     "Education",
@@ -616,24 +606,6 @@ export const GALLERY_DATA = {
     { id: 8, title: "Clean Water Initiative", category: "Environment", image: galPhoto8 },
     { id: 9, title: "Food Distribution Drive", category: "Events", image: galPhoto9 },
     { id: 10, title: "Independence Day Celebration", category: "Events", image: galPhoto10 },
-  ],
-  videos: [
-    {
-      id: 1,
-      title: "Empowering Rural Education",
-      duration: "02:45",
-      desc: "How we are bringing quality education to rural children.",
-      thumb: vidThumb1,
-      videoUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ",
-    },
-    {
-      id: 2,
-      title: "Transforming Livelihoods",
-      duration: "03:12",
-      desc: "Supporting communities to build sustainable livelihoods.",
-      thumb: vidThumb2,
-      videoUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ",
-    },
   ],
 };
 

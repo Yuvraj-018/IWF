@@ -1130,7 +1130,7 @@ function AddExpenseModal({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900">Record Expense Voucher</h3>
-              <p className="text-[11px] text-slate-500">Dual-entry ledger debited to SBI primary account</p>
+              <p className="text-[11px] text-slate-500">Goes to approval before it is paid</p>
             </div>
           </div>
           <button

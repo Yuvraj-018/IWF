@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { escapeRegex } from "../utils/escapeRegex.js";
+import { formLanguage } from "../services/translationService.js";
 import { Contact, CONTACT_STATUSES } from "../models/Contact.js";
 import {
   sendContactAcknowledgementEmail,
@@ -69,6 +70,7 @@ export async function submitContact(req: Request, res: Response): Promise<void> 
       referenceNumber,
       source: source || "Contact Page",
       metadata: metadata || {},
+      preferredLanguage: formLanguage(req.body.preferredLanguage),
     });
 
     await contact.save();
@@ -84,6 +86,7 @@ export async function submitContact(req: Request, res: Response): Promise<void> 
         referenceNumber: contact.referenceNumber,
         cityDistrict,
         state,
+        language: contact.preferredLanguage,
       }).catch((e) => console.warn("Contact user acknowledgement email failed:", e));
 
       sendAdminInboundNotificationEmail(`New Contact Enquiry: ${trimmedName} (${contact.subject})`, {

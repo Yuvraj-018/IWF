@@ -53,6 +53,20 @@ const H = 630;
 const FONT = "'Open Sans', Arial, Helvetica, sans-serif";
 const SERIF = "Georgia, 'Times New Roman', serif";
 
+/** An address on as many lines as the card's right-hand column needs. */
+function addressLines(address: string, max = 46): string[] {
+  const lines: string[] = [];
+  for (const part of address.split(/,\s*/)) {
+    const last = lines[lines.length - 1];
+    if (last && `${last}, ${part}`.length <= max) lines[lines.length - 1] = `${last}, ${part}`;
+    else {
+      if (last) lines[lines.length - 1] = `${last},`;
+      lines.push(part);
+    }
+  }
+  return lines;
+}
+
 function nameFontSize(name: string) {
   const len = Math.max(name.length, 1);
   return Math.max(20, Math.min(36, Math.floor(440 / (len * 0.62))));
@@ -99,7 +113,8 @@ export const MemberCardFront = forwardRef<SVGSVGElement, { data: MemberCardData;
         viewBox={`0 0 ${W} ${H}`}
         width={W}
         height={H}
-        className="w-full h-auto block"
+        // Always in English, like the other issued documents.
+        className="notranslate w-full h-auto block"
         fontFamily={FONT}
         role="img"
         aria-label={`${tier.cardName} for ${data.name}`}
@@ -359,8 +374,15 @@ export const MemberCardBack = forwardRef<SVGSVGElement, { data: MemberCardData; 
       { icon: HandHeart, lines: ["This card is non-transferable."] },
     ];
 
+    const offices: { icon: typeof MapPin; label: string; lines: string[] }[] = [
+      { icon: Building2, label: "Registered Address", lines: addressLines(FOUNDATION.registeredAddress) },
+      { icon: MapPin, label: "Administrative Office", lines: addressLines(FOUNDATION.adminOffice) },
+    ];
+    // Each office starts under the one before it; the contact lines follow.
+    const officeTop = offices.map((_, i) => offices.slice(0, i).reduce((y, o) => y + 26 + o.lines.length * 17, 160));
+    const contactTop = offices.reduce((y, o) => y + 26 + o.lines.length * 17, 164);
+
     const contacts: { icon: typeof MapPin; text: string }[] = [
-      { icon: MapPin, text: FOUNDATION.address },
       { icon: Phone, text: FOUNDATION.phone },
       { icon: Mail, text: FOUNDATION.email },
       { icon: Globe, text: FOUNDATION.website },
@@ -373,7 +395,8 @@ export const MemberCardBack = forwardRef<SVGSVGElement, { data: MemberCardData; 
         viewBox={`0 0 ${W} ${H}`}
         width={W}
         height={H}
-        className="w-full h-auto block"
+        // Always in English, like the other issued documents.
+        className="notranslate w-full h-auto block"
         fontFamily={FONT}
         role="img"
         aria-label={`${tier.cardName} reverse side`}
@@ -425,7 +448,7 @@ export const MemberCardBack = forwardRef<SVGSVGElement, { data: MemberCardData; 
             x1={548}
             y1={108}
             x2={548}
-            y2={500}
+            y2={516}
             stroke={c.main}
             strokeOpacity={0.35}
             strokeWidth={2}
@@ -435,20 +458,38 @@ export const MemberCardBack = forwardRef<SVGSVGElement, { data: MemberCardData; 
           <text x={578} y={130} fontWeight={800} fontSize={21} fill={c.text}>
             ISLAH WELFARE FOUNDATION
           </text>
+          {offices.map((o, i) => {
+            const Icon = o.icon;
+            const y = officeTop[i];
+            return (
+              <g key={o.label}>
+                <Icon x={578} y={y - 14} width={18} height={18} color={c.main} strokeWidth={2.2} />
+                <text x={604} y={y} fontSize={13.5} fontWeight={700} fill={c.text}>
+                  {o.label}
+                </text>
+                {o.lines.map((line, j) => (
+                  <text key={j} x={604} y={y + 17 + j * 17} fontSize={14} fill="#1e293b">
+                    {line}
+                  </text>
+                ))}
+              </g>
+            );
+          })}
           {contacts.map((ct, i) => {
             const Icon = ct.icon;
-            const y = 166 + i * 32;
+            const y = contactTop + i * 24;
             return (
               <g key={i}>
-                <Icon x={578} y={y - 15} width={19} height={19} color={c.main} strokeWidth={2.2} />
-                <text x={606} y={y} fontSize={i === 0 ? 14 : 15} fill="#1e293b">
+                <Icon x={578} y={y - 14} width={18} height={18} color={c.main} strokeWidth={2.2} />
+                <text x={604} y={y} fontSize={14} fill="#1e293b">
                   {ct.text}
                 </text>
               </g>
             );
           })}
 
-          {/* Seal */}
+          {/* Seal and signature, below the contact lines */}
+          <g transform="translate(0 28)">
           <circle cx={662} cy={400} r={86} fill="none" stroke={c.main} strokeWidth={4} />
           <circle cx={662} cy={400} r={50} fill="none" stroke={c.main} strokeWidth={1.5} />
           <text fontSize={11.5} fontWeight={700} fill={c.main} letterSpacing={0.8}>
@@ -486,6 +527,7 @@ export const MemberCardBack = forwardRef<SVGSVGElement, { data: MemberCardData; 
           <text x={875} y={476} textAnchor="middle" fontSize={15} fill="#334155">
             ISLAH Welfare Foundation
           </text>
+          </g>
 
           {/* Footer */}
           <rect y={540} width={W} height={90} fill={c.main} />

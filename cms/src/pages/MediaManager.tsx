@@ -256,7 +256,7 @@ export const SYSTEM_SLOTS: SystemSlot[] = [
     key: "video-doc-1",
     section: "videos",
     sectionTitle: "Video Archive",
-    slotLabel: "Education Impact Film",
+    slotLabel: "\"Watch Video\" on the Media page",
     mediaType: "video",
     defaultDescription: "Empowering Rural Education — Full Ground Documentary",
     suggestedDimensions: "YouTube / MP4 Embed + Poster",
@@ -266,7 +266,7 @@ export const SYSTEM_SLOTS: SystemSlot[] = [
     key: "video-doc-2",
     section: "videos",
     sectionTitle: "Video Archive",
-    slotLabel: "Livelihood Transformation Film",
+    slotLabel: "\"Watch Our Story\" on Success Stories",
     mediaType: "video",
     defaultDescription: "Transforming Rural Livelihoods — Beneficiary Stories",
     suggestedDimensions: "YouTube / MP4 Embed + Poster",
@@ -274,68 +274,8 @@ export const SYSTEM_SLOTS: SystemSlot[] = [
   },
 
   // ── 5. Annual Reports & Official Publications (PDFs + Covers) ──
-  {
-    key: "report-2023-24",
-    section: "reports",
-    sectionTitle: "Reports & Publications",
-    slotLabel: "Annual Report 2023-24",
-    mediaType: "document",
-    defaultDescription: "Annual Activity & Audited Financial Report 2023-2024",
-    suggestedDimensions: "A4 Portrait Cover (PDF Document Link)",
-    defaultTags: ["Annual Report", "Audited Financials", "PDF"],
-  },
-  {
-    key: "report-2022-23",
-    section: "reports",
-    sectionTitle: "Reports & Publications",
-    slotLabel: "Annual Report 2022-23",
-    mediaType: "document",
-    defaultDescription: "Annual Activity & Statutory Report 2022-2023",
-    suggestedDimensions: "A4 Portrait Cover (PDF Document Link)",
-    defaultTags: ["Annual Report", "PDF"],
-  },
-  {
-    key: "publication-brochure",
-    section: "reports",
-    sectionTitle: "Reports & Publications",
-    slotLabel: "Foundation Profile Brochure",
-    mediaType: "document",
-    defaultDescription: "Official Islah Welfare Foundation Institutional Brochure",
-    suggestedDimensions: "PDF Document Link",
-    defaultTags: ["Brochure", "Publication", "PDF"],
-  },
 
   // ── 6. Leadership & People ──
-  {
-    key: "team-president",
-    section: "people",
-    sectionTitle: "Leadership & Team",
-    slotLabel: "Founder & President",
-    mediaType: "photo",
-    defaultDescription: "Executive leadership portrait for Governance & About pages",
-    suggestedDimensions: "1:1 Square or 3:4 Portrait",
-    defaultTags: ["Leadership", "Founder"],
-  },
-  {
-    key: "team-secretary",
-    section: "people",
-    sectionTitle: "Leadership & Team",
-    slotLabel: "General Secretary",
-    mediaType: "photo",
-    defaultDescription: "Secretariat portrait for Governance & About pages",
-    suggestedDimensions: "1:1 Square or 3:4 Portrait",
-    defaultTags: ["Leadership", "Secretariat"],
-  },
-  {
-    key: "donor-spotlight",
-    section: "people",
-    sectionTitle: "Leadership & Team",
-    slotLabel: "Featured Benefactor",
-    mediaType: "photo",
-    defaultDescription: "Patron / Major Donors spotlight photo",
-    suggestedDimensions: "1:1 Square or 3:4 Portrait",
-    defaultTags: ["Donor", "Benefactor"],
-  },
 
   // ── 7. Media Hub Section Cards (/media page) ──
   {
@@ -377,16 +317,6 @@ export const SYSTEM_SLOTS: SystemSlot[] = [
     defaultDescription: "Cover image for Annual Reports on /media",
     suggestedDimensions: "800x600 (4:3)",
     defaultTags: ["Media Hub", "Annual Reports"],
-  },
-  {
-    key: "media-section-publications",
-    section: "media",
-    sectionTitle: "Media Hub Section Cards",
-    slotLabel: "Publications & Research Card",
-    mediaType: "photo",
-    defaultDescription: "Cover image for Publications & Research on /media",
-    suggestedDimensions: "800x600 (4:3)",
-    defaultTags: ["Media Hub", "Publications"],
   },
   {
     key: "media-section-gallery",
@@ -914,7 +844,7 @@ export default function MediaManager() {
     const isCustom = !SYSTEM_SLOTS.some((s) => s.key === m.key);
     if (!isCustom) return false;
     if (activeTab === "all" || activeTab === "custom") return true;
-    return m.category === activeTab;
+    return m.category === activeTab || (activeTab === "videos" && m.mediaType === "video");
   });
   const extraPaged = usePagedList(extraItems, 12, activeTab);
   const albumPaged = usePagedList(albums, 9);
@@ -980,10 +910,8 @@ export default function MediaManager() {
             { id: "hero", label: "Hero Banners", count: mediaList.filter((m) => m.category === "hero").length || 4 },
             { id: "gallery", label: "Gallery Albums & Sections", count: albums.length || 6 },
             { id: "causes", label: "Program Pillars", count: 5 },
-            { id: "videos", label: "Documentaries", count: 2 },
-            { id: "reports", label: "Annual Reports & Pubs", count: 3 },
-            { id: "people", label: "Leadership & Team", count: 3 },
-            { id: "media", label: "Media Hub Cards", count: 6 },
+            { id: "videos", label: "Videos", count: mediaList.filter((m) => m.mediaType === "video").length },
+            { id: "media", label: "Media Hub Cards", count: SYSTEM_SLOTS.filter((s) => s.section === "media").length },
             { id: "custom", label: "Custom Overrides", count: customItems.length },
           ].map((tab) => (
             <button
@@ -1223,10 +1151,6 @@ export default function MediaManager() {
                       ? "Program Pillars & Causes"
                       : activeTab === "videos"
                       ? "Video Documentaries & Streams"
-                      : activeTab === "reports"
-                      ? "Annual Reports & Publications"
-                      : activeTab === "people"
-                      ? "Leadership & Team Profiles"
                       : "Visual Media Assets"}
                   </span>
                   <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-orange-50 border border-orange-200 text-orange-600">
@@ -1234,10 +1158,13 @@ export default function MediaManager() {
                   </span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-1">
-                  Update any existing slot or add new dynamic assets to this section anytime.
+                  {activeTab === "videos"
+                    ? "Every video here is shown in the website's gallery. The first two also open from the buttons named on them. The sample YouTube link from the first setup stays off the website until you put your own in its place."
+                    : "Replace any picture here; the website shows it within a few minutes."}
                 </p>
               </div>
-              {can("cms.media:create") && (
+              {/* Only these can take more items; the other sections have a fixed set of pictures on the website. */}
+              {can("cms.media:create") && activeTab === "videos" && (
                 <button
                   onClick={() => openNewItemModal(activeTab)}
                   className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition shadow-md shadow-orange-500/20 cursor-pointer shrink-0"
@@ -1245,15 +1172,7 @@ export default function MediaManager() {
                   <Plus className="w-4 h-4" />
                   <span>
                     Add New{" "}
-                    {activeTab === "causes"
-                      ? "Pillar"
-                      : activeTab === "videos"
-                      ? "Video"
-                      : activeTab === "reports"
-                      ? "Publication / PDF"
-                      : activeTab === "people"
-                      ? "Team Member"
-                      : "Asset"}
+                    Video
                   </span>
                 </button>
               )}
@@ -1762,9 +1681,6 @@ export default function MediaManager() {
                     </optgroup>
 
                     <optgroup label="🏛️ Core Program Pillars (Causes)">
-                      <option value="__new_causes" className="font-bold text-orange-600">
-                        ➕ [Add New Pillar] Create New Program Pillar
-                      </option>
                       {SYSTEM_SLOTS.filter((s) => s.section === "causes").map((s) => (
                         <option key={s.key} value={s.key}>
                           Update: {s.slotLabel} ({s.key})
@@ -1808,42 +1724,6 @@ export default function MediaManager() {
                       ))}
                       {mediaList
                         .filter((m) => m.category === "videos" && !SYSTEM_SLOTS.some((s) => s.key === m.key))
-                        .map((m) => (
-                          <option key={m.key} value={m.key}>
-                            Update: {m.title || m.key} ({m.key})
-                          </option>
-                        ))}
-                    </optgroup>
-
-                    <optgroup label="📄 Annual Reports &amp; Publications">
-                      <option value="__new_reports" className="font-bold text-orange-600">
-                        ➕ [Add New Report] Add Annual Report / PDF
-                      </option>
-                      {SYSTEM_SLOTS.filter((s) => s.section === "reports").map((s) => (
-                        <option key={s.key} value={s.key}>
-                          Update: {s.slotLabel} ({s.key})
-                        </option>
-                      ))}
-                      {mediaList
-                        .filter((m) => m.category === "reports" && !SYSTEM_SLOTS.some((s) => s.key === m.key))
-                        .map((m) => (
-                          <option key={m.key} value={m.key}>
-                            Update: {m.title || m.key} ({m.key})
-                          </option>
-                        ))}
-                    </optgroup>
-
-                    <optgroup label="👥 Leadership &amp; Team">
-                      <option value="__new_people" className="font-bold text-orange-600">
-                        ➕ [Add New Member] Add Leadership / Team Profile
-                      </option>
-                      {SYSTEM_SLOTS.filter((s) => s.section === "people").map((s) => (
-                        <option key={s.key} value={s.key}>
-                          Update: {s.slotLabel} ({s.key})
-                        </option>
-                      ))}
-                      {mediaList
-                        .filter((m) => m.category === "people" && !SYSTEM_SLOTS.some((s) => s.key === m.key))
                         .map((m) => (
                           <option key={m.key} value={m.key}>
                             Update: {m.title || m.key} ({m.key})

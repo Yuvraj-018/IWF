@@ -149,20 +149,20 @@ function OverviewSection() {
           <div className="lg:col-span-7">
             <ScrollReveal>
               <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden text-slate-800">
-                <div className="absolute -top-4 -right-4 text-slate-100 select-none pointer-events-none">
+                <div className="absolute -top-4 -end-4 text-slate-100 select-none pointer-events-none">
                   <Heart className="w-32 h-32" />
                 </div>
                 <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-4">
                   <span>🌿</span> Context &amp; Challenge
                 </div>
                 <div className="space-y-4 relative z-10">
-                  <p className="text-slate-800 text-sm font-semibold leading-relaxed border-l-3 border-[#004724] pl-3">
+                  <p className="text-slate-800 text-sm font-semibold leading-relaxed border-s-3 border-[#004724] ps-3">
                     Access to quality healthcare remains a major challenge for economically weaker families, especially in rural and underserved communities. For many poor patients, even basic medical treatment becomes financially unaffordable due to rising healthcare costs, expensive medicines, diagnostic tests, and hospital expenses.
                   </p>
-                  <p className="text-slate-600 text-sm leading-relaxed pl-3 border-l-3 border-brand-orange">
+                  <p className="text-slate-600 text-sm leading-relaxed ps-3 border-s-3 border-brand-orange">
                     In many cases, patients are forced to delay or discontinue treatment because their families are unable to arrange the required funds. This situation becomes even more critical during serious illnesses, surgeries, long-term treatments, and hospitalisation.
                   </p>
-                  <p className="text-slate-800 text-sm font-semibold leading-relaxed pl-3 border-l-3 border-slate-300">
+                  <p className="text-slate-800 text-sm font-semibold leading-relaxed ps-3 border-s-3 border-slate-300">
                     Poor families often struggle with:
                   </p>
                 </div>

@@ -177,20 +177,20 @@ export default function SelfHelpGroups() {
               <div className="lg:col-span-7">
                 <ScrollReveal>
                   <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden text-slate-800">
-                    <div className="absolute -top-4 -right-4 text-slate-100 select-none pointer-events-none">
+                    <div className="absolute -top-4 -end-4 text-slate-100 select-none pointer-events-none">
                       <PiggyBank className="w-32 h-32" />
                     </div>
                     <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-4">
                       <span>🌿</span> Strategic Vision
                     </div>
                     <div className="space-y-4 relative z-10">
-                      <p className="text-slate-800 text-sm font-semibold leading-relaxed border-l-3 border-[#004724] pl-3">
+                      <p className="text-slate-800 text-sm font-semibold leading-relaxed border-s-3 border-[#004724] ps-3">
                         The Self-Help Group (SHG) Capacity Building Initiative is an ISLAH programme designed to strengthen women-led and community-based groups by developing their organisational, financial, leadership and livelihood capabilities.
                       </p>
-                      <p className="text-slate-600 text-sm leading-relaxed pl-3 border-l-3 border-brand-orange">
+                      <p className="text-slate-600 text-sm leading-relaxed ps-3 border-s-3 border-brand-orange">
                         Self-Help Groups can become powerful platforms for collective action, savings, livelihood development and community participation. However, many groups need continued guidance and capacity building to strengthen their internal systems, manage resources effectively, access opportunities and develop sustainable income-generating activities.
                       </p>
-                      <p className="text-slate-800 text-sm font-semibold leading-relaxed pl-3 border-l-3 border-slate-300">
+                      <p className="text-slate-800 text-sm font-semibold leading-relaxed ps-3 border-s-3 border-slate-300">
                         ISLAH seeks to support SHGs with practical knowledge, mentoring and community-level capacity building so that groups can become more organised, confident, responsible and self-reliant.
                       </p>
                     </div>
@@ -241,7 +241,7 @@ export default function SelfHelpGroups() {
                       key={area.num}
                       className="group bg-white hover:bg-slate-50/80 rounded-xl p-6 border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between relative overflow-hidden hover:-translate-y-1"
                     >
-                      <span className="absolute top-2 right-4 text-5xl font-extrabold text-slate-100 select-none group-hover:text-brand-green/10 transition-colors">
+                      <span className="absolute top-2 end-4 text-5xl font-extrabold text-slate-100 select-none group-hover:text-brand-green/10 transition-colors">
                         {area.num}
                       </span>
                       <div className="relative z-10">
@@ -269,7 +269,7 @@ export default function SelfHelpGroups() {
                       key={area.num}
                       className="group bg-white hover:bg-slate-50/80 rounded-xl p-6 border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between relative overflow-hidden hover:-translate-y-1"
                     >
-                      <span className="absolute top-2 right-4 text-5xl font-extrabold text-slate-100 select-none group-hover:text-brand-green/10 transition-colors">
+                      <span className="absolute top-2 end-4 text-5xl font-extrabold text-slate-100 select-none group-hover:text-brand-green/10 transition-colors">
                         {area.num}
                       </span>
                       <div className="relative z-10">

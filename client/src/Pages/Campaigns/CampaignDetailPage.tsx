@@ -111,7 +111,7 @@ export default function CampaignDetailPage({
             </div>
 
             {campaign.quote?.text && (
-              <div className="bg-emerald-50/90 border-l-4 border-[#15803d] p-3.5 rounded-r-xl text-xs text-slate-800 italic leading-relaxed">
+              <div className="bg-emerald-50/90 border-s-4 border-[#15803d] p-3.5 rounded-e-xl text-xs text-slate-800 italic leading-relaxed">
                 “{campaign.quote.text}”
                 {campaign.quote.author && (
                   <span className="block not-italic font-bold text-[10px] text-emerald-800 mt-1">
