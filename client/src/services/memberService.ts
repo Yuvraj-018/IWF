@@ -197,9 +197,13 @@ export async function checkMemberStatus(
   );
 }
 
+export type AccountRole = "member" | "donor" | "volunteer" | "mentor" | "partner" | "sponsor";
+
 export interface PersonAccount {
   name: string;
   visibility: Visibility | "mixed";
+  /** The choice for each role the person has. `pending`: not approved yet. `locked`: under 18, always private. */
+  roles?: { role: AccountRole; visibility: Visibility | "mixed"; pending?: boolean; locked?: boolean }[];
   /** False for organisations: the office changes their name. */
   canRename: boolean;
   phone?: string;
@@ -465,6 +469,8 @@ export interface MemberEditableDetails {
   state?: string;
   name?: string;
   visibility?: Visibility;
+  /** A choice for some roles only. */
+  roleVisibility?: Partial<Record<AccountRole, Visibility>>;
 }
 
 /** How a person appears on the community pages. */

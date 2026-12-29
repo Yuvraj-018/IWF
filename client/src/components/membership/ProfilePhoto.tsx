@@ -106,7 +106,8 @@ export function ProfilePhoto({ name, photoUrl, onUpdated }: { name: string; phot
           )}
         </div>
         <p className="mt-1 text-xs text-slate-500">
-          JPG, PNG or WebP. Shown in your account, and on the community pages if you are Public.
+          JPG, PNG or WebP. Shown in your account, on the community pages where you are Public, and on your next
+          membership card. A photo added to a form later does not replace it.
         </p>
       </div>
       <input

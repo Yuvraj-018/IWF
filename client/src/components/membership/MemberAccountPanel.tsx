@@ -13,6 +13,7 @@ import {
   sendContactChangeOtp,
   setMemberPassword,
   updateMyMemberDetails,
+  type AccountRole,
   type MemberAccountInfo,
   type PersonAccount,
   type Visibility,
@@ -65,21 +66,77 @@ const VISIBILITY: { id: Visibility; title: string; desc: string }[] = [
   { id: "private", title: "Private", desc: "You are not shown or counted." },
 ];
 
-/** Name and visibility: one of each for the person, used on their membership and all their donations. */
+const ROLE_LABEL: Record<AccountRole, string> = {
+  member: "Member",
+  donor: "Donor",
+  volunteer: "Volunteer",
+  mentor: "Mentor",
+  partner: "Partner",
+  sponsor: "Sponsor",
+};
+type RoleChoices = Partial<Record<AccountRole, Visibility | "">>;
+
+/** One line of Public / Anonymous / Private buttons. */
+function VisibilityRow({
+  label,
+  note,
+  value,
+  locked,
+  onChange,
+}: {
+  label: string;
+  note?: string;
+  value: Visibility | "";
+  locked?: boolean;
+  onChange: (v: Visibility) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-slate-800">{label}</p>
+        {note && <p className="text-xs text-slate-500 leading-snug">{note}</p>}
+      </div>
+      <div role="radiogroup" aria-label={`${label}: visibility`} className="flex rounded-lg border border-slate-200 overflow-hidden shrink-0">
+        {VISIBILITY.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={value === o.id}
+            disabled={locked}
+            onClick={() => onChange(o.id)}
+            className={`px-2.5 py-1.5 text-xs font-semibold border-l first:border-l-0 border-slate-200 ${
+              value === o.id ? "bg-[#071527] text-white" : "bg-white text-slate-600 enabled:hover:bg-slate-50"
+            } ${locked ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
+          >
+            {o.title}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Photo and name, one for the person, and who sees them as a member, donor, volunteer and so on. */
 export function AccountIdentityCard({ account, onUpdated }: { account: PersonAccount; onUpdated: () => void }) {
-  const current = account.visibility === "mixed" ? "" : account.visibility;
+  const roles = account.roles || [];
+  const saved = JSON.stringify(Object.fromEntries(roles.map((r) => [r.role, r.visibility === "mixed" ? "" : r.visibility])));
   const [name, setName] = useState(account.name);
-  const [visibility, setVisibility] = useState<Visibility | "">(current);
+  const [choices, setChoices] = useState<RoleChoices>(() => JSON.parse(saved));
   const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    setName(account.name);
-    setVisibility(account.visibility === "mixed" ? "" : account.visibility);
-  }, [account.name, account.visibility]);
+  useEffect(() => setName(account.name), [account.name]);
+  useEffect(() => setChoices(JSON.parse(saved)), [saved]);
+  const open = roles.filter((r) => !r.locked);
+  const everywhere = open.length && open.every((r) => choices[r.role] === choices[open[0].role]) ? choices[open[0].role] || "" : "";
+  const savedChoices: RoleChoices = JSON.parse(saved);
+  const roleVisibility = Object.fromEntries(
+    Object.entries(choices).filter(([role, v]) => v && v !== savedChoices[role as AccountRole]),
+  ) as Partial<Record<AccountRole, Visibility>>;
 
   const newName = name.replace(/\s+/g, " ").trim();
   const changes = {
     ...(account.canRename && newName !== account.name ? { name: newName } : {}),
-    ...(visibility && visibility !== current ? { visibility } : {}),
+    ...(Object.keys(roleVisibility).length ? { roleVisibility } : {}),
   };
   const changed = Object.keys(changes).length > 0;
 
@@ -114,34 +171,51 @@ export function AccountIdentityCard({ account, onUpdated }: { account: PersonAcc
             : "To change the organisation's name, please contact the office."}
         </span>
       </label>
-      <fieldset className="space-y-2">
-        <legend className="text-xs font-semibold text-slate-600 mb-1.5">On the community pages</legend>
-        {account.visibility === "mixed" && !visibility && (
-          <p className="text-xs text-slate-500">
-            You chose differently on different forms. Pick one to use it everywhere.
+      {roles.length > 0 && (
+        <div>
+          <p className="text-xs font-semibold text-slate-600">On the community pages</p>
+          <ul className="mt-1.5 space-y-0.5 text-xs text-slate-500 leading-snug">
+            {VISIBILITY.map((o) => (
+              <li key={o.id}>
+                <b className="font-semibold text-slate-700">{o.title}:</b> {o.desc}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2 divide-y divide-slate-100 border-y border-slate-100">
+            {open.length > 1 && (
+              <VisibilityRow
+                label="All of these"
+                note="Sets every line below at once."
+                value={everywhere}
+                onChange={(v) => setChoices((c) => ({ ...c, ...Object.fromEntries(open.map((r) => [r.role, v])) }))}
+              />
+            )}
+            {roles.map((r) => (
+              <VisibilityRow
+                key={r.role}
+                label={ROLE_LABEL[r.role]}
+                note={
+                  r.locked
+                    ? "Applicants under 18 always stay private."
+                    : !choices[r.role]
+                      ? "You chose differently on different forms. Pick one for all of them."
+                      : r.pending
+                        ? "Used once your application is approved."
+                        : r.role === "donor"
+                          ? "For all your donations so far."
+                          : undefined
+                }
+                value={choices[r.role] || ""}
+                locked={r.locked}
+                onChange={(v) => setChoices((c) => ({ ...c, [r.role]: v }))}
+              />
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-slate-500">
+            A new form asks for your choice again. Changes can take a few minutes to show on the website.
           </p>
-        )}
-        {VISIBILITY.map((o) => (
-          <label
-            key={o.id}
-            className={`flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer ${
-              visibility === o.id ? "border-brand-orange bg-orange-50/50" : "border-slate-200 hover:bg-slate-50"
-            }`}
-          >
-            <input
-              type="radio"
-              name="account-visibility"
-              className="mt-0.5 accent-[#f97316]"
-              checked={visibility === o.id}
-              onChange={() => setVisibility(o.id)}
-            />
-            <span>
-              <span className="block text-sm font-semibold text-slate-800">{o.title}</span>
-              <span className="block text-xs text-slate-500 leading-snug">{o.desc}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+        </div>
+      )}
       <div className="flex justify-end">
         <button
           type="button"

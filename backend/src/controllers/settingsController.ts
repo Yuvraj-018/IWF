@@ -1,4 +1,5 @@
-import { clearOrgProfileCache } from "../services/orgProfile.js";
+import { followChanges, updateLinkedSettings } from "../services/linkedSettings.js";
+import { EARLIER_ADDRESS, ORG_DEFAULTS, clearOrgProfileCache, withCertificateDetails } from "../services/orgProfile.js";
 import { Request, Response } from "express";
 import { SiteSetting } from "../models/SiteSetting.js";
 import { invalidateCache } from "../middlewares/cache.js";
@@ -64,8 +65,15 @@ export async function getSettings(req: Request, res: Response): Promise<void> {
       }
     }
 
+    // Until the details are next saved, the certificate's registered address stands for the earlier short one everywhere.
+    const shortAddress = (settings as any[]).some((s) => s.key === "org_profile" && s.data?.registeredAddress?.trim() === EARLIER_ADDRESS);
     const settingsMap: Record<string, any> = {};
-    for (const item of settings) {
+    for (const item of settings as any[]) {
+      if (shortAddress) {
+        const to = ORG_DEFAULTS.registeredAddress;
+        item.data = followChanges(item.key, item.data, { texts: [{ kind: "address", from: EARLIER_ADDRESS, to }], people: [] });
+      }
+      if (item.key === "org_profile" && item.data) item.data = withCertificateDetails(item.data);
       settingsMap[item.key] = item.data;
     }
     if (liveCounts) settingsMap.live_counts = liveCounts;
@@ -107,6 +115,7 @@ export async function updateSetting(req: Request, res: Response): Promise<void> 
       return;
     }
 
+    const before: any = await SiteSetting.findOne({ key }).select("data").lean();
     const updated = await SiteSetting.findOneAndUpdate(
       { key },
       {
@@ -119,6 +128,11 @@ export async function updateSetting(req: Request, res: Response): Promise<void> 
       { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
     );
 
+    // The same detail in other settings follows. The change itself is saved whether or not this works.
+    const linked = await updateLinkedSettings(key, before?.data, data).catch((err) => {
+      console.error("updateLinkedSettings error:", err);
+      return [];
+    });
     clearOrgProfileCache();
     invalidateCache("settings");
     if (key === "community_directory") invalidateCache("community");
@@ -127,13 +141,14 @@ export async function updateSetting(req: Request, res: Response): Promise<void> 
       action: "cms.settings:edit",
       resourceType: "site_setting",
       resourceId: key,
-      reason: `Website setting "${key}" updated`,
+      reason: `Website setting "${key}" updated${linked.length ? `; same details updated in ${linked.map((l) => l.key).join(", ")}` : ""}`,
     });
 
     res.json({
       success: true,
       message: `Setting '${key}' updated successfully. Changes are live across the site.`,
       data: updated?.data || data,
+      linked: [...new Set(linked.map((l) => l.label))],
     });
   } catch (error: any) {
     console.error("updateSetting error:", error);

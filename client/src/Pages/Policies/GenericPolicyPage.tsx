@@ -12,7 +12,6 @@ import {
 } from "@/components/layout/SiteLayout";
 import type { RoleType } from "@/components/forms/RoleFormModal";
 import { EXTENDED_POLICY_CONTENT, type ExtendedPolicySlug } from "@/content/policyContent";
-import { CONTACT_DETAILS } from "@/content/siteContent";
 import MedicalEmergencyWorkflow from "@/components/healthcare/MedicalEmergencyWorkflow";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 
@@ -207,18 +206,18 @@ export default function GenericPolicyPage({ slug }: { slug: ExtendedPolicySlug }
               <div className="rounded-xl border border-orange-100 bg-orange-50/50 p-4 space-y-2">
                 <p className="text-sm font-semibold text-[#0b1f3b]">Questions about this policy?</p>
                 <a
-                  href={`mailto:${CONTACT_DETAILS.email}`}
+                  href={`mailto:${org.email}`}
                   className="flex items-center gap-2 text-xs text-slate-700 hover:text-brand-orange"
                 >
                   <Mail className="w-3.5 h-3.5 text-brand-orange shrink-0" />
-                  {CONTACT_DETAILS.email}
+                  {org.email}
                 </a>
                 <a
-                  href={`tel:${CONTACT_DETAILS.phone.replace(/\s/g, "")}`}
+                  href={`tel:${org.phone.replace(/\s/g, "")}`}
                   className="flex items-center gap-2 text-xs text-slate-700 hover:text-brand-orange"
                 >
                   <Phone className="w-3.5 h-3.5 text-brand-orange shrink-0" />
-                  {CONTACT_DETAILS.phone}
+                  {org.phone}
                 </a>
               </div>
             </aside>

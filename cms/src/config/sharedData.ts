@@ -43,8 +43,7 @@ export const SHARED_ITEMS: SharedItem[] = [
   {
     id: "admin-office",
     label: "Administrative office address",
-    editTo: "/cms/pages/contact",
-    editLabel: "Contact",
+    ...ORG,
     pages: "all",
     alsoOn: "Donate (cheque address), policies, receipts",
     value: (s) => officeAddress(s, /administrative/i),
@@ -52,8 +51,7 @@ export const SHARED_ITEMS: SharedItem[] = [
   {
     id: "contact",
     label: "Main phone and email",
-    editTo: "/settings?tab=organization",
-    editLabel: "Contact, Offices & Social",
+    ...ORG,
     pages: "all",
     alsoOn: "Contact, Careers, Leadership, policies, membership cards, receipts",
     value: (s) => join(s.contact_info?.primaryPhone, s.contact_info?.primaryEmail),

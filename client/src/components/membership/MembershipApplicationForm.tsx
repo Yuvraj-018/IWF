@@ -768,7 +768,12 @@ export function MembershipApplicationForm({
           memberId: verifiedMemberNo,
           validFrom: formatDisplayDate(validFromDate),
           validTill: formatDisplayDate(validTillDate),
-          photoUrl: uploadedPhotoUrl || (!isOrg ? files.photo?.dataUrl : undefined),
+          // The photo already in the person's account comes before the one added here.
+          photoUrl: isOrg
+            ? undefined
+            : savedMember.photoUrl === uploadedPhotoUrl
+              ? uploadedPhotoUrl || files.photo?.dataUrl
+              : savedMember.photoUrl,
           isOrganisation: isOrg,
         },
         receipt: {
@@ -1715,7 +1720,7 @@ export function MembershipApplicationForm({
                     name="photo"
                     label="Profile Photograph"
                     optional
-                    hint="Shown on your digital member card."
+                    hint="Shown on your digital member card. If your account already has a photo, that one is used."
                   >
                     <FileUpload
                       value={files.photo}

@@ -13,16 +13,16 @@ import { istDay } from "../utils/dateUtils.js";
 const donorNameFor = (donation: Pick<IDonation, "donorName" | "isPublicConsent" | "metadata">, name = donation.donorName) =>
   donationVisibility(donation) === "public" ? name : maskName(name);
 
-type StatutoryDoc = { type: string; title: string; issuedTo: string; details: any };
+type StatutoryDoc = { type: string; title: string; issuedTo: string; issueDate?: string; details: any };
 
 /** Registration numbers that can be verified, built from the CMS organisation profile. */
 async function statutoryDocs(): Promise<Record<string, StatutoryDoc>> {
   const org = await getOrgProfile();
   const docs: Array<[string, StatutoryDoc]> = [
-    [org.regNo, { type: "institutional_document", title: "Indian Trust Act Registration Certificate", issuedTo: org.name, details: { regNo: org.regNo, date: org.regDate, authority: org.regAuthority } }],
+    [org.regNo, { type: "institutional_document", title: "Indian Trust Act Registration Certificate", issuedTo: org.name, issueDate: org.regDate, details: { regNo: org.regNo, date: org.regDate, authority: org.regAuthority } }],
     [org.pan, { type: "institutional_document", title: "Permanent Account Number (PAN)", issuedTo: org.name, details: { pan: org.pan, category: "Trust", jurisdiction: "Income Tax Department" } }],
-    [org.reg12AB, { type: "institutional_document", title: "Income Tax Section 12A / 12AB Registration Order", issuedTo: org.name, details: { orderNo: org.reg12AB, validFrom: org.reg12ABFrom } }],
-    [org.approval80G, { type: "institutional_document", title: "Income Tax Section 80G Approval Certificate", issuedTo: org.name, details: { orderNo: org.approval80G, validFrom: org.approval80GFrom } }],
+    [org.reg12AB, { type: "institutional_document", title: "Income Tax Section 12A / 12AB Registration Order", issuedTo: org.name, issueDate: org.reg12ABFrom, details: { orderNo: org.reg12AB, section: `${org.reg12ABSection}, Income-tax Act, 2025`, validFrom: org.reg12ABFrom } }],
+    [org.approval80G, { type: "institutional_document", title: "Income Tax Section 80G Approval Certificate", issuedTo: org.name, issueDate: org.approval80GFrom, details: { orderNo: org.approval80G, section: `${org.approval80GSection}, Income-tax Act, 2025`, validFrom: org.approval80GFrom } }],
     [org.csr1, { type: "institutional_document", title: "Ministry of Corporate Affairs CSR-1 Registration", issuedTo: org.name, details: { csrNo: org.csr1, ministry: "Ministry of Corporate Affairs, Govt. of India" } }],
     [org.darpan, { type: "institutional_document", title: "NITI Aayog NGO Darpan Registration", issuedTo: org.name, details: { darpanId: org.darpan, portal: "NGO Darpan, Govt. of India" } }],
   ];
@@ -194,7 +194,7 @@ export async function verifyDocument(req: Request, res: Response): Promise<void>
           title: meta.title,
           issuedTo: meta.issuedTo,
           issuer: "Government Statutory Authority / Islah Welfare Foundation",
-          issueDate: "2015-05-18",
+          issueDate: meta.issueDate || null,
           validTill: null,
           status: "Verified",
           details: meta.details,

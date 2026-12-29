@@ -21,7 +21,7 @@ import { keepAlive } from "../utils/keepAlive.js";
 import { isEmailConfigured, sendReceiptEmail } from "../services/emailService.js";
 import { COUNTED_DONATIONS, accountRecords, donationPersonName, donationVisibility, maskName, realEmail, receiptContactOf } from "../services/accountService.js";
 import { groupDonationsByDonor } from "../services/communityDirectoryService.js";
-import { generateReceiptPdfBuffer } from "../services/receiptPdfService.js";
+import { generateReceiptPdfBuffer } from "../services/donationReceiptPdf.js";
 import { projectDonor } from "../utils/piiFilter.js";
 import { readPagination, paginationMeta } from "../utils/pagination.js";
 import { evidenceLinks } from "../utils/evidenceLinks.js";

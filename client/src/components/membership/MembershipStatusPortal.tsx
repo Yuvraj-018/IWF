@@ -1735,7 +1735,7 @@ function DonationReceipts({ donations, person }: { donations: any[]; person: Rec
                     donorType: d.donorType || "Individual",
                     pan: d.taxExemption ? d.pan : undefined,
                     // Only what the donation itself holds, so a changed profile does not change the receipt.
-                    address: d.address || [d.city, d.state].filter(Boolean).join(", "),
+                    address: d.receiptAddress || d.address || [d.city, d.state].filter(Boolean).join(", "),
                     email: d.email || "-",
                     phone: receiptPhone(d),
                     taxRequested: Boolean(d.taxExemption),

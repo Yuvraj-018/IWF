@@ -12,26 +12,32 @@ export const ORG = {
   regAuthority: "Sub Registrar, Darbhanga, Bihar",
   pan: "AABTI2820H",
   approval80G: "AABTI2820HF20261",
+  /** Sections of the Income-tax Act, 2025, as on the certificates. */
+  approval80GSection: "354(4)",
   approval80GFrom: "2026-04-01",
   registration12AB: "AABTI2820HE20261",
+  registration12ABSection: "332(8)",
   registration12ABFrom: "2026-04-01",
   darpan: "BR/2016/0104660",
   // Entered in the CMS; nothing is shown until then.
   csr1: "",
   tan: "",
-  registeredAddress: "Bathiya, Darbhanga, Bihar-847423, India",
-  registeredOffice: "Bathiya, Darbhanga, Bihar",
+  registeredAddress: "Bathiya, Post-Bathiya, Bathia, Darbhanga, Bihar-847423, India",
+  registeredOffice: "Bathiya, Post-Bathiya, Bathia, Darbhanga, Bihar",
   adminOffice: "B-144, Abul Fazal Enclave-II, Okhla, New Delhi, Delhi-110025",
   phone: "+91 9811861633",
   email: "info@iwfindia.org",
+  /** Printed at the foot of donation receipts. */
+  receiptEmail: "finance@iwfindia.org",
   website: "www.iwfindia.org",
-  bankAccountName: "Islah Welfare Foundation",
-  bankAccountNo: "1004451030069725",
-  bankAccountType: "Savings Account",
-  bankIfsc: "PUNBOMBGB06",
-  bankMicr: "800811002",
-  bankName: "Bihar Gramin Bank",
-  bankBranch: "Baghant, Manigachi, Darbhanga, Bihar - 847423",
+  // From the CMS only: an old account number must never show while the page loads.
+  bankAccountName: "",
+  bankAccountNo: "",
+  bankAccountType: "",
+  bankIfsc: "",
+  bankMicr: "",
+  bankName: "",
+  bankBranch: "",
   chequePayableTo: "ISLAH WELFARE FOUNDATION",
   certificates: {} as Record<string, string>,
 };
@@ -52,10 +58,13 @@ export interface SavedOrgProfile {
   registeredAddress?: string;
   adminOffice?: string;
   website?: string;
+  receiptEmail?: string;
   pan?: string;
   reg12AB?: string;
+  reg12ABSection?: string;
   reg12ABFrom?: string;
   approval80G?: string;
+  approval80GSection?: string;
   approval80GFrom?: string;
   darpan?: string;
   csr1?: string;
@@ -94,13 +103,16 @@ export function buildOrg(
     keep("regAuthority", saved.regAuthority);
     keep("pan", saved.pan);
     keep("registration12AB", saved.reg12AB);
+    keep("registration12ABSection", saved.reg12ABSection || undefined);
     keep("registration12ABFrom", saved.reg12ABFrom);
     keep("approval80G", saved.approval80G);
+    keep("approval80GSection", saved.approval80GSection || undefined);
     keep("approval80GFrom", saved.approval80GFrom);
     keep("darpan", saved.darpan);
     keep("csr1", saved.csr1);
     keep("tan", saved.tan);
     keep("website", saved.website);
+    keep("receiptEmail", saved.receiptEmail || undefined);
     if (saved.registeredAddress) {
       org.registeredAddress = saved.registeredAddress;
       org.registeredOffice = shortAddress(saved.registeredAddress);

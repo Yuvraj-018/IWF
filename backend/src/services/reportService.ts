@@ -674,7 +674,7 @@ export async function generateReportPDF(reportData: any): Promise<Buffer> {
       doc.rect(left, 40, width, 62).fill("#0b1b32");
       doc.font("Helvetica-Bold").fillColor("#ffffff").fontSize(17).text(org.name.toUpperCase(), left + 15, 53);
       doc.font("Helvetica").fillColor("#cbd5e1").fontSize(8.5)
-        .text(`PAN: ${org.pan}   |   80G: ${org.approval80G}   |   12A: ${org.reg12AB}`, left + 15, 79);
+        .text(`PAN: ${org.pan}   |   80G / ${org.approval80GSection}: ${org.approval80G}   |   12A / ${org.reg12ABSection}: ${org.reg12AB}`, left + 15, 79);
 
       doc.font("Helvetica-Bold").fillColor("#0f172a").fontSize(14).text(reportData.reportType, left, 118);
       doc.font("Helvetica").fillColor("#64748b").fontSize(9).text(

@@ -304,7 +304,7 @@ async function main() {
 
   // ── My Account ──
   const profile = await call("GET", "/members/profile/me", undefined, memberToken);
-  check("account name and mixed visibility", profile.data.account, { name: "Asha Verma", visibility: "mixed", photoUrl: "", canRename: true, phone: profile.data.member.phone, email: profile.data.member.email });
+  check("account name and mixed visibility", profile.data.account, { name: "Asha Verma", visibility: "mixed", roles: [{ role: "member", visibility: "public" }, { role: "donor", visibility: "mixed" }], photoUrl: "", canRename: true, phone: profile.data.member.phone, email: profile.data.member.email });
   check("verifications hold certificates only", [...new Set(profile.data.verifications.map((v: any) => v.documentType))], ["membership_certificate", "programme_certificate"]);
   check("membership receipt data", [profile.data.member.receipt?.amount, profile.data.member.receipt?.years, profile.data.member.receipt?.type], [4800, 2, "New Membership"]);
   for (const v of profile.data.verifications) {
@@ -380,7 +380,7 @@ async function main() {
   check("anonymous sponsor has no name on the site", await listed("Quiet Sponsor"), undefined);
   const sanaToken = signDonorSession({ phone: "9777777771" });
   const sanaProfile = await call("GET", "/members/profile/me", undefined, sanaToken);
-  check("volunteer without donations has an account", [sanaProfile.data?.account, sanaProfile.data?.applications.map((a: any) => a.status)], [{ name: "Sana Khan", visibility: "public", photoUrl: "", canRename: true, phone: "9777777771", email: "9777777771@example.com" }, ["Approved"]]);
+  check("volunteer without donations has an account", [sanaProfile.data?.account, sanaProfile.data?.applications.map((a: any) => a.status)], [{ name: "Sana Khan", visibility: "public", roles: [{ role: "volunteer", visibility: "public" }], photoUrl: "", canRename: true, phone: "9777777771", email: "9777777771@example.com" }, ["Approved"]]);
   await call("PUT", "/members/me", { name: "Sana Parveen", visibility: "private" }, sanaToken);
   check("volunteer can leave the list", [await listed("Sana Khan"), await listed("Sana Parveen")], [undefined, undefined]);
   await call("PUT", "/members/me", { visibility: "public" }, sanaToken);

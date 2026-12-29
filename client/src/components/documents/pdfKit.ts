@@ -171,7 +171,7 @@ export function drawSignatory(
 ): number {
   if (stamp?.image) {
     try {
-      pdf.addImage(stamp.image, "PNG", PAGE.x1 - 48 - stamp.size, y + 7 - stamp.size, stamp.size, stamp.size, "islah-stamp", "FAST");
+      pdf.addImage(stamp.image, "PNG", PAGE.x1 - 54 - stamp.size, y + 7 - stamp.size, stamp.size, stamp.size, "islah-stamp", "FAST");
     } catch {
       /* never block the document */
     }

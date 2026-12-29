@@ -53,6 +53,7 @@ export interface DonationReceiptInfo {
 
 export interface ReceiptModel {
   taxRequested: boolean;
+  /** Two receipts: with tax-deduction (80G) documentation, or general. backend/src/services/donationReceiptPdf.ts draws the same. */
   subtitle: string;
   requestLine: string;
   stripLeft: [string, string][];
@@ -77,7 +78,7 @@ export function buildDonationReceiptModel(
 
   return {
     taxRequested: tax,
-    subtitle: tax ? "TAX-DEDUCTION DOCUMENTATION" : "GENERAL DONATION RECEIPT",
+    subtitle: tax ? "TAX-DEDUCTION DOCUMENTATION" : "NON-TAX DEDUCTED DOCUMENTATION",
     requestLine: `Tax-documentation request: ${tax ? "YES" : "NO"}`,
     stripLeft: [
       ["Receipt No.", r.receiptNo],
@@ -86,7 +87,7 @@ export function buildDonationReceiptModel(
     ],
     stripRight: [
       ["Payment Status", r.paymentStatus ?? "Successful"],
-      ["Donation Record", tax ? "Tax documentation requested" : "General donation"],
+      ["Donation Record", tax ? "ELIGIBLE / REQUESTED" : "GENERAL DONATION"],
       [tax ? "Payment Reference" : "Reference ID", r.transactionId],
     ],
     sections: [
@@ -97,9 +98,13 @@ export function buildDonationReceiptModel(
           ["PAN of Donee", ORG.pan],
           [
             "Approval / Registration No.",
-            `80G: ${ORG.approval80G}  |  12AB: ${ORG.registration12AB}`,
+            tax
+              ? `${ORG.approval80G} (Section ${ORG.approval80GSection}, formerly 80G)\n${ORG.registration12AB} (Section ${ORG.registration12ABSection}, formerly 12A)`
+              : // A general receipt never mentions 80G.
+                `${ORG.registration12AB} (Section ${ORG.registration12ABSection})`,
           ],
           ["Registered Address", ORG.registeredAddress],
+          ["Admin Address", ORG.adminOffice],
         ],
       },
       {
@@ -122,7 +127,7 @@ export function buildDonationReceiptModel(
         rows: [
           ["Donation Amount", amount],
           ["Amount in Words", amountInWords(r.amount)],
-          ["Mode of Payment", r.paymentMode ?? "Online (Razorpay)"],
+          [tax ? "Mode of Payment" : "Payment Mode", r.paymentMode ?? "Online (Razorpay)"],
           ["Transaction / Reference ID", r.transactionId],
           ["Donation Type", donationType],
           ["Donation Purpose", purpose],
@@ -170,18 +175,19 @@ export function renderDonationReceiptPdf(
   logo?: string,
   signature?: string,
   stamp?: string,
+  /** Smaller tables, for a receipt that does not fit on the page (a very long address, say). */
+  compact = false,
 ): jsPDF {
   const m = buildDonationReceiptModel(info, "Rs.");
   const pdf = new JsPDF({ unit: "mm", format: "a4" });
   const top = 12;
 
   // Header
-  addLogo(pdf, logo, PAGE.x0 + 1, top + 4, 22);
+  addLogo(pdf, logo, PAGE.x0 + 1, top + 3, 22);
   font(pdf, 13, "bold", C.blue);
-  pdf.text("ISLAH WELFARE", PAGE.x0 + 24, top + 10);
-  pdf.text("FOUNDATION", PAGE.x0 + 24, top + 15.5);
+  pdf.text(ORG.name.toUpperCase(), PAGE.x0 + 24, top + 9);
   font(pdf, 10.5, "normal", C.muted);
-  pdf.text(ORG.tagline, PAGE.x0 + 24, top + 21.5);
+  pdf.text(ORG.tagline, PAGE.x0 + 24, top + 15);
 
   font(pdf, 12, "bold", C.blue);
   pdf.text("DONATION RECEIPT", PAGE.x1, top + 7, { align: "right" });
@@ -192,16 +198,21 @@ export function renderDonationReceiptPdf(
 
   pdf.setDrawColor(...C.gold);
   pdf.setLineWidth(0.6);
-  pdf.line(PAGE.x0, top + 29, PAGE.x1, top + 29);
+  pdf.line(PAGE.x0, top + 27.5, PAGE.x1, top + 27.5);
 
-  let y = drawInfoStrip(pdf, top + 32, m.stripLeft, m.stripRight, { labelW: 31 });
+  let y = drawInfoStrip(pdf, top + 30, m.stripLeft, m.stripRight, { labelW: 31 });
 
   // Sections
   for (const s of m.sections) {
-    y += 6;
+    y += compact ? 4.8 : 5.8;
     font(pdf, 9.5, "bold", C.gold);
     pdf.text(s.title, PAGE.x0, y);
-    y = drawTable(pdf, y + 1.5, s.rows);
+    // The value column is the wider one: a full address then fits on one line.
+    y = drawTable(pdf, y + 1.5, s.rows, {
+      split: PAGE.x0 + 74,
+      minRow: compact ? 4.6 : 5.4,
+      size: compact ? 8 : 9,
+    });
   }
 
   // Notice box
@@ -243,7 +254,7 @@ export function renderDonationReceiptPdf(
   pdf.text("Thank you for turning resources into possibilities.", PAGE.x0 + 2, y + 2);
   font(pdf, 9, "normal", C.text);
   pdf.text("Your support strengthens ISLAH's community initiatives.", PAGE.x0 + 2, y + 6.5);
-  y = drawSignatory(pdf, y + 12, 9.5, signature, { image: stamp, size: 19 });
+  y = drawSignatory(pdf, y + 11, 9.5, signature, { image: stamp, size: 19 });
 
   // Important
   y += 4;
@@ -258,14 +269,16 @@ export function renderDonationReceiptPdf(
   y += impH;
 
   // Footer
-  y += 8;
+  y += 6.5;
   font(pdf, 9, "bold", C.text);
   pdf.text(
-    `${ORG.registeredOffice}   •   ${ORG.phone}   •   ${ORG.email}   •   ${ORG.website}`,
+    `${ORG.tagline}   •   ${ORG.phone}   •   ${ORG.receiptEmail}   •   ${ORG.website}`,
     PAGE.x0 + CONTENT_W / 2,
     y,
     { align: "center" },
   );
+
+  if (y > 290 && !compact) return renderDonationReceiptPdf(JsPDF, info, logo, signature, stamp, true);
 
   // Page border
   pdf.setDrawColor(...C.blue);

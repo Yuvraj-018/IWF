@@ -35,6 +35,8 @@ import {
   accountPhoto,
   accountRecords,
   accountVisibility,
+  photoOnRecord,
+  roleVisibilities,
   applicantAccount,
   donationPersonName,
   findAccount,
@@ -48,6 +50,7 @@ import {
   receiptContactOf,
   registrationName,
 } from "../services/accountService.js";
+import { addressLine } from "../services/donationReceiptPdf.js";
 import { confirmContactChange, sendContactChangeOtp } from "./accountContactController.js";
 import { projectMember, maskPhone, maskEmail } from "../utils/piiFilter.js";
 import { getActor, logAudit } from "../services/auditService.js";
@@ -143,6 +146,9 @@ export async function registerMember(req: Request, res: Response): Promise<void>
     const validFrom = new Date();
     const validTill = calculateMembershipExpiry(validFrom, periodMultiplier);
 
+    // The photo the person already has comes first, as on the website form.
+    const cardPhoto =
+      (category !== "Orange" && (await photoOnRecord({ phone: memberPhone, email: memberEmail, name: memberName }))) || photoUrl;
     const member = new Member({
       memberNo,
       name: memberName,
@@ -162,8 +168,8 @@ export async function registerMember(req: Request, res: Response): Promise<void>
       paymentDate,
       consentDisplay: consentDisplay || "public",
       isPublicConsent,
-      photoUrl,
-      issued: { name: memberName, photoUrl },
+      photoUrl: cardPhoto,
+      issued: { name: memberName, photoUrl: cardPhoto },
       status: "Active",
       validFrom,
       validTill,
@@ -486,6 +492,7 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
         ? {
             name: accountName,
             visibility: accountVisibility(own),
+            roles: roleVisibilities(own),
             photoUrl: accountPhoto(own),
             canRename: !(own.member && isOrganisationMember(own.member)),
             phone: realPhone(own.member?.phone || donor?.phone) || own.donations.concat(own.applications as any[]).map((r) => realPhone(r.phone)).find(Boolean) || "",
@@ -538,6 +545,7 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
           ...receiptContactOf(d),
           countryCode: d.countryCode,
           address: d.address,
+          receiptAddress: addressLine(d),
           city: d.city,
           state: d.state,
           frequency: d.frequency,
@@ -996,6 +1004,7 @@ export async function renewMember(req: Request, res: Response): Promise<void> {
     }
 
     // New card, certificate and receipt: they carry the member's present name and photo.
+    if (!member.photoUrl && member.category !== "Orange") member.photoUrl = (await photoOnRecord(member)) || undefined;
     member.issued = { name: member.name, photoUrl: member.photoUrl };
     await member.save();
 

@@ -13,7 +13,7 @@ import { escapeRegex } from "../utils/escapeRegex.js";
 import { getNextMemberNumber, getNextReceiptNumber } from "../utils/idGenerator.js";
 import { keepAlive } from "../utils/keepAlive.js";
 import { phoneDigits, readMemberSession, readPhoneProof } from "../utils/memberSession.js";
-import { accountNameFor, accountRecords, changeAccountContact, contactOfAnotherPerson, memberDocumentName, realEmail, realPhone } from "./accountService.js";
+import { accountNameFor, accountRecords, changeAccountContact, contactOfAnotherPerson, memberDocumentName, photoOnRecord, realEmail, realPhone } from "./accountService.js";
 import { sendMembershipCardEmail } from "./emailService.js";
 import { postPaymentLedgerOnce } from "./paymentLedger.js";
 import {
@@ -208,6 +208,7 @@ export async function applyMembershipPayment(payment: MembershipPayment): Promis
     member.paymentMode = "Razorpay / Online";
     member.transactionId = paymentId;
     // New card, certificate and receipt: they carry the member's present name and photo.
+    if (!member.photoUrl && member.category !== "Orange") member.photoUrl = (await photoOnRecord(member)) || undefined;
     member.issued = { name: member.name, photoUrl: member.photoUrl };
     if (req) await updateContactDetails(member, memberData, req);
     else {
@@ -248,10 +249,12 @@ export async function applyMembershipPayment(payment: MembershipPayment): Promis
     const validFrom = new Date();
     const consent = memberData.consentDisplay;
     const name = plan.tier === "Orange" ? typedName : await accountNameFor({ phone, email }, typedName);
+    // The photo the person already has comes first; the form's photo is used when there is none.
+    const photoUrl = (plan.tier !== "Orange" && (await photoOnRecord({ phone, email, name }))) || memberData.photoUrl;
     const member = await new Member({
       memberNo,
       name,
-      issued: { name, photoUrl: memberData.photoUrl },
+      issued: { name, photoUrl },
       fatherName: memberData.fatherName,
       category: plan.tier,
       // Per-year fee of the tier; the total paid is annualFee × membershipPeriod.
@@ -272,7 +275,7 @@ export async function applyMembershipPayment(payment: MembershipPayment): Promis
       receiptNo,
       certificateNo,
       lastPayment: { type: "New Membership", paidAt: validFrom, from: validFrom, years: plan.years, amount: plan.fee },
-      photoUrl: memberData.photoUrl,
+      photoUrl,
       metadata: { ...(memberData.metadata || {}), ...(req ? {} : { [WITHOUT_BROWSER]: true }) },
       paymentMode: "Razorpay / Online",
       transactionId: paymentId,
@@ -370,7 +373,7 @@ async function addBrowserDetails(member: IMember, { plan, memberData, req }: Mem
   if (plan.isRenewal) {
     await updateContactDetails(member, memberData, req);
   } else {
-    if (memberData.photoUrl) {
+    if (memberData.photoUrl && !member.photoUrl) {
       member.photoUrl = memberData.photoUrl;
       member.issued = { name: memberDocumentName(member), photoUrl: memberData.photoUrl };
     }

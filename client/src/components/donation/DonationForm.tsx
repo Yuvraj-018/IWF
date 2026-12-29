@@ -126,6 +126,22 @@ const INITIAL: DonationValues = {
   optUpdates: false,
 };
 
+/**
+ * What the donation is for. It comes from the link the donor arrived by, or is General Support: a choice left
+ * over from an earlier visit is never brought back, unlike the donor's own details.
+ */
+function supportChoice(prefill?: DonationPrefill): Partial<DonationValues> {
+  const { supportArea, programme, patientSlug, patientName, supportTarget, purposeDetails } = INITIAL;
+  const { contextLabel: _c, ...fields } = prefill || {};
+  return {
+    ...{ supportArea, programme, patientSlug, patientName, supportTarget, purposeDetails },
+    ...Object.fromEntries(Object.entries(fields).filter(([, x]) => x !== undefined)),
+    ...(prefill?.amount
+      ? { amountPreset: PRESET_AMOUNTS.includes(Number(prefill.amount)) ? prefill.amount : "Other" }
+      : {}),
+  };
+}
+
 const NO_FILES: Files = { panCard: null, photo: null, orgLogo: null };
 
 /** v2: single support area, no contribution type or frequency. */
@@ -358,22 +374,22 @@ export function DonationForm({
     } catch {
       /* ignore */
     }
-    if (prefill) {
-      const { contextLabel: _c, ...fields } = prefill;
-      next = {
-        ...next,
-        ...Object.fromEntries(Object.entries(fields).filter(([, x]) => x !== undefined)),
-      };
-      if (prefill.amount)
-        next.amountPreset = PRESET_AMOUNTS.includes(Number(prefill.amount))
-          ? prefill.amount
-          : "Other";
-    }
-    setValues(next);
+    setValues({ ...next, ...supportChoice(prefill) });
     setDraftReady(true);
-    // Prefill is read once, on arrival.
+    // The draft is read once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Another donate link followed while the form is open ("Donate Now" after a programme's link, say).
+  const link = JSON.stringify(prefill || {});
+  const followed = useRef(link);
+  useEffect(() => {
+    if (followed.current === link) return;
+    followed.current = link;
+    setValues((prev) => ({ ...prev, ...supportChoice(JSON.parse(link)) }));
+    setErrors({});
+    setStep(0);
+  }, [link]);
 
   const isDirty = useMemo(() => JSON.stringify(v) !== JSON.stringify(INITIAL), [v]);
 

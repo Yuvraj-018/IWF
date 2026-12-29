@@ -260,6 +260,43 @@ export async function accountRecords(req: Request): Promise<AccountRecords | nul
   return { member, donations: donations.filter(own), applications: applications.filter(own) };
 }
 
+/** What a person can be on the community pages; each has its own visibility. */
+export const ACCOUNT_ROLES = ["member", "donor", "volunteer", "mentor", "partner", "sponsor"] as const;
+export type AccountRole = (typeof ACCOUNT_ROLES)[number];
+
+/** Only the records behind one role. */
+function recordsOfRole(records: AccountRecords, role: AccountRole): AccountRecords {
+  return {
+    member: role === "member" ? records.member : null,
+    donations: role === "donor" ? records.donations : [],
+    applications: records.applications.filter((a) => a.type === role),
+  };
+}
+
+export interface RoleVisibility {
+  role: AccountRole;
+  visibility: Visibility | "mixed";
+  /** Not approved yet, so nothing is shown whatever the choice. */
+  pending?: boolean;
+  /** Under 18: always private. */
+  locked?: boolean;
+}
+
+/** The choice for each role the person has. */
+export function roleVisibilities(records: AccountRecords): RoleVisibility[] {
+  return ACCOUNT_ROLES.flatMap((role) => {
+    const own = recordsOfRole(records, role);
+    const { member, donations, applications } = own;
+    if (!member && !donations.length && !applications.length) return [];
+    return {
+      role,
+      visibility: accountVisibility(own),
+      ...(applications.length && !applications.some((a) => a.status === "Approved") ? { pending: true } : {}),
+      ...(applications.length && applications.every((a) => a.formData?.ageGroup === "Under 18") ? { locked: true } : {}),
+    };
+  });
+}
+
 /** One choice when every record agrees, otherwise "mixed". */
 export function accountVisibility(records: AccountRecords): Visibility | "mixed" {
   const all = new Set([
@@ -268,6 +305,17 @@ export function accountVisibility(records: AccountRecords): Visibility | "mixed"
     ...records.applications.map(applicationVisibility),
   ]);
   return all.size === 1 ? [...all][0] : "mixed";
+}
+
+/** Saves a choice for some roles; the others keep theirs. */
+export async function setRoleVisibilities(
+  records: AccountRecords,
+  choices: Partial<Record<AccountRole, Visibility>>
+): Promise<void> {
+  for (const role of ACCOUNT_ROLES) {
+    const choice = choices[role];
+    if (choice) await setAccountVisibility(recordsOfRole(records, role), choice);
+  }
 }
 
 /** Name on the member's current card, certificate and fee receipt. */
@@ -316,14 +364,37 @@ export async function setAccountPhoto(records: AccountRecords, photoUrl: string)
   }
 }
 
-/** The signed-in person's photo. */
+/**
+ * The person's photo. One chosen in My Account is on all their records of that time, so the oldest record
+ * with a photo has it: a photo added to a later form never replaces it, and only fills in when there is none.
+ * Photos on volunteer and mentor forms are for staff only and are not used here.
+ */
 export function accountPhoto({ member, donations, applications }: AccountRecords): string {
   return (
     member?.photoUrl ||
-    [...donations].reverse().find((d) => d.donorPhotoUrl)?.donorPhotoUrl ||
     applications.find((a) => a.formData?.profilePhotoUrl)?.formData.profilePhotoUrl ||
+    donations.find((d) => d.donorPhotoUrl)?.donorPhotoUrl ||
     ""
   );
+}
+
+/** The photo a person already has from their donations and applications, for the card of a new or renewed membership. */
+export async function photoOnRecord(person: { phone?: unknown; email?: unknown; name: string }): Promise<string> {
+  const phone = realPhone(person.phone);
+  const email = realEmail(person.email);
+  const or = [...(phone ? [phoneFilter(phone)] : []), ...(email ? [emailFilter(email)] : [])];
+  if (!or.length) return "";
+  const [donations, applications] = await Promise.all([
+    Donation.find({ $or: or, ...COUNTED_DONATIONS, donorType: { $ne: "Corporate" }, donorPhotoUrl: { $gt: "" } }).sort({ createdAt: 1 }),
+    Application.find({ $or: or, ...OPEN_APPLICATIONS, "formData.profilePhotoUrl": { $gt: "" } }).sort({ createdAt: 1 }),
+  ]);
+  // A family may share an email: with another mobile number, the name has to match too.
+  const own = (recordPhone: unknown, name: unknown) => (phone && realPhone(recordPhone) === phone) || sameName(name, person.name);
+  return accountPhoto({
+    member: null,
+    donations: donations.filter((d) => own(d.phone, donationPersonName(d))),
+    applications: applications.filter((a) => !isOrganisationApplication(a) && own(a.phone, a.fullName)),
+  });
 }
 
 export type ContactKind = "phone" | "email";

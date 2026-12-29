@@ -2,11 +2,8 @@ import { getOrgProfile } from "./orgProfile.js";
 import nodemailer from "nodemailer";
 import { keepAlive } from "../utils/keepAlive.js";
 import { siteAddress, siteUrl } from "../utils/siteUrl.js";
-import {
-  generateAcknowledgementCardPdfBuffer,
-  generateReceiptPdfBuffer,
-  ReceiptPdfData,
-} from "./receiptPdfService.js";
+import { generateAcknowledgementCardPdfBuffer } from "./receiptPdfService.js";
+import { generateReceiptPdfBuffer, type ReceiptPdfData } from "./donationReceiptPdf.js";
 
 export interface EmailAttachment {
   filename: string;
@@ -178,7 +175,7 @@ export async function wrapEmailTemplate(title: string, preheaderText: string, bo
                 <tr>
                   <td style="font-size: 11px; color: #64748b; line-height: 1.5; text-align: center;">
                     <strong style="color: #071527;">${org.name}</strong> is a ${org.constitution.toLowerCase()} (Reg. No: ${org.regNo}, PAN: ${org.pan}).<br>
-                    Registered under <strong style="color: #059669;">Section 12A &amp; approved under Section 80G</strong> of the Income Tax Act, 1961 (12A: ${org.reg12AB}; 80G: ${org.approval80G}).
+                    Registered under <strong style="color: #059669;">Section ${org.reg12ABSection} (formerly 12A) &amp; approved under Section ${org.approval80GSection} (formerly 80G)</strong> of the Income-tax Act, 2025 (Registration URN: ${org.reg12AB}; Approval URN: ${org.approval80G}).
                   </td>
                 </tr>
               </table>
@@ -261,6 +258,7 @@ export async function sendReceiptEmail(
       pincode: data.pincode,
       amount: data.amount,
       financialType: data.cause,
+      frequency: data.frequency,
       paymentMode: data.paymentMode,
       pan: data.pan,
       taxExemption: data.taxExemption,
@@ -343,10 +341,10 @@ export async function sendReceiptEmail(
         <td style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-weight: 600; color: #071527; text-align: right;">${data.paymentMode}</td>
       </tr>
       ${
-        data.pan
+        taxRequested
           ? `
       <tr>
-        <td style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 12px; color: #64748b;">Donor PAN (80G Benefit):</td>
+        <td style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 12px; color: #64748b;">Donor PAN:</td>
         <td style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-weight: 700; color: #071527; text-align: right; font-family: monospace;">${data.pan}</td>
       </tr>`
           : ""
@@ -641,6 +639,7 @@ export async function sendApplicationStatusUpdateEmail(
     },
   };
 
+  const org = await getOrgProfile();
   const style = statusColors[payload.newStatus] || {
     bg: "#f8fafc",
     border: "#e2e8f0",
@@ -702,7 +701,7 @@ export async function sendApplicationStatusUpdateEmail(
     }
 
     <p style="font-size: 13px; color: #64748b; line-height: 1.6;">
-      If you have questions regarding this update, please reply to this email or reach us at <a href="mailto:info@iwfindia.org" style="color: #f97316; font-weight: bold; text-decoration: none;">info@iwfindia.org</a>.
+      If you have questions regarding this update, please reply to this email or reach us at <a href="mailto:${org.email}" style="color: #f97316; font-weight: bold; text-decoration: none;">${org.email}</a>.
     </p>
   `;
 

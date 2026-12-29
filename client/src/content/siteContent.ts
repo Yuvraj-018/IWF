@@ -415,9 +415,6 @@ export type PolicySlug = keyof typeof POLICY_CONTENT;
 export const CONTACT_DETAILS = {
   phone: "+91 9811861633",
   email: "info@iwfindia.org",
-  address: "B-144, Abul Fazal Enclave-II, Okhla, New Delhi, Delhi – 110025, India",
-  website: "www.iwfindia.org",
-  registeredAddress: "Bathiya, Darbhanga, Bihar – 847423, India",
 };
 
 export const IMPACT_HIGHLIGHTS = [

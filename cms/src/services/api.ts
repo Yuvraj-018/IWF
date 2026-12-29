@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { fitForUpload } from "./fitForUpload";
 import { apiCache, CacheOptions } from "./cache";
 import { apiFetch, API_BASE_URL, getAuthHeaders } from "./httpClient";
@@ -853,6 +854,8 @@ export const api = {
     const resData = await res.json();
     if (res.ok) {
       apiCache.invalidateTag("settings");
+      // The same detail kept in other places changed with it.
+      if (resData.linked?.length) toast.info(`Also updated: ${resData.linked.join(", ")}.`, { duration: 8000 });
     }
     return resData;
   },

@@ -225,7 +225,7 @@ function toPerson(group: Source[]): CommunityPerson & { latest: number } {
     ...person,
     name,
     location: member ? place(member.district, member.state) : place(last?.city, last?.state),
-    avatar: known(member?.photoUrl) || (organisation ? "" : known(group.find((s) => s.record.formData?.profilePhotoUrl)?.record.formData.profilePhotoUrl)) || (organisation ? chosen("orgLogoUrl") : "") || known([...gifts].reverse().find((d) => d.donorPhotoUrl)?.donorPhotoUrl) ||
+    avatar: known(member?.photoUrl) || (organisation ? "" : known(group.find((s) => s.record.formData?.profilePhotoUrl)?.record.formData.profilePhotoUrl)) || (organisation ? chosen("orgLogoUrl") : "") || known(gifts.find((d) => d.donorPhotoUrl)?.donorPhotoUrl) ||
       // The logo needs its own permission on the form.
       (partner?.formData?.logoConsent ? known(partner.formData.documents?.logoFile?.url) : "") || undefined,
     ...(partner

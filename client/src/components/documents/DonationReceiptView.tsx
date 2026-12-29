@@ -51,7 +51,7 @@ export function DonationReceiptView({ info }: { info: DonationReceiptInfo }) {
                 <dt className="font-bold text-[#1f4e79] px-2 py-1 border-r border-b border-slate-200">
                   {k}
                 </dt>
-                <dd className="px-2 py-1 border-r border-b border-slate-200 break-words">{v}</dd>
+                <dd className="px-2 py-1 border-r border-b border-slate-200 break-words whitespace-pre-line">{v}</dd>
               </div>
             ))}
           </dl>
@@ -102,7 +102,7 @@ export function DonationReceiptView({ info }: { info: DonationReceiptInfo }) {
       </p>
 
       <p className="mt-3 text-center font-semibold text-slate-700">
-        {ORG.registeredOffice} • {ORG.phone} • {ORG.email} • {ORG.website}
+        {ORG.tagline} • {ORG.phone} • {ORG.receiptEmail} • {ORG.website}
       </p>
     </article>
   );

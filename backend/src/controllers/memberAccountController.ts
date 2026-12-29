@@ -8,11 +8,15 @@ import { invalidateCache } from "../middlewares/cache.js";
 import { uploadToR2 } from "../services/r2Service.js";
 import { uploadToCloudinary } from "../services/cloudinaryService.js";
 import {
+  ACCOUNT_ROLES,
   accountRecords,
   isOrganisationMember,
   renameAccount,
+  roleVisibilities,
   setAccountPhoto,
   setAccountVisibility,
+  setRoleVisibilities,
+  type AccountRole,
   type Visibility,
 } from "../services/accountService.js";
 import { logAudit } from "../services/auditService.js";
@@ -263,7 +267,27 @@ export async function updateMyMemberProfile(req: Request, res: Response): Promis
       }
     }
     const visibility = VISIBILITIES.find((v) => v === body.visibility);
-    if (!Object.keys($set).length && name === undefined && !visibility) {
+    // Or a choice for some of their roles, such as { volunteer: "public", donor: "private" }.
+    const roleChoices: Partial<Record<AccountRole, Visibility>> = {};
+    if (body.roleVisibility && typeof body.roleVisibility === "object") {
+      const own = roleVisibilities(records);
+      for (const [key, value] of Object.entries(body.roleVisibility)) {
+        const role = ACCOUNT_ROLES.find((r) => r === key);
+        const choice = VISIBILITIES.find((v) => v === value);
+        const current = own.find((r) => r.role === role);
+        if (!role || !choice || !current) {
+          res.status(400).json({ success: false, message: "This visibility choice is not available for your account." });
+          return;
+        }
+        if (current.locked && choice !== "private") {
+          res.status(400).json({ success: false, message: "Applicants under 18 always stay private." });
+          return;
+        }
+        roleChoices[role] = choice;
+      }
+    }
+    const choosesRoles = Object.keys(roleChoices).length > 0;
+    if (!Object.keys($set).length && name === undefined && !visibility && !choosesRoles) {
       res.status(400).json({ success: false, message: "Nothing to update." });
       return;
     }
@@ -271,10 +295,11 @@ export async function updateMyMemberProfile(req: Request, res: Response): Promis
     if (member && Object.keys($set).length) await Member.updateOne({ _id: member._id }, { $set });
     if (name !== undefined) await renameAccount(records, name);
     if (visibility) await setAccountVisibility(records, visibility);
+    if (choosesRoles) await setRoleVisibilities(records, roleChoices);
 
     invalidateCache("members");
     invalidateCache("community");
-    if (name !== undefined || visibility) {
+    if (name !== undefined || visibility || choosesRoles) {
       const id = member?.memberNo || records.donations[0]?.receiptNo || records.applications[0]?.applicationId || null;
       await logAudit({
         actor: { id: id || "donor", name: name || member?.name || "Donor" },
@@ -282,7 +307,7 @@ export async function updateMyMemberProfile(req: Request, res: Response): Promis
         resourceType: member ? "member" : "donor",
         resourceId: id,
         ...(name !== undefined && member ? { before: { name: member.name } } : {}),
-        after: { ...(name !== undefined ? { name } : {}), ...(visibility ? { visibility } : {}) },
+        after: { ...(name !== undefined ? { name } : {}), ...(visibility ? { visibility } : {}), ...(choosesRoles ? { roleVisibility: roleChoices } : {}) },
         reason: "Changed by the person in My Account",
       });
     }

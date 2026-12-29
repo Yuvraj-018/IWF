@@ -24,10 +24,13 @@ const FIELDS: Array<{ key: string; label: string; wide?: boolean; type?: string;
   { key: "regAuthority", label: "Registration authority" },
   { key: "registeredAddress", label: "Registered office address", wide: true },
   { key: "website", label: "Website" },
+  { key: "receiptEmail", label: "Email on donation receipts" },
   { key: "pan", label: "PAN" },
   { key: "reg12AB", label: "12A / 12AB registration no." },
+  { key: "reg12ABSection", label: "12A: section on the certificate, e.g. 332(8)" },
   { key: "reg12ABFrom", label: "12A / 12AB effective from", type: "date" },
   { key: "approval80G", label: "80G approval no." },
+  { key: "approval80GSection", label: "80G: section on the certificate, e.g. 354(4)" },
   { key: "approval80GFrom", label: "80G effective from", type: "date" },
   { key: "darpan", label: "NGO Darpan ID", check: "An older record used BR/2016/0101449. Confirm which is correct." },
   { key: "csr1", label: "CSR-1 registration no.", check: "This looks like a placeholder. Another record used CSR00010141." },
@@ -46,6 +49,24 @@ const BANK_FIELDS: Array<{ key: string; label: string; wide?: boolean }> = [
   { key: "chequePayableTo", label: "Cheques payable to", wide: true },
 ];
 
+interface Contact {
+  phone: string;
+  email: string;
+  adminOffice: string;
+}
+const NO_CONTACT: Contact = { phone: "", email: "", adminOffice: "" };
+const adminOfficeOf = (offices: any) => (offices?.offices || []).find((o: any) => /administrative/i.test(o?.badge || ""));
+const contactOf = (settings: any): Contact => ({
+  phone: settings?.contact_info?.primaryPhone || "",
+  email: settings?.contact_info?.primaryEmail || "",
+  adminOffice: adminOfficeOf(settings?.contact_offices)?.address || "",
+});
+const CONTACT_FIELDS: Array<{ key: keyof Contact; label: string; wide?: boolean }> = [
+  { key: "phone", label: "Main phone number" },
+  { key: "email", label: "Main email" },
+  { key: "adminOffice", label: "Administrative office address (receipts, cheques, header)", wide: true },
+];
+
 const input =
   "w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-[#f97316] outline-hidden";
 
@@ -56,14 +77,23 @@ export default function OrganisationProfile() {
   const [profile, setProfile] = useState<Profile>({});
   /** As last loaded or saved: only what differs from it is written, so other editors' changes are kept. */
   const [loaded, setLoaded] = useState<Profile>({});
+  /** Main phone and email ("contact_info") and the administrative office's address ("contact_offices"). */
+  const [contact, setContact] = useState<Contact>(NO_CONTACT);
+  const [loadedContact, setLoadedContact] = useState<Contact>(NO_CONTACT);
   const [docs, setDocs] = useState<Record<string, { url: string; title?: string }>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  const showContact = (settings: any) => {
+    setContact(contactOf(settings));
+    setLoadedContact(contactOf(settings));
+  };
 
   useEffect(() => {
     api
       .getSettings({ force: true })
       .then((res: any) => {
+        showContact(res?.data);
         setProfile(res?.data?.org_profile || {});
         setLoaded(res?.data?.org_profile || {});
         setDocs(res?.data?.site_documents || {});
@@ -86,14 +116,28 @@ export default function OrganisationProfile() {
   const saveProfile = async () => {
     setSaving(true);
     try {
-      const current: Profile = (await freshSettings()).org_profile || {};
       const changed = Object.fromEntries(
         Object.entries(profile).filter(([k, v]) => k !== "certificates" && v !== loaded[k]),
       );
+      const phone = contact.phone.trim();
+      const email = contact.email.trim();
+      if (phone.replace(/\D/g, "").length < 10) throw new Error("Enter the main phone number with all its digits.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid main email.");
+      if (phone !== loadedContact.phone || email !== loadedContact.email) {
+        const now = (await freshSettings()).contact_info || {};
+        await saveSetting("contact_info", { ...now, primaryPhone: phone, primaryEmail: email }, "Main phone and email saved.");
+      }
+      if (contact.adminOffice.trim() && contact.adminOffice !== loadedContact.adminOffice) {
+        const now = (await freshSettings()).contact_offices || {};
+        const offices = (now.offices || []).map((o: any) => (o === adminOfficeOf(now) ? { ...o, address: contact.adminOffice.trim() } : o));
+        await saveSetting("contact_offices", { ...now, offices }, "Administrative office address saved.");
+      }
+      const current: Profile = (await freshSettings()).org_profile || {};
       const next = { ...current, ...changed };
       await saveSetting("org_profile", next, "Organisation details saved. Receipts and the website use them within a minute.");
       setProfile(next);
       setLoaded(next);
+      showContact(await freshSettings());
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -140,7 +184,7 @@ export default function OrganisationProfile() {
       {/* Legal details */}
       <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-[#071527]">Legal &amp; registration details</h2>
+          <h2 className="text-sm font-bold text-[#071527]">Contact, legal &amp; registration details</h2>
           {canEdit && (
             <button
               type="button"
@@ -152,6 +196,18 @@ export default function OrganisationProfile() {
             </button>
           )}
         </div>
+        <p className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          Change a detail here once: receipts, emails, the header and footer, policies, offices, people, the WhatsApp link
+          and announcements that use the same value change with it. A place with a different value keeps its own.
+        </p>
+        <fieldset disabled={!canEdit} className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {CONTACT_FIELDS.filter((f) => f.key !== "adminOffice" || loadedContact.adminOffice).map((f) => (
+            <label key={f.key} className={f.wide ? "md:col-span-3" : ""}>
+              <span className="block text-[11px] font-semibold text-slate-600 mb-1">{f.label}</span>
+              <input className={input} value={contact[f.key]} onChange={(e) => setContact((c) => ({ ...c, [f.key]: e.target.value }))} />
+            </label>
+          ))}
+        </fieldset>
         <fieldset disabled={!canEdit} className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {FIELDS.map((f) => {
             const cert = CERTIFICATES.find((c) => c.field === f.key);
@@ -213,8 +269,7 @@ export default function OrganisationProfile() {
           ))}
         </fieldset>
         <p className="text-[11px] text-slate-500">
-          Main phone and email are under Settings › Organisation. Office addresses (including the administrative office
-          used on receipts and for cheques) are edited on{" "}
+          The other offices and the contact people are edited on{" "}
           <a href="/cms/pages/contact" className="font-bold text-[#f97316]">Website Pages › Contact</a>. A field left empty is
           hidden on the website.
         </p>

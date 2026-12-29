@@ -515,8 +515,7 @@ function ImpactSection() {
 }
 
 function PolicySection() {
-  const { contactDetails, contactOffices } = useSiteSettings();
-  const registered = contactOffices.find((o) => /registered/i.test(o.badge));
+  const { org } = useSiteSettings();
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -620,7 +619,7 @@ function PolicySection() {
                   </p>
                 </div>
                 <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                  <span className="font-bold">Registered Office:</span> {registered?.address || "Bathiya, Darbhanga, Bihar – 847423, India"} • Email: {contactDetails.email} • Website: www.iwfindia.org
+                  <span className="font-bold">Registered Office:</span> {org.registeredAddress} • Email: {org.email} • Website: {org.website}
                 </div>
               </div>
             )}

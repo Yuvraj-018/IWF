@@ -11,6 +11,7 @@ import { PaymentAttempt } from "../models/PaymentAttempt.js";
 import { PaymentDispute } from "../models/PaymentDispute.js";
 import { PaymentEvent } from "../models/PaymentEvent.js";
 import { Settlement } from "../models/Settlement.js";
+import { accountPhoto, accountRecords } from "../services/accountService.js";
 import { logAudit } from "../services/auditService.js";
 import { MIN_DONATION_RUPEES, keepPaymentAttempt, markAttemptPaid, recordDonationPayment } from "../services/donationPayment.js";
 import {
@@ -246,6 +247,15 @@ export async function verifyPaymentController(req: Request, res: Response): Prom
         return;
       }
       savedEntity = outcome.member;
+      // The card may carry the photo already in My Account; only a signed-in owner gets to see it here.
+      const { photoUrl } = outcome.member;
+      if (photoUrl && photoUrl !== memberData.photoUrl) {
+        const own = await accountRecords(req);
+        if (!own || accountPhoto(own) !== photoUrl) {
+          const { photoUrl: _photo, issued: _issued, ...rest } = outcome.member.toObject();
+          savedEntity = rest;
+        }
+      }
       createdReceiptNo = outcome.member.receiptNo;
       await markAttemptPaid(razorpay_order_id, razorpay_payment_id);
     }

@@ -141,6 +141,12 @@ export default function SiteSettingsManager() {
       const res = await api.updateSetting(key, data);
       if (res.success) {
         toast.success(successMsg);
+        if (res.linked?.length) {
+          // The other forms on this screen show what changed along with it.
+          const { data: fresh } = await api.getSettings({ force: true });
+          if (fresh?.social_links?.whatsapp) setSocialLinks((prev) => ({ ...prev, whatsapp: fresh.social_links.whatsapp }));
+          if (Array.isArray(fresh?.announcements?.items)) setAnnouncements(fresh.announcements.items);
+        }
       } else {
         toast.error(res.message || "Failed to update configuration");
       }
@@ -382,8 +388,9 @@ export default function SiteSettingsManager() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <p className="md:col-span-2 text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-                Shown in the top bar, footer, chat widget and Careers page. Office addresses and key contact people
-                are edited on the <Link to="/cms/pages/contact" className="font-bold text-[#f97316] hover:underline">Contact page</Link>.
+                Shown in the top bar, footer, chat widget, policies, receipts and emails. Offices, people, the WhatsApp
+                link and announcements that use this phone or email change with it; one with a different number keeps
+                its own. Office addresses and key contact people are edited on the <Link to="/cms/pages/contact" className="font-bold text-[#f97316] hover:underline">Contact page</Link>.
               </p>
 
               <div>
