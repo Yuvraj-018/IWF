@@ -25,6 +25,11 @@ import { expiryYearMonth } from "../utils/dateUtils.js";
 
 export type Role = "member" | "donor" | "partner" | "volunteer" | "mentor";
 
+interface ServiceRecord {
+  areas: string[];
+  since: string;
+}
+
 export interface CommunityPerson {
   id: string;
   name: string;
@@ -42,8 +47,8 @@ export interface CommunityPerson {
   manual?: boolean;
   member?: { memberNo?: string; category: string; since?: string; validTill?: string };
   donor?: { donations: number; level?: DonorLevel; causes: string[]; since?: string };
-  /** Approved volunteer or mentor: the areas they chose and since when. */
-  service?: { areas: string[]; since: string };
+  /** Approved volunteer or mentor: the areas they chose and since when, together and for each role. */
+  service?: ServiceRecord & { volunteer?: ServiceRecord; mentor?: ServiceRecord };
   /** Staff only. */
   hidden?: boolean;
   totalDonated?: number;
@@ -166,6 +171,11 @@ export function groupDonationsByDonor<T extends Record<string, any>>(donations: 
   return groupByPerson(sources).map((g) => g.map((s) => s.record as T));
 }
 
+const serviceRecord = (list: Source[]): ServiceRecord => ({
+  areas: [...new Set(list.flatMap((s) => (s.record.selectedSectors || []).map(known)).filter(Boolean))] as string[],
+  since: list[0].at.toISOString(),
+});
+
 function toPerson(group: Source[]): CommunityPerson & { latest: number } {
   const anonymous = group[0].group.startsWith("anonymous");
   const organisation = group[0].group.endsWith("organisation");
@@ -249,8 +259,13 @@ function toPerson(group: Source[]): CommunityPerson & { latest: number } {
     ...(service.length
       ? {
           service: {
-            areas: [...new Set(service.flatMap((s) => (s.record.selectedSectors || []).map(known)).filter(Boolean))] as string[],
-            since: service[0].at.toISOString(),
+            ...serviceRecord(service),
+            ...Object.fromEntries(
+              (["volunteer", "mentor"] as const)
+                .map((kind) => [kind, service.filter((s) => s.kind === kind)] as const)
+                .filter(([, list]) => list.length)
+                .map(([kind, list]) => [kind, serviceRecord(list)])
+            ),
           },
         }
       : {}),

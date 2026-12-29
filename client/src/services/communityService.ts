@@ -2,6 +2,11 @@ import { apiRequest } from "./apiClient";
 
 export type CommunityRole = "member" | "donor" | "partner" | "volunteer" | "mentor";
 
+interface ServiceRecord {
+  areas: string[];
+  since: string;
+}
+
 /** One person or organisation on the community pages. Someone who is a member and a donor has both roles. */
 export interface CommunityPerson {
   id: string;
@@ -17,8 +22,8 @@ export interface CommunityPerson {
   website?: string;
   member?: { memberNo?: string; category: string; since?: string; validTill?: string };
   donor?: { donations: number; level?: string; causes: string[]; since?: string };
-  /** Approved volunteer or mentor. */
-  service?: { areas: string[]; since: string };
+  /** Approved volunteer or mentor, together and for each role. */
+  service?: ServiceRecord & { volunteer?: ServiceRecord; mentor?: ServiceRecord };
 }
 
 export interface CommunityCounts {

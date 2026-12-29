@@ -659,7 +659,7 @@ export function OtpVerifier<V extends { success: boolean; message?: string }>({
       const res = await onVerify(code);
       if (res?.success) {
         onVerified(res);
-        toast.success("Mobile number verified.");
+        toast.success("OTP verified.");
       } else {
         setError(res?.message || "Incorrect code. Please check and try again.");
       }

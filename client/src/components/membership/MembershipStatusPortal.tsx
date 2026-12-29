@@ -75,7 +75,7 @@ import {
 } from "@/components/forms/formFields";
 import { MemberCardViewer, formatCardValidity } from "./MemberCard";
 import { downloadReceiptPdf, type ReceiptData } from "./membershipReceipt";
-import { AccountIdentityCard, MemberAccountTab, MemberInvolvementTab, MemberQuickActions, approvedRoles } from "./MemberAccountPanel";
+import { AccountContactCard, AccountIdentityCard, MemberAccountTab, MemberInvolvementTab, MemberQuickActions, approvedRoles } from "./MemberAccountPanel";
 
 // ============================================================================
 // Types
@@ -622,8 +622,9 @@ export function MembershipStatusPortal() {
           </div>
         )}
         {supporterData?.account && (
-          <div className="max-w-xl">
+          <div className="grid lg:grid-cols-2 gap-5 items-start">
             <AccountIdentityCard account={supporterData.account} onUpdated={() => fetchMember("me", true)} />
+            <AccountContactCard account={supporterData.account} onUpdated={() => fetchMember("me", true)} />
           </div>
         )}
         <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">

@@ -137,7 +137,7 @@ export function useMemberSignedIn(): boolean {
   return signedIn;
 }
 
-function memberHeaders(): Record<string, string> {
+export function memberHeaders(): Record<string, string> {
   const session = getMemberSession();
   return session ? { "X-Member-Token": session.token } : {};
 }
@@ -201,6 +201,8 @@ export interface PersonAccount {
   visibility: Visibility | "mixed";
   /** False for organisations: the office changes their name. */
   canRename: boolean;
+  phone?: string;
+  email?: string;
 }
 
 export interface SupporterProfileData {
@@ -325,16 +327,22 @@ export async function checkExistingMembership(
 export interface AccountLookup {
   name: string;
   owner: boolean;
+  /** Which of the two contacts it was found by. */
+  matchedBy?: "phone" | "email";
+  /** The mobile number is one person's and the email another's. */
+  conflict?: boolean;
 }
 
 export async function lookupAccount(
   phone: string,
-  email: string
-): Promise<{ success: boolean; known: boolean; owner?: boolean; name?: string }> {
+  email: string,
+  /** "application" also looks at volunteer, mentor, partner and sponsor applications. */
+  form?: "application"
+): Promise<{ success: boolean; known: boolean } & Partial<AccountLookup>> {
   return apiRequest("/members/account-lookup", {
     method: "POST",
     headers: memberHeaders(),
-    body: JSON.stringify({ phone, email }),
+    body: JSON.stringify({ phone, email, form }),
   });
 }
 
@@ -465,6 +473,29 @@ export async function verifyPhoneChangeOtp(
     headers: memberHeaders(),
     body: JSON.stringify({ purpose: "verify_phone", phone, code }),
   });
+}
+
+type ContactChange = { phone: string; countryCode: string } | { email: string };
+
+/** Sends an OTP to the new mobile number or email the signed-in person wants on their account. */
+export async function sendContactChangeOtp(change: ContactChange, turnstileToken: string): Promise<OtpResponse> {
+  return apiRequest<OtpResponse>("/members/send-otp", {
+    method: "POST",
+    headers: memberHeaders(),
+    body: JSON.stringify({ purpose: "change_contact", ...change, turnstileToken }),
+  });
+}
+
+/** Checks that OTP and saves the new mobile number or email. */
+export async function confirmContactChange(change: ContactChange, code: string): Promise<{ success: boolean; message: string }> {
+  const res = await apiRequest<{ success: boolean; message: string; token?: string; expiresInMinutes?: number }>("/members/verify-otp", {
+    method: "POST",
+    headers: memberHeaders(),
+    body: JSON.stringify({ purpose: "change_contact", ...change, code }),
+  });
+  // A donor's sign-in is tied to the contact, so the server sends a new one.
+  if (res.success) startMemberSession(res);
+  return res;
 }
 
 export async function renewMember(

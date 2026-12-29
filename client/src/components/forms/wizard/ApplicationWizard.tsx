@@ -39,6 +39,9 @@ import {
   type FieldErrors,
   type UploadedFile,
 } from "@/components/forms/formFields";
+import { ContactInUse, LockedName, useAccountName } from "@/components/forms/accountName";
+import { ApiError } from "@/services/apiClient";
+import type { AccountLookup } from "@/services/memberService";
 import { EMAIL_RE, URL_RE, isValidPhone, phoneError } from "@/components/forms/formRules";
 import { SectorAreaPicker, flattenSectorAreas, type SectorPickerValue } from "./SectorAreaPicker";
 
@@ -94,8 +97,8 @@ export type FieldDef = BaseField &
         type: "file";
         accept: string;
         imageOnly?: boolean;
-        /** Not an application document (e.g. a logo): never used as the main attachment. */
-        notPrimaryDocument?: boolean;
+        /** The applicant's CV: sent as the resume. Every other file is sent only under its own name. */
+        isResume?: boolean;
       }
     | { type: "sectors" }
   );
@@ -288,6 +291,23 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
   const [apiError, setApiError] = useState<string | null>(null);
   const [reference, setReference] = useState<string | null>(null);
 
+  // ---------------------------------------------------------------- whose mobile number and email
+  // One mobile number and one email belong to one person. Organisations have no personal name field here.
+  const asksOwnName = config.steps.some((s) =>
+    s.sections.some((sec) => isVisible(sec, v) && sec.fields.some((f) => f.key === "fullName" && isVisible(f, v))),
+  );
+  const contactPhone = isValidPhone(v.countryCode || "+91", String(v.phone || "")) ? String(v.phone) : "";
+  const contactEmail = EMAIL_RE.test(String(v.email || "").trim()) ? String(v.email).trim() : "";
+  const contactKey = `${contactPhone}|${contactEmail.toLowerCase()}`;
+  const foundAccount = useAccountName({ phone: contactPhone, email: contactEmail }, asksOwnName, "application");
+  // The server checks again on submit; what it finds is shown the same way.
+  const [refused, setRefused] = useState<{ key: string; account: AccountLookup } | null>(null);
+  const account = asksOwnName ? (foundAccount ?? (refused?.key === contactKey ? refused.account : null)) : null;
+  const [confirmedKey, setConfirmedKey] = useState("");
+  const nameConfirmed = Boolean(account && !account.conflict && (account.owner || confirmedKey === contactKey));
+  /** The field that shows the notice. */
+  const accountField = account ? (account.conflict || account.matchedBy === "email" ? "email" : "phone") : "";
+
   // ---------------------------------------------------------------- draft
   useEffect(() => {
     try {
@@ -356,7 +376,14 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
       if (!isVisible(sec, v)) continue;
       for (const f of sec.fields) {
         if (!isVisible(f, v)) continue;
-        const msg = validateField(f, v, files);
+        if (f.key === "fullName" && nameConfirmed) continue;
+        const msg =
+          validateField(f, v, files) ??
+          (f.key === accountField && !nameConfirmed
+            ? account?.conflict
+              ? "Please use one person's own mobile number and email."
+              : `Please confirm the name below, or enter your own ${f.key === "email" ? "email" : "mobile number"}.`
+            : undefined);
         if (msg) e[f.key] = msg;
         if (f.type === "sectors") {
           const s = v[f.key] as SectorPickerValue;
@@ -437,22 +464,22 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
           .map((f) => [f.key, v[f.key]]),
       );
 
-      const core = config.toPayload(v);
-      const notPrimary = new Set(
-        allFields(config)
-          .filter((f) => f.type === "file" && f.notPrimaryDocument)
-          .map((f) => f.key),
-      );
-      const primaryDoc = Object.entries(uploaded).find(([key]) => !notPrimary.has(key))?.[1];
+      // A confirmed name is filled in by the server; the masked one is never sent.
+      const ownName = nameConfirmed ? { fullName: account?.owner ? account.name : "" } : {};
+      const core = { ...config.toPayload(v), ...ownName };
+      const resumeKeys = allFields(config).filter((f) => f.type === "file" && f.isResume).map((f) => f.key);
+      const primaryDoc = resumeKeys.map((key) => uploaded[key]).find(Boolean);
       const res = await submitApplication({
         type: config.applicationType,
         ...core,
+        ...(nameConfirmed ? { confirmAccountName: true } : {}),
         resumeUrl: primaryDoc?.url,
         selectedSectors: sectorValue.sectors,
         subclassifications: flattenSectorAreas(sectorValue),
         turnstileToken,
         formData: {
           ...visibleValues,
+          ...ownName,
           documents: uploaded,
           cvFileUrl: primaryDoc?.url,
           cvFileName: primaryDoc?.name,
@@ -474,8 +501,21 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
     } catch (err) {
       const msg =
         err instanceof Error && err.message ? err.message : "Could not submit your application.";
-      setApiError(`${msg} Please try again — your answers are saved.`);
-      toast.error("Submission failed. Please try again.");
+      const reply = err instanceof ApiError ? err.data : null;
+      if (reply?.code === "NAME_MISMATCH" || reply?.code === "CONTACT_CONFLICT") {
+        const conflict = reply.code === "CONTACT_CONFLICT";
+        setRefused({ key: contactKey, account: { name: reply.name || "", owner: false, matchedBy: reply.matchedBy, conflict } });
+        setConfirmedKey("");
+        const at = conflict || reply.matchedBy === "email" ? "email" : "phone";
+        const inStep = config.steps.findIndex((s) => s.sections.some((sec) => sec.fields.some((f) => f.key === at)));
+        setStep(Math.max(inStep, 0));
+        setErrors({ [at]: conflict ? "Please use one person's own mobile number and email." : "Please confirm the name below, or correct this." });
+        setTimeout(() => focusFirstError({ [at]: msg }), 80);
+        toast.error(msg);
+      } else {
+        setApiError(`${msg} Please try again — your answers are saved.`);
+        toast.error("Submission failed. Please try again.");
+      }
       // The security token was used by this attempt; get a fresh one for the retry.
       setTurnstileToken("");
       setTurnstileReset((n) => n + 1);
@@ -780,7 +820,19 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
         error={err}
         className={spanClass(f.span)}
       >
-        {control}
+        {f.key === "fullName" && account && nameConfirmed ? <LockedName account={account} /> : control}
+        {account && f.key === accountField && !account.owner && (
+          <ContactInUse
+            account={account}
+            confirmed={nameConfirmed}
+            onConfirm={(yes) => {
+              setConfirmedKey(yes ? contactKey : "");
+              clearError("phone");
+              clearError("email");
+              if (yes) clearError("fullName");
+            }}
+          />
+        )}
       </Field>
     );
   };
@@ -916,7 +968,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
                     .filter((sec) => isVisible(sec, v))
                     .flatMap((sec) => sec.fields)
                     .filter((f) => isVisible(f, v) && !f.noReview && f.type !== "checkbox")
-                    .map((f) => [f, formatForReview(f, v, files)] as const)
+                    .map((f) => [f, f.key === "fullName" && account && nameConfirmed ? account.name : formatForReview(f, v, files)] as const)
                     .filter(([, text]) => text)
                     .map(([f, text]) => (
                       <div

@@ -790,6 +790,20 @@ export async function sendMembershipCardEmail(
 // TOUCHPOINT 6: VERIFICATION OTP EMAIL
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** To the old email after a mobile number or email was changed in My Account. */
+export async function sendContactChangedEmail(to: string, what: "mobile number" | "email" | string): Promise<boolean> {
+  const title = `Your ${what} was changed - ISLAH My Account`;
+  const bodyContent = `
+    <h2 style="font-size: 20px; font-weight: 800; color: #071527; margin: 0 0 12px;">Your ${what} was changed</h2>
+    <p style="font-size: 14px; color: #334155; line-height: 1.6; margin: 0;">
+      The ${what} on your ISLAH account was changed in My Account and confirmed with a one-time code.
+      If you made this change, you do not need to do anything. If you did not, please contact our office at once.
+    </p>
+  `;
+  const html = await wrapEmailTemplate(title, `The ${what} on your ISLAH account was changed.`, bodyContent);
+  return sendEmail({ to, subject: title, html });
+}
+
 export async function sendOtpEmail(to: string, otp: string): Promise<boolean> {
   const title = `Your Verification Code: ${otp} - ISLAH Member Portal`;
   const preheader = `Your One-Time Password (OTP) for ISLAH Portal verification is ${otp}. Valid for 10 minutes.`;

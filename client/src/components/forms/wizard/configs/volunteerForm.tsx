@@ -296,6 +296,7 @@ export const volunteerFormConfig: WizardConfig = {
             {
               key: "supportingDoc",
               type: "file",
+              isResume: true,
               accept: DOC_ACCEPT,
               label: "CV / Portfolio / Certificates",
               optional: true,

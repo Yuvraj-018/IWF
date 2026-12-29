@@ -121,7 +121,7 @@ export async function setMemberPassword(req: Request, res: Response): Promise<vo
   }
 }
 
-/** Details a member may change themselves, besides their name and visibility. Mobile and email go through the office. */
+/** Details a member may change themselves, besides their name and visibility. Mobile and email need an OTP: see accountContactController. */
 const EDITABLE = ["fatherName", "address", "pincode", "district", "state"] as const;
 const VISIBILITIES: Visibility[] = ["public", "anonymous", "private"];
 

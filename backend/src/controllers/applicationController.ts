@@ -2,7 +2,14 @@ import { Request, Response } from "express";
 import { readPagination, paginationMeta } from "../utils/pagination.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { invalidateCache } from "../middlewares/cache.js";
-import { applicationVisibility } from "../services/accountService.js";
+import {
+  applicantAccount,
+  applicationVisibility,
+  isOrganisationApplication,
+  maskName,
+  ownsAccount,
+  sameName,
+} from "../services/accountService.js";
 import { Application } from "../models/Application.js";
 import { applicationFilter, applicationSummary, applicationsCsv, careersOnly, EXPORT_LIMIT } from "../services/applicationReport.js";
 import { logAudit } from "../services/auditService.js";
@@ -57,14 +64,9 @@ export async function submitApplication(req: Request, res: Response): Promise<vo
       return;
     }
 
-    const trimmedName = typeof fullName === "string" ? fullName.trim() : "";
+    let trimmedName = typeof fullName === "string" ? fullName.trim() : "";
     const trimmedEmail = typeof email === "string" ? email.trim() : "";
     const trimmedPhone = typeof phone === "string" ? phone.trim().replace(/[\s-]/g, "") : "";
-
-    if (!trimmedName || trimmedName.length < 2) {
-      res.status(400).json({ success: false, message: "Valid full name (at least 2 characters) is required" });
-      return;
-    }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!trimmedEmail || !emailRegex.test(trimmedEmail)) {
@@ -78,9 +80,55 @@ export async function submitApplication(req: Request, res: Response): Promise<vo
       return;
     }
 
+    const appFormData = formData ? { ...formData } : {};
+    delete appFormData.accountContact;
+
+    // One mobile number and one email belong to one person. A form with someone's contact and another name
+    // is refused, unless the applicant confirms that they are that person: then it is saved under that name.
+    // Job applications and organisations are left out: a contact person may apply for several of them.
+    // The greeting never carries a name the applicant did not type and may not know.
+    let greeting = trimmedName;
+    if (normalizedType !== "career" && !isOrganisationApplication({ type: normalizedType as any, formData: appFormData, organization })) {
+      const contact = { phone: trimmedPhone, email: trimmedEmail };
+      const { account, conflict, otherContactNew } = await applicantAccount(contact);
+      if (conflict) {
+        res.status(409).json({
+          success: false,
+          code: "CONTACT_CONFLICT",
+          message: "This mobile number and this email belong to two different people in our records. Please enter your own mobile number and your own email.",
+        });
+        return;
+      }
+      if (account) {
+        const known = sameName(trimmedName, account.name) || ownsAccount(req, account, contact);
+        if (!known && req.body.confirmAccountName !== true) {
+          const what = account.matchedBy === "phone" ? "mobile number" : "email";
+          res.status(409).json({
+            success: false,
+            code: "NAME_MISMATCH",
+            matchedBy: account.matchedBy,
+            name: maskName(account.name),
+            message: `This ${what} is already registered with us under the name ${maskName(account.name)}. Please confirm that name, or enter your own ${what}.`,
+          });
+          return;
+        }
+        if (!known && otherContactNew) {
+          appFormData.accountContact = account.matchedBy;
+          if (account.matchedBy === "phone") greeting = "Applicant";
+        } else {
+          greeting = account.name;
+        }
+        trimmedName = account.name;
+        if ("fullName" in appFormData) appFormData.fullName = account.name;
+      }
+    }
+    if (trimmedName.length < 2 || trimmedName.includes("•")) {
+      res.status(400).json({ success: false, message: "Valid full name (at least 2 characters) is required" });
+      return;
+    }
+
     let formattedAppId = await nextApplicationId(normalizedType);
 
-    const appFormData = formData ? { ...formData } : {};
     const extractedResumeUrl =
       req.body.resumeUrl ||
       appFormData.resume?.url ||
@@ -91,7 +139,8 @@ export async function submitApplication(req: Request, res: Response): Promise<vo
       appFormData.cvFileName ||
       appFormData.resume?.name ||
       appFormData.documents?.resume?.name ||
-      "Applicant_Resume.pdf";
+      (extractedResumeUrl ? "Applicant_Resume.pdf" : "");
+    const fileNames = Object.values(appFormData.documents || {}).map((d: any) => d?.name).filter(Boolean).join(", ");
 
     if (extractedResumeUrl && !appFormData.cvFileUrl) {
       appFormData.cvFileUrl = extractedResumeUrl;
@@ -134,13 +183,13 @@ export async function submitApplication(req: Request, res: Response): Promise<vo
       sendInboundApplicationAcknowledgementEmail(trimmedEmail, {
         applicationId: formattedAppId,
         type: normalizedType,
-        fullName: trimmedName,
+        fullName: greeting,
         email: trimmedEmail,
         phone: trimmedPhone,
         organization,
         selectedSectors,
         message,
-        resumeFileName: extractedResumeName,
+        resumeFileName: fileNames || extractedResumeName,
       }).catch((e) => console.warn("Application email dispatch failed:", e));
 
       sendAdminInboundNotificationEmail(`New ${normalizedType.toUpperCase()} Application: ${trimmedName}`, {
@@ -287,7 +336,8 @@ export async function updateApplicationStatus(req: Request, res: Response): Prom
       sendApplicationStatusUpdateEmail(application.email, {
         applicationId: application.applicationId || application._id.toString(),
         type: application.type,
-        fullName: application.fullName,
+        // The applicant gave this email with someone else's mobile number: the name is not told to it.
+        fullName: application.formData?.accountContact === "phone" ? "Applicant" : application.fullName,
         newStatus: status,
         reviewNotes: reviewNotes || (application.formData as any)?.reviewNotes,
       }).catch((e) => console.warn("Application status update email failed:", e));

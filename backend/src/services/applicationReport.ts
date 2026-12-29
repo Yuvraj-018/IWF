@@ -98,7 +98,7 @@ export async function applicationSummary(req: Request) {
 /** Form answers that have a column of their own, or are files and technical details. */
 const NOT_EXTRA = new Set([
   "position", "qualification", "experience", "currentLocation", "cvFileUrl", "cvFileName", "resume", "photoUrl",
-  "documents", "reviewNotes", "fullName", "name", "email", "phone", "countryCode", "city", "state",
+  "documents", "accountContact", "reviewNotes", "fullName", "name", "email", "phone", "countryCode", "city", "state",
   "organization", "organisation", "message", "declaration", "turnstileToken",
 ]);
 const IDENTITY = /^(pan|aadhaar|aadhar)(card|no|number)?$/i;
@@ -114,6 +114,24 @@ function plain(value: unknown): string {
 }
 
 const fileLink = (url: unknown) => (!url ? "" : /^https?:\/\//.test(String(url)) ? String(url) : "On file in the CMS");
+
+/** The CV, the photo and the other files of an application, each in its own column. */
+function filesOf(r: any): { resume: string; photo: string; others: string } {
+  const documents = Object.entries((r.formData?.documents || {}) as Record<string, any>).filter(([, d]) => d?.url);
+  // Job applications keep the resume outside the documents. Older forms sent the first file, even a photo, as the resume.
+  const main = r.resumeUrl || r.formData?.cvFileUrl || r.formData?.resume?.url;
+  const mainResume = documents.some(([, d]) => d.url === main) ? "" : fileLink(main);
+  const pick = (keys: string[]) => fileLink(documents.find(([key]) => keys.includes(key))?.[1].url);
+  return {
+    resume: pick(RESUME_KEYS) || mainResume,
+    photo: pick(["photo"]) || fileLink(r.formData?.photoUrl),
+    others: documents
+      .filter(([key]) => key !== "photo" && !RESUME_KEYS.includes(key))
+      .map(([key, d]) => `${heading(key)}: ${fileLink(d.url)}`)
+      .join("; "),
+  };
+}
+const RESUME_KEYS = ["cv", "supportingDoc", "resume"];
 
 /** One row per application and one column per answer, ready for filters and pivot tables in Excel. */
 export function applicationsCsv(rows: any[], { showIdentity }: { showIdentity: boolean }): string {
@@ -147,7 +165,9 @@ export function applicationsCsv(rows: any[], { showIdentity }: { showIdentity: b
     ["Organisation", (r) => r.organization],
     ["Work areas", (r) => plain([...(r.selectedSectors || []), ...(r.subclassifications || [])])],
     ["Message", (r) => (r.type === "career" ? "" : r.message)],
-    ["Resume", (r) => fileLink(r.resumeUrl || r.formData?.cvFileUrl || r.formData?.resume?.url)],
+    ["Resume", (r) => filesOf(r).resume],
+    ["Photo", (r) => filesOf(r).photo],
+    ["Other files", (r) => filesOf(r).others],
     ["Review notes", (r) => r.formData?.reviewNotes],
     ...extras.map((key): [string, (r: any) => unknown] => [heading(key), (r) => plain(r.formData?.[key])]),
   ];

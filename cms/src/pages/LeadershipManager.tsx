@@ -754,7 +754,7 @@ export default function LeadershipManager() {
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Official Email (Optional)
                   </label>
-                  <p className="text-[11px] text-slate-500 mb-1.5">The website shows it for the Executive Body only.</p>
+                  <p className="text-[11px] text-slate-500 mb-1.5">Shown on this person's card on the website. Leave it empty to show no email.</p>
                   <input
                     type="email"
                     placeholder="e.g. chairman@iwfindia.org"

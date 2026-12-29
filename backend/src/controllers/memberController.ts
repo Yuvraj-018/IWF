@@ -34,13 +34,17 @@ import { invalidateCache } from "../middlewares/cache.js";
 import {
   accountRecords,
   accountVisibility,
+  applicantAccount,
   donationPersonName,
   findAccount,
   isOrganisationMember,
   maskName,
   memberVisibility,
   ownsAccount,
+  realEmail,
+  realPhone,
 } from "../services/accountService.js";
+import { confirmContactChange, sendContactChangeOtp } from "./accountContactController.js";
 import { projectMember, maskPhone, maskEmail } from "../utils/piiFilter.js";
 import { getActor, logAudit } from "../services/auditService.js";
 import { escapeRegex, maskPan } from "../utils/escapeRegex.js";
@@ -478,6 +482,8 @@ export async function getMemberProfile(req: Request, res: Response): Promise<voi
             name: accountName,
             visibility: accountVisibility(own),
             canRename: !(own.member && isOrganisationMember(own.member)),
+            phone: realPhone(own.member?.phone || donor?.phone) || own.donations.concat(own.applications as any[]).map((r) => realPhone(r.phone)).find(Boolean) || "",
+            email: realEmail(own.member?.email || donor?.email) || own.donations.concat(own.applications as any[]).map((r) => realEmail(r.email)).find(Boolean) || "",
           }
         : null;
 
@@ -715,19 +721,27 @@ export async function checkExistingMembership(req: Request, res: Response): Prom
 }
 
 /**
- * Donation and membership forms: { phone, email } → whether this person already has an account, and
+ * Donation, membership and (with form: "application") the volunteer, mentor, partner and sponsor forms: { phone, email } → whether this person already has an account, and
  * under which name. The name comes masked; only its signed-in owner gets it in full.
  */
 export async function lookupAccount(req: Request, res: Response): Promise<void> {
   try {
-    const { phone, email } = req.body || {};
-    const account = await findAccount({ phone, email });
+    const { phone, email, form } = req.body || {};
+    const { account, conflict } =
+      form === "application" ? await applicantAccount({ phone, email }) : { account: await findAccount({ phone, email }), conflict: false };
     if (!account) {
       res.json({ success: true, known: false });
       return;
     }
     const owner = ownsAccount(req, account, { phone, email });
-    res.json({ success: true, known: true, owner, name: owner ? account.name : maskName(account.name) });
+    res.json({
+      success: true,
+      known: true,
+      owner,
+      name: owner ? account.name : maskName(account.name),
+      matchedBy: account.matchedBy,
+      ...(conflict ? { conflict } : {}),
+    });
   } catch (error) {
     console.error("lookupAccount error:", error);
     res.status(500).json({ success: false, message: "Could not check this number right now." });
@@ -738,10 +752,13 @@ export async function lookupAccount(req: Request, res: Response): Promise<void> 
  * Sends an OTP for the membership status portal.
  *   { identifier }                      membership ID, mobile or email → code to the member's registered mobile (and email)
  *   { purpose: "verify_phone", phone }   needs X-Member-Token → code to a new mobile the member wants to use
+ *   { purpose: "change_contact", phone | email }   needs X-Member-Token → code to the new mobile or email
  */
 export async function sendMemberOtp(req: Request, res: Response): Promise<void> {
   try {
     const { identifier, purpose, phone, countryCode } = req.body || {};
+
+    if (purpose === "change_contact") return await sendContactChangeOtp(req, res);
 
     if (purpose === "verify_phone") {
       const session = readMemberSession(req);
@@ -836,6 +853,7 @@ export async function sendMemberOtp(req: Request, res: Response): Promise<void> 
  * Checks the OTP.
  *   { identifier, code }                      → { token } member session for the status portal
  *   { purpose: "verify_phone", phone, code }  → { phoneProof } for changing the mobile at renewal
+ *   { purpose: "change_contact", phone | email, code }  → saves the new mobile or email on the account
  */
 export async function verifyMemberOtp(req: Request, res: Response): Promise<void> {
   try {
@@ -844,6 +862,8 @@ export async function verifyMemberOtp(req: Request, res: Response): Promise<void
       res.status(400).json({ success: false, message: "Enter the 6-digit code." });
       return;
     }
+
+    if (purpose === "change_contact") return await confirmContactChange(req, res);
 
     if (purpose === "verify_phone") {
       const session = readMemberSession(req);

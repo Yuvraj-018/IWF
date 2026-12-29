@@ -3,8 +3,12 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { HandHeart, HeartHandshake, KeyRound, Loader2, RefreshCw, Save, Users, GraduationCap, Building2 } from "lucide-react";
 import { INDIAN_STATES } from "@/content/locations";
+import { OtpVerifier, PhoneInput } from "@/components/forms/formFields";
+import { EMAIL_RE, isValidPhone } from "@/components/forms/formRules";
 import {
+  confirmContactChange,
   getMemberAccount,
+  sendContactChangeOtp,
   setMemberPassword,
   updateMyMemberDetails,
   type MemberAccountInfo,
@@ -148,6 +152,97 @@ export function AccountIdentityCard({ account, onUpdated }: { account: PersonAcc
   );
 }
 
+/** Mobile number and email with a "Change" button each. The new one is saved after an OTP sent to it. */
+function ContactRows({ phone, email, onUpdated }: { phone?: string; email?: string; onUpdated: () => void }) {
+  const [open, setOpen] = useState<"phone" | "email" | null>(null);
+  const [code, setCode] = useState("+91");
+  const [value, setValue] = useState("");
+  const show = (kind: "phone" | "email" | null) => {
+    setOpen(kind);
+    setValue("");
+  };
+  const email_ = value.trim().toLowerCase();
+  const ready = open === "phone" ? value.length === 10 && isValidPhone(code, value) : EMAIL_RE.test(email_);
+  const change = open === "phone" ? { phone: value, countryCode: code } : { email: email_ };
+
+  return (
+    <>
+      {(
+        [
+          ["phone", "Mobile", phone],
+          ["email", "Email", email],
+        ] as const
+      ).map(([kind, label, current]) => (
+        <div key={kind} className="py-2 border-b border-slate-100 text-sm">
+          <div className="flex justify-between gap-4">
+            <span className="text-slate-500">{label}</span>
+            <span className="flex flex-wrap justify-end gap-x-3 font-medium text-slate-800 text-right min-w-0">
+              <span className="break-all">{current || "—"}</span>
+              <button
+                type="button"
+                onClick={() => show(open === kind ? null : kind)}
+                aria-label={open === kind ? `Cancel changing ${label.toLowerCase()}` : `Change ${label.toLowerCase()}`}
+                className="text-xs font-bold text-brand-orange cursor-pointer"
+              >
+                {open === kind ? "Cancel" : current ? "Change" : "Add"}
+              </button>
+            </span>
+          </div>
+          {open === kind && (
+            <div className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+              <div>
+                <span className="block text-xs font-semibold text-slate-600 mb-1">
+                  {kind === "phone" ? "New mobile number" : "New email"}
+                </span>
+                {kind === "phone" ? (
+                  <PhoneInput countryCode={code} onCountryCodeChange={setCode} value={value} onChange={setValue} />
+                ) : (
+                  <input
+                    type="email"
+                    aria-label="New email"
+                    className={`${input} bg-white`}
+                    value={value}
+                    placeholder="name@example.com"
+                    onChange={(e) => setValue(e.target.value)}
+                  />
+                )}
+              </div>
+              {ready ? (
+                <OtpVerifier
+                  target={kind === "phone" ? `${code}${value}` : email_}
+                  displayTarget={kind === "phone" ? `${code} ${value}` : email_}
+                  verified={false}
+                  onSend={(token) => sendContactChangeOtp(change, token)}
+                  onVerify={(otp) => confirmContactChange(change, otp)}
+                  onVerified={(res) => {
+                    toast.success(res.message);
+                    show(null);
+                    onUpdated();
+                  }}
+                />
+              ) : (
+                <p className="text-xs text-slate-500">
+                  We will send a code to the new {kind === "phone" ? "number" : "email"}. It is saved once you enter the code.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** The same for a donor or applicant without a membership. */
+export function AccountContactCard({ account, onUpdated }: { account: PersonAccount; onUpdated: () => void }) {
+  return (
+    <div className="rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-2">
+      <h4 className="text-sm font-bold text-[#071527]">Mobile and email</h4>
+      <ContactRows phone={account.phone} email={account.email} onUpdated={onUpdated} />
+    </div>
+  );
+}
+
 interface RawMember {
   name?: string;
   memberNo?: string;
@@ -253,12 +348,11 @@ export function MemberAccountTab({
             </button>
           )}
         </div>
+        <ContactRows phone={member.phone} email={member.email} onUpdated={onUpdated} />
         {!editing ? (
-          <dl>
+          <dl className="!mt-0">
             {row("Membership ID", member.memberNo)}
             {row("Father's / husband's name", member.fatherName)}
-            {row("Mobile", member.phone)}
-            {row("Email", member.email)}
             {row("Address", member.address)}
             {row("District", member.district)}
             {row("State", member.state)}
@@ -301,9 +395,6 @@ export function MemberAccountTab({
                 ))}
               </select>
             </label>
-            <p className="text-[11px] text-slate-500">
-              To change your mobile number or email, please contact the office. The mobile number can also be changed at renewal.
-            </p>
             <div className="flex justify-end gap-2">
               <button
                 type="button"

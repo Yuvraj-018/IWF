@@ -151,7 +151,6 @@ export const partnerFormConfig: WizardConfig = {
               type: "file",
               accept: "image/png,image/jpeg,image/webp",
               imageOnly: true,
-              notPrimaryDocument: true,
               label: "Organisation Logo",
               optional: true,
               hint: "PNG, JPG or WebP, up to 4 MB. A transparent PNG works best.",

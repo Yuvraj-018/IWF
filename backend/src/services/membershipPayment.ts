@@ -13,7 +13,7 @@ import { escapeRegex } from "../utils/escapeRegex.js";
 import { getNextMemberNumber, getNextReceiptNumber } from "../utils/idGenerator.js";
 import { keepAlive } from "../utils/keepAlive.js";
 import { phoneDigits, readMemberSession, readPhoneProof } from "../utils/memberSession.js";
-import { accountNameFor } from "./accountService.js";
+import { accountNameFor, accountRecords, contactOfAnotherPerson } from "./accountService.js";
 import { sendMembershipCardEmail } from "./emailService.js";
 import { postPaymentLedgerOnce } from "./paymentLedger.js";
 import {
@@ -336,15 +336,21 @@ export async function membersWithoutLedger(): Promise<IMember[]> {
  * Contact details confirmed in the renewal form. Anyone may pay a renewal for a membership ID, but only
  * the member signed in by OTP may change its details, and a new mobile needs its own OTP.
  */
-function updateContactDetails(member: IMember, memberData: Record<string, any>, req: Request): void {
+async function updateContactDetails(member: IMember, memberData: Record<string, any>, req: Request): Promise<void> {
   if (readMemberSession(req)?.memberId !== String(member._id)) return;
+  const records = await accountRecords(req);
+  // A contact that is already someone else's is left out; the renewal itself goes through.
+  const free = async (kind: "phone" | "email", value: string) => Boolean(records) && !(await contactOfAnotherPerson(records!, kind, value));
   if (typeof memberData.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(memberData.email.trim())) {
-    member.email = memberData.email.trim().toLowerCase();
+    const newEmail = memberData.email.trim().toLowerCase();
+    if (newEmail !== String(member.email || "").toLowerCase() && (await free("email", newEmail))) member.email = newEmail;
   }
   const newPhone = phoneDigits(typeof memberData.phone === "string" ? memberData.phone : "");
   if (newPhone.length === 10 && newPhone !== phoneDigits(member.phone)) {
     const proof = readPhoneProof(memberData.phoneProof);
-    if (proof && proof.memberId === String(member._id) && proof.phone === newPhone) member.phone = newPhone;
+    if (proof && proof.memberId === String(member._id) && proof.phone === newPhone && (await free("phone", newPhone))) {
+      member.phone = newPhone;
+    }
   }
 }
 
@@ -352,7 +358,7 @@ function updateContactDetails(member: IMember, memberData: Record<string, any>, 
 async function addBrowserDetails(member: IMember, { plan, memberData, req }: MembershipPayment): Promise<IMember> {
   if (!req || !member.metadata?.[WITHOUT_BROWSER]) return member;
   if (plan.isRenewal) {
-    updateContactDetails(member, memberData, req);
+    await updateContactDetails(member, memberData, req);
   } else {
     if (memberData.photoUrl) member.photoUrl = memberData.photoUrl;
     member.metadata = { ...member.metadata, ...(memberData.metadata || {}) };

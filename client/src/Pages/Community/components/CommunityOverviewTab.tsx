@@ -378,38 +378,8 @@ export function CommunityOverviewTab({
             </button>
           </div>
 
-          {/* Cards Grid with Floating Navigation Buttons (Total 8 Cards on Desktop, keeping 4 in a row, shrunk horizontally) */}
+          {/* Cards: 8 per page, 4 in a row on a desktop */}
           <div className="max-w-5xl mx-auto relative mt-2">
-            {/* Arrow Controls */}
-            {totalPages > 1 && (
-              <div className="hidden md:flex justify-between items-center absolute inset-y-1/2 -left-5 lg:-left-7 -right-5 lg:-right-7 -translate-y-1/2 pointer-events-none z-20">
-                <button
-                  onClick={() => setCurrentPage((prev) => Math.max(0, prev - 1))}
-                  disabled={currentPage === 0}
-                  aria-label="Previous page"
-                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white shadow-md border border-slate-200 flex items-center justify-center text-slate-700 pointer-events-auto transition ${
-                    currentPage === 0
-                      ? "opacity-30 cursor-not-allowed"
-                      : "hover:bg-[#071527] hover:text-white hover:border-[#071527] cursor-pointer"
-                  }`}
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setCurrentPage((prev) => Math.min(totalPages - 1, prev + 1))}
-                  disabled={currentPage >= totalPages - 1}
-                  aria-label="Next page"
-                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white shadow-md border border-slate-200 flex items-center justify-center text-slate-700 pointer-events-auto transition ${
-                    currentPage >= totalPages - 1
-                      ? "opacity-30 cursor-not-allowed"
-                      : "hover:bg-[#071527] hover:text-white hover:border-[#071527] cursor-pointer"
-                  }`}
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-
             {paginatedCards.length === 0 ? (
               <DirectoryNotice
                 loading={loading}
@@ -427,7 +397,16 @@ export function CommunityOverviewTab({
 
             {/* Dynamic Pagination Controls */}
             {totalPages > 1 && (
-              <div className="flex justify-center items-center gap-1.5 mt-8">
+              <div className="flex justify-center items-center gap-1.5 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+                  disabled={currentPage === 0}
+                  aria-label="Previous page"
+                  className="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 transition cursor-pointer hover:bg-[#071527] hover:text-white disabled:opacity-30 disabled:pointer-events-none"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
                 {Array.from({ length: totalPages }).map((_, idx) => (
                   <button
                     key={idx}
@@ -440,6 +419,15 @@ export function CommunityOverviewTab({
                     }`}
                   />
                 ))}
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
+                  disabled={currentPage >= totalPages - 1}
+                  aria-label="Next page"
+                  className="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 transition cursor-pointer hover:bg-[#071527] hover:text-white disabled:opacity-30 disabled:pointer-events-none"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
             )}
           </div>

@@ -338,6 +338,7 @@ export const mentorFormConfig: WizardConfig = {
             {
               key: "cv",
               type: "file",
+              isResume: true,
               accept: "application/pdf,.doc,.docx",
               label: "CV / Professional Profile",
               optional: true,

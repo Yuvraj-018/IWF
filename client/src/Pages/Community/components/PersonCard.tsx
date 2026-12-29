@@ -102,6 +102,15 @@ function Avatar({ person, className }: { person: CommunityPerson; className: str
   );
 }
 
+const SERVICE = [
+  { role: "volunteer", label: "Volunteer", areas: "Volunteering areas", icon: Handshake },
+  { role: "mentor", label: "Mentor", areas: "Mentorship areas", icon: GraduationCap },
+] as const;
+
+/** Volunteer and mentor each on their own, so someone who is both shows both. */
+const servicesOf = (p: CommunityPerson) =>
+  SERVICE.filter(({ role }) => p.service && p.roles.includes(role)).map((s) => ({ ...s, record: p.service![s.role] ?? p.service! }));
+
 /** Short facts under the name: only what the records hold. */
 function facts(p: CommunityPerson) {
   return [
@@ -110,7 +119,10 @@ function facts(p: CommunityPerson) {
     ...(p.donor
       ? [{ icon: Award, text: [p.donor.level && donorLabel(p), plural(p.donor.donations, "donation")].filter(Boolean).join(" · ") }]
       : []),
-    ...(p.service?.areas.length ? [{ icon: Handshake, text: p.service.areas.join(", ") }] : []),
+    ...servicesOf(p).map(({ label, icon, record }) => ({
+      icon,
+      text: record.areas.length ? `${label} · ${record.areas.join(", ")}` : `${label} since ${yearOf(record.since)}`,
+    })),
     ...(!p.member && !p.donor && p.category ? [{ icon: Building2, text: p.category }] : []),
     ...(p.location ? [{ icon: MapPin, text: p.location }] : []),
   ];
@@ -190,8 +202,7 @@ export function PersonDetails({ person, onClose }: { person: CommunityPerson; on
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const { member, donor, service } = person;
-  const serviceName = person.roles.includes("volunteer") ? "Volunteer" : "Mentor";
+  const { member, donor } = person;
   const rows: [string, string][] = (
     [
       ["Role", person.title],
@@ -206,8 +217,10 @@ export function PersonDetails({ person, onClose }: { person: CommunityPerson; on
       ["Donations", donor && String(donor.donations)],
       ["Supporting since", yearOf(donor?.since)],
       ["Supports", donor?.causes.join(", ")],
-      [`${serviceName} since`, yearOf(service?.since)],
-      ["Contribution area", service?.areas.join(", ")],
+      ...servicesOf(person).flatMap(({ label, areas, record }) => [
+        [`${label} since`, yearOf(record.since)],
+        [areas, record.areas.join(", ")],
+      ]),
     ] as [string, string | undefined][]
   ).filter((r): r is [string, string] => Boolean(r[1]));
 

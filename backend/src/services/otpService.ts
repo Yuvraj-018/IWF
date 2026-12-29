@@ -37,7 +37,7 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 export interface SendOtpInput {
-  purpose: "member_lookup" | "verify_phone" | "donor_lookup";
+  purpose: "member_lookup" | "verify_phone" | "donor_lookup" | "change_contact";
   /** What the code is for: a member id, or member id + new phone. */
   subject: string;
   memberId?: mongoose.Types.ObjectId | string;

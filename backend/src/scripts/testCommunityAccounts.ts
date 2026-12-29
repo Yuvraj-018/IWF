@@ -304,7 +304,7 @@ async function main() {
 
   // ── My Account ──
   const profile = await call("GET", "/members/profile/me", undefined, memberToken);
-  check("account name and mixed visibility", profile.data.account, { name: "Asha Verma", visibility: "mixed", canRename: true });
+  check("account name and mixed visibility", profile.data.account, { name: "Asha Verma", visibility: "mixed", canRename: true, phone: profile.data.member.phone, email: profile.data.member.email });
   check("verifications hold certificates only", [...new Set(profile.data.verifications.map((v: any) => v.documentType))], ["membership_certificate", "programme_certificate"]);
   check("membership receipt data", [profile.data.member.receipt?.amount, profile.data.member.receipt?.years, profile.data.member.receipt?.type], [4800, 2, "New Membership"]);
   for (const v of profile.data.verifications) {
@@ -361,7 +361,9 @@ async function main() {
   check("private choice is respected", [/did not choose/.test(await decide(shy.applicationId, "Approved")), await listed("Private Person")], [true, undefined]);
   const minor = await apply("volunteer", "Young Person", "9777777773", "public", { ageGroup: "Under 18" });
   check("under 18 is never listed", [/under 18/.test(await decide(minor.applicationId, "Approved")), await listed("Young Person")], [true, undefined]);
-  const donorMentor = await apply("mentor", "R. Singh", "9333333333", "public");
+  const otherName = await apply("mentor", "R. Singh", "9333333333", "public");
+  check("another name on a used mobile is refused", [otherName.status, otherName.code], [409, "NAME_MISMATCH"]);
+  const donorMentor = await apply("mentor", "ravi k. singh", "9333333333", "public");
   await decide(donorMentor.applicationId, "Approved");
   check("a donor who becomes a mentor is one card", (await listed("Ravi K Singh"))?.roles, ["donor", "mentor"]);
 
@@ -378,7 +380,7 @@ async function main() {
   check("anonymous sponsor has no name on the site", await listed("Quiet Sponsor"), undefined);
   const sanaToken = signDonorSession({ phone: "9777777771" });
   const sanaProfile = await call("GET", "/members/profile/me", undefined, sanaToken);
-  check("volunteer without donations has an account", [sanaProfile.data?.account, sanaProfile.data?.applications.map((a: any) => a.status)], [{ name: "Sana Khan", visibility: "public", canRename: true }, ["Approved"]]);
+  check("volunteer without donations has an account", [sanaProfile.data?.account, sanaProfile.data?.applications.map((a: any) => a.status)], [{ name: "Sana Khan", visibility: "public", canRename: true, phone: "9777777771", email: "9777777771@example.com" }, ["Approved"]]);
   await call("PUT", "/members/me", { name: "Sana Parveen", visibility: "private" }, sanaToken);
   check("volunteer can leave the list", [await listed("Sana Khan"), await listed("Sana Parveen")], [undefined, undefined]);
   await call("PUT", "/members/me", { visibility: "public" }, sanaToken);

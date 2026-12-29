@@ -67,10 +67,20 @@ export interface Account {
   matchedBy: "phone" | "email";
 }
 
-/** The account a mobile number or email belongs to. `exceptPaymentId` leaves out the payment being saved now. */
+/** Applications that say who a contact belongs to. */
+const OPEN_APPLICATIONS: Record<string, any> = {
+  type: { $in: ["volunteer", "mentor", "partner", "sponsor"] },
+  status: { $nin: ["Rejected", "Archived"] },
+};
+
+/**
+ * The account a mobile number or email belongs to. `exceptPaymentId` leaves out the payment being saved now.
+ * `withApplications` also counts someone who has only applied to volunteer, mentor, partner or sponsor.
+ */
 export async function findAccount(
   contact: { phone?: unknown; email?: unknown },
-  exceptPaymentId?: string
+  exceptPaymentId?: string,
+  withApplications = false
 ): Promise<Account | null> {
   const phone = realPhone(contact.phone);
   const email = realEmail(contact.email);
@@ -92,8 +102,52 @@ export async function findAccount(
       .select("donorName metadata.fullName");
     const name = donations.map(donationPersonName).find(Boolean);
     if (name) return { name, matchedBy };
+    if (!withApplications) continue;
+    const applications = await Application.find({ ...filter, ...OPEN_APPLICATIONS })
+      .sort({ createdAt: 1 })
+      .limit(20)
+      .select("type fullName organization formData.partnerType formData.sponsorType");
+    const applicant = applications.filter((a) => !isOrganisationApplication(a)).map((a) => realName(a.fullName)).find(Boolean);
+    if (applicant) return { name: applicant, matchedBy };
   }
   return null;
+}
+
+/** "Md. Waseem" and "md  waseem" are the same name. */
+export function sameName(a: unknown, b: unknown): boolean {
+  const plain = (v: unknown) => realName(v).toLowerCase().replace(/[^\p{L}\p{M}]+/gu, " ").trim();
+  return Boolean(plain(a)) && plain(a) === plain(b);
+}
+
+export interface ApplicantAccount {
+  account: Account | null;
+  /** The mobile number is one person's and the email another's. */
+  conflict: boolean;
+  /** The other contact given is not on the account: only one of the two shows whose it is. */
+  otherContactNew: boolean;
+}
+
+/** Who the mobile number and email on an application form already belong to. */
+export async function applicantAccount(contact: { phone?: unknown; email?: unknown }): Promise<ApplicantAccount> {
+  const phone = realPhone(contact.phone);
+  const email = realEmail(contact.email);
+  const [byPhone, byEmail] = await Promise.all([
+    phone ? findAccount({ phone }, undefined, true) : null,
+    email ? findAccount({ email }, undefined, true) : null,
+  ]);
+  const account = byPhone || byEmail;
+  let conflict = false;
+  if (byPhone && byEmail && !sameName(byPhone.name, byEmail.name)) {
+    // One person may have spelt their name differently: a record with both contacts settles it.
+    const both = { ...phoneFilter(phone), ...emailFilter(email) };
+    const together = await Promise.all([
+      Member.exists(both),
+      Donation.exists({ ...both, ...COUNTED_DONATIONS }),
+      Application.exists({ ...both, ...OPEN_APPLICATIONS }),
+    ]);
+    conflict = !together.some(Boolean);
+  }
+  return { account, conflict, otherContactNew: Boolean(account) && !(byPhone && byEmail) };
 }
 
 /** The name to save for a payment: the account's, or the typed one for a new person. */
@@ -179,15 +233,17 @@ export async function accountRecords(req: Request): Promise<AccountRecords | nul
     ? await Donation.find({ $or: or, donorType: organisation ? "Corporate" : { $ne: "Corporate" } }).sort({ createdAt: 1 })
     : [];
   const allApplications = or.length
-    ? await Application.find({
-        $or: or,
-        type: { $in: ["volunteer", "mentor", "partner", "sponsor"] },
-        status: { $nin: ["Rejected", "Archived"] },
-      }).sort({ createdAt: 1 })
+    ? await Application.find({ $or: or, ...OPEN_APPLICATIONS }).sort({ createdAt: 1 })
     : [];
   // A person's choice must not publish or hide the company they applied for, so the two stay apart.
   // Someone whose only record is their company's application manages that one.
-  const personal = allApplications.filter((a) => !isOrganisationApplication(a));
+  // An application confirmed under the name of a mobile number's owner is theirs, not that of
+  // whoever holds only the email typed on it (and the other way round).
+  const theirs = (a: IApplication) => {
+    const by = a.formData?.accountContact;
+    return by === "phone" ? realPhone(a.phone) === phone : by === "email" ? realEmail(a.email) === email : true;
+  };
+  const personal = allApplications.filter((a) => !isOrganisationApplication(a) && theirs(a));
   const forCompany = organisation || (!member && !donations.length && !personal.length);
   const applications = forCompany ? allApplications.filter(isOrganisationApplication) : personal;
 
@@ -244,6 +300,53 @@ export async function renameAccount(
   if (documents.length) {
     await Verification.updateMany({ documentNo: { $in: documents } }, { $set: { issuedTo: name } });
   }
+}
+
+export type ContactKind = "phone" | "email";
+
+/** True when the mobile number or email is on a record of someone other than the signed-in person. */
+export async function contactOfAnotherPerson(records: AccountRecords, kind: ContactKind, value: string): Promise<boolean> {
+  const filter = kind === "phone" ? phoneFilter(value) : emailFilter(value);
+  const { member, donations, applications } = records;
+  if (await Member.exists({ ...filter, ...(member ? { _id: { $ne: member._id } } : {}) })) return true;
+  // One contact person may act for several organisations.
+  if (member && isOrganisationMember(member)) return false;
+  if (
+    await Donation.exists({
+      ...filter,
+      ...COUNTED_DONATIONS,
+      donorType: { $ne: "Corporate" },
+      _id: { $nin: donations.map((d) => d._id) },
+    })
+  ) {
+    return true;
+  }
+  const others = await Application.find({
+    ...filter,
+    ...OPEN_APPLICATIONS,
+    _id: { $nin: applications.map((a) => a._id) },
+  }).select("type organization formData.partnerType formData.sponsorType");
+  return others.some((a) => !isOrganisationApplication(a));
+}
+
+/** Saves a new mobile number or email on the person's records, so they stay linked to each other. */
+export async function changeAccountContact(
+  records: AccountRecords,
+  kind: ContactKind,
+  current: string,
+  value: string,
+  countryCode?: string
+): Promise<void> {
+  const real = kind === "phone" ? realPhone : realEmail;
+  const $set: Record<string, string> = { [kind]: value };
+  const code = kind === "phone" && /^\+\d{1,4}$/.test(countryCode || "") ? { countryCode: countryCode! } : {};
+  // Records made with another contact of the person keep it; they are linked through the one that stays.
+  const affected = (list: any[]): any[] =>
+    list.filter((r) => !current || [current, ""].includes(real(r[kind]))).map((r) => r._id);
+  const { member, donations, applications } = records;
+  if (member) await Member.updateOne({ _id: member._id }, { $set: { ...$set, ...code } });
+  await Donation.updateMany({ _id: { $in: affected(donations) } }, { $set });
+  await Application.updateMany({ _id: { $in: affected(applications) } }, { $set: { ...$set, ...code } });
 }
 
 export async function setAccountVisibility(

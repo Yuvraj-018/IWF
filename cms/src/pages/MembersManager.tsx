@@ -69,7 +69,7 @@ interface LivePerson {
   totalDonated?: number;
   member?: { memberNo?: string; category: string };
   donor?: { donations: number; level?: string };
-  service?: { areas: string[] };
+  service?: { areas: string[]; volunteer?: { areas: string[] }; mentor?: { areas: string[] } };
 }
 
 const isCopied = (item: DirectoryItem) => Boolean(item.memberNo || item.receiptNo);
@@ -920,7 +920,8 @@ export default function MembersManager() {
                             p.member?.memberNo,
                             p.donor && `${p.donor.donations} donation${p.donor.donations === 1 ? "" : "s"}`,
                             p.donor && p.totalDonated ? `₹${p.totalDonated.toLocaleString("en-IN")}` : "",
-                            p.service?.areas.join(", "),
+                            p.service?.volunteer?.areas.length ? `Volunteer: ${p.service.volunteer.areas.join(", ")}` : "",
+                            p.service?.mentor?.areas.length ? `Mentor: ${p.service.mentor.areas.join(", ")}` : "",
                             p.location,
                           ]
                             .filter(Boolean)
