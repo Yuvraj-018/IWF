@@ -136,7 +136,11 @@
   "Educational Institution": "مؤسسة تعليمية",
   "Contribution": "المساهمة",
   "Bihar": "بيهار",
-  "Darbhanga": "دربهنجا"
+  "Darbhanga": "دربهنجا",
+  "ISLAH": "إصلاح",
+  "ISLAH WELFARE FOUNDATION": "مؤسسة إصلاح الخيرية",
+  "Islah Welfare Foundation": "مؤسسة إصلاح الخيرية",
+  "ISLAH Welfare Foundation": "مؤسسة إصلاح الخيرية"
  },
  "navigation": {
   "Islah Home": "الصفحة الرئيسية لإصلاح",
@@ -165,7 +169,7 @@
   "Legal & Policies:": "الشؤون القانونية والسياسات:",
   "All Policies": "جميع السياسات",
   "Disclaimer": "إخلاء المسؤولية",
-  "© 2026 Islah Welfare Foundation. All Rights Reserved.": "© 2026 Islah Welfare Foundation. جميع الحقوق محفوظة.",
+  "© 2026 Islah Welfare Foundation. All Rights Reserved.": "© 2026 مؤسسة إصلاح الخيرية. جميع الحقوق محفوظة.",
   "Leadership & Management": "القيادة والإدارة",
   "FINANCIAL TRANSPARENCY": "الشفافية المالية",
   "Legal Status & Registration": "الوضع القانوني والتسجيل",
@@ -184,7 +188,7 @@
   "Gallery": "معرض الصور",
   "Photo Gallery": "معرض الصور",
   "Photo & Video Gallery": "معرض الصور والفيديو",
-  "ISLAH Community": "مجتمع ISLAH",
+  "ISLAH Community": "مجتمع إصلاح",
   "Members & Donors": "الأعضاء والمتبرعون",
   "Members & Supporters": "الأعضاء والداعمون",
   "Partners & Donors": "الشركاء والمتبرعون",
@@ -231,7 +235,13 @@
   "Close navigation menu": "إغلاق القائمة",
   "Collapse": "طي",
   "Expand": "توسيع",
-  "NEW": "جديد"
+  "NEW": "جديد",
+  "Islah": "إصلاح",
+  "Knowledge, Opportunity, A Better Future.": "المعرفة، الفرصة، مستقبل أفضل.",
+  "Care | Empower | Uplift": "رعاية | تمكين | نهوض",
+  "Islah empowers underprivileged communities through education, healthcare, women empowerment, skill development and social welfare initiatives.": "تمكّن إصلاح المجتمعات المحرومة من خلال التعليم والرعاية الصحية وتمكين المرأة وتنمية المهارات ومبادرات الرعاية الاجتماعية.",
+  "Islah Logo": "شعار إصلاح",
+  "ISLAH Logo": "شعار إصلاح"
  },
  "homepage": {
   "OUR CAMPAIGNS": "حملاتنا",
@@ -874,7 +884,8 @@
   "{} donation{}": "{} تبرعات{}",
   "Left to ISLAH — where the need is greatest": "متروك لـ ISLAH — حيث الحاجة أكبر",
   "General Support Across ISLAH's Programmes": "دعم عام لجميع برامج ISLAH",
-  "General Support — ISLAH Programmes": "دعم عام — برامج ISLAH"
+  "General Support — ISLAH Programmes": "دعم عام — برامج ISLAH",
+  "B-144, Abul Fazal Enclave-II, Okhla, New Delhi, Delhi-110025": "بي-144، أبو الفضل إنكليف-II، أوخلا، نيودلهي، دلهي-110025"
  },
  "membership": {
   "MEMBER": "عضو",
@@ -1078,7 +1089,11 @@
   "LET'S STAY CONNECTED": "لنبقَ على تواصل",
   "Email Us": "راسلنا بالبريد",
   "Visit Us": "زرنا",
-  "Our 4 Offices": "مكاتبنا الأربعة",
+  "Our {} Offices": "مكاتبنا: {}",
+  "Our Offices": "مكاتبنا",
+  "Administrative Office": "المكتب الإداري",
+  "Registered Office": "المكتب المسجل",
+  "Back to top": "العودة إلى الأعلى",
   "OUR OFFICES": "مكاتبنا",
   "Contact Person:": "مسؤول التواصل:",
   "Get Directions →": "الاتجاهات →",

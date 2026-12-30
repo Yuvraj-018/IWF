@@ -220,8 +220,8 @@ export default function OverviewPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 flex flex-col justify-between space-y-4">
               <div className="space-y-2.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-[#f97316]">
-                  <Sparkles className="w-3.5 h-3.5 text-[#f97316]" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-brand-orange">
+                  <Sparkles className="w-3.5 h-3.5 text-brand-orange" />
                   Integrated Community Development
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-semibold text-[#0b1f3b] tracking-tight leading-tight">
@@ -255,7 +255,7 @@ export default function OverviewPage() {
                   </div>
                   <h3 className="font-extrabold text-[#0b1f3b] text-sm sm:text-base">Our Purpose is Simple</h3>
                 </div>
-                <p className="text-slate-800 text-xs sm:text-sm font-semibold italic leading-relaxed ps-9">
+                <p className="text-slate-800 text-sm font-semibold italic leading-relaxed ps-9">
                   “To create the conditions in which individuals can become empowered, families can
                   become resilient, and communities can become self-reliant.”
                 </p>
@@ -306,10 +306,10 @@ export default function OverviewPage() {
         <ScrollReveal>
           <div className="space-y-6 bg-slate-50 border border-slate-200/80 rounded-3xl p-6 sm:p-10 shadow-xs">
             <div className="text-center max-w-3xl mx-auto space-y-2">
-              <p className="text-xs font-bold uppercase tracking-widest text-[#f97316]">
+              <p className="text-xs font-bold uppercase tracking-widest text-brand-orange">
                 Institutional Definition
               </p>
-              <h2 className="text-xl sm:text-2xl font-semibold text-[#0b1f3b] tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-[#0b1f3b] tracking-tight">
                 ISLAH Stands For
               </h2>
               <p className="text-sm text-black leading-relaxed font-normal">
@@ -319,7 +319,7 @@ export default function OverviewPage() {
             </div>
 
             {/* Letter Selector Tabs */}
-            <div className="flex flex-wrap justify-center gap-2.5 pt-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:justify-center gap-2.5 pt-2 w-full max-w-xs sm:max-w-none mx-auto">
               {standsFor.map((item) => (
                 <button
                   key={item.letter}
@@ -388,10 +388,10 @@ export default function OverviewPage() {
         <ScrollReveal>
           <div className="space-y-6">
             <div className="text-center max-w-4xl mx-auto space-y-2">
-              <p className="text-xs font-bold uppercase tracking-widest text-[#f97316]">
+              <p className="text-xs font-bold uppercase tracking-widest text-brand-orange">
                 Core Programs
               </p>
-              <h2 className="text-xl sm:text-2xl font-semibold text-[#0b1f3b] tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-[#0b1f3b] tracking-tight">
                 Our Areas of Work
               </h2>
               <p className="text-slate-600 text-sm leading-relaxed max-w-4xl mx-auto">
@@ -431,7 +431,7 @@ export default function OverviewPage() {
             {/* Scope of Work PDF Download Card */}
             <div className="rounded-2xl border border-orange-200/90 bg-gradient-to-r from-orange-50 via-white to-amber-50/70 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs mt-6">
               <div className="space-y-1">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-100 text-brand-orange text-[11px] font-bold uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-100 text-brand-orange text-[13px] font-bold uppercase tracking-wider">
                   Foundation Program Blueprint
                 </span>
                 <h3 className="text-base sm:text-lg font-bold text-[#0b1f3b]">
@@ -458,11 +458,11 @@ export default function OverviewPage() {
         <ScrollReveal>
           <div className="bg-slate-50 border border-slate-200/90 rounded-3xl p-6 sm:p-10 shadow-xs space-y-8">
             <div className="text-center max-w-3xl mx-auto space-y-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#f97316]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-brand-orange">
                 <Lightbulb className="w-3.5 h-3.5" />
                 Strategic Transformation
               </span>
-              <h2 className="text-xl sm:text-2xl font-semibold text-[#0b1f3b] tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-[#0b1f3b] tracking-tight">
                 From Assistance to Empowerment
               </h2>
               <p className="text-sm text-black leading-relaxed font-normal">
@@ -481,7 +481,7 @@ export default function OverviewPage() {
                 >
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-[11px] font-bold text-brand-orange bg-brand-orange/15 px-2 py-0.5 rounded-md">
+                      <span className="text-[13px] font-bold text-brand-orange bg-brand-orange/15 px-2 py-0.5 rounded-md">
                         {item.num}
                       </span>
                       {idx < progressionSteps.length - 1 && (
@@ -509,10 +509,10 @@ export default function OverviewPage() {
         <ScrollReveal>
           <div className="space-y-6">
             <div className="text-center max-w-3xl mx-auto space-y-2">
-              <p className="text-xs font-bold uppercase tracking-widest text-[#f97316]">
+              <p className="text-xs font-bold uppercase tracking-widest text-brand-orange">
                 Guiding Principles
               </p>
-              <h2 className="text-xl sm:text-2xl font-semibold text-[#0b1f3b] tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-[#0b1f3b] tracking-tight">
                 Our Vision, Mission & Philosophy
               </h2>
             </div>
@@ -625,7 +625,7 @@ export default function OverviewPage() {
                 <Award className="w-3.5 h-3.5" />
                 Centenary of Independence
               </div>
-              <h2 className="text-xl sm:text-2xl font-semibold text-[#0b1f3b] tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-[#0b1f3b] tracking-tight">
                 Vision 2047: Building Communities That Shape a Developed Rural India
               </h2>
               <p className="text-sm text-black leading-relaxed font-normal mb-3">
@@ -674,7 +674,7 @@ export default function OverviewPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {changeMakers.map((item, idx) => (
                   <div key={idx} className="bg-white p-3.5 rounded-xl border border-blue-100 shadow-xs hover:border-blue-200 transition-colors">
-                    <span className="text-[11px] font-bold text-brand-orange uppercase block mb-1">
+                    <span className="text-[13px] font-bold text-brand-orange uppercase block mb-1">
                       {item.from}
                     </span>
                     <span className="text-xs font-semibold text-slate-900 leading-snug">
@@ -718,7 +718,7 @@ export default function OverviewPage() {
                   <h4 className="font-semibold text-brand-orange text-sm uppercase tracking-wider">
                     A Commitment to Change
                   </h4>
-                  <p className="text-xs text-black font-normal leading-relaxed italic">
+                  <p className="text-sm text-black font-normal leading-relaxed italic">
                     “We may not measure this journey in years alone, but in the lives transformed along
                     the way. Our mission will continue until no child is seen begging or forced into
                     labour, every child is in school or playing freely, and every individual can live with
@@ -730,7 +730,7 @@ export default function OverviewPage() {
                     (area) => (
                       <span
                         key={area}
-                        className="text-[10px] font-semibold bg-white text-slate-800 px-2.5 py-1 rounded-md border border-slate-200 shadow-2xs"
+                        className="text-[12px] font-semibold bg-white text-slate-800 px-2.5 py-1 rounded-md border border-slate-200 shadow-2xs"
                       >
                         {area}
                       </span>

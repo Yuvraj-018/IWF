@@ -171,10 +171,10 @@ function OverviewSection() {
           <div className="lg:col-span-7">
             <ScrollReveal>
               <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden text-slate-800">
-                <div className="absolute -top-4 -end-4 text-slate-100 select-none pointer-events-none">
+                <div className="absolute -top-4 -end-4 text-slate-300 select-none pointer-events-none">
                   <ClipboardList className="w-32 h-32" />
                 </div>
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-4">
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[12px] font-bold text-slate-700 uppercase tracking-wider mb-4">
                   <span>🌿</span> Context &amp; Challenge
                 </div>
                 <div className="space-y-4 relative z-10">
@@ -287,7 +287,7 @@ function ApproachSection() {
                   key={area.num}
                   className="group relative bg-white hover:bg-slate-50/80 rounded-xl p-6 border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col overflow-hidden hover:-translate-y-1"
                 >
-                  <span className="absolute top-3 end-4 text-5xl font-extrabold text-slate-100 select-none leading-none group-hover:text-brand-green/10 transition-colors">
+                  <span className="absolute top-3 end-4 text-5xl font-extrabold text-slate-300 select-none leading-none group-hover:text-brand-green/10 transition-colors">
                     {area.num}
                   </span>
                   <div className="flex items-center gap-3 mb-4">
@@ -318,7 +318,7 @@ function ApproachSection() {
                   key={area.num}
                   className="group relative bg-white hover:bg-slate-50/80 rounded-xl p-6 border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col overflow-hidden hover:-translate-y-1"
                 >
-                  <span className="absolute top-3 end-4 text-5xl font-extrabold text-slate-100 select-none leading-none group-hover:text-brand-green/10 transition-colors">
+                  <span className="absolute top-3 end-4 text-5xl font-extrabold text-slate-300 select-none leading-none group-hover:text-brand-green/10 transition-colors">
                     {area.num}
                   </span>
                   <div className="flex items-center gap-3 mb-4">
@@ -362,9 +362,9 @@ function ImplementationSection() {
                 <div key={i} className="flex flex-col items-center text-center group">
                   <div className="w-[88px] h-[88px] rounded-full bg-white border-2 border-brand-green/30 flex flex-col items-center justify-center mb-4 shadow-sm group-hover:border-brand-green group-hover:shadow-md transition-all duration-300">
                     <Icon className="w-6 h-6 text-brand-green mb-1" />
-                    <span className="text-[10px] font-bold text-brand-green">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="text-[12px] font-bold text-brand-green">{String(i + 1).padStart(2, "0")}</span>
                   </div>
-                  <p className="text-xs text-slate-600 font-medium leading-relaxed group-hover:text-slate-800 transition-colors">{text}</p>
+                  <p className="text-sm text-slate-600 font-medium leading-relaxed group-hover:text-slate-800 transition-colors">{text}</p>
                 </div>
               ))}
             </div>
@@ -392,8 +392,8 @@ function ImpactSection() {
                 <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3 transition-colors">
                   <Icon className="w-4.5 h-4.5" />
                 </div>
-                <span className="text-[10px] font-bold text-brand-orange mb-2">{String(i + 1).padStart(2, "0")}</span>
-                <p className="text-xs text-slate-700 font-medium leading-relaxed">{text}</p>
+                <span className="text-[12px] font-bold text-brand-orange mb-2">{String(i + 1).padStart(2, "0")}</span>
+                <p className="text-sm text-slate-700 font-medium leading-relaxed">{text}</p>
               </div>
             ))}
           </div>

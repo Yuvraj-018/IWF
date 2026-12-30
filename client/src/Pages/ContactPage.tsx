@@ -140,7 +140,7 @@ const contactSchema = z
 type ContactFormData = z.infer<typeof contactSchema>;
 
 const inputCls =
-  "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 placeholder:text-slate-400";
+  "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 placeholder:text-zinc-500";
 
 function FieldError({ msg }: { msg?: string }) {
   if (!msg) return null;
@@ -505,7 +505,7 @@ function ContactForm() {
                   {...register("message")}
                   rows={4}
                   placeholder="Please tell us how we can help you..."
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 placeholder:text-slate-400 resize-none"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 placeholder:text-zinc-500 resize-none"
                 />
                 <FieldError msg={errors.message?.message} />
               </div>
@@ -597,10 +597,10 @@ function ContactForm() {
 
               {/* Sub-button text & privacy reassurance */}
               <div className="space-y-1 text-center pt-1">
-                <p className="text-[11px] font-semibold text-slate-500">
+                <p className="text-[13px] font-semibold text-slate-500">
                   We aim to respond to enquiries within 24–48 working hours.
                 </p>
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[12px] text-slate-400">
                   Your information is treated with care and used only for responding to your enquiry, in accordance with our Privacy Policy.
                 </p>
               </div>
@@ -615,7 +615,7 @@ function ContactForm() {
 // ─── Main Contact Page Component ──────────────────────────────────────────────
 
 export default function ContactPage() {
-  const { contactOffices: offices, contactPersons, contactDetails, org } = useSiteSettings();
+  const { contactOffices: offices, contactPersons, contactDetails, socialLinks, org } = useSiteSettings();
   const [activeModal, setActiveModal] = useState<RoleType | null>(null);
 
   useEffect(() => {
@@ -664,53 +664,53 @@ export default function ContactPage() {
             {/* Card 1: Call Us */}
             <a
               href={`tel:${contactDetails.phone.replace(/\s+/g, "")}`}
-              className="bg-slate-50 hover:bg-orange-50 border border-slate-200/80 hover:border-brand-orange/40 rounded-xl p-3 flex items-center gap-3 transition group"
+              className="bg-slate-50 hover:bg-orange-50 border border-slate-200/80 hover:border-brand-orange/40 rounded-xl p-3 flex flex-col items-start sm:flex-row sm:items-center gap-1.5 sm:gap-3 min-w-0 transition group"
             >
               <div className="w-9 h-9 rounded-full bg-brand-orange/10 text-brand-orange flex items-center justify-center shrink-0">
                 <Phone className="w-4 h-4" />
               </div>
               <div>
                 <h4 className="text-xs font-bold text-slate-900 group-hover:text-brand-orange transition-colors">Call Us</h4>
-                <p className="text-[11px] text-slate-500 font-medium notranslate" dir="ltr" translate="no">{contactDetails.phone}</p>
+                <p className="text-[13px] text-slate-500 font-medium whitespace-nowrap notranslate" dir="ltr" translate="no">{contactDetails.phone}</p>
               </div>
             </a>
             {/* Card 2: Email Us */}
             <a
               href={`mailto:${contactDetails.email}`}
-              className="bg-slate-50 hover:bg-sky-50 border border-slate-200/80 hover:border-sky-400/40 rounded-xl p-3 flex items-center gap-3 transition group"
+              className="bg-slate-50 hover:bg-sky-50 border border-slate-200/80 hover:border-sky-400/40 rounded-xl p-3 flex flex-col items-start sm:flex-row sm:items-center gap-1.5 sm:gap-3 min-w-0 transition group"
             >
               <div className="w-9 h-9 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
                 <Mail className="w-4 h-4" />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 max-w-full">
                 <h4 className="text-xs font-bold text-slate-900 group-hover:text-sky-700 transition-colors">Email Us</h4>
-                <p className="text-[11px] text-slate-500 font-medium truncate" title={contactDetails.email}>{contactDetails.email}</p>
+                <p className="text-[13px] text-slate-500 font-medium truncate notranslate" dir="ltr" translate="no" title={contactDetails.email}>{contactDetails.email}</p>
               </div>
             </a>
             {/* Card 3: Visit Us */}
             <a
               href="#offices"
-              className="bg-slate-50 hover:bg-emerald-50 border border-slate-200/80 hover:border-emerald-400/40 rounded-xl p-3 flex items-center gap-3 transition group"
+              className="bg-slate-50 hover:bg-emerald-50 border border-slate-200/80 hover:border-emerald-400/40 rounded-xl p-3 flex flex-col items-start sm:flex-row sm:items-center gap-1.5 sm:gap-3 min-w-0 transition group"
             >
               <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                 <MapPin className="w-4 h-4" />
               </div>
               <div>
                 <h4 className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">Visit Us</h4>
-                <p className="text-[11px] text-slate-500 font-medium">Our 4 Offices</p>
+                <p className="text-[13px] text-slate-500 font-medium">{offices.length > 1 ? `Our ${offices.length} Offices` : "Our Offices"}</p>
               </div>
             </a>
             {/* Card 4: Connect */}
             <a
               href="#send-message"
-              className="bg-slate-50 hover:bg-purple-50 border border-slate-200/80 hover:border-purple-400/40 rounded-xl p-3 flex items-center gap-3 transition group"
+              className="bg-slate-50 hover:bg-purple-50 border border-slate-200/80 hover:border-purple-400/40 rounded-xl p-3 flex flex-col items-start sm:flex-row sm:items-center gap-1.5 sm:gap-3 min-w-0 transition group"
             >
               <div className="w-9 h-9 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
                 <Users className="w-4 h-4" />
               </div>
               <div>
                 <h4 className="text-xs font-bold text-slate-900 group-hover:text-purple-700 transition-colors">Connect Us</h4>
-                <p className="text-[11px] text-slate-500 font-medium">Send Message</p>
+                <p className="text-[13px] text-slate-500 font-medium">Send Message</p>
               </div>
             </a>
           </div>
@@ -721,21 +721,21 @@ export default function ContactPage() {
               <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-center sm:justify-start gap-5 sm:gap-8 text-xs font-bold text-slate-700">
                 <div className="flex items-center gap-2">
                   <Sprout className="w-4 h-4 text-emerald-600" />
-                  <span className="tracking-wider uppercase text-[11px] sm:text-xs font-black text-slate-800">
+                  <span className="tracking-wider uppercase text-[13px] sm:text-xs font-black text-slate-800">
                     STRONGER PEOPLE
                   </span>
                 </div>
                 <div className="hidden sm:block w-[1px] h-3.5 bg-slate-300" />
                 <div className="flex items-center gap-2">
                   <Users className="w-4 h-4 text-blue-600" />
-                  <span className="tracking-wider uppercase text-[11px] sm:text-xs font-black text-slate-800">
+                  <span className="tracking-wider uppercase text-[13px] sm:text-xs font-black text-slate-800">
                     BRIGHTER COMMUNITIES
                   </span>
                 </div>
                 <div className="hidden sm:block w-[1px] h-3.5 bg-slate-300" />
                 <div className="flex items-center gap-2">
                   <Heart className="w-4 h-4 text-red-500" />
-                  <span className="tracking-wider uppercase text-[11px] sm:text-xs font-black text-slate-800">
+                  <span className="tracking-wider uppercase text-[13px] sm:text-xs font-black text-slate-800">
                     A KINDER TOMORROW
                   </span>
                 </div>
@@ -765,7 +765,7 @@ export default function ContactPage() {
               {offices.map((office, idx) => (
                 <div
                   key={office.id}
-                  className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 flex flex-col justify-between hover:shadow-md hover:-translate-y-0.5 transition-all notranslate address-fixed"
+                  className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 flex flex-col justify-between hover:shadow-md hover:-translate-y-0.5 transition-all"
                 >
                   <div>
                     {/* Number Badge & Type */}
@@ -774,7 +774,7 @@ export default function ContactPage() {
                         {String(idx + 1).padStart(2, "0")}
                       </span>
                       <span
-                        className={`text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${themeOf(office.color).badgeCls}`}
+                        className={`text-[12px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${themeOf(office.color).badgeCls}`}
                       >
                         {office.badge}
                       </span>
@@ -790,12 +790,12 @@ export default function ContactPage() {
 
                     {/* In-Charge & Address */}
                     <div className="space-y-2 text-xs mb-4">
-                      <p className="text-[11px] text-slate-600 font-medium">
+                      <p className="text-[13px] text-slate-600 font-medium">
                         Contact Person: <span className="font-bold text-slate-900 text-xs block mt-0.5">{office.inCharge}</span>
                       </p>
                       <div className="flex items-start gap-1.5 text-slate-600">
                         <MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400 mt-0.5" />
-                        <span className="leading-snug notranslate" dir="ltr" translate="no">
+                        <span className="leading-snug" dir="auto">
                           {office.address}
                         </span>
                       </div>
@@ -819,14 +819,16 @@ export default function ContactPage() {
                       <Mail className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                       <a
                         href={`mailto:${office.email}`}
-                        className="text-slate-700 font-semibold hover:text-sky-700 hover:underline truncate"
+                        className="text-slate-700 font-semibold hover:text-sky-700 hover:underline truncate notranslate"
+                        dir="ltr"
+                        translate="no"
                       >
                         {office.email}
                       </a>
                     </div>}
                     {office.timing && <div className="flex items-center gap-1.5 text-slate-500">
                       <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="text-[11px]">{office.timing}</span>
+                      <span className="text-[13px]">{office.timing}</span>
                     </div>}
 
                     <a
@@ -853,7 +855,7 @@ export default function ContactPage() {
             <div className="text-center mb-8">
               <div className="inline-flex items-center justify-center gap-2 text-slate-800 mb-1.5">
                 <Users className="w-5 h-5 text-emerald-700" />
-                <h2 className="text-xl sm:text-2xl font-black tracking-wider uppercase">
+                <h2 className="text-2xl sm:text-3xl font-black tracking-wider uppercase">
                   KEY CONTACT PERSONS
                 </h2>
               </div>
@@ -881,7 +883,7 @@ export default function ContactPage() {
                     ) : (
                       <div
                         className={`w-14 h-14 rounded-full ${themeOf(person.color).avatarBg} border-2 flex items-center justify-center mx-auto mb-3 text-base font-bold`}
-                        style={{ color: themeOf(person.color).hex, borderColor: `${themeOf(person.color).hex}30` }}
+                        style={{ color: `color-mix(in srgb, ${themeOf(person.color).hex} 65%, black)`, borderColor: `${themeOf(person.color).hex}30` }}
                       >
                         {initialsOf(person.name)}
                       </div>
@@ -891,7 +893,7 @@ export default function ContactPage() {
 
                     <div className="mt-1.5 mb-4">
                       <span
-                        className={`inline-block text-[11px] font-bold px-3 py-0.5 rounded-full border ${themeOf(person.color).personBadge}`}
+                        className={`inline-block text-[13px] font-bold px-3 py-0.5 rounded-full border ${themeOf(person.color).personBadge}`}
                       >
                         {person.title}
                       </span>
@@ -910,7 +912,9 @@ export default function ContactPage() {
                     </a>
                     <a
                       href={`mailto:${person.email}`}
-                      className="flex items-center justify-center gap-2 text-slate-700 font-semibold hover:text-sky-700 transition-colors"
+                      className="flex items-center justify-center gap-2 text-slate-700 font-semibold hover:text-sky-700 transition-colors notranslate"
+                      dir="ltr"
+                      translate="no"
                     >
                       <Mail className="w-3.5 h-3.5 text-sky-600" />
                       <span>{person.email}</span>
@@ -934,7 +938,7 @@ export default function ContactPage() {
               <div className="space-y-4">
                 {/* 1. Quick Contact */}
                 <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
-                  <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-3">
+                  <h4 className="text-[13px] font-black uppercase tracking-wider text-slate-500 mb-3">
                     QUICK CONTACT
                   </h4>
                   <div className="space-y-3">
@@ -946,7 +950,7 @@ export default function ContactPage() {
                         <Phone className="w-4 h-4" />
                       </div>
                       <div>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">PHONE</p>
+                        <p className="text-[12px] font-bold text-slate-400 uppercase tracking-wide">PHONE</p>
                         <p className="text-xs font-bold text-slate-800 group-hover:text-sky-700 transition-colors notranslate" dir="ltr" translate="no">
                           {contactDetails.phone}
                         </p>
@@ -961,8 +965,8 @@ export default function ContactPage() {
                         <Mail className="w-4 h-4" />
                       </div>
                       <div>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">EMAIL</p>
-                        <p className="text-xs font-bold text-slate-800 group-hover:text-emerald-700 transition-colors truncate">
+                        <p className="text-[12px] font-bold text-slate-400 uppercase tracking-wide">EMAIL</p>
+                        <p className="text-xs font-bold text-slate-800 group-hover:text-emerald-700 transition-colors truncate notranslate" dir="ltr" translate="no">
                           {contactDetails.email}
                         </p>
                       </div>
@@ -976,8 +980,8 @@ export default function ContactPage() {
                         <Globe className="w-4 h-4" />
                       </div>
                       <div>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">WEBSITE</p>
-                        <p className="text-xs font-bold text-slate-800 group-hover:text-blue-700 transition-colors">
+                        <p className="text-[12px] font-bold text-slate-400 uppercase tracking-wide">WEBSITE</p>
+                        <p className="text-xs font-bold text-slate-800 group-hover:text-blue-700 transition-colors notranslate" dir="ltr" translate="no">
                           {org.website}
                         </p>
                       </div>
@@ -987,17 +991,17 @@ export default function ContactPage() {
 
                 {/* 2. Follow Us */}
                 <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
-                  <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-3">
+                  <h4 className="text-[13px] font-black uppercase tracking-wider text-slate-500 mb-3">
                     FOLLOW US
                   </h4>
                   <div className="flex items-center gap-2.5">
                     {[
-                      { Icon: Facebook, color: "#1877F2", label: "Facebook", href: "https://www.facebook.com/islahindia/" },
-                      { Icon: Twitter, color: "#1DA1F2", label: "Twitter / X", href: "https://x.com/islahindia/" },
-                      { Icon: Instagram, color: "#E1306C", label: "Instagram", href: "https://www.instagram.com/islahindia/" },
-                      { Icon: Youtube, color: "#FF0000", label: "YouTube", href: "https://www.youtube.com/channel/UC5sty9L25QQwC89JwGmEIVw/" },
-                      { Icon: Linkedin, color: "#0A66C2", label: "LinkedIn", href: "https://www.linkedin.com/in/islahindia/" },
-                    ].map(({ Icon, color, label, href }) => (
+                      { Icon: Facebook, color: "#1877F2", label: "Facebook", href: socialLinks.facebook },
+                      { Icon: Twitter, color: "#1DA1F2", label: "Twitter / X", href: socialLinks.twitter },
+                      { Icon: Instagram, color: "#E1306C", label: "Instagram", href: socialLinks.instagram },
+                      { Icon: Youtube, color: "#FF0000", label: "YouTube", href: socialLinks.youtube },
+                      { Icon: Linkedin, color: "#0A66C2", label: "LinkedIn", href: socialLinks.linkedin },
+                    ].filter((l) => l.href).map(({ Icon, color, label, href }) => (
                       <a
                         key={label}
                         href={href}
@@ -1019,7 +1023,7 @@ export default function ContactPage() {
                     <Heart className="w-4 h-4 text-red-400" />
                     <span>Support Our Mission</span>
                   </h4>
-                  <p className="text-slate-300 text-xs leading-relaxed mb-4">
+                  <p className="text-slate-300 text-sm leading-relaxed mb-4">
                     Every contribution goes directly to our programs in education, healthcare, and livelihood.
                   </p>
                   <Link
@@ -1038,7 +1042,7 @@ export default function ContactPage() {
                     </div>
                     <div>
                       <h4 className="text-xs font-bold text-slate-900">Join as Volunteer</h4>
-                      <p className="text-[11px] text-slate-500">Give your time and skills</p>
+                      <p className="text-[13px] text-slate-500">Give your time and skills</p>
                     </div>
                   </div>
                   <button
@@ -1066,7 +1070,7 @@ export default function ContactPage() {
                   <h3 className="text-sm sm:text-base font-black text-slate-900 uppercase tracking-wide">
                     TOGETHER, WE CAN CREATE STRONGER COMMUNITIES
                   </h3>
-                  <p className="text-xs text-slate-600 max-w-xl mt-0.5 leading-relaxed">
+                  <p className="text-sm text-slate-600 max-w-xl mt-0.5 leading-relaxed">
                     Your support and partnership help us bring hope, opportunity and positive change to those who need it most.
                   </p>
                 </div>

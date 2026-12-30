@@ -167,10 +167,10 @@ export default function YouthCareerEntrepreneurship() {
               <div className="lg:col-span-7">
                 <ScrollReveal>
                   <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden text-slate-800">
-                    <div className="absolute -top-4 -end-4 text-slate-100 select-none pointer-events-none">
+                    <div className="absolute -top-4 -end-4 text-slate-300 select-none pointer-events-none">
                       <Compass className="w-32 h-32" />
                     </div>
-                    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-4">
+                    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[12px] font-bold text-slate-700 uppercase tracking-wider mb-4">
                       <span>🌿</span> Youth Mandate
                     </div>
                     <div className="space-y-4 relative z-10">
@@ -243,7 +243,7 @@ export default function YouthCareerEntrepreneurship() {
                       key={area.num}
                       className="group bg-white hover:bg-slate-50/80 rounded-xl p-6 border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-sm transition-all duration-300 flex flex-col justify-between relative overflow-hidden"
                     >
-                      <span className="absolute top-2 end-4 text-5xl font-extrabold text-slate-100 select-none">
+                      <span className="absolute top-2 end-4 text-5xl font-extrabold text-slate-300 select-none">
                         {area.num}
                       </span>
                       <div className="relative z-10">
@@ -253,7 +253,7 @@ export default function YouthCareerEntrepreneurship() {
                         <h3 className="font-bold text-base text-slate-800 mb-2 transition-colors">
                           {area.num}. {area.title}
                         </h3>
-                        <p className="text-xs text-slate-600 leading-relaxed transition-colors">
+                        <p className="text-sm text-slate-600 leading-relaxed transition-colors">
                           {area.desc}
                         </p>
                       </div>
@@ -271,7 +271,7 @@ export default function YouthCareerEntrepreneurship() {
                       key={area.num}
                       className="group bg-white hover:bg-slate-50/80 rounded-xl p-6 border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-sm transition-all duration-300 flex flex-col justify-between relative overflow-hidden"
                     >
-                      <span className="absolute top-2 end-4 text-5xl font-extrabold text-slate-100 select-none">
+                      <span className="absolute top-2 end-4 text-5xl font-extrabold text-slate-300 select-none">
                         {area.num}
                       </span>
                       <div className="relative z-10">
@@ -281,7 +281,7 @@ export default function YouthCareerEntrepreneurship() {
                         <h3 className="font-bold text-base text-slate-800 mb-2 transition-colors">
                           {area.num}. {area.title}
                         </h3>
-                        <p className="text-xs text-slate-600 leading-relaxed transition-colors">
+                        <p className="text-sm text-slate-600 leading-relaxed transition-colors">
                           {area.desc}
                         </p>
                       </div>
@@ -310,7 +310,7 @@ export default function YouthCareerEntrepreneurship() {
                     <div className="w-5 h-5 rounded-full bg-brand-green/10 text-brand-green flex items-center justify-center shrink-0 mt-0.5">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                     </div>
-                    <span className="text-xs md:text-sm text-slate-800 font-medium leading-relaxed">
+                    <span className="text-sm text-slate-800 font-medium leading-relaxed">
                       {item}
                     </span>
                   </div>
@@ -338,13 +338,13 @@ export default function YouthCareerEntrepreneurship() {
                     key={i}
                     className="bg-white text-slate-700 rounded-xl p-4 text-center border border-slate-200 shadow-xs hover:shadow-sm hover:border-slate-300 relative group transition-all"
                   >
-                    <span className="text-[10px] font-bold text-brand-orange uppercase tracking-wider block mb-1">
+                    <span className="text-[12px] font-bold text-brand-orange uppercase tracking-wider block mb-1">
                       Step {p.step}
                     </span>
                     <p className="text-sm md:text-base font-bold text-slate-800 tracking-wide mb-1">
                       {p.label}
                     </p>
-                    <p className="text-[10px] text-slate-500 leading-tight">
+                    <p className="text-[12px] text-slate-500 leading-tight">
                       {p.desc}
                     </p>
                   </div>
@@ -371,7 +371,7 @@ export default function YouthCareerEntrepreneurship() {
                     <div className="w-6 h-6 rounded-full bg-brand-green/10 text-brand-green flex items-center justify-center shrink-0 mt-0.5">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                     </div>
-                    <p className="text-xs md:text-sm font-medium text-slate-800 leading-relaxed">
+                    <p className="text-sm font-medium text-slate-800 leading-relaxed">
                       {impact}
                     </p>
                   </div>

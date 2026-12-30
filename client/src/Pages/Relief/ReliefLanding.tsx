@@ -318,7 +318,7 @@ export default function ReliefLanding() {
               <ScrollReveal key={val.name} delay={idx * 0.04}>
                 <div className="bg-white border border-slate-200/80 rounded-xl p-4 text-center hover:border-brand-green/40 hover:shadow-sm transition-all h-full flex flex-col justify-center">
                   <h4 className="font-bold text-base text-brand-green mb-1">{val.name}</h4>
-                  <p className="text-[11px] text-slate-600 leading-snug">{val.desc}</p>
+                  <p className="text-[13px] text-slate-600 leading-snug">{val.desc}</p>
                 </div>
               </ScrollReveal>
             ))}
@@ -349,7 +349,7 @@ export default function ReliefLanding() {
                       <span className="text-xs font-mono font-bold text-slate-400">{challenge.num}</span>
                     </div>
                     <h3 className="font-bold text-base text-slate-900 mb-2">{challenge.title}</h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{challenge.desc}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">{challenge.desc}</p>
                   </div>
                 </div>
               </ScrollReveal>
@@ -383,7 +383,7 @@ export default function ReliefLanding() {
                         <span className="text-xs font-mono font-bold text-slate-400">{pillar.num}</span>
                       </div>
                       <h3 className="font-bold text-base text-brand-green-dark mb-2">{pillar.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{pillar.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{pillar.desc}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -435,7 +435,7 @@ export default function ReliefLanding() {
                   <div className="bg-[#f9fbf9] rounded-xl border border-slate-200/80 p-8 hover:bg-white hover:shadow-lg hover:border-brand-green/40 transition-all flex flex-col justify-between h-full group">
                     <div>
                       <div className="flex items-center justify-between mb-4">
-                        <span className="inline-block bg-brand-orange/10 border border-brand-orange/30 text-brand-orange text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded">
+                        <span className="inline-block bg-brand-orange/10 border border-brand-orange/30 text-brand-orange text-[12px] font-bold uppercase tracking-widest px-2.5 py-1 rounded">
                           Initiative {init.num} • {init.abbr}
                         </span>
                         <span className="text-xs font-semibold text-slate-400 group-hover:text-brand-green transition-colors">
@@ -478,7 +478,7 @@ export default function ReliefLanding() {
               <p className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2">
                 Evolutionary Pathway
               </p>
-              <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-3">
+              <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 mb-3">
                 From Relief to Resilience
               </h2>
               <p className="text-slate-600 text-sm leading-relaxed">
@@ -493,12 +493,12 @@ export default function ReliefLanding() {
               <ScrollReveal key={stage.step} delay={idx * 0.05}>
                 <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:shadow-sm hover:border-slate-300 transition-all duration-200 h-full flex flex-col justify-between">
                   <div>
-                    <span className="text-[10px] font-mono font-bold text-brand-orange mb-2 block">
+                    <span className="text-[12px] font-mono font-bold text-brand-orange mb-2 block">
                       STAGE {stage.step}
                     </span>
                     <h3 className="text-base font-semibold text-slate-900 mb-1">{stage.title}</h3>
-                    <p className="text-[11px] font-semibold text-emerald-600 mb-2">{stage.tag}</p>
-                    <p className="text-xs text-slate-600 leading-relaxed">{stage.desc}</p>
+                    <p className="text-[13px] font-semibold text-emerald-600 mb-2">{stage.tag}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">{stage.desc}</p>
                   </div>
                   {idx < RELIEF_TO_RESILIENCE_STEPS.length - 1 && (
                     <div className="hidden lg:flex justify-end pt-4">
@@ -522,7 +522,7 @@ export default function ReliefLanding() {
                 <span className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2 block">
                   Affected Communities
                 </span>
-                <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-4">
+                <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 mb-4">
                   Who We Seek to Support
                 </h2>
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 sm:p-7 shadow-xs">
@@ -544,7 +544,7 @@ export default function ReliefLanding() {
                 <span className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2 block">
                   Measured Outcomes
                 </span>
-                <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-4">
+                <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 mb-4">
                   Expected Impact
                 </h2>
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 sm:p-7 shadow-xs">
@@ -572,7 +572,7 @@ export default function ReliefLanding() {
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-orange mb-2">
               Humanitarian Action
             </p>
-            <h2 className="text-xl sm:text-2xl font-semibold text-white mb-3">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-white mb-3">
               Stand with Communities Facing Emergency Hardship
             </h2>
             <p className="text-slate-300 max-w-2xl mx-auto text-sm leading-relaxed mb-6">

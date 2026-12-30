@@ -207,7 +207,7 @@ export function OutcomesPage() {
                   <div className="text-xs font-bold text-slate-900 mt-1 uppercase tracking-wider">
                     {stat.label}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1 leading-snug">
+                  <div className="text-[13px] text-slate-500 mt-1 leading-snug">
                     {stat.desc}
                   </div>
                 </div>
@@ -244,7 +244,7 @@ export function OutcomesPage() {
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                     <div className="absolute bottom-2 start-2 end-2">
-                      <span className="text-[11px] font-bold text-white line-clamp-1 drop-shadow">
+                      <span className="text-[13px] font-bold text-white line-clamp-1 drop-shadow">
                         {area.title}
                       </span>
                     </div>
@@ -255,7 +255,7 @@ export function OutcomesPage() {
                       {area.achievements.map((item, i) => (
                         <div
                           key={i}
-                          className="flex items-start gap-1.5 text-[11px] text-slate-700 leading-tight"
+                          className="flex items-start gap-1.5 text-[13px] text-slate-700 leading-tight"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                           <span>{item}</span>
@@ -311,7 +311,7 @@ export function OutcomesPage() {
                 </div>
               </div>
 
-              <div className="mt-6 pt-4 border-t border-slate-100 text-[11px] text-slate-500 italic text-center">
+              <div className="mt-6 pt-4 border-t border-slate-100 text-[13px] text-slate-500 italic text-center">
                 * Cumulative verified figures across all operational districts since inception.
               </div>
             </div>
@@ -330,7 +330,7 @@ export function OutcomesPage() {
                 <div className="mt-8 h-56 flex items-end justify-between gap-2 sm:gap-4 px-2 pt-6">
                   {growthHistoryData.map((item, idx) => (
                     <div key={idx} className="flex-1 flex flex-col items-center gap-2 group">
-                      <span className="text-[11px] font-bold text-slate-700 group-hover:text-emerald-700 transition">
+                      <span className="text-[13px] font-bold text-slate-700 group-hover:text-emerald-700 transition">
                         {item.value}
                       </span>
                       <div className="w-full bg-slate-100 rounded-t-lg relative flex items-end h-40">
@@ -339,7 +339,7 @@ export function OutcomesPage() {
                           style={{ height: `${item.heightPct}%` }}
                         />
                       </div>
-                      <span className="text-[10px] sm:text-[11px] font-medium text-slate-500 transform -rotate-45 sm:rotate-0 mt-1 whitespace-nowrap">
+                      <span className="text-[12px] sm:text-[13px] font-medium text-slate-500 transform -rotate-45 sm:rotate-0 mt-1 whitespace-nowrap">
                         {item.year.replace("20", "")}
                       </span>
                     </div>
@@ -364,33 +364,33 @@ export function OutcomesPage() {
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-300">Geographic Footprint</span>
                 </div>
                 <h3 className="text-xl font-semibold text-white">Our Reach on the Ground</h3>
-                <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+                <p className="text-sm text-slate-300 mt-2 leading-relaxed">
                   Reaching the most marginalized communities across northern and eastern India with localized infrastructure.
                 </p>
 
-                <div className="grid grid-cols-3 gap-3 my-6">
-                  <div className="p-3 rounded-xl bg-white/10 text-center border border-white/10">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3 my-6">
+                  <div className="px-1 py-3 rounded-xl bg-white/10 text-center border border-white/10">
                     <div className="text-xl font-bold text-white">
                       {reachData.villages}
                     </div>
-                    <div className="text-[10px] uppercase font-bold text-slate-300">Villages</div>
+                    <div className="text-[12px] font-bold text-slate-300">Villages</div>
                   </div>
-                  <div className="p-3 rounded-xl bg-white/10 text-center border border-white/10">
+                  <div className="px-1 py-3 rounded-xl bg-white/10 text-center border border-white/10">
                     <div className="text-xl font-bold text-white">
                       {reachData.districts}
                     </div>
-                    <div className="text-[10px] uppercase font-bold text-slate-300">Districts</div>
+                    <div className="text-[12px] font-bold text-slate-300">Districts</div>
                   </div>
-                  <div className="p-3 rounded-xl bg-white/10 text-center border border-white/10">
+                  <div className="px-1 py-3 rounded-xl bg-white/10 text-center border border-white/10">
                     <div className="text-xl font-bold text-white">
                       {reachData.states}
                     </div>
-                    <div className="text-[10px] uppercase font-bold text-slate-300">Focus States</div>
+                    <div className="text-[12px] font-bold text-slate-300">Focus States</div>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <div className="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">
+                  <div className="text-[13px] uppercase tracking-wider text-emerald-300 font-bold">
                     Core Operation Hubs:
                   </div>
                   {reachData.stateList.map((state, i) => (
@@ -430,7 +430,7 @@ export function OutcomesPage() {
                       <div className="text-xs font-bold text-slate-900 uppercase tracking-wider mt-0.5">
                         {b.label}
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-1">{b.desc}</div>
+                      <div className="text-[13px] text-slate-500 mt-1">{b.desc}</div>
                     </div>
                   ))}
                 </div>
@@ -438,7 +438,7 @@ export function OutcomesPage() {
 
               <div className="mt-6 p-4 rounded-xl bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200/80 flex items-start gap-3">
                 <Quote className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
-                <p className="text-xs italic font-medium text-emerald-950 leading-relaxed">
+                <p className="text-sm italic font-medium text-emerald-950 leading-relaxed">
                   "{beneficiaryQuote}"
                 </p>
               </div>
@@ -462,7 +462,7 @@ export function OutcomesPage() {
                       <div className="text-xl sm:text-2xl font-black text-emerald-700">
                         {item.value}
                       </div>
-                      <div className="text-[11px] font-semibold text-slate-600 mt-1 leading-tight">
+                      <div className="text-[13px] font-semibold text-slate-600 mt-1 leading-tight">
                         {item.label}
                       </div>
                     </div>
@@ -512,7 +512,7 @@ export function OutcomesPage() {
                     />
                     )}
                     <div className="absolute top-3 start-3">
-                      <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-sm">
+                      <span className="px-2.5 py-1 rounded-md text-[12px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-sm">
                         {story.category}
                       </span>
                     </div>
@@ -523,7 +523,7 @@ export function OutcomesPage() {
                       <h3 className="text-base font-bold text-slate-900 group-hover:text-emerald-700 transition">
                         {story.title}
                       </h3>
-                      <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                      <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                         {story.desc}
                       </p>
                     </div>
@@ -549,7 +549,7 @@ export function OutcomesPage() {
               {OUTCOMES_DATA.principles.map((p, i) => (
                 <div
                   key={i}
-                  className="p-4 rounded-xl bg-slate-50 hover:bg-emerald-50/50 transition"
+                  className="px-2 py-4 rounded-xl bg-slate-50 hover:bg-emerald-50/50 transition"
                 >
                   <div className="text-sm font-black text-slate-900">{p.title}</div>
                   <div className="text-xs font-semibold text-emerald-700">{p.desc}</div>

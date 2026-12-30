@@ -116,7 +116,7 @@ export function MediaSubpageHero({
           {/* Left Column: Heading, Copy & Action Buttons */}
           <div className="space-y-2 sm:space-y-2.5 text-start">
             {badge && (
-              <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 px-3 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-brand-orange mb-0.5">
+              <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 px-3 py-0.5 rounded-full text-[12px] sm:text-[13px] font-extrabold uppercase tracking-widest text-brand-orange mb-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-brand-orange animate-pulse" />
                 {badge}
               </div>
@@ -127,7 +127,7 @@ export function MediaSubpageHero({
             </h1>
 
             {typeof description === "string" ? (
-              <p className="text-slate-300 text-xs sm:text-sm md:text-base leading-relaxed max-w-xl font-normal">
+              <p className="text-slate-300 text-sm md:text-base leading-relaxed max-w-xl font-normal">
                 {description}
               </p>
             ) : (
@@ -251,11 +251,11 @@ export function MediaSubpageHero({
 
                 <div className="w-8 sm:w-10 h-[1.5px] bg-sky-400/60 mb-1.5" />
 
-                <div className="text-[8px] sm:text-[9px] font-extrabold tracking-[0.22em] text-slate-300 uppercase space-y-0.5 text-end leading-tight">
-                  <p>PEOPLE</p>
-                  <p>SUPPORT</p>
-                  <p>CHANGE</p>
-                  <p>TOGETHER</p>
+                <div className="text-[12px] font-extrabold tracking-[0.22em] text-slate-300 uppercase space-y-0.5 text-end leading-tight">
+                  <p className="text-[12px] leading-tight drop-shadow-[0_1px_2px_#071527]">PEOPLE</p>
+                  <p className="text-[12px] leading-tight drop-shadow-[0_1px_2px_#071527]">SUPPORT</p>
+                  <p className="text-[12px] leading-tight drop-shadow-[0_1px_2px_#071527]">CHANGE</p>
+                  <p className="text-[12px] leading-tight drop-shadow-[0_1px_2px_#071527]">TOGETHER</p>
                 </div>
               </div>
             </div>

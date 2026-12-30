@@ -261,7 +261,7 @@ export default function SustainableRuralDevelopment() {
                         <span className="text-xs font-mono font-bold text-slate-400">{pillar.num}</span>
                       </div>
                       <h3 className="font-bold text-base text-brand-green-dark mb-2">{pillar.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{pillar.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{pillar.desc}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -294,12 +294,12 @@ export default function SustainableRuralDevelopment() {
               <ScrollReveal key={tier.tier} delay={idx * 0.05}>
                 <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:shadow-md hover:border-slate-300 transition-all h-full flex flex-col justify-between">
                   <div>
-                    <span className="text-[10px] font-mono font-bold text-brand-orange mb-2 block">
+                    <span className="text-[12px] font-mono font-bold text-brand-orange mb-2 block">
                       TIER {tier.tier}
                     </span>
                     <h3 className="text-base font-bold text-slate-900 mb-1">{tier.name}</h3>
-                    <p className="text-[11px] font-semibold text-brand-orange mb-2">{tier.tag}</p>
-                    <p className="text-xs text-slate-600 leading-relaxed">{tier.desc}</p>
+                    <p className="text-[13px] font-semibold text-brand-orange mb-2">{tier.tag}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">{tier.desc}</p>
                   </div>
                   {idx < DEVELOPMENT_MODEL_TIERS.length - 1 && (
                     <div className="hidden lg:flex justify-end pt-4">
@@ -335,7 +335,7 @@ export default function SustainableRuralDevelopment() {
                         <IconComp className="w-4 h-4" />
                       </div>
                       <h3 className="font-bold text-sm text-slate-900 mb-1.5 leading-snug">{mod.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{mod.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{mod.desc}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -362,11 +362,11 @@ export default function SustainableRuralDevelopment() {
                 <div className="bg-white border border-slate-200/80 rounded-xl p-5 hover:shadow-md hover:border-brand-green/40 transition-all h-full flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-2.5">
-                      <span className="text-[10px] font-mono font-bold text-brand-orange">STEP {stage.step}</span>
+                      <span className="text-[12px] font-mono font-bold text-brand-orange">STEP {stage.step}</span>
                     </div>
                     <h3 className="text-base font-bold text-brand-green-dark mb-1">{stage.label}</h3>
-                    <p className="text-[11px] font-medium text-brand-orange mb-2">{stage.tag}</p>
-                    <p className="text-[11px] text-slate-600 leading-relaxed">{stage.desc}</p>
+                    <p className="text-[13px] font-medium text-brand-orange mb-2">{stage.tag}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">{stage.desc}</p>
                   </div>
                   {idx < DEVELOPMENT_PATHWAY.length - 1 && (
                     <div className="hidden lg:flex justify-end pt-3">
@@ -438,10 +438,10 @@ export default function SustainableRuralDevelopment() {
             <span className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-3 block">
               Development with Ecology
             </span>
-            <h2 className="text-xl md:text-2xl font-bold mb-4 leading-snug">
+            <h2 className="text-2xl md:text-3xl font-bold mb-4 leading-snug">
               Prosperity That Protects the Future
             </h2>
-            <p className="text-slate-300 text-xs sm:text-sm leading-relaxed max-w-3xl mx-auto mb-8 text-balance">
+            <p className="text-slate-300 text-sm leading-relaxed max-w-3xl mx-auto mb-8 text-balance">
               ISLAH believes that rural development should not come at the cost of the environment. Our approach
               brings together people, nature, livelihoods and opportunity so that present development creates a stronger
               foundation for future generations.

@@ -75,6 +75,54 @@ input, textarea {
   --color-brand-orange-dark: var(--brand-orange-dark);
   --color-brand-red: var(--brand-red);
   --color-brand-blue: var(--brand-blue);
+  --text-color-brand-orange: var(--ink-brand-orange);
+  --text-color-brand-orange-dark: var(--ink-brand-orange-dark);
+  --text-color-slate-400: var(--ink-slate-400);
+  --text-color-slate-500: var(--ink-slate-500);
+  --text-color-slate-600: var(--ink-slate-600);
+  --text-color-slate-700: var(--ink-slate-700);
+  --text-color-gray-400: var(--ink-gray-400);
+  --text-color-gray-500: var(--ink-gray-500);
+  --text-color-gray-700: var(--ink-gray-700);
+  --text-color-red-500: var(--ink-red);
+  --text-color-red-600: var(--ink-red);
+  --text-color-red-700: var(--ink-red);
+  --text-color-orange-500: var(--ink-orange);
+  --text-color-orange-600: var(--ink-orange);
+  --text-color-orange-700: var(--ink-orange);
+  --text-color-amber-500: var(--ink-amber);
+  --text-color-amber-600: var(--ink-amber);
+  --text-color-amber-700: var(--ink-amber);
+  --text-color-emerald-500: var(--ink-emerald);
+  --text-color-emerald-600: var(--ink-emerald);
+  --text-color-emerald-700: var(--ink-emerald);
+  --text-color-green-500: var(--ink-green);
+  --text-color-green-600: var(--ink-green);
+  --text-color-green-700: var(--ink-green);
+  --text-color-teal-500: var(--ink-teal);
+  --text-color-teal-600: var(--ink-teal);
+  --text-color-teal-700: var(--ink-teal);
+  --text-color-sky-500: var(--ink-sky);
+  --text-color-sky-600: var(--ink-sky);
+  --text-color-sky-700: var(--ink-sky);
+  --text-color-blue-500: var(--ink-blue);
+  --text-color-blue-600: var(--ink-blue);
+  --text-color-blue-700: var(--ink-blue);
+  --text-color-indigo-500: var(--ink-indigo);
+  --text-color-indigo-600: var(--ink-indigo);
+  --text-color-indigo-700: var(--ink-indigo);
+  --text-color-violet-500: var(--ink-violet);
+  --text-color-violet-600: var(--ink-violet);
+  --text-color-violet-700: var(--ink-violet);
+  --text-color-purple-500: var(--ink-purple);
+  --text-color-purple-600: var(--ink-purple);
+  --text-color-purple-700: var(--ink-purple);
+  --text-color-pink-500: var(--ink-pink);
+  --text-color-pink-600: var(--ink-pink);
+  --text-color-pink-700: var(--ink-pink);
+  --text-color-rose-500: var(--ink-rose);
+  --text-color-rose-600: var(--ink-rose);
+  --text-color-rose-700: var(--ink-rose);
   --font-sans: "Open Sans", var(--font-language, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -98,7 +146,7 @@ input, textarea {
   --secondary: oklch(0.968 0.007 247.896);
   --secondary-foreground: oklch(0.208 0.042 265.755);
   --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.45 0.03 257);
+  --muted-foreground: oklch(0.28 0.03 257);
   --accent: oklch(0.968 0.007 247.896);
   --accent-foreground: oklch(0.208 0.042 265.755);
   --destructive: oklch(0.577 0.245 27.325);
@@ -156,6 +204,61 @@ input, textarea {
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
+/*
+ * Text colours. On a light background every text is dark enough to read easily; on a dark one the same class
+ * turns light. This changes text-* only: bg-*, border-* and the buttons keep the brand's colours.
+ * A new dark section needs its background class in the second list, or the class "on-dark" when a dark photo lies behind it.
+ */
+:root,
+:is(.bg-white, .bg-slate-50, .bg-slate-100, .bg-\[\#f8faf8\], .bg-\[\#fbfdfa\], .bg-\[\#f9fbf9\], .bg-\[\#f0f6fc\], .bg-\[\#fbfcfb\], .bg-\[\#f8fafc\], .bg-orange-50, .bg-emerald-50, .bg-amber-50, .bg-sky-50, .bg-blue-50, .bg-purple-50, .bg-rose-50, .bg-teal-50) {
+  --ink-brand-orange: #c2410c;
+  --ink-brand-orange-dark: #b03a0a;
+  --ink-slate-400: #334155;
+  --ink-slate-500: #1e293b;
+  --ink-slate-600: #0f172a;
+  --ink-slate-700: #0f172a;
+  --ink-gray-400: #334155;
+  --ink-gray-500: #1e293b;
+  --ink-gray-700: #0f172a;
+  --ink-red: #b91c1c;
+  --ink-orange: #c2410c;
+  --ink-amber: #92400e;
+  --ink-emerald: #065f46;
+  --ink-green: #166534;
+  --ink-teal: #115e59;
+  --ink-sky: #075985;
+  --ink-blue: #1e40af;
+  --ink-indigo: #3730a3;
+  --ink-violet: #5b21b6;
+  --ink-purple: #6b21a8;
+  --ink-pink: #9d174d;
+  --ink-rose: #9f1239;
+}
+:is(.bg-brand-green, .bg-brand-green-dark, .bg-brand-green-darker, .from-brand-green, .bg-\[\#071527\], .from-\[\#071527\], .bg-\[\#0b1f3b\], .bg-\[\#0b1f3b\]\/90, .from-\[\#0b1f3b\], .bg-\[\#122e54\], .bg-\[\#0e2a4a\], .bg-\[\#07162c\], .bg-\[\#091f12\], .bg-\[\#0f3b68\], .from-\[\#063319\], .from-\[\#004724\], .from-\[\#0B2238\], .from-\[\#0f1b2d\], .bg-slate-700, .bg-slate-800, .bg-slate-900, .bg-slate-900\/90, .bg-slate-950, .from-slate-950, .bg-emerald-800, .bg-emerald-700, .from-emerald-800, .from-emerald-700, .bg-black, .bg-black\/95, .bg-black\/90, .bg-black\/80, .bg-black\/75, .bg-black\/70, .bg-black\/60, .text-white, .on-dark, .from-black\/55, .from-black\/60, .from-black\/70, .from-black\/80, .from-slate-950\/80) {
+  --ink-brand-orange: #f97316;
+  --ink-brand-orange-dark: #fb923c;
+  --ink-slate-400: #cbd5e1;
+  --ink-slate-500: #cbd5e1;
+  --ink-slate-600: #e2e8f0;
+  --ink-slate-700: #e2e8f0;
+  --ink-gray-400: #d1d5db;
+  --ink-gray-500: #d1d5db;
+  --ink-gray-700: #e5e7eb;
+  --ink-red: #fca5a5;
+  --ink-orange: #fb923c;
+  --ink-amber: #fbbf24;
+  --ink-emerald: #34d399;
+  --ink-green: #4ade80;
+  --ink-teal: #2dd4bf;
+  --ink-sky: #38bdf8;
+  --ink-blue: #60a5fa;
+  --ink-indigo: #818cf8;
+  --ink-violet: #a78bfa;
+  --ink-purple: #c084fc;
+  --ink-pink: #f472b6;
+  --ink-rose: #fb7185;
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
@@ -186,7 +289,50 @@ input, textarea {
     line-height: 1.625;
     font-size: 0.875rem; /* Clean text-sm standard for all body paragraphs */
     font-weight: 400;
-    color: #000000;
+  }
+}
+
+/* ── Social strip on the page's edge: always above the message button, and smaller on a short screen ── */
+.floating-social-sidebar {
+  --strip-cell: min(36px, (100dvh - 190px) / 7);
+  --strip-foot: 88px;
+  width: 34px;
+  top: min(62%, 100% - var(--strip-foot) - var(--strip-cell) * 3.5);
+}
+.floating-social-sidebar > a {
+  height: var(--strip-cell);
+}
+@media (width >= 40rem) {
+  .floating-social-sidebar {
+    --strip-cell: min(43px, (100dvh - 190px) / 7);
+    --strip-foot: 98px;
+    width: 43px;
+  }
+}
+/* On a phone it steps aside while a form box is being filled in. */
+@media (width < 40rem) {
+  body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus) .floating-social-sidebar {
+    display: none;
+  }
+}
+
+/* ── Languages with long words: the laptop menu and the buttons beside it stay clear of each other ── */
+@media (width >= 64rem) {
+  html:is([lang="ta"], [lang="ml"], [lang="te"], [lang="kn"], [lang="bn"], [lang="or"]) header :is(nav > div > a, a[href="/my-account"], a[href^="/donate"]) {
+    font-size: 13px;
+    padding-inline: 7px;
+  }
+}
+@media (64rem <= width < 80rem) {
+  html:is([lang="ta"], [lang="ml"], [lang="te"], [lang="kn"], [lang="bn"], [lang="or"]) header :is(nav > div > a, a[href="/my-account"], a[href^="/donate"]) {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  html[lang="ta"] header :is(a[href="/my-account"], a[href^="/donate"]) {
+    max-width: 92px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
   }
 }
 
@@ -208,7 +354,6 @@ body.mobile-nav-open .floating-msg-container {
 
 /* ── Typography Standardization & Font Consistency ── */
 
-/* Ensure all body paragraphs with muted slate/gray utility classes render in clean, readable deep black */
 p.text-slate-600,
 p.text-slate-500,
 p.text-slate-700,
@@ -217,7 +362,6 @@ p.text-gray-500,
 p.text-gray-700,
 p.text-zinc-600,
 p.text-zinc-500 {
-  color: #000000;
   font-weight: 400;
 }
 

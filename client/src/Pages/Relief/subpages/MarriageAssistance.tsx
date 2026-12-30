@@ -49,7 +49,7 @@ export default function MarriageAssistance() {
               <p className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2">Household Starter Kit</p>
               <div className="flex items-center justify-center gap-3 mb-3">
                 <span className="h-px w-8 bg-brand-green" />
-                <h2 className="text-xl md:text-2xl font-semibold text-slate-900">What the Marriage Kit Includes</h2>
+                <h2 className="text-2xl md:text-3xl font-semibold text-slate-900">What the Marriage Kit Includes</h2>
                 <span className="h-px w-8 bg-brand-green" />
               </div>
               <p className="text-slate-600 max-w-2xl mx-auto text-sm">Carefully curated essentials allowing newly married couples to start their household comfortably without debt.</p>
@@ -65,7 +65,7 @@ export default function MarriageAssistance() {
                         <Icon className="w-6 h-6" />
                       </div>
                       <h3 className="text-base font-semibold text-slate-900 group-hover:text-brand-green transition-colors mb-2">{item.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
                     </div>
                     <div className="pt-4 border-t border-slate-200/60 mt-5 flex items-center gap-1.5 text-xs font-semibold text-brand-green">
                       <CheckCircle2 className="w-3.5 h-3.5" />

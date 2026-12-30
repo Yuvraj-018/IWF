@@ -289,10 +289,10 @@ export default function WomenLanding() {
               <div className="lg:col-span-7 space-y-4">
                 <ScrollReveal>
                   <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden text-slate-800">
-                    <div className="absolute -top-4 -end-4 text-slate-100 select-none pointer-events-none">
+                    <div className="absolute -top-4 -end-4 text-slate-300 select-none pointer-events-none">
                       <Users className="w-36 h-36" />
                     </div>
-                    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-4">
+                    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[12px] font-bold text-slate-700 uppercase tracking-wider mb-4">
                       <span>🌿</span> Context &amp; Imperative
                     </div>
                     <div className="space-y-4 relative z-10">
@@ -374,7 +374,7 @@ export default function WomenLanding() {
                         <h4 className="text-sm font-semibold text-slate-900 group-hover:text-brand-green-dark mb-1 transition-colors">
                           {item.title}
                         </h4>
-                        <p className="text-xs text-slate-600 leading-relaxed">
+                        <p className="text-sm text-slate-600 leading-relaxed">
                           {item.desc}
                         </p>
                       </div>
@@ -455,7 +455,7 @@ export default function WomenLanding() {
                       key={idx}
                       className="group bg-white hover:bg-slate-50/80 rounded-xl p-6 border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between relative overflow-hidden hover:-translate-y-1"
                     >
-                      <span className="absolute top-2 end-4 text-5xl font-extrabold text-slate-100 select-none group-hover:text-brand-green/10 transition-colors">
+                      <span className="absolute top-2 end-4 text-5xl font-extrabold text-slate-300 select-none group-hover:text-brand-green/10 transition-colors">
                         {pillar.num}
                       </span>
                       <div className="relative z-10">
@@ -465,7 +465,7 @@ export default function WomenLanding() {
                         <h4 className="text-base font-semibold text-slate-900 group-hover:text-brand-green-dark mb-2.5 transition-colors">
                           {pillar.num}. {pillar.title}
                         </h4>
-                        <p className="text-xs text-slate-600 leading-relaxed">
+                        <p className="text-sm text-slate-600 leading-relaxed">
                           {pillar.desc}
                         </p>
                       </div>
@@ -526,7 +526,7 @@ export default function WomenLanding() {
                       to={init.href}
                       className="group bg-white hover:bg-slate-50/80 rounded-2xl p-7 border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between relative overflow-hidden hover:-translate-y-1"
                     >
-                      <span className="absolute top-3 end-4 text-5xl font-extrabold text-slate-100 select-none group-hover:text-brand-green/10 transition-colors">
+                      <span className="absolute top-3 end-4 text-5xl font-extrabold text-slate-300 select-none group-hover:text-brand-green/10 transition-colors">
                         {init.num}
                       </span>
                       <div className="relative z-10">
@@ -534,7 +534,7 @@ export default function WomenLanding() {
                           <div className="w-12 h-12 rounded-xl bg-orange-50 flex items-center justify-center transition-colors">
                             <Icon className="w-6 h-6 text-brand-orange" />
                           </div>
-                          <span className="text-[10px] font-semibold text-brand-orange uppercase tracking-wider bg-orange-50 px-3 py-1 rounded-full border border-orange-100">
+                          <span className="text-[12px] font-semibold text-brand-orange uppercase tracking-wider bg-orange-50 px-3 py-1 rounded-full border border-orange-100">
                             {init.tag}
                           </span>
                         </div>
@@ -547,7 +547,7 @@ export default function WomenLanding() {
                           {init.title}
                         </h3>
 
-                        <p className="text-xs md:text-sm text-slate-600 leading-relaxed mb-6">
+                        <p className="text-sm text-slate-600 leading-relaxed mb-6">
                           {init.desc}
                         </p>
                       </div>
@@ -599,7 +599,7 @@ export default function WomenLanding() {
                     <div className="w-6 h-6 rounded-full bg-brand-green/10 text-brand-green flex items-center justify-center shrink-0 mt-0.5">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                     </div>
-                    <p className="text-xs md:text-sm font-medium text-slate-800 leading-relaxed">
+                    <p className="text-sm font-medium text-slate-800 leading-relaxed">
                       {outcome}
                     </p>
                   </div>
@@ -618,10 +618,10 @@ export default function WomenLanding() {
               <p className="text-xs font-semibold uppercase tracking-widest text-brand-orange mb-2">
                 Partner With Us
               </p>
-              <h2 className="text-xl sm:text-2xl font-semibold text-white mb-2 tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-white mb-2 tracking-tight">
                 Be the Catalyst for Empowerment
               </h2>
-              <p className="text-slate-300 max-w-xl mx-auto text-xs sm:text-sm leading-relaxed mb-6">
+              <p className="text-slate-300 max-w-xl mx-auto text-sm leading-relaxed mb-6">
                 Join hands with Islah Welfare Foundation to sponsor skill toolkits, mentor young entrepreneurs, or expand rural self-help collectives. Every partnership directly uplifts a family.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3">

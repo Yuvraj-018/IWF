@@ -16,7 +16,7 @@ type Fields = { name: string; email: string; countryCode: string; mobile: string
 const EMPTY: Fields = { name: "", email: "", countryCode: "+91", mobile: "", message: "" };
 
 const inputCls = (bad?: boolean) =>
-  `w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:ring-2 ${
+  `w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-zinc-500 outline-none transition focus:ring-2 ${
     bad
       ? "border-red-400 focus:border-red-500 focus:ring-red-100"
       : "border-slate-300 focus:border-brand-orange focus:ring-brand-orange/15"

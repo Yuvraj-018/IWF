@@ -117,7 +117,7 @@ export default function GetInvolvedPage() {
 
                   <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl flex items-start gap-3">
                     <Heart className="w-4 h-4 text-brand-green shrink-0 mt-0.5 fill-brand-green/20" />
-                    <p className="text-xs text-brand-green-dark font-medium leading-relaxed italic">
+                    <p className="text-sm text-brand-green-dark font-medium leading-relaxed italic">
                       "Every action, no matter how small, contributes to building stronger and more resilient communities."
                     </p>
                   </div>
@@ -366,7 +366,7 @@ export default function GetInvolvedPage() {
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-500 mt-6 pt-5 border-t border-slate-200 leading-relaxed">
+                <p className="text-sm text-slate-500 mt-6 pt-5 border-t border-slate-200 leading-relaxed">
                   Every contribution is valued and utilised responsibly to maximise positive outcomes for the communities we serve.
                 </p>
               </div>
@@ -380,7 +380,7 @@ export default function GetInvolvedPage() {
                   <h3 className="text-2xl font-bold text-white mt-1 mb-2">
                     Catalyst for Positive Change
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-6">
+                  <p className="text-sm text-slate-300 leading-relaxed mb-6">
                     Real change begins when compassionate people come together with a common purpose. Your involvement can help transform lives, strengthen communities, and create a brighter future for generations to come.
                   </p>
 
@@ -392,7 +392,7 @@ export default function GetInvolvedPage() {
                       </div>
                       <div>
                         <h4 className="text-sm font-bold text-white">Be an Employee</h4>
-                        <p className="text-[11px] text-slate-300">
+                        <p className="text-[13px] text-slate-300">
                           Build a purpose-driven career with communities.
                         </p>
                       </div>
@@ -434,7 +434,7 @@ export default function GetInvolvedPage() {
                       {shown.map(([k, label]) => (
                         <div key={k}>
                           <div className="text-base sm:text-lg font-black text-brand-orange">{counters[k]}</div>
-                          <div className="text-[9px] text-white/75 font-semibold uppercase">{label}</div>
+                          <div className="text-[12px] text-white/75 font-semibold uppercase">{label}</div>
                         </div>
                       ))}
                     </div>

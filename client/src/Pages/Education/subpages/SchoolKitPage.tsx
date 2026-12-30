@@ -78,7 +78,7 @@ export default function SchoolKitPage() {
                     <h4 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight">
                       {pill.title}
                     </h4>
-                    <p className="text-[11px] text-slate-500 leading-tight mt-1">
+                    <p className="text-[13px] text-slate-500 leading-tight mt-1">
                       {pill.desc}
                     </p>
                   </div>
@@ -102,7 +102,7 @@ export default function SchoolKitPage() {
                     <BookOpen className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-widest text-brand-orange block">
+                    <span className="text-[13px] font-bold uppercase tracking-widest text-brand-orange block">
                       GROUND REALITY
                     </span>
                     <h3 className="text-base sm:text-lg font-bold text-slate-900">
@@ -111,7 +111,7 @@ export default function SchoolKitPage() {
                   </div>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   In many underserved rural communities, access to education is not only limited by
                   infrastructure but also by the lack of basic learning materials. Thousands of
                   children—especially orphans and students from economically weaker families—are
@@ -151,7 +151,7 @@ export default function SchoolKitPage() {
                     <Sparkles className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-widest text-emerald-700 block">
+                    <span className="text-[13px] font-bold uppercase tracking-widest text-emerald-700 block">
                       ISLAH INTERVENTION
                     </span>
                     <h3 className="text-base sm:text-lg font-bold text-slate-900">
@@ -160,13 +160,13 @@ export default function SchoolKitPage() {
                   </div>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Recognising this fundamental gap, Islah Welfare Foundation proposes the School Kit
                   Distribution Programme to ensure that no child is deprived of education due to a lack
                   of basic resources.
                 </p>
 
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Each kit is thoughtfully designed to ensure that children can attend school with
                   confidence, dignity, and readiness to learn. By removing these basic obstacles, the
                   initiative directly contributes to improved enrolment, regular attendance, and
@@ -178,7 +178,7 @@ export default function SchoolKitPage() {
                 <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-800">
                   Dignity in Every Kit — Support Without Stigma
                 </h4>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   We believe educational assistance should be provided in a manner that respects the
                   dignity and privacy of every child. The purpose is not to label a child as a
                   beneficiary, but to empower a learner to participate with pride.
@@ -257,23 +257,23 @@ export default function SchoolKitPage() {
                       <div className="flex items-center justify-between">
                         <div
                           className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
-                          style={{ backgroundColor: `${kit.color}15`, color: kit.color }}
+                          style={{ backgroundColor: `${kit.color}15`, color: `color-mix(in srgb, ${kit.color} 65%, black)` }}
                         >
                           <IconC className="w-6 h-6" />
                         </div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">
+                        <span className="text-[12px] font-bold uppercase tracking-wider text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">
                           {kit.badge}
                         </span>
                       </div>
                       <h4 className="font-bold text-base text-slate-900 leading-snug">
                         {kit.title}
                       </h4>
-                      <p className="text-xs text-slate-600 leading-relaxed">
+                      <p className="text-sm text-slate-600 leading-relaxed">
                         {kit.desc}
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-slate-100 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+                    <div className="pt-3 border-t border-slate-100 flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>100% Brand New Supplies</span>
                     </div>
@@ -342,17 +342,17 @@ export default function SchoolKitPage() {
                   <Heart className="w-4 h-4 text-brand-orange" />
                   <span>WHY IT MATTERS</span>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   A simple school kit removes barriers, restores dignity, and shows a child that they
                   are valued.
                 </p>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   It empowers them to learn with confidence and dream of a better future. When many people
                   contribute together, small acts of support create life-changing educational opportunities.
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-slate-200 text-[11px] font-semibold text-brand-orange">
+              <div className="pt-3 border-t border-slate-200 text-[13px] font-semibold text-brand-orange">
                 Dignity • Opportunity • Equal Access
               </div>
             </div>

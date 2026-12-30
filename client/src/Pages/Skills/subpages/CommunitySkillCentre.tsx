@@ -70,7 +70,7 @@ export default function CommunitySkillCentre() {
               <p className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2">CSC Infrastructure</p>
               <div className="flex items-center justify-center gap-3 mb-3">
                 <span className="h-px w-8 bg-brand-green" />
-                <h2 className="text-xl md:text-2xl font-semibold text-slate-900">Inside the Community Skill Centre</h2>
+                <h2 className="text-2xl md:text-3xl font-semibold text-slate-900">Inside the Community Skill Centre</h2>
                 <span className="h-px w-8 bg-brand-green" />
               </div>
               <p className="text-slate-600 max-w-2xl mx-auto text-sm">A multi-disciplinary facility bringing modern technical tools directly into rural village panchayats.</p>
@@ -107,12 +107,12 @@ export default function CommunitySkillCentre() {
                           <div className="w-11 h-11 rounded-xl bg-emerald-50 text-brand-green flex items-center justify-center font-bold">
                             <Icon className="w-5 h-5" />
                           </div>
-                          <span className="text-[11px] font-semibold text-brand-orange bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full">
+                          <span className="text-[13px] font-semibold text-brand-orange bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full">
                             {item.tag}
                           </span>
                         </div>
                         <h4 className="text-base font-semibold text-slate-900 group-hover:text-brand-green transition-colors mb-2">{item.title}</h4>
-                        <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
+                        <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
                       </div>
                       <div className="pt-4 border-t border-slate-100 mt-4 flex items-center gap-1.5 text-xs font-semibold text-brand-green">
                         <CheckCircle2 className="w-3.5 h-3.5" />

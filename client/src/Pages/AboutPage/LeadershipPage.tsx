@@ -480,7 +480,7 @@ export default function LeadershipPage() {
                   <Shield className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#15803d]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-green-600">
                     TIER 1 • APEX GOVERNING BODY
                   </span>
                   <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">
@@ -496,14 +496,14 @@ export default function LeadershipPage() {
 
             {/* Exact Governance & Role & Responsibility Box from ISLAH.docx */}
             <div className="bg-emerald-50/80 border-s-4 border-[#15803d] p-3 rounded-e-xl space-y-1.5">
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal">
+              <p className="text-sm text-slate-700 leading-relaxed font-normal">
                 The <strong className="text-slate-900 font-bold">Board of Trustees</strong> provides strategic direction, oversight and responsible governance to Islah Welfare Foundation (ISLAH). It safeguards the organisation’s mission, values and long-term objectives while promoting transparency, accountability and ethical stewardship.
               </p>
               <div className="pt-1.5 border-t border-emerald-200/70 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-2">
-                <span className="text-xs font-semibold text-[#15803d] uppercase tracking-wider shrink-0">
+                <span className="text-xs font-semibold text-green-600 uppercase tracking-wider shrink-0">
                   Roles & Responsibility:
                 </span>
-                <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                <p className="text-sm text-slate-600 leading-relaxed font-normal">
                   The Board supports sound decision-making, ensures responsible utilisation of resources, and provides guidance for sustainable growth and meaningful community impact. Together, the Board provides the foundation for responsible governance and the long-term vision of ISLAH.
                 </p>
               </div>
@@ -511,17 +511,17 @@ export default function LeadershipPage() {
 
             {viewMode === "cards" ? (
               <div className="space-y-3 pt-0.5">
-                {/* Row 1: 4 Principal Officers (Acting Chairman, Secretary, Joint Secretary, Treasurer) */}
+                {/* Principal Officers (Acting Chairman, Secretary, Joint Secretary, Treasurer) */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                      <Building2 className="w-3.5 h-3.5 text-[#15803d]" />
+                      <Building2 className="w-3.5 h-3.5 text-green-600" />
                       Governing Officers ({String(effectiveOfficers.length).padStart(2, "0")})
                     </span>
                     <span className="text-xs text-slate-400 font-normal">Executive Leadership of the Board</span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {effectiveOfficers.map((trustee: any) => (
                       <div
                         key={trustee.sno || trustee.id}
@@ -530,10 +530,10 @@ export default function LeadershipPage() {
                         <div className="flex items-center gap-3">
                           <PhotoAvatar name={trustee.name} gender={trustee.gender} image={trustee.image} size="md" />
                           <div className="min-w-0 flex-1">
-                            <span className="inline-block text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded uppercase tracking-wide">
+                            <span className="inline-block text-[13px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded uppercase tracking-wide">
                               {trustee.designation}
                             </span>
-                            <h4 className="font-bold text-slate-900 text-sm mt-1 truncate group-hover:text-[#15803d] transition-colors" title={trustee.name}>
+                            <h4 className="font-bold text-slate-900 text-sm mt-1 truncate group-hover:text-green-600 transition-colors" title={trustee.name}>
                               {trustee.name}
                             </h4>
                             <p className="text-xs text-slate-600 font-normal leading-snug mt-1" title={trustee.portfolio}>
@@ -558,7 +558,7 @@ export default function LeadershipPage() {
                     <span className="text-xs text-slate-400 font-normal">Strategic Review & Fiduciary Counsel</span>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {effectiveTrustees.map((trustee: any) => (
                       <div
                         key={trustee.sno || trustee.id}
@@ -567,10 +567,10 @@ export default function LeadershipPage() {
                         <div className="flex items-center gap-3">
                           <PhotoAvatar name={trustee.name} gender={trustee.gender} image={trustee.image} size="md" />
                           <div className="min-w-0 flex-1">
-                            <span className="inline-block text-[11px] font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded uppercase tracking-wide">
+                            <span className="inline-block text-[13px] font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded uppercase tracking-wide">
                               {trustee.designation}
                             </span>
-                            <h4 className="font-bold text-slate-900 text-sm mt-1 truncate group-hover:text-[#15803d] transition-colors" title={trustee.name}>
+                            <h4 className="font-bold text-slate-900 text-sm mt-1 truncate group-hover:text-green-600 transition-colors" title={trustee.name}>
                               {trustee.name}
                             </h4>
                             <p className="text-xs text-slate-600 font-normal leading-snug mt-1" title={trustee.portfolio}>
@@ -591,7 +591,7 @@ export default function LeadershipPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-start border-collapse text-xs">
                     <thead>
-                      <tr className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                      <tr className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700 uppercase tracking-wider text-[13px]">
                         <th className="p-3 w-12">Sl. No</th>
                         <th className="p-3 w-16">Photo</th>
                         <th className="p-3 w-48">Name</th>
@@ -611,7 +611,7 @@ export default function LeadershipPage() {
                             <EmailLink email={t.email} />
                           </td>
                           <td className="p-3">
-                            <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded font-semibold text-[11px] inline-block">
+                            <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded font-semibold text-[13px] inline-block">
                               {t.designation}
                             </span>
                           </td>
@@ -651,14 +651,14 @@ export default function LeadershipPage() {
 
             {/* Exact Operations & Role & Responsibility Box from ISLAH.docx */}
             <div className="bg-amber-50/80 border-s-4 border-brand-orange p-3 rounded-e-xl space-y-1.5">
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal">
+              <p className="text-sm text-slate-700 leading-relaxed font-normal">
                 The <strong className="text-slate-900 font-bold">Executive Body</strong> is responsible for translating ISLAH’s vision and strategic priorities into effective programmes and day-to-day organisational action.
               </p>
               <div className="pt-1.5 border-t border-amber-200/70 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-2">
                 <span className="text-xs font-semibold text-brand-orange uppercase tracking-wider shrink-0">
                   Roles & Responsibility:
                 </span>
-                <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                <p className="text-sm text-slate-600 leading-relaxed font-normal">
                   It oversees implementation, coordination, resource management and operational performance while ensuring alignment with the organisation’s policies, values and objectives.
                 </p>
               </div>
@@ -677,7 +677,7 @@ export default function LeadershipPage() {
                         <PhotoAvatar name={exec.name} gender={exec.gender} image={exec.image} size="md" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between">
-                            <span className="inline-block text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded uppercase tracking-wide">
+                            <span className="inline-block text-[13px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded uppercase tracking-wide">
                               {exec.designation}
                             </span>
                             <div className="w-5 h-5 rounded bg-white border border-slate-200 flex items-center justify-center text-[#0b1f3b]">
@@ -704,7 +704,7 @@ export default function LeadershipPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-start border-collapse text-xs">
                     <thead>
-                      <tr className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                      <tr className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700 uppercase tracking-wider text-[13px]">
                         <th className="p-3 w-12">Sl. No</th>
                         <th className="p-3 w-16">Photo</th>
                         <th className="p-3 w-48">Name</th>
@@ -724,7 +724,7 @@ export default function LeadershipPage() {
                             <EmailLink email={exec.email} />
                           </td>
                           <td className="p-3">
-                            <span className="bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded font-semibold text-[11px] inline-block">
+                            <span className="bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded font-semibold text-[13px] inline-block">
                               {exec.designation}
                             </span>
                           </td>
@@ -764,14 +764,14 @@ export default function LeadershipPage() {
 
             {/* Exact Advisory Role & Strategic Guidance from ISLAH.docx */}
             <div className="bg-blue-50/80 border-s-4 border-sky-500 p-3 rounded-e-xl space-y-1.5">
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal">
+              <p className="text-sm text-slate-700 leading-relaxed font-normal">
                 The <strong className="text-slate-900 font-bold">Advisory Body</strong> of ISLAH brings together experienced professionals, subject experts and distinguished individuals who provide strategic guidance and specialised advice across areas relevant to our mission.
               </p>
               <div className="pt-1.5 border-t border-blue-200/70 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-2">
                 <span className="text-xs font-semibold text-sky-600 uppercase tracking-wider shrink-0">
                   Roles & Responsibility:
                 </span>
-                <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                <p className="text-sm text-slate-600 leading-relaxed font-normal">
                   The Advisory Body supports ISLAH in strengthening its programmes, institutional systems, partnerships and long-term vision by contributing diverse perspectives, professional expertise and evidence-based insights.
                 </p>
               </div>
@@ -790,7 +790,7 @@ export default function LeadershipPage() {
                         <PhotoAvatar name={advisor.name} gender={advisor.gender} image={advisor.image} size="md" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between">
-                            <span className="inline-block text-[11px] font-semibold text-sky-800 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded uppercase tracking-wide">
+                            <span className="inline-block text-[13px] font-semibold text-sky-800 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded uppercase tracking-wide">
                               {advisor.expertise}
                             </span>
                             <div className="w-5 h-5 rounded bg-white border border-slate-200 flex items-center justify-center text-[#0b1f3b]">
@@ -817,7 +817,7 @@ export default function LeadershipPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-start border-collapse text-xs">
                     <thead>
-                      <tr className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                      <tr className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700 uppercase tracking-wider text-[13px]">
                         <th className="p-3 w-12">Sl. No</th>
                         <th className="p-3 w-16">Photo</th>
                         <th className="p-3 w-48">Name</th>
@@ -837,7 +837,7 @@ export default function LeadershipPage() {
                             <EmailLink email={advisor.email} />
                           </td>
                           <td className="p-3">
-                            <span className="bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded font-semibold text-[11px] inline-block">
+                            <span className="bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded font-semibold text-[13px] inline-block">
                               {advisor.expertise}
                             </span>
                           </td>
@@ -877,14 +877,14 @@ export default function LeadershipPage() {
 
             {/* Exact Field Team Role & Mission Box from ISLAH.docx */}
             <div className="bg-purple-50/80 border-s-4 border-purple-500 p-3 rounded-e-xl space-y-1.5">
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal">
+              <p className="text-sm text-slate-700 leading-relaxed font-normal">
                 The <strong className="text-slate-900 font-bold">Field Team</strong> is the frontline of ISLAH’s work. It connects the organisation with communities, understands local needs, facilitates programme delivery and ensures that initiatives reach the people they are intended to serve.
               </p>
               <div className="pt-1.5 border-t border-purple-200/70 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-2">
                 <span className="text-xs font-semibold text-purple-600 uppercase tracking-wider shrink-0">
                   Roles & Responsibility:
                 </span>
-                <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                <p className="text-sm text-slate-600 leading-relaxed font-normal">
                   Working closely with communities, volunteers, local institutions and programme teams, the Field Team helps translate ISLAH’s plans into practical, community-level action.
                 </p>
               </div>
@@ -900,7 +900,7 @@ export default function LeadershipPage() {
                     <div className="flex items-center gap-3">
                       <PhotoAvatar name={member.name} gender={member.gender} image={member.image} size="md" />
                       <div className="min-w-0 flex-1">
-                        <span className="inline-block text-[11px] font-semibold text-purple-800 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded uppercase tracking-wide">
+                        <span className="inline-block text-[13px] font-semibold text-purple-800 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded uppercase tracking-wide">
                           {member.designation}
                         </span>
                         <h5 className="font-bold text-slate-900 text-sm mt-1 truncate group-hover:text-purple-700 transition-colors" title={member.name}>
@@ -922,7 +922,7 @@ export default function LeadershipPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-start border-collapse text-xs">
                     <thead>
-                      <tr className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                      <tr className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700 uppercase tracking-wider text-[13px]">
                         <th className="p-3 w-12">Sl. No</th>
                         <th className="p-3 w-16">Photo</th>
                         <th className="p-3 w-48">Name</th>
@@ -942,7 +942,7 @@ export default function LeadershipPage() {
                             <EmailLink email={member.email} />
                           </td>
                           <td className="p-3">
-                            <span className="bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-semibold text-[11px] inline-block">
+                            <span className="bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-semibold text-[13px] inline-block">
                               {member.designation}
                             </span>
                           </td>

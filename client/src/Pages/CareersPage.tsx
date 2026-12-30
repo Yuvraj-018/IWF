@@ -359,7 +359,7 @@ export default function CareersPage() {
                             <h3 className="text-sm sm:text-base font-semibold text-[#071527] leading-snug">
                               {o.title}
                             </h3>
-                            <ul className="mt-1.5 space-y-0.5 text-xs text-slate-600">
+                            <ul className="mt-1.5 space-y-0.5 text-sm text-slate-600">
                               <li className="flex items-center gap-1.5">
                                 <MapPin className="w-3.5 h-3.5 text-slate-400" /> {o.location}
                               </li>
@@ -373,7 +373,7 @@ export default function CareersPage() {
                             </ul>
                           </div>
                         </div>
-                        <p className="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed flex-1">
+                        <p className="text-sm text-slate-600 mt-3 leading-relaxed flex-1">
                           {o.summary}
                         </p>
                         <div className="grid grid-cols-2 gap-2 mt-4">
@@ -634,7 +634,7 @@ export default function CareersPage() {
                     <span className="w-14 h-14 rounded-full bg-white border border-slate-200 text-[#071527] flex items-center justify-center">
                       <s.icon className="w-6 h-6" />
                     </span>
-                    <span className="absolute -top-1 -start-1 w-5 h-5 rounded-full bg-brand-orange text-white text-[10px] font-bold flex items-center justify-center">
+                    <span className="absolute -top-1 -start-1 w-5 h-5 rounded-full bg-brand-orange text-white text-[12px] font-bold flex items-center justify-center">
                       {i + 1}
                     </span>
                   </span>

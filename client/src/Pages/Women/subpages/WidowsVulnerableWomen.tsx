@@ -56,7 +56,7 @@ export default function WidowsVulnerableWomen() {
                 <div key={i} className="p-6 rounded-2xl bg-slate-50 border border-slate-200">
                   <span className="text-xs font-bold text-brand-orange uppercase tracking-wider block mb-1">Target Group 0{i + 1}</span>
                   <h4 className="text-lg font-bold text-slate-900 mb-2">{b.title}</h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">{b.desc}</p>
+                  <p className="text-sm text-slate-600 leading-relaxed">{b.desc}</p>
                 </div>
               ))}
             </div>
@@ -70,7 +70,7 @@ export default function WidowsVulnerableWomen() {
               <p className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2">Comprehensive Assistance</p>
               <div className="flex items-center justify-center gap-3 mb-3">
                 <span className="h-px w-8 bg-brand-green" />
-                <h2 className="text-xl md:text-2xl font-semibold text-slate-900">6 Key Pillars of Widow Welfare</h2>
+                <h2 className="text-2xl md:text-3xl font-semibold text-slate-900">6 Key Pillars of Widow Welfare</h2>
                 <span className="h-px w-8 bg-brand-green" />
               </div>
               <p className="text-slate-600 max-w-2xl mx-auto text-sm">Addressing immediate survival needs while constructing long-term economic independence.</p>
@@ -86,7 +86,7 @@ export default function WidowsVulnerableWomen() {
                         <Icon className="w-6 h-6" />
                       </div>
                       <h3 className="text-base font-semibold text-slate-900 group-hover:text-brand-green transition-colors mb-2">{s.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{s.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{s.desc}</p>
                     </div>
                     <div className="pt-4 border-t border-slate-100 mt-5 flex items-center gap-1.5 text-xs font-semibold text-brand-green">
                       <CheckCircle2 className="w-3.5 h-3.5" />

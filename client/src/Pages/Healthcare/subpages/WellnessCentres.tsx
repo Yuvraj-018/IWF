@@ -167,7 +167,7 @@ function AccordionPanel({ area, isOpen, onToggle }: {
           <Icon className="w-5 h-5 transition-colors" />
         </div>
         <div className="flex-1 min-w-0">
-          <span className="text-[10px] font-semibold uppercase tracking-widest block text-slate-400">
+          <span className="text-[12px] font-semibold uppercase tracking-widest block text-slate-400">
             {area.num}
           </span>
           <span className={`font-semibold text-sm transition-colors ${
@@ -247,10 +247,10 @@ function OverviewSection() {
           <div className="lg:col-span-7">
             <ScrollReveal>
               <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden text-slate-800">
-                <div className="absolute -top-4 -end-4 text-slate-100 select-none pointer-events-none">
+                <div className="absolute -top-4 -end-4 text-slate-300 select-none pointer-events-none">
                   <Building2 className="w-32 h-32" />
                 </div>
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-4">
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[12px] font-bold text-slate-700 uppercase tracking-wider mb-4">
                   <span>🌿</span> Context &amp; Challenge
                 </div>
                 <div className="space-y-4 relative z-10">
@@ -298,7 +298,7 @@ function OverviewSection() {
                 <div className="shrink-0 w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center transition-colors">
                   <Icon className="w-4 h-4" />
                 </div>
-                <p className="text-xs text-slate-700 font-medium leading-relaxed">{text}</p>
+                <p className="text-sm text-slate-700 font-medium leading-relaxed">{text}</p>
               </div>
             ))}
           </div>
@@ -311,7 +311,7 @@ function OverviewSection() {
                 <div className="shrink-0 w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center transition-colors">
                   <Icon className="w-4 h-4" />
                 </div>
-                <p className="text-xs text-slate-700 font-medium leading-relaxed">{text}</p>
+                <p className="text-sm text-slate-700 font-medium leading-relaxed">{text}</p>
               </div>
             ))}
           </div>
@@ -436,7 +436,7 @@ function ImpactSection() {
                   <Icon className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-brand-orange block mb-0.5">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="text-[12px] font-bold text-brand-orange block mb-0.5">{String(i + 1).padStart(2, "0")}</span>
                   <p className="text-sm text-slate-700 font-medium leading-relaxed">{text}</p>
                 </div>
               </div>

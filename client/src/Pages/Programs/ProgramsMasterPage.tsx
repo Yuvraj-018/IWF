@@ -343,7 +343,7 @@ export default function ProgramsMasterPage() {
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                            <div className="absolute top-3 start-3 bg-brand-orange text-white text-[11px] font-bold uppercase px-3 py-1 rounded-md shadow">
+                            <div className="absolute top-3 start-3 bg-brand-orange text-white text-[13px] font-bold uppercase px-3 py-1 rounded-md shadow">
                               {prog.category}
                             </div>
                           </div>
@@ -353,7 +353,7 @@ export default function ProgramsMasterPage() {
                                 <Icon className="w-4 h-4" />
                                 <span>{prog.stats}</span>
                               </div>
-                              <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                              <span className="text-[13px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
                                 Sector {prog.sectorNum}
                               </span>
                             </div>
@@ -367,7 +367,7 @@ export default function ProgramsMasterPage() {
                             {/* Key Initiatives List */}
                             {prog.initiatives && prog.initiatives.length > 0 && (
                               <div className="pt-3 border-t border-slate-100 space-y-1.5">
-                                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                                <div className="text-[13px] font-bold text-slate-400 uppercase tracking-wider">
                                   Key Initiatives ({prog.initiatives.length}):
                                 </div>
                                 <div className="flex flex-wrap gap-1.5">
@@ -375,7 +375,7 @@ export default function ProgramsMasterPage() {
                                     <a
                                       key={init.name}
                                       href={init.href}
-                                      className="inline-flex items-center text-[11px] font-medium bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 px-2 py-0.5 rounded transition-colors"
+                                      className="inline-flex items-center text-[13px] font-medium bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 px-2 py-0.5 rounded transition-colors"
                                     >
                                       {init.name}
                                     </a>

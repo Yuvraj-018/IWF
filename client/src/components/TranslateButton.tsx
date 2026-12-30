@@ -130,7 +130,7 @@ export function TranslateButton({
         className={
           isFloating
             ? `notranslate w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all duration-200 cursor-pointer select-none relative group ${className}`
-            : `notranslate inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] sm:text-xs font-semibold shadow-xs transition-all duration-200 cursor-pointer select-none max-w-full ${className}`
+            : `notranslate inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[13px] sm:text-xs font-semibold shadow-xs transition-all duration-200 cursor-pointer select-none max-w-full ${className}`
         }
         translate="no"
         aria-label="Change language"
@@ -151,7 +151,7 @@ export function TranslateButton({
           </>
         )}
         {isFloating && (
-          <span className="absolute -bottom-1 -end-1 text-[8px] font-black uppercase tracking-tighter bg-brand-orange text-white px-1 rounded-sm leading-none py-0.5 shadow-xs">
+          <span className="absolute -bottom-1 -end-1 text-[12px] font-black uppercase tracking-tighter bg-brand-orange text-white px-1 rounded-sm leading-none py-0.5 shadow-xs">
             {currentLang.toUpperCase()}
           </span>
         )}
@@ -179,7 +179,7 @@ export function TranslateButton({
               translate="no"
             >
               <div
-                className="px-2.5 py-1 text-[10px] font-bold tracking-wider text-slate-400 uppercase border-b border-slate-100 mb-0.5 notranslate select-none sticky top-0 bg-white z-10"
+                className="px-2.5 py-1 text-[12px] font-bold tracking-wider text-slate-400 uppercase border-b border-slate-100 mb-0.5 notranslate select-none sticky top-0 bg-white z-10"
                 translate="no"
               >
                 Select Language

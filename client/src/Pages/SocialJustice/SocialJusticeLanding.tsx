@@ -308,7 +308,7 @@ export default function SocialJusticeLanding() {
                       <AlertCircle className="w-4 h-4 text-slate-300" />
                     </div>
                     <h3 className="font-bold text-base text-brand-green-dark mb-2">{ch.title}</h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{ch.desc}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">{ch.desc}</p>
                   </div>
                 </div>
               </ScrollReveal>
@@ -324,7 +324,7 @@ export default function SocialJusticeLanding() {
             <span className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2 block">
               Our Vision
             </span>
-            <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 mb-4 leading-snug">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 mb-4 leading-snug">
               Every Person Understood, Protected &amp; Empowered
             </h2>
             <p className="text-slate-600 text-sm md:text-base leading-relaxed max-w-3xl mx-auto mb-6 text-balance">
@@ -365,7 +365,7 @@ export default function SocialJusticeLanding() {
                         <span className="text-xs font-mono font-bold text-slate-400">{pillar.num}</span>
                       </div>
                       <h3 className="font-bold text-base text-slate-900 mb-2">{pillar.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{pillar.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{pillar.desc}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -397,7 +397,7 @@ export default function SocialJusticeLanding() {
                         <span className="text-xs font-mono font-bold text-brand-orange">
                           {init.abbr} • 0{index + 1}
                         </span>
-                        <span className="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">
+                        <span className="text-[12px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">
                           {init.tag}
                         </span>
                       </div>
@@ -407,7 +407,7 @@ export default function SocialJusticeLanding() {
                       <h3 className="font-bold text-base text-brand-green-dark mb-2 leading-snug group-hover:text-brand-green transition-colors">
                         {init.title}
                       </h3>
-                      <p className="text-xs text-slate-600 leading-relaxed mb-6">{init.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed mb-6">{init.desc}</p>
                     </div>
                     <Link
                       to={init.href}
@@ -442,7 +442,7 @@ export default function SocialJusticeLanding() {
               <p className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2">
                 Action Framework
               </p>
-              <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 mb-2">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 mb-2">
                 From Awareness to Justice Pathway
               </h2>
               <p className="text-slate-600 text-sm leading-relaxed text-balance">
@@ -458,11 +458,11 @@ export default function SocialJusticeLanding() {
                 <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-slate-300 hover:shadow-sm transition-all h-full flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-[10px] font-mono font-bold text-brand-orange">PHASE {stage.step}</span>
+                      <span className="text-[12px] font-mono font-bold text-brand-orange">PHASE {stage.step}</span>
                     </div>
                     <h3 className="text-base font-bold text-slate-900 mb-1">{stage.title}</h3>
-                    <p className="text-[11px] font-medium text-brand-orange mb-2">{stage.tag}</p>
-                    <p className="text-xs text-slate-600 leading-relaxed">{stage.desc}</p>
+                    <p className="text-[13px] font-medium text-brand-orange mb-2">{stage.tag}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">{stage.desc}</p>
                   </div>
                   {idx < AWARENESS_TO_JUSTICE_PATHWAY.length - 1 && (
                     <div className="hidden lg:flex justify-end pt-3">

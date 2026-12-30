@@ -6,6 +6,7 @@ import { type SiteLanguage } from "./languages";
  *  1. translations reviewed in the CMS (Site-wide › Languages);
  *  2. the file that comes with the website (public/i18n/<code>.json), unless the CMS hides unreviewed text;
  *  3. names of countries and dates, which the browser knows itself.
+ * An address (it has a PIN code) is found whatever its commas and hyphens, as staff type it their own way.
  * The English text is the key, the same in every language. "{}" in a key stands for a part that varies:
  * "Step {} of {}" → "चरण {} / {}", or {1} and {2} where the order changes.
  */
@@ -19,6 +20,7 @@ interface Pattern {
 let current: SiteLanguage | null = null;
 let words = new Map<string, string>();
 let patterns: Pattern[] = [];
+let addresses = new Map<string, string>();
 let found = new Map<string, string | null>();
 
 export const currentLanguage = () => current;
@@ -33,9 +35,28 @@ function buildPatterns() {
     // The most exact wording first.
     .sort((a, b) => b[0].replace(/\{\}/g, "").length - a[0].replace(/\{\}/g, "").length)
     .map(([k, to]) => ({
-      test: new RegExp(`^${k.split("{}").map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).reduce((all, p) => `${all}${/[a-z]$/.test(all) ? "(.*?)" : "(.+?)"}${p}`)}$`),
+      test: new RegExp(`^${k.split("{}").map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).reduce((all, p) => `${all}${/[a-z]$/.test(all) ? "((?:e?s)?| \\(.*?\\))" : "(.+?)"}${p}`)}$`),
       to,
     }));
+}
+
+const PIN = /\b\d{6}\b/;
+const INDIA = /[\s,]*\bIndia\W*$/i;
+/** "B-144, Okhla, Delhi-110025" and "B 144, Okhla, Delhi, 110025, India" are the same address. */
+const addressKey = (s: string) => s.replace(INDIA, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+function localAddress(text: string): string | null {
+  // "Administrative Office: B-144, Okhla …"
+  const named = /^([^:,\d]{3,40}): (.+)$/.exec(text);
+  const label = named && words.get(named[1]);
+  if (label) {
+    const rest = localAddress(named[2]);
+    if (rest) return `${label}: ${rest}`;
+  }
+  const own = PIN.test(text) ? addresses.get(addressKey(text)) : undefined;
+  if (!own) return null;
+  const country = INDIA.test(text) && words.get("India");
+  return country ? `${own}${current!.dir === "rtl" ? "\u060c" : ","} ${country}` : own;
 }
 
 function addCountries(code: string) {
@@ -61,6 +82,7 @@ export async function loadLanguage(l: SiteLanguage | null): Promise<void> {
   if (!l || l.code === "en") {
     current = null;
     words = new Map();
+    addresses = new Map();
     patterns = [];
     found = new Map();
     return;
@@ -74,19 +96,21 @@ export async function loadLanguage(l: SiteLanguage | null): Promise<void> {
   words = new Map();
   addAll(flat(file));
   addAll(reviewed);
+  addresses = new Map([...words].filter(([k]) => PIN.test(k) && k.length < 160 && !k.includes("{}")).map(([k, to]) => [addressKey(k), to]));
   addCountries(l.code);
   buildPatterns();
   found = new Map();
   current = l;
 }
 
-const DATE = /^\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*,? \d{4}$/;
+const DATE = /^(\d{1,2} )?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*,? \d{4}$/;
 
 function localDate(text: string): string | null {
   if (!DATE.test(text)) return null;
-  const d = new Date(text.replace(",", ""));
+  const day = /^\d/.test(text);
+  const d = new Date(`${day ? "" : "1 "}${text.replace(",", "")}`);
   if (isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat(`${current!.code}-u-ca-gregory-nu-latn`, { day: "numeric", month: "long", year: "numeric" }).format(d);
+  return new Intl.DateTimeFormat(`${current!.code}-u-ca-gregory-nu-latn`, { ...(day && { day: "numeric" as const }), month: "long", year: "numeric" }).format(d);
 }
 
 /** Phone numbers, IDs and names inside a right-to-left sentence keep their own direction. */
@@ -101,6 +125,8 @@ function look(text: string): string | null {
   if (exact) return exact;
   const date = localDate(text);
   if (date) return date;
+  const address = localAddress(text);
+  if (address) return address;
   // "Full name *", "Email:" and "• Text" are the same words with a mark.
   const marked = /^([•★✓→\-–—*(“"']*\s*)(.*?)(\s*[*:?!.…)”"'→]*)$/s.exec(text);
   if (marked && (marked[1] || marked[3])) {
@@ -121,6 +147,12 @@ function look(text: string): string | null {
   return null;
 }
 
+/** The organisation's name in the reader's letters, wherever it stands in a sentence. Not in IDs ("ISLAH-MEN-…") or addresses. */
+export const withOwnName = (text: string) => {
+  const name = words.get("ISLAH");
+  return name ? text.replace(/(?<![\w@/.–-])islah(?![\w@/–-]|\.\w)/gi, name) : text;
+};
+
 /** The text in the chosen language, or null when there is no translation. */
 export function translate(text: string): string | null {
   if (!current) return null;
@@ -129,6 +161,7 @@ export function translate(text: string): string | null {
   let result = found.get(key);
   if (result === undefined) {
     result = look(key);
+    if (result) result = withOwnName(result);
     if (result && current.dir === "rtl") result = keepNumbers(result.replace(/[→←]/g, (a) => (a === "→" ? "←" : "→")));
     if (found.size > 5000) found = new Map();
     found.set(key, result);

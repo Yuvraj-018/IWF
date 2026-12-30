@@ -115,8 +115,8 @@ export function MediaHubPage() {
               <Play className="w-3.5 h-3.5 fill-white ms-0.5" />
             </div>
             <div className="text-start">
-              <div className="text-[10px] text-sky-300 uppercase tracking-wider">Watch Video</div>
-              <div className="text-[11px] font-semibold line-clamp-1">{video.title}</div>
+              <div className="text-[12px] text-sky-300 uppercase tracking-wider">Watch Video</div>
+              <div className="text-[13px] font-semibold line-clamp-1">{video.title}</div>
             </div>
           </button>
         )}
@@ -137,7 +137,7 @@ export function MediaHubPage() {
                 <div className="text-xs font-bold text-slate-900 uppercase tracking-wider mt-1">
                   {stat.label}
                 </div>
-                <div className="text-[11px] text-slate-500 mt-1">{stat.desc}</div>
+                <div className="text-[13px] text-slate-500 mt-1">{stat.desc}</div>
               </div>
             ))}
           </div>
@@ -172,7 +172,7 @@ export function MediaHubPage() {
                 </div>
 
                 <div className="p-5 flex-1 flex flex-col justify-between">
-                  <p className="text-xs text-slate-600 leading-relaxed">{sec.desc}</p>
+                  <p className="text-sm text-slate-600 leading-relaxed">{sec.desc}</p>
                   <div className="pt-4 mt-3 border-t border-slate-100">
                     <Link
                       to={sec.link}
@@ -212,7 +212,7 @@ export function MediaHubPage() {
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                   />
                   <div className="absolute top-3 start-3">
-                    <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-sm">
+                    <span className="px-2.5 py-1 rounded-md text-[12px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-sm">
                       {item.category}
                     </span>
                   </div>
@@ -223,7 +223,7 @@ export function MediaHubPage() {
                     <h3 className="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition">
                       {item.title}
                     </h3>
-                    <p className="text-xs text-slate-600 mt-2 leading-relaxed">{item.desc}</p>
+                    <p className="text-sm text-slate-600 mt-2 leading-relaxed">{item.desc}</p>
                   </div>
                   <div className="pt-4 mt-3 border-t border-slate-100">
                     <button

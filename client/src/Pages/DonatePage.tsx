@@ -230,7 +230,7 @@ export default function DonatePage() {
                 under the Foreign Contribution (Regulation) Act, which ISLAH is in the process of
                 obtaining.
               </p>
-              <span className="inline-flex mt-3 px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold">
+              <span className="inline-flex mt-3 px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[13px] font-semibold">
                 Activating shortly
               </span>
             </div>
@@ -262,7 +262,7 @@ export default function DonatePage() {
 
         <section className="py-10 sm:py-12 bg-slate-50 text-center">
           <div className="max-w-2xl mx-auto px-4">
-            <h2 className="text-xl sm:text-2xl font-semibold text-[#071527]">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-[#071527]">
               There Are Many Ways to Stand with ISLAH.
             </h2>
             <p className="text-sm text-slate-600 mt-2">

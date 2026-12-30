@@ -80,12 +80,12 @@ export function SectorAreaPicker({
                     {sector.name}
                   </span>
                   {!selected && (
-                    <span className="block text-[11px] text-slate-500 mt-0.5 leading-snug">
+                    <span className="block text-[13px] text-slate-500 mt-0.5 leading-snug">
                       {sector.short}
                     </span>
                   )}
                   {selected && picked.length > 0 && (
-                    <span className="block text-[11px] text-emerald-700 mt-0.5">
+                    <span className="block text-[13px] text-emerald-700 mt-0.5">
                       {picked.length} selected
                     </span>
                   )}
@@ -97,7 +97,7 @@ export function SectorAreaPicker({
 
               {selected && (
                 <div className="px-3 pb-3 pt-0.5 space-y-1 border-t border-emerald-100">
-                  <p className="text-[10px] uppercase tracking-wide text-slate-500 font-semibold pt-2">
+                  <p className="text-[12px] uppercase tracking-wide text-slate-500 font-semibold pt-2">
                     Select specific areas
                   </p>
                   {sector.areas.map((area) => {
@@ -148,7 +148,7 @@ export function SectorAreaPicker({
             placeholder="Describe the area"
             className={inputClass(Boolean(otherError))}
           />
-          {otherError && <p className="mt-1 text-[11px] text-red-600">{otherError}</p>}
+          {otherError && <p className="mt-1 text-[13px] text-red-600">{otherError}</p>}
         </div>
       )}
     </div>

@@ -1,7 +1,7 @@
 import { fetchSiteSettings } from "@/services/settingsService";
 import { alreadyFilled, autoFill, startAutoFill } from "@/lib/i18n/autoFill";
 import { applyDocumentLanguage, buildLanguages, chosenLanguage, type SiteLanguage } from "@/lib/i18n/languages";
-import { currentLanguage, loadLanguage, translate } from "@/lib/i18n/translator";
+import { currentLanguage, loadLanguage, translate, withOwnName } from "@/lib/i18n/translator";
 
 /**
  * Page text and photos edited in the CMS (Website Pages › Edit text & photos).
@@ -111,7 +111,7 @@ const takenOver = (el: Element | null) => {
   return yes;
 };
 
-/** Not translated: what a visitor typed, issued documents, addresses and the organisation's name. */
+/** Not translated: what a visitor typed, issued documents, phone numbers, emails and web addresses. */
 const FIXED = "script,style,textarea,svg,option:not([value]),[contenteditable],.notranslate,[translate=no]";
 /** People's own details: only words the website knows ("Yes", "Bihar") are translated, nothing goes to Google. */
 const PERSONAL = "[data-personal]";
@@ -161,6 +161,13 @@ function piecesOf(node: Text): { nodes: (Text | null)[]; at: number } | null {
   return at >= 0 && nodes.filter((n) => n && englishOf(n)?.english.trim()).length > 1 ? { nodes, at } : null;
 }
 
+/** Google reads "Md." and "Er." as letters ("M.D."), so names go to it in full. */
+const inFull = (english: string) => english.replace(/\bEr\.(?= [A-Z])/g, "Engineer").replace(/\bMd\.?(?= [A-Z])/g, "Mohammad");
+const filledIn = (english: string) => {
+  const text = autoFill([tidy(inFull(english))])?.[0];
+  return text ? withOwnName(text) : null;
+};
+
 /** The text in the visitor's language; null leaves it in English. */
 function inLanguage(nodes: Text[], english: string): string | null {
   const own = translate(english);
@@ -168,7 +175,7 @@ function inLanguage(nodes: Text[], english: string): string | null {
   const personal = parent.closest(PERSONAL);
   if (personal) {
     if (own !== null) return own;
-    const known = (text: string) => translate(text) ?? alreadyFilled(tidy(text));
+    const known = (text: string) => translate(text) ?? alreadyFilled(tidy(inFull(text)));
     const list = english.split(", ").map(known);
     return known(english) ?? (list.every((w) => w !== null) ? list.join(document.documentElement.dir === "rtl" ? "\u060c " : ", ") : null);
   }
@@ -176,14 +183,15 @@ function inLanguage(nodes: Text[], english: string): string | null {
   const pieces = nodes.length === 1 && auto ? piecesOf(nodes[0]) : null;
   if (pieces) {
     const words = pieces.nodes.map((n) => (n ? englishOf(n)!.english : ""));
-    // Every piece has a translation of its own: those were written to be read together.
-    if (words.every((w) => !/\p{L}/u.test(w) || translate(w) !== null)) return own;
-    const filled = autoFill(words);
-    if (filled && filled.every((f, i) => pieces.nodes[i] || !f.trim())) return filled[pieces.at];
+    // Every piece has a translation of its own: those were written to be read together. The organisation's name
+    // is known everywhere, and its place in the sentence depends on the language ("Welcome to ISLAH").
+    if (words.every((w) => !/\p{L}/u.test(w) || (translate(w) !== null && !/^\s*islah\s*$/i.test(w)))) return own;
+    const filled = autoFill(words.map(inFull));
+    if (filled && filled.every((f, i) => pieces.nodes[i] || !f.trim())) return withOwnName(filled[pieces.at]);
     if (filled === undefined) return own;
   }
   if (own !== null || !auto || !/\p{L}{2}/u.test(english) || /^\s*\S*(@|:\/\/|www\.)\S*\s*$/.test(english)) return own;
-  return autoFill([tidy(english)])?.[0] || null;
+  return filledIn(english);
 }
 
 function applyText(node: Text) {
@@ -212,7 +220,7 @@ function applyHint(el: Element) {
   if (!found) return;
   const { original, scope } = found;
   const english = content[scope]?.text?.[tidy(original)] || original;
-  const next = el.closest(".notranslate") ? english : translate(english) ?? (autoFillOn && /\p{L}{2}/u.test(english) ? autoFill([tidy(english)])?.[0] : null) ?? english;
+  const next = el.closest(".notranslate") ? english : translate(english) ?? (autoFillOn && /\p{L}{2}/u.test(english) ? filledIn(english) : null) ?? english;
   if (next !== original || seenHint.has(el)) seenHint.set(el, { original, applied: next, scope });
   if (next !== el.getAttribute("placeholder")) el.setAttribute("placeholder", next);
 }

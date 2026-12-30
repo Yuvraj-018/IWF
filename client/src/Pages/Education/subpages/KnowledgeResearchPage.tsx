@@ -237,7 +237,7 @@ export default function KnowledgeResearchPage() {
                     <h4 className="text-xs font-bold text-slate-900 leading-tight">
                       {item.step}
                     </h4>
-                    <p className="text-[11px] text-slate-500 leading-tight">
+                    <p className="text-[13px] text-slate-500 leading-tight">
                       {item.sub}
                     </p>
                   </div>
@@ -256,7 +256,7 @@ export default function KnowledgeResearchPage() {
                 <ScrollReveal>
                   <div className="h-full bg-white rounded-2xl p-8 border border-slate-200 shadow-sm flex flex-col justify-between">
                     <div>
-                      <span className="text-xs font-bold uppercase tracking-widest text-[#ea580c] bg-orange-50 border border-orange-200 px-3 py-1 rounded-full mb-3 inline-block">
+                      <span className="text-xs font-bold uppercase tracking-widest text-brand-orange bg-orange-50 border border-orange-200 px-3 py-1 rounded-full mb-3 inline-block">
                         Why Knowledge & Research?
                       </span>
                       <h2 className="text-2xl font-bold text-slate-900 mb-4">
@@ -271,7 +271,7 @@ export default function KnowledgeResearchPage() {
                             <span className="w-5 h-5 rounded-full bg-emerald-100 text-[#004724] flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
                               {idx + 1}
                             </span>
-                            <p className="text-xs md:text-sm text-slate-700 leading-relaxed font-medium">
+                            <p className="text-sm text-slate-700 leading-relaxed font-medium">
                               {pt}
                             </p>
                           </div>
@@ -306,7 +306,7 @@ export default function KnowledgeResearchPage() {
                       <div className="relative ps-6 space-y-4 before:absolute before:start-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-300">
                         {PATHWAY_FLOW.map((step, idx) => (
                           <div key={idx} className="relative flex items-center gap-3">
-                            <span className="absolute -start-6 w-4 h-4 rounded-full bg-brand-orange border-2 border-white flex items-center justify-center text-[9px] font-bold text-white shadow-xs" />
+                            <span className="absolute -start-6 w-4 h-4 rounded-full bg-brand-orange border-2 border-white flex items-center justify-center text-[12px] font-bold text-white shadow-xs" />
                             <span className="text-xs font-semibold text-slate-700">
                               {step}
                             </span>
@@ -355,7 +355,7 @@ export default function KnowledgeResearchPage() {
                         <h3 className="text-base font-bold text-slate-900 mb-2">
                           {track.title}
                         </h3>
-                        <p className="text-xs text-slate-600 leading-relaxed mb-4">
+                        <p className="text-sm text-slate-600 leading-relaxed mb-4">
                           {track.desc}
                         </p>
                         <div className="space-y-1.5 pt-3 border-t border-slate-200/80">
@@ -416,8 +416,8 @@ export default function KnowledgeResearchPage() {
               <ScrollReveal delay={100}>
                 <div className="h-full bg-white rounded-2xl p-7 border border-slate-200 shadow-sm flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#ea580c] uppercase tracking-wider mb-2">
-                      <Search className="w-4 h-4 text-[#ea580c]" />
+                    <div className="flex items-center gap-2 text-xs font-bold text-brand-orange uppercase tracking-wider mb-2">
+                      <Search className="w-4 h-4 text-brand-orange" />
                       Read • Learn • Question • Research • Share
                     </div>
                     <h3 className="text-lg md:text-xl font-bold text-slate-900 mb-2">
@@ -434,12 +434,12 @@ export default function KnowledgeResearchPage() {
                           className="p-3 rounded-xl bg-slate-50 border border-slate-200"
                         >
                           <div className="flex items-center gap-2 text-xs font-bold text-slate-900 mb-1">
-                            <span className="w-5 h-5 rounded-md bg-emerald-100 text-[#004724] flex items-center justify-center font-bold text-[10px]">
+                            <span className="w-5 h-5 rounded-md bg-emerald-100 text-[#004724] flex items-center justify-center font-bold text-[12px]">
                               {step.num}
                             </span>
                             <span>{step.title}</span>
                           </div>
-                          <p className="text-[11px] text-slate-600 leading-snug ps-7">
+                          <p className="text-[13px] text-slate-600 leading-snug ps-7">
                             {step.desc}
                           </p>
                         </div>
@@ -473,7 +473,7 @@ export default function KnowledgeResearchPage() {
                           <div className="font-bold text-slate-900">
                             {imp.title}
                           </div>
-                          <div className="text-[11px] text-slate-500 leading-tight mt-0.5">
+                          <div className="text-[13px] text-slate-500 leading-tight mt-0.5">
                             {imp.desc}
                           </div>
                         </div>

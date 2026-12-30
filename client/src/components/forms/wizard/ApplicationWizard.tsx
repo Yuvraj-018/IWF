@@ -558,7 +558,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
               <Copy className="w-3.5 h-3.5" />
             </button>
           </div>
-          <p className="text-[11px] text-slate-500 mt-1.5">
+          <p className="text-[13px] text-slate-500 mt-1.5">
             Please keep this reference for future communication with ISLAH.
           </p>
         </div>
@@ -570,7 +570,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
           <ol className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {config.success.nextSteps.map((s, i) => (
               <li key={s.title} className="rounded-xl border border-slate-200 p-3.5">
-                <span className="text-[11px] font-bold text-brand-orange">0{i + 1}</span>
+                <span className="text-[13px] font-bold text-brand-orange">0{i + 1}</span>
                 <p className="text-sm font-semibold text-[#071527] mt-0.5">{s.title}</p>
                 <p className="text-xs text-slate-600 mt-1 leading-relaxed">{s.desc}</p>
               </li>
@@ -897,7 +897,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
                   }`}
                 >
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0 ${
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[13px] font-semibold shrink-0 ${
                       isCurrent
                         ? "bg-[#071527] text-white"
                         : isDone
@@ -918,7 +918,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
         </ol>
         <div className="flex items-center gap-1.5 shrink-0">
           {savedLabel && (
-            <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-emerald-700">
+            <span className="hidden md:inline-flex items-center gap-1 text-[13px] text-emerald-700">
               <Save className="w-3 h-3" />
               {savedLabel}
             </span>
@@ -960,7 +960,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
                   <button
                     type="button"
                     onClick={() => goTo(i)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-orange hover:text-orange-700 px-1.5 py-0.5 rounded hover:bg-orange-50 transition"
+                    className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand-orange hover:text-orange-700 px-1.5 py-0.5 rounded hover:bg-orange-50 transition"
                   >
                     <Pencil className="w-3 h-3" /> Edit
                   </button>
@@ -1008,7 +1008,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
                 <span>{apiError}</span>
               </div>
             )}
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[13px] text-slate-500">
               By submitting, you confirm that you have reviewed your application and the required
               declarations.
             </p>

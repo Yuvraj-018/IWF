@@ -75,7 +75,7 @@ export default function PrimarySchoolPage() {
               {/* Left Column: Need */}
               <div className="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-5">
                 <div className="flex items-center gap-3 border-b border-slate-200 pb-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#15803d] flex items-center justify-center font-bold shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-100 text-green-600 flex items-center justify-center font-bold shrink-0">
                     <School className="w-5 h-5" />
                   </div>
                   <div>
@@ -85,7 +85,7 @@ export default function PrimarySchoolPage() {
                   </div>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   While school enrolment in Bihar has crossed 90%, the quality of education remains a major concern. Studies indicate that only about half of primary school children achieve basic reading proficiency, highlighting a serious gap between schooling and actual learning outcomes.
                 </p>
 
@@ -108,7 +108,7 @@ export default function PrimarySchoolPage() {
                   <p className="text-xs font-bold text-red-900 uppercase tracking-wider">
                     These gaps at the primary level lead to long-term consequences:
                   </p>
-                  <div className="grid sm:grid-cols-2 gap-2 text-[11px] text-red-800">
+                  <div className="grid sm:grid-cols-2 gap-2 text-[13px] text-red-800">
                     <div className="flex items-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5 text-red-600 shrink-0" />
                       <span>High dropout rates in later stages</span>
@@ -142,11 +142,11 @@ export default function PrimarySchoolPage() {
                   </div>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Recognising that primary education is the foundation of lifelong learning, Islah Welfare Foundation (Islah) has established Erawin Public School (EPS) in a rural area in Darbhanga, Bihar, to address these critical gaps at the grassroots level.
                 </p>
 
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   The objective is to ensure that children in rural areas receive quality education at the right stage, where it matters the most. Strengthening primary education helps build strong literacy, numeracy, and life skills, which are essential for future academic and professional success.
                 </p>
 
@@ -162,7 +162,7 @@ export default function PrimarySchoolPage() {
                       <div key={pil.title} className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-1">
                         <IconC className="w-5 h-5" style={{ color: pil.color }} />
                         <h4 className="font-bold text-xs text-slate-900">{pil.title}</h4>
-                        <p className="text-[11px] text-slate-500 leading-snug">{pil.desc}</p>
+                        <p className="text-[13px] text-slate-500 leading-snug">{pil.desc}</p>
                       </div>
                     );
                   })}
@@ -179,7 +179,7 @@ export default function PrimarySchoolPage() {
               {/* Left Column: Overview of EPS */}
               <div className="lg:col-span-6 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-5 shadow-sm">
                 <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#15803d] flex items-center justify-center font-bold shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-green-600 flex items-center justify-center font-bold shrink-0">
                     <BookOpen className="w-5 h-5" />
                   </div>
                   <h3 className="text-base sm:text-lg font-bold text-slate-900 uppercase tracking-tight">
@@ -187,7 +187,7 @@ export default function PrimarySchoolPage() {
                   </h3>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Erawin Public School (EPS) is a flagship initiative of Islah, dedicated to providing accessible, affordable, and value-based modern education in rural areas.
                 </p>
 
@@ -232,10 +232,10 @@ export default function PrimarySchoolPage() {
                     { title: "Development of an educated, skilled generation", desc: "Nurturing empowered, confident and productive citizens." },
                   ].map((imp) => (
                     <div key={imp.title} className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
-                      <CheckCircle2 className="w-4 h-4 text-[#15803d] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0 mt-0.5" />
                       <div>
                         <p className="text-xs font-bold text-slate-900">{imp.title}</p>
-                        <p className="text-[11px] text-slate-500">{imp.desc}</p>
+                        <p className="text-[13px] text-slate-500">{imp.desc}</p>
                       </div>
                     </div>
                   ))}
@@ -255,7 +255,7 @@ export default function PrimarySchoolPage() {
         <section className="py-16 bg-white border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             <div className="max-w-3xl space-y-2">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#15803d]">
+              <span className="text-xs font-bold uppercase tracking-widest text-green-600">
                 GROWTH STRATEGY
               </span>
               <h3 className="text-2xl sm:text-3xl font-bold text-slate-900">

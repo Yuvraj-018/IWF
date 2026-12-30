@@ -246,7 +246,7 @@ export default function LivelihoodRecoveryRehabilitation() {
                         <span className="text-xs font-mono font-bold text-slate-400">{pillar.num}</span>
                       </div>
                       <h3 className="font-bold text-base text-brand-green-dark mb-2">{pillar.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{pillar.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{pillar.desc}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -278,7 +278,7 @@ export default function LivelihoodRecoveryRehabilitation() {
                         <IconComp className="w-4 h-4" />
                       </div>
                       <h3 className="font-bold text-sm text-slate-900 mb-1.5 leading-snug">{mod.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{mod.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{mod.desc}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -296,7 +296,7 @@ export default function LivelihoodRecoveryRehabilitation() {
               <p className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2">
                 From Crisis to Strength
               </p>
-              <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-3">
+              <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 mb-3">
                 The Progressive Recovery Pathway
               </h2>
               <p className="text-slate-600 text-sm leading-relaxed">
@@ -311,12 +311,12 @@ export default function LivelihoodRecoveryRehabilitation() {
               <ScrollReveal key={stage.step} delay={idx * 0.04}>
                 <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:shadow-sm hover:border-slate-300 transition-all duration-200 h-full flex flex-col justify-between">
                   <div>
-                    <span className="text-[10px] font-mono font-bold text-brand-orange mb-2 block">
+                    <span className="text-[12px] font-mono font-bold text-brand-orange mb-2 block">
                       STEP {stage.step}
                     </span>
-                    <h3 className="text-base font-semibold text-slate-900 mb-1">{stage.label}</h3>
-                    <p className="text-[11px] font-semibold text-emerald-600 mb-2">{stage.tag}</p>
-                    <p className="text-xs text-slate-600 leading-relaxed">{stage.desc}</p>
+                    <h3 className="text-sm font-semibold text-slate-900 mb-1">{stage.label}</h3>
+                    <p className="text-[13px] font-semibold text-emerald-600 mb-2">{stage.tag}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">{stage.desc}</p>
                   </div>
                   {idx < PROGRESSIVE_PATHWAY.length - 1 && (
                     <div className="hidden lg:flex justify-end pt-4">
@@ -340,7 +340,7 @@ export default function LivelihoodRecoveryRehabilitation() {
                 <span className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2 block">
                   Recipient Households
                 </span>
-                <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-4">
+                <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 mb-4">
                   Who We Seek to Support
                 </h2>
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 sm:p-7 shadow-xs">
@@ -362,7 +362,7 @@ export default function LivelihoodRecoveryRehabilitation() {
                 <span className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2 block">
                   Enduring Transformation
                 </span>
-                <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-4">
+                <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 mb-4">
                   Expected Impact
                 </h2>
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 sm:p-7 shadow-xs">
@@ -388,7 +388,7 @@ export default function LivelihoodRecoveryRehabilitation() {
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 text-brand-orange border border-orange-200/60 text-xs font-semibold tracking-wider mb-4">
               <span>🚀</span> Economic Independence
             </div>
-            <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-3 leading-snug">
+            <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 mb-3 leading-snug">
               Strength to Face Tomorrow
             </h2>
             <p className="text-slate-600 text-sm leading-relaxed max-w-2xl mx-auto mb-6">

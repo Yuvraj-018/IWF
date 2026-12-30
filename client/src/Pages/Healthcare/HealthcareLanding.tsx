@@ -353,7 +353,7 @@ export default function HealthcareLanding() {
                       healthcare, creating a continuous cycle of deprivation and
                       vulnerability.
                     </p>
-                    <p className="text-slate-600 text-xs md:text-sm leading-relaxed ps-3 border-s-3 border-[#ea580c]">
+                    <p className="text-slate-600 text-sm leading-relaxed ps-3 border-s-3 border-[#ea580c]">
                       In recent years, the rising cost and commercialisation of
                       healthcare services have made quality medical treatment
                       increasingly unaffordable for economically weaker
@@ -362,7 +362,7 @@ export default function HealthcareLanding() {
                       preventive healthcare, emergency medical support, and
                       essential treatment services.
                     </p>
-                    <p className="text-slate-600 text-xs md:text-sm leading-relaxed ps-3 border-s-3 border-slate-300">
+                    <p className="text-slate-600 text-sm leading-relaxed ps-3 border-s-3 border-slate-300">
                       Women, children, elderly persons, and economically
                       disadvantaged families are among the most affected due to
                       limited healthcare infrastructure, lack of awareness, and
@@ -417,7 +417,7 @@ export default function HealthcareLanding() {
                       <div className="w-10 h-10 rounded-lg bg-emerald-100/70 text-[#004724] flex items-center justify-center mb-3">
                         <Icon className="w-5 h-5" />
                       </div>
-                      <p className="text-xs md:text-sm text-slate-700 leading-relaxed font-medium">
+                      <p className="text-sm text-slate-700 leading-relaxed font-medium">
                         {text}
                       </p>
                     </div>
@@ -457,7 +457,7 @@ export default function HealthcareLanding() {
                         </span>
                         <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                       </div>
-                      <p className="text-xs md:text-sm text-slate-700 leading-relaxed font-medium">
+                      <p className="text-sm text-slate-700 leading-relaxed font-medium">
                         {pillar}
                       </p>
                     </div>
@@ -493,7 +493,7 @@ export default function HealthcareLanding() {
                     <div className="text-xs font-bold text-white leading-tight">
                       {step.name}
                     </div>
-                    <div className="text-[10px] text-brand-orange font-bold mt-1">
+                    <div className="text-[12px] text-brand-orange font-bold mt-1">
                       {step.sub}
                     </div>
                   </div>
@@ -517,19 +517,19 @@ export default function HealthcareLanding() {
                             <Icon className="w-6 h-6" />
                           </div>
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${prog.badgeColor}`}
+                            className={`text-[12px] font-bold px-2 py-0.5 rounded-full border ${prog.badgeColor}`}
                           >
                             {prog.code}
                           </span>
                         </div>
 
-                        <div className="text-[11px] font-bold text-brand-orange uppercase tracking-wider mb-1">
+                        <div className="text-[13px] font-bold text-brand-orange uppercase tracking-wider mb-1">
                           {prog.tagline}
                         </div>
                         <h3 className="font-bold text-base text-slate-900 group-hover:text-brand-orange mb-2 leading-snug transition-colors">
                           {prog.title}
                         </h3>
-                        <p className="text-xs text-slate-600 leading-relaxed mb-4 font-normal">
+                        <p className="text-sm text-slate-600 leading-relaxed mb-4 font-normal">
                           {prog.desc}
                         </p>
                       </div>
@@ -570,7 +570,7 @@ export default function HealthcareLanding() {
                         <h4 className="text-base font-semibold text-[#0b1f3b] mb-1">
                           {srv.title}
                         </h4>
-                        <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                        <p className="text-sm text-slate-600 leading-relaxed font-normal">
                           {srv.desc}
                         </p>
                       </div>
@@ -602,7 +602,7 @@ export default function HealthcareLanding() {
                   <div className="w-8 h-8 rounded-lg bg-emerald-100 text-[#004724] flex items-center justify-center font-bold text-xs mb-3">
                     0{i + 1}
                   </div>
-                  <p className="text-xs md:text-sm text-slate-800 font-semibold leading-relaxed">
+                  <p className="text-sm text-slate-800 font-semibold leading-relaxed">
                     {outcome}
                   </p>
                 </div>
@@ -618,7 +618,7 @@ export default function HealthcareLanding() {
                   <div className="w-8 h-8 rounded-lg bg-emerald-100 text-[#004724] flex items-center justify-center font-bold text-xs mb-3">
                     0{i + 5}
                   </div>
-                  <p className="text-xs md:text-sm text-slate-800 font-semibold leading-relaxed">
+                  <p className="text-sm text-slate-800 font-semibold leading-relaxed">
                     {outcome}
                   </p>
                 </div>
@@ -636,10 +636,10 @@ export default function HealthcareLanding() {
               <p className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2">
                 Healthy Today • Stronger Tomorrow
               </p>
-              <h2 className="text-xl sm:text-2xl font-semibold text-white tracking-tight mb-3">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight mb-3">
                 Bring Hope, Heal Lives &amp; Build Healthier Communities
               </h2>
-              <p className="text-slate-300 max-w-xl mx-auto text-xs sm:text-sm font-normal leading-relaxed mb-6">
+              <p className="text-slate-300 max-w-xl mx-auto text-sm font-normal leading-relaxed mb-6">
                 Your support funds emergency surgeries, sponsors ambulance fuel, supplies sanitary kits, and stocks free village clinics.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3">

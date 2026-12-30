@@ -292,11 +292,11 @@ export function GalleryPage() {
 
                     {/* Type Badge & Category */}
                     <div className="absolute top-3 start-3 flex items-center gap-1.5 flex-wrap">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-sm">
+                      <span className="px-2 py-0.5 rounded text-[12px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-sm">
                         {item.category}
                       </span>
                       {item.items && item.items.length > 1 && (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-700/90 text-white backdrop-blur-sm flex items-center gap-1">
+                        <span className="px-2 py-0.5 rounded text-[12px] font-bold uppercase tracking-wider bg-emerald-700/90 text-white backdrop-blur-sm flex items-center gap-1">
                           <Layers className="w-3 h-3" />
                           <span>{item.items.length} Media</span>
                         </span>
@@ -325,7 +325,7 @@ export function GalleryPage() {
                       <h3 className="text-xs font-bold leading-snug drop-shadow line-clamp-2">
                         {item.title}
                       </h3>
-                      <div className="text-[10px] text-slate-300 mt-1 flex items-center justify-between">
+                      <div className="text-[12px] text-slate-300 mt-1 flex items-center justify-between">
                         <span>{item.location}</span>
                         {item.date && <span>{item.date}</span>}
                       </div>
@@ -345,7 +345,7 @@ export function GalleryPage() {
               >
                 {albumsLoading ? "Loading…" : "Load more"}
               </button>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[13px] text-slate-400">
                 Showing {albums.length} of {albumTotal} albums
               </span>
             </div>

@@ -170,9 +170,9 @@ export default function VerifyPage() {
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-3 min-w-0" aria-label="Islah Home">
             <img src={newLogo} alt="Islah Logo" className="h-12 w-auto object-contain shrink-0" />
-            <span className="notranslate min-w-0" translate="no" dir="ltr">
+            <span className="min-w-0">
               <span className="block text-lg font-extrabold text-[#0b1f3b] tracking-wide leading-tight">ISLAH</span>
-              <span className="block text-[11px] text-slate-500 leading-tight">Welfare Foundation</span>
+              <span className="block text-[13px] text-slate-500 leading-tight">Welfare Foundation</span>
             </span>
           </Link>
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -277,7 +277,7 @@ export default function VerifyPage() {
                       </div>
                     ))}
                 </dl>
-                <p className="px-5 sm:px-6 py-3 border-t border-slate-100 bg-slate-50/70 text-[11px] text-slate-500 flex items-start gap-1.5">
+                <p className="px-5 sm:px-6 py-3 border-t border-slate-100 bg-slate-50/70 text-[13px] text-slate-500 flex items-start gap-1.5">
                   <BadgeCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-px" />
                   This record comes from ISLAH's official registry. Personal details such as PAN are
                   partly hidden. For questions, write to {ORG.email}.

@@ -896,7 +896,7 @@ export function DonationForm({
                       </Field>
                     )}
                     {patientMode && selectedPatient && (
-                      <p className="text-xs text-slate-600 leading-relaxed">
+                      <p className="text-sm text-slate-600 leading-relaxed">
                         If {selectedPatient.name}'s verified need is already met, ISLAH will use
                         your contribution for other patients under the same programme, in line
                         with its{" "}
@@ -1542,7 +1542,7 @@ export function DonationForm({
           {reviewRows.map((g) => (
             <div key={g.title} className="p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-brand-orange">
+                <span className="text-[13px] font-bold uppercase tracking-wider text-brand-orange">
                   {g.title}
                 </span>
                 <button
@@ -1652,7 +1652,7 @@ export function DonationForm({
                   }`}
                 >
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0 ${
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[13px] font-semibold shrink-0 ${
                       isCurrent
                         ? "bg-[#071527] text-white"
                         : isDone
@@ -1673,7 +1673,7 @@ export function DonationForm({
         </ol>
         <div className="flex items-center gap-1.5 shrink-0">
           {savedLabel && (
-            <span className="hidden xl:inline-flex items-center gap-1 text-[11px] text-emerald-700">
+            <span className="hidden xl:inline-flex items-center gap-1 text-[13px] text-emerald-700">
               <Save className="w-3 h-3" />
               {savedLabel}
             </span>
@@ -1806,7 +1806,7 @@ function SupportAreaPicker({
       >
         {label}
         {opts.badge && (
-          <span className="ms-2 align-middle inline-flex px-1.5 py-px rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
+          <span className="ms-2 align-middle inline-flex px-1.5 py-px rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[13px] font-semibold">
             Default
           </span>
         )}
@@ -1903,7 +1903,7 @@ function PatientPicker({
           <span className="flex items-center gap-2">
             <span className="text-sm font-semibold text-[#071527] truncate">{selected.name}</span>
             {selected.urgent && (
-              <span className="px-1.5 py-px rounded bg-red-50 border border-red-200 text-red-700 text-[10px] font-semibold shrink-0">
+              <span className="px-1.5 py-px rounded bg-red-50 border border-red-200 text-red-700 text-[12px] font-semibold shrink-0">
                 Urgent
               </span>
             )}
@@ -1980,7 +1980,7 @@ function PatientPicker({
                   <span className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-[#071527] truncate">{p.name}</span>
                     {p.urgent && (
-                      <span className="px-1.5 py-px rounded bg-red-50 border border-red-200 text-red-700 text-[10px] font-semibold shrink-0">
+                      <span className="px-1.5 py-px rounded bg-red-50 border border-red-200 text-red-700 text-[12px] font-semibold shrink-0">
                         Urgent
                       </span>
                     )}
@@ -1993,7 +1993,7 @@ function PatientPicker({
             ))
           )}
           {!loading && matches.length > MAX_SHOWN && (
-            <li className="px-3 py-1.5 text-[11px] text-slate-500">
+            <li className="px-3 py-1.5 text-[13px] text-slate-500">
               Showing {MAX_SHOWN} of {matches.length}. Type to narrow the list.
             </li>
           )}

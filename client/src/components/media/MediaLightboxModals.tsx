@@ -153,7 +153,7 @@ export function AlbumLightboxModal({ album, onClose }: AlbumLightboxProps) {
                 <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
                   {album.category || "Gallery Event"}
                 </span>
-                <span className="text-[11px] text-slate-400">• {index + 1} of {album.items.length}</span>
+                <span className="text-[13px] text-slate-400">• {index + 1} of {album.items.length}</span>
               </div>
               <h3 className="text-sm sm:text-base font-bold text-white line-clamp-1">{album.albumTitle}</h3>
             </div>
@@ -214,11 +214,11 @@ export function AlbumLightboxModal({ album, onClose }: AlbumLightboxProps) {
             <div>
               <p className="font-semibold text-white">{currentItem.title || `Moment ${index + 1}`}</p>
               {album.location && (
-                <p className="text-[11px] text-slate-400 mt-0.5">{album.location} {album.date ? `• ${album.date}` : ""}</p>
+                <p className="text-[13px] text-slate-400 mt-0.5">{album.location} {album.date ? `• ${album.date}` : ""}</p>
               )}
             </div>
             {currentItem.caption && (
-              <p className="text-[11px] text-slate-300 italic max-w-xs text-end line-clamp-1">{currentItem.caption}</p>
+              <p className="text-[13px] text-slate-300 italic max-w-xs text-end line-clamp-1">{currentItem.caption}</p>
             )}
           </div>
 

@@ -183,7 +183,7 @@ export default function ScholarshipsPage() {
                       <h4 className="text-xs font-bold text-slate-900 leading-tight">
                         {item.title}
                       </h4>
-                      <p className="text-[11px] text-slate-500 leading-tight">
+                      <p className="text-[13px] text-slate-500 leading-tight">
                         {item.sub}
                       </p>
                     </div>
@@ -192,7 +192,7 @@ export default function ScholarshipsPage() {
               })}
 
               <div className="col-span-2 md:col-span-3 lg:col-span-1 p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-center shadow-xs flex flex-col justify-center">
-                <p className="text-[11px] font-medium text-slate-700 leading-snug">
+                <p className="text-[13px] font-medium text-slate-700 leading-snug">
                   Your support today can{" "}
                   <strong className="text-brand-orange font-bold">scholar a student</strong>{" "}
                   and change generations.
@@ -215,7 +215,7 @@ export default function ScholarshipsPage() {
                       The Challenge
                     </div>
 
-                    <h2 className="text-xl md:text-2xl font-bold text-slate-900 mb-3">
+                    <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-3">
                       Need of Scholarships for Higher Education
                     </h2>
 
@@ -270,7 +270,7 @@ export default function ScholarshipsPage() {
                       More Information
                     </div>
 
-                    <h2 className="text-xl md:text-2xl font-bold text-slate-900 mb-3">
+                    <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-3">
                       Addressing the Critical Higher Education Gap
                     </h2>
 
@@ -312,7 +312,7 @@ export default function ScholarshipsPage() {
 
                   <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-800">
                     <span>Secondary • Undergraduate • Professional</span>
-                    <span className="text-[#ea580c]">100% Transparent DBT</span>
+                    <span className="text-brand-orange">100% Transparent DBT</span>
                   </div>
                 </div>
               </ScrollReveal>
@@ -348,7 +348,7 @@ export default function ScholarshipsPage() {
         <section className="py-16 bg-slate-50">
           <div className="max-w-7xl mx-auto px-4">
             <div className="text-center max-w-3xl mx-auto mb-12">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#ea580c] bg-orange-50 border border-orange-200 px-3.5 py-1 rounded-full">
+              <span className="text-xs font-bold uppercase tracking-widest text-brand-orange bg-orange-50 border border-orange-200 px-3.5 py-1 rounded-full">
                 Structured Support Model
               </span>
               <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mt-3 mb-3">
@@ -371,7 +371,7 @@ export default function ScholarshipsPage() {
                           <span className="w-9 h-9 rounded-xl bg-emerald-50 text-[#004724] border border-emerald-200 flex items-center justify-center font-bold text-base">
                             {pillar.num}
                           </span>
-                          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider bg-slate-100 px-2 py-0.5 rounded">
+                          <span className="text-[12px] font-bold text-slate-500 uppercase tracking-wider bg-slate-100 px-2 py-0.5 rounded">
                             {pillar.badge}
                           </span>
                         </div>
@@ -434,8 +434,8 @@ export default function ScholarshipsPage() {
               <ScrollReveal delay={100}>
                 <div className="h-full bg-slate-50 rounded-2xl p-7 border border-slate-200 shadow-sm flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#ea580c] uppercase tracking-wider mb-2">
-                      <TrendingUp className="w-4 h-4 text-[#ea580c]" />
+                    <div className="flex items-center gap-2 text-xs font-bold text-brand-orange uppercase tracking-wider mb-2">
+                      <TrendingUp className="w-4 h-4 text-brand-orange" />
                       Measurable Outcomes
                     </div>
                     <h3 className="text-lg md:text-xl font-bold text-slate-900 mb-4">
@@ -447,7 +447,7 @@ export default function ScholarshipsPage() {
                           key={idx}
                           className="flex items-start gap-3 p-2.5 rounded-xl bg-white border border-slate-200 text-xs md:text-sm font-medium text-slate-800"
                         >
-                          <CheckCircle2 className="w-4 h-4 text-[#ea580c] shrink-0 mt-0.5" />
+                          <CheckCircle2 className="w-4 h-4 text-brand-orange shrink-0 mt-0.5" />
                           <span>{impact}</span>
                         </div>
                       ))}

@@ -55,7 +55,7 @@ export default function GenderEquality() {
               <p className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2">Pillars of Equality</p>
               <div className="flex items-center justify-center gap-3 mb-3">
                 <span className="h-px w-8 bg-brand-green" />
-                <h2 className="text-xl md:text-2xl font-semibold text-slate-900">6 Dimensions of Gender Progress</h2>
+                <h2 className="text-2xl md:text-3xl font-semibold text-slate-900">6 Dimensions of Gender Progress</h2>
                 <span className="h-px w-8 bg-brand-green" />
               </div>
               <p className="text-slate-600 max-w-2xl mx-auto text-sm">Addressing root causes of inequality from household attitudes to institutional representation.</p>
@@ -71,7 +71,7 @@ export default function GenderEquality() {
                         <Icon className="w-6 h-6" />
                       </div>
                       <h3 className="text-base font-semibold text-slate-900 group-hover:text-brand-green transition-colors mb-2">{p.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{p.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{p.desc}</p>
                     </div>
                     <div className="pt-4 border-t border-slate-200/60 mt-5 flex items-center gap-1.5 text-xs font-semibold text-brand-green">
                       <CheckCircle2 className="w-3.5 h-3.5" />
@@ -97,7 +97,7 @@ export default function GenderEquality() {
                 <div key={i} className="bg-white rounded-2xl p-7 border border-slate-200 shadow-xs hover:shadow-sm hover:border-slate-300 transition-all duration-200">
                   <span className="text-xs font-semibold text-brand-orange uppercase tracking-widest block mb-2">Campaign {act.num}</span>
                   <h4 className="text-base font-semibold text-slate-900 mb-2">{act.title}</h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">{act.desc}</p>
+                  <p className="text-sm text-slate-600 leading-relaxed">{act.desc}</p>
                 </div>
               ))}
             </div>

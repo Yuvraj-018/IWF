@@ -262,7 +262,7 @@ export default function MicroEnterpriseSupport() {
                         </span>
                       </div>
                       <h3 className="font-bold text-base text-brand-green-dark mb-2">{pillar.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{pillar.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{pillar.desc}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -294,7 +294,7 @@ export default function MicroEnterpriseSupport() {
                         <IconComp className="w-4 h-4" />
                       </div>
                       <h3 className="font-bold text-sm text-slate-900 mb-1.5 leading-snug">{domain.title}</h3>
-                      <p className="text-[11px] text-slate-600 leading-relaxed">{domain.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{domain.desc}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -312,7 +312,7 @@ export default function MicroEnterpriseSupport() {
               <p className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2">
                 Lifecycle Framework
               </p>
-              <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-3">
+              <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 mb-3">
                 The ISLAH Enterprise Pathway
               </h2>
               <p className="text-slate-600 text-sm leading-relaxed">
@@ -328,10 +328,10 @@ export default function MicroEnterpriseSupport() {
                 <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs hover:shadow-sm hover:border-slate-300 transition-all duration-200 h-full flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-2.5">
-                      <span className="text-[10px] font-mono font-bold text-brand-orange">STAGE {stage.step}</span>
+                      <span className="text-[12px] font-mono font-bold text-brand-orange">STAGE {stage.step}</span>
                     </div>
                     <h3 className="text-sm font-semibold text-slate-900 mb-1.5">{stage.label}</h3>
-                    <p className="text-[11px] text-slate-600 leading-relaxed">{stage.desc}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">{stage.desc}</p>
                   </div>
                   {idx < ENTERPRISE_STAGES.length - 1 && (
                     <div className="hidden lg:flex justify-end pt-3">
@@ -355,7 +355,7 @@ export default function MicroEnterpriseSupport() {
                 <span className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2 block">
                   Community Groups
                 </span>
-                <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-4">
+                <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 mb-4">
                   Who We Aim to Support
                 </h2>
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 sm:p-7 shadow-xs">
@@ -377,7 +377,7 @@ export default function MicroEnterpriseSupport() {
                 <span className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2 block">
                   Sustainable Impact
                 </span>
-                <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-4">
+                <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 mb-4">
                   Expected Impact
                 </h2>
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 sm:p-7 shadow-xs">
@@ -403,7 +403,7 @@ export default function MicroEnterpriseSupport() {
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 text-brand-orange border border-orange-200/60 text-xs font-semibold tracking-wider mb-4">
               <span>🚀</span> Our Vision
             </div>
-            <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-3 leading-snug">
+            <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 mb-3 leading-snug">
               Sustainable Micro-Enterprises &amp; Dignified Self-Employment
             </h2>
             <p className="text-slate-600 text-sm leading-relaxed max-w-2xl mx-auto mb-6">

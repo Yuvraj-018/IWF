@@ -156,7 +156,7 @@ export default function CampaignMasterPage() {
                       
                       {/* Top Badges */}
                       <div className="absolute top-3 start-3 flex items-center gap-2">
-                        <span className="px-2.5 py-1 rounded-md bg-slate-900/90 text-emerald-300 border border-white/20 text-[10px] font-bold uppercase tracking-wider backdrop-blur-xs">
+                        <span className="px-2.5 py-1 rounded-md bg-slate-900/90 text-emerald-300 border border-white/20 text-[12px] font-bold uppercase tracking-wider backdrop-blur-xs">
                           {c.badge}
                         </span>
                       </div>
@@ -179,7 +179,7 @@ export default function CampaignMasterPage() {
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] font-bold text-emerald-300 mt-0.5">
+                        <p className="text-[13px] font-bold text-emerald-300 mt-0.5">
                           {c.tagline}
                         </p>
                       </div>
@@ -187,27 +187,27 @@ export default function CampaignMasterPage() {
 
                     {/* Body Description & Continuum Preview */}
                     <div className="px-5 space-y-3">
-                      <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                      <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
                         {c.intro}
                       </p>
 
                       {/* Continuum Pathway Pills */}
                       <div className="pt-2 border-t border-slate-100">
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
+                        <span className="text-[12px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
                           PATHWAY TO CHANGE
                         </span>
                         <div className="flex flex-wrap items-center gap-1.5">
                           {c.continuumSteps.slice(0, 4).map((step, sIdx) => (
                             <span
                               key={sIdx}
-                              className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[10px] flex items-center gap-1"
+                              className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[12px] flex items-center gap-1"
                             >
-                              <span className="text-[8px] text-emerald-600">●</span>
+                              <span className="text-[12px] text-emerald-600">●</span>
                               {step.title}
                             </span>
                           ))}
                           {c.continuumSteps.length > 4 && (
-                            <span className="text-[10px] text-slate-400 font-bold">
+                            <span className="text-[12px] text-slate-400 font-bold">
                               +{c.continuumSteps.length - 4} more
                             </span>
                           )}
@@ -220,14 +220,14 @@ export default function CampaignMasterPage() {
                   <div className="p-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2 mt-4 bg-slate-50/50">
                     <a
                       href={`/campaign/${c.slug}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-[#15803d] transition group-hover:translate-x-0.5"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-green-600 transition group-hover:translate-x-0.5"
                     >
                       <span>Explore Campaign</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </a>
                     <a
                       href="/donate#donation-form"
-                      className="bg-[#15803d] hover:bg-[#166534] text-white font-bold text-[11px] px-3.5 py-1.5 rounded-lg shadow-xs transition uppercase tracking-wider"
+                      className="bg-[#15803d] hover:bg-[#166534] text-white font-bold text-[13px] px-3.5 py-1.5 rounded-lg shadow-xs transition uppercase tracking-wider"
                     >
                       Support Now
                     </a>
@@ -256,11 +256,11 @@ export default function CampaignMasterPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2">
               <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs text-center flex flex-col justify-between hover:shadow-xs transition">
                 <div>
-                  <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 inline-flex items-center justify-center text-[10px] font-bold mb-1.5">
+                  <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 inline-flex items-center justify-center text-[12px] font-bold mb-1.5">
                     01
                   </span>
                   <h5 className="font-bold text-xs text-slate-900">SHIKSHA NA RUKE</h5>
-                  <p className="text-[10px] text-slate-600 mt-1 leading-snug">
+                  <p className="text-[12px] text-slate-600 mt-1 leading-snug">
                     Create lifelong opportunity through uninterrupted education.
                   </p>
                 </div>
@@ -269,11 +269,11 @@ export default function CampaignMasterPage() {
 
               <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs text-center flex flex-col justify-between hover:shadow-xs transition">
                 <div>
-                  <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-800 inline-flex items-center justify-center text-[10px] font-bold mb-1.5">
+                  <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-800 inline-flex items-center justify-center text-[12px] font-bold mb-1.5">
                     02
                   </span>
                   <h5 className="font-bold text-xs text-slate-900">PARI KI UDAAN</h5>
-                  <p className="text-[10px] text-slate-600 mt-1 leading-snug">
+                  <p className="text-[12px] text-slate-600 mt-1 leading-snug">
                     Expand choices, confidence and leadership for girls and young women.
                   </p>
                 </div>
@@ -282,11 +282,11 @@ export default function CampaignMasterPage() {
 
               <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs text-center flex flex-col justify-between hover:shadow-xs transition">
                 <div>
-                  <span className="w-6 h-6 rounded-full bg-rose-100 text-rose-800 inline-flex items-center justify-center text-[10px] font-bold mb-1.5">
+                  <span className="w-6 h-6 rounded-full bg-rose-100 text-rose-800 inline-flex items-center justify-center text-[12px] font-bold mb-1.5">
                     03
                   </span>
                   <h5 className="font-bold text-xs text-slate-900">HAR PAL ANMOL HAI</h5>
-                  <p className="text-[10px] text-slate-600 mt-1 leading-snug">
+                  <p className="text-[12px] text-slate-600 mt-1 leading-snug">
                     Protect health and human well-being when every second counts.
                   </p>
                 </div>
@@ -295,11 +295,11 @@ export default function CampaignMasterPage() {
 
               <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs text-center flex flex-col justify-between hover:shadow-xs transition">
                 <div>
-                  <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-800 inline-flex items-center justify-center text-[10px] font-bold mb-1.5">
+                  <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-800 inline-flex items-center justify-center text-[12px] font-bold mb-1.5">
                     04
                   </span>
                   <h5 className="font-bold text-xs text-slate-900">SWABHIMAAN</h5>
-                  <p className="text-[10px] text-slate-600 mt-1 leading-snug">
+                  <p className="text-[12px] text-slate-600 mt-1 leading-snug">
                     Advance dignity, rights awareness and economic self-reliance.
                   </p>
                 </div>
@@ -308,11 +308,11 @@ export default function CampaignMasterPage() {
 
               <div className="bg-white rounded-xl p-4 border border-teal-200 shadow-2xs text-center flex flex-col justify-between hover:shadow-xs transition">
                 <div>
-                  <span className="w-6 h-6 rounded-full bg-teal-100 text-teal-800 inline-flex items-center justify-center text-[10px] font-bold mb-1.5">
+                  <span className="w-6 h-6 rounded-full bg-teal-100 text-teal-800 inline-flex items-center justify-center text-[12px] font-bold mb-1.5">
                     05
                   </span>
                   <h5 className="font-bold text-xs text-slate-900">TAIYYARI KAL KI</h5>
-                  <p className="text-[10px] text-slate-600 mt-1 leading-snug">
+                  <p className="text-[12px] text-slate-600 mt-1 leading-snug">
                     Equip people and rural communities for future resilience and growth.
                   </p>
                 </div>

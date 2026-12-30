@@ -711,7 +711,7 @@ export function MembershipStatusPortal() {
     const primaryBtn =
       "w-full h-12 rounded-xl bg-[#071527] hover:bg-[#0e2a4a] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer";
     const fieldInput =
-      "w-full h-12 px-4 rounded-xl border border-slate-300 bg-white text-[15px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#1c558c] focus:ring-4 focus:ring-[#1c558c]/10 transition";
+      "w-full h-12 px-4 rounded-xl border border-slate-300 bg-white text-[15px] text-slate-900 placeholder:text-zinc-500 outline-none focus:border-[#1c558c] focus:ring-4 focus:ring-[#1c558c]/10 transition";
     return (
       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm max-w-md mx-auto p-6 sm:p-8">
         <div className="text-center mb-6">
@@ -937,7 +937,7 @@ export function MembershipStatusPortal() {
                 {member.status}
               </span>
               {approvedRoles(supporterData?.applications).map((role) => (
-                <span key={role} className="px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-[#f0ebf8] text-[#6c529e] border-[#e2d5f5]">
+                <span key={role} className="px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-[#f0ebf8] text-violet-600 border-[#e2d5f5]">
                   {role}
                 </span>
               ))}
@@ -1005,7 +1005,7 @@ export function MembershipStatusPortal() {
           <Receipt className="w-3.5 h-3.5" />
           <span>Donations &amp; Receipts</span>
           {donations.length > 0 && (
-            <span className={`ms-1 px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${activeTab === "donations" ? "bg-white/20 text-white" : "bg-emerald-100 text-emerald-800"}`}>
+            <span className={`ms-1 px-1.5 py-0.2 rounded-full text-[12px] font-extrabold ${activeTab === "donations" ? "bg-white/20 text-white" : "bg-emerald-100 text-emerald-800"}`}>
               {donations.length}
             </span>
           )}
@@ -1023,7 +1023,7 @@ export function MembershipStatusPortal() {
           <ShieldCheck className="w-3.5 h-3.5" />
           <span>Verifications</span>
           {verifications.length > 0 && (
-            <span className={`ms-1 px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${activeTab === "verifications" ? "bg-white/20 text-white" : "bg-blue-100 text-blue-800"}`}>
+            <span className={`ms-1 px-1.5 py-0.2 rounded-full text-[12px] font-extrabold ${activeTab === "verifications" ? "bg-white/20 text-white" : "bg-blue-100 text-blue-800"}`}>
               {verifications.length}
             </span>
           )}
@@ -1102,7 +1102,7 @@ export function MembershipStatusPortal() {
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                      <span className="px-2 py-0.5 rounded text-[12px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
                         {VERIFICATION_TYPE_LABEL[v.documentType] || "Certificate"}
                       </span>
                       <span className="text-xs font-mono font-bold text-slate-800">
@@ -1118,11 +1118,11 @@ export function MembershipStatusPortal() {
                               ? "bg-amber-50 text-amber-800 border-amber-200"
                               : "bg-red-50 text-red-700 border-red-200";
                         return (
-                          <span className={`text-[10px] px-2 py-0.2 rounded-full border font-bold ${cls}`}>{label}</span>
+                          <span className={`text-[12px] px-2 py-0.2 rounded-full border font-bold ${cls}`}>{label}</span>
                         );
                       })()}
                     </div>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[13px] text-slate-500">
                       {v.title}
                       {v.issueDate ? ` · Issued ${new Date(v.issueDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}` : ""}
                     </p>
@@ -1302,7 +1302,7 @@ export function MembershipStatusPortal() {
                   <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 flex items-center justify-between">
                     <div>
                       <span
-                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${tierCfg.badge}`}
+                        className={`text-[13px] font-semibold px-2 py-0.5 rounded-full border ${tierCfg.badge}`}
                       >
                         {tierCfg.cardName}
                       </span>
@@ -1345,12 +1345,12 @@ export function MembershipStatusPortal() {
                           >
                             <span className="flex items-center justify-between">
                               <span
-                                className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${cfg.badge}`}
+                                className={`text-[13px] font-semibold px-2 py-0.5 rounded-full border ${cfg.badge}`}
                               >
                                 {cfg.cardName}
                               </span>
                               {isCurrent ? (
-                                <span className="text-[10px] text-slate-500">Current</span>
+                                <span className="text-[12px] text-slate-500">Current</span>
                               ) : (
                                 active && <Check className="w-4 h-4 text-brand-orange" />
                               )}
@@ -1710,15 +1710,15 @@ function DonationReceipts({ donations, person }: { donations: any[]; person: Rec
                 <span className="font-mono text-sm font-bold text-emerald-700">
                   ₹{Number(d.amount).toLocaleString("en-IN")}
                 </span>
-                <span className="text-[11px] font-mono text-slate-500">#{d.receiptNo}</span>
+                <span className="text-[13px] font-mono text-slate-500">#{d.receiptNo}</span>
                 {d.is80GEligible && (
-                  <span className="px-2 py-0.2 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                  <span className="px-2 py-0.2 rounded text-[12px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                     80G Tax Deductible
                   </span>
                 )}
               </div>
               <div className="text-xs text-slate-700 font-semibold">{d.financialType || "General Donation"}</div>
-              <div className="text-[11px] text-slate-400 flex items-center gap-2">
+              <div className="text-[13px] text-slate-400 flex items-center gap-2">
                 <span>{new Date(d.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
                 {d.certificateNo && <span>• Cert: #{d.certificateNo}</span>}
               </div>

@@ -980,7 +980,7 @@ export function MembershipApplicationForm({
                   }`}
                 >
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0 ${
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[13px] font-semibold shrink-0 ${
                       isCurrent
                         ? "bg-[#071527] text-white"
                         : isDone
@@ -1001,7 +1001,7 @@ export function MembershipApplicationForm({
         </ol>
         <div className="flex items-center gap-1.5 shrink-0">
           {savedLabel && (
-            <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-emerald-700">
+            <span className="hidden md:inline-flex items-center gap-1 text-[13px] text-emerald-700">
               <Save className="w-3 h-3" />
               {savedLabel}
             </span>
@@ -1504,7 +1504,7 @@ export function MembershipApplicationForm({
                       >
                         <div className="flex items-center justify-between">
                           <span
-                            className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${cfg.badge}`}
+                            className={`text-[13px] font-semibold px-2 py-0.5 rounded-full border ${cfg.badge}`}
                           >
                             {cfg.cardName}
                           </span>
@@ -1513,7 +1513,7 @@ export function MembershipApplicationForm({
                         <p className="text-sm font-semibold text-[#071527] mt-2">{cfg.roleTitle}</p>
                         <p className="text-sm text-slate-800 mt-0.5">
                           ₹{cfg.amount.toLocaleString("en-IN")}{" "}
-                          <span className="text-[11px] text-slate-500">/ year</span>
+                          <span className="text-[13px] text-slate-500">/ year</span>
                         </p>
                       </button>
                     );
@@ -1523,7 +1523,7 @@ export function MembershipApplicationForm({
                 <div className="p-3.5 rounded-xl border border-orange-200 bg-orange-50/40 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span
-                      className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${tierConfig.badge}`}
+                      className={`text-[13px] font-semibold px-2 py-0.5 rounded-full border ${tierConfig.badge}`}
                     >
                       Orange Card
                     </span>
@@ -1533,7 +1533,7 @@ export function MembershipApplicationForm({
                   </div>
                   <p className="text-sm text-slate-800">
                     ₹{tierConfig.amount.toLocaleString("en-IN")}{" "}
-                    <span className="text-[11px] text-slate-500">/ year</span>
+                    <span className="text-[13px] text-slate-500">/ year</span>
                   </p>
                 </div>
               )}
@@ -1576,11 +1576,11 @@ export function MembershipApplicationForm({
                   </div>
                 </Field>
                 <div className="sm:text-end">
-                  <span className="text-[11px] text-slate-500 block">Membership Fee</span>
+                  <span className="text-[13px] text-slate-500 block">Membership Fee</span>
                   <span className="text-xl font-semibold text-[#071527]">
                     ₹{(fee || 0).toLocaleString("en-IN")}
                   </span>
-                  <span className="text-[11px] text-slate-500 block">
+                  <span className="text-[13px] text-slate-500 block">
                     {`for ${years || "–"} year${years === 1 ? "" : "s"} · start date confirmed on approval`}
                   </span>
                 </div>
@@ -2136,7 +2136,7 @@ function SummaryCard({
         <button
           type="button"
           onClick={onEdit}
-          className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-orange hover:text-orange-700 px-1.5 py-0.5 rounded hover:bg-orange-50 transition"
+          className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand-orange hover:text-orange-700 px-1.5 py-0.5 rounded hover:bg-orange-50 transition"
         >
           <Pencil className="w-3 h-3" />
           Edit

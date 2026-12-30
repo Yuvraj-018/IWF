@@ -217,7 +217,7 @@ export default function PartnerPage() {
           {/* Brochure Download Banner */}
           <div className="mt-8 rounded-2xl border border-orange-200/90 bg-gradient-to-r from-orange-50 via-white to-amber-50/70 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
             <div className="space-y-1">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-100 text-brand-orange text-[11px] font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-100 text-brand-orange text-[13px] font-bold uppercase tracking-wider">
                 Official Institutional Publication
               </span>
               <h3 className="text-base sm:text-lg font-bold text-[#0b1f3b]">

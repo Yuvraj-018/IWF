@@ -121,7 +121,7 @@ interface SectionHeaderProps {
 function SectionHeader({ tag, title, subtitle, center = true }: SectionHeaderProps) {
   return (
     <div className={`mb-6 ${center ? "text-center" : "text-start"}`}>
-      <p className="text-xs font-bold uppercase tracking-widest text-[#f97316] mb-1.5">
+      <p className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-1.5">
         {tag}
       </p>
       <h2 className="text-2xl md:text-3xl font-bold text-slate-900 uppercase tracking-wide">
@@ -287,7 +287,7 @@ function HeroSection({ lang }: LanguageProp) {
                     <p className="text-xs sm:text-sm font-semibold text-slate-600">
                       {lang === "en" ? "No active notices at this time" : "वर्तमान में कोई सक्रिय सूचना नहीं"}
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[13px] text-slate-400">
                       {lang === "en"
                         ? "Upcoming foundation events will appear here once published."
                         : "आगामी कार्यक्रम प्रकाशित होने पर यहाँ प्रदर्शित होंगे।"}
@@ -305,7 +305,7 @@ function HeroSection({ lang }: LanguageProp) {
                       <div key={i} className="h-[58px] bg-white hover:bg-orange-50 rounded-xl px-3 py-2 flex gap-3 items-center border border-slate-200 shadow-2xs transition-colors duration-200 group">
                         {/* Date pill */}
                         <div className="text-center bg-[#0b1f3b] rounded-lg px-2 py-1 w-11 shrink-0">
-                          <div className="text-[9px] font-bold text-white/80 uppercase leading-none">{e.m}</div>
+                          <div className="text-[12px] font-bold text-white/80 uppercase leading-none">{e.m}</div>
                           <div className="text-base font-black text-white leading-none mt-0.5">{e.d}</div>
                         </div>
                         <div className="flex-1 min-w-0">
@@ -373,7 +373,7 @@ function UrgentPatientsSection({ lang }: LanguageProp) {
         <ScrollReveal>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-[#f97316] mb-1">
+              <p className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-1">
                 {lang === "en" ? "MEDICAL EMERGENCY" : "चिकित्सा आपातकाल"}
               </p>
               <h2 className="text-2xl md:text-3xl font-bold text-slate-900 uppercase tracking-wide">
@@ -732,7 +732,7 @@ function CampaignsSection({ lang }: LanguageProp) {
         <ScrollReveal>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-[#f97316] mb-1.5">
+              <p className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-1.5">
                 {lang === "en" ? "OUR CAMPAIGNS" : "हमारे अभियान"}
               </p>
               <h2 className="text-2xl md:text-3xl font-bold text-slate-900 uppercase tracking-wide">
@@ -766,7 +766,7 @@ function CampaignsSection({ lang }: LanguageProp) {
                     <div className="text-2xl shrink-0">{c.emoji}</div>
                     <a
                       href={`/campaign/${c.slug}`}
-                      className="text-[11px] font-bold text-slate-500 group-hover:text-[#15803d] transition flex items-center gap-1"
+                      className="text-[13px] font-bold text-slate-500 group-hover:text-green-600 transition flex items-center gap-1"
                     >
                       <span>Read Story</span>
                       <ArrowRight className="w-3 h-3" />
@@ -777,7 +777,7 @@ function CampaignsSection({ lang }: LanguageProp) {
                     <h3 className="font-bold text-slate-900 text-base group-hover:text-brand-green-dark transition-colors">
                       <a href={`/campaign/${c.slug}`}>{c.name}</a>
                     </h3>
-                    <p className="text-xs font-bold mt-0.5" style={{ color: c.color }}>
+                    <p className="text-sm font-bold mt-0.5" style={{ color: `color-mix(in srgb, ${c.color} 65%, black)` }}>
                       {c.tagline}
                     </p>
                   </div>
@@ -789,7 +789,7 @@ function CampaignsSection({ lang }: LanguageProp) {
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
                   <a
                     href={`/campaign/${c.slug}`}
-                    className="text-xs font-bold text-[#0b1f3b] hover:text-[#15803d] transition inline-flex items-center gap-1"
+                    className="text-xs font-bold text-[#0b1f3b] hover:text-green-600 transition inline-flex items-center gap-1"
                   >
                     <span>Know More</span>
                     <ArrowRight className="w-3 h-3" />
@@ -797,7 +797,7 @@ function CampaignsSection({ lang }: LanguageProp) {
                   <a
                     href={`/donate?campaign=${c.slug}#donation-form`}
                     className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:scale-[1.02]"
-                    style={{ backgroundColor: c.bg, color: c.color, border: `1.5px solid ${c.border}` }}
+                    style={{ backgroundColor: c.bg, color: `color-mix(in srgb, ${c.color} 65%, black)`, border: `1.5px solid ${c.border}` }}
                   >
                     {c.cta} <ArrowRight className="w-3 h-3" />
                   </a>
@@ -915,7 +915,7 @@ function OurPartnersSection({ lang }: LanguageProp) {
                 <h4 className="font-semibold text-black text-xs leading-tight truncate group-hover:text-brand-orange transition-colors">
                   {partner.name}
                 </h4>
-                <p className="text-[10px] text-slate-500 font-medium truncate mt-0.5">
+                <p className="text-[12px] text-slate-500 font-medium truncate mt-0.5">
                   {partner.type}
                 </p>
               </div>
@@ -1176,7 +1176,7 @@ function GallerySection({ lang }: LanguageProp) {
                 )}
 
                 {/* Photo Count Badge */}
-                <div className="absolute top-3 end-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/20 flex items-center gap-1">
+                <div className="absolute top-3 end-3 bg-black/60 backdrop-blur-md text-white text-[12px] font-bold px-2 py-0.5 rounded-full border border-white/20 flex items-center gap-1">
                   <span>{album.items.length || album.count || 1} Media</span>
                 </div>
 
@@ -1186,7 +1186,7 @@ function GallerySection({ lang }: LanguageProp) {
                     {album.albumTitle}
                   </h4>
                   {album.location && (
-                    <p className="text-[10px] text-white/70 flex items-center gap-1 mt-0.5 font-medium">
+                    <p className="text-[12px] text-white/70 flex items-center gap-1 mt-0.5 font-medium">
                       <MapPin className="w-3 h-3 text-brand-orange shrink-0" />
                       <span>{album.location}</span>
                     </p>
@@ -1232,7 +1232,7 @@ function GallerySection({ lang }: LanguageProp) {
             {/* Top Bar: Album Title, Counter, and Close */}
             <div className="flex items-center justify-between text-white pb-3 border-b border-white/10 shrink-0" onClick={(e) => e.stopPropagation()}>
               <div>
-                <span className="text-[10px] uppercase font-bold tracking-widest text-brand-orange block">
+                <span className="text-[12px] uppercase font-bold tracking-widest text-brand-orange block">
                   Event Album ({activePhotoIdx + 1} of {selectedAlbum.items.length})
                 </span>
                 <h3 className="text-base sm:text-lg font-black tracking-wide">
@@ -1461,7 +1461,7 @@ function HeroCarouselSection() {
 
       {/* Visual indicator when user presses mouse to hold/pause */}
       {isPressed && (
-        <div className="absolute top-4 end-4 z-[10] bg-black/75 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5 shadow-xl pointer-events-none animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute top-4 end-4 z-[10] bg-black/75 backdrop-blur-md text-white text-[13px] font-bold px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5 shadow-xl pointer-events-none animate-in fade-in zoom-in-95 duration-100">
           <Pause className="w-3 h-3 fill-white text-white" />
           <span>Paused</span>
         </div>
@@ -1484,7 +1484,7 @@ function HeroCarouselSection() {
       </button>
 
       {/* Bottom Indicator */}
-      <div className="absolute bottom-1.5 right-2 sm:right-auto sm:bottom-4 md:bottom-5 sm:left-1/2 sm:-translate-x-1/2 z-[5] flex items-center gap-2 sm:gap-3 bg-black/40 px-2.5 sm:px-4 py-1 sm:py-2.5 rounded-full backdrop-blur-2xl border border-white/10 shadow-2xl">
+      <div className="absolute bottom-1.5 right-10 rtl:right-2 sm:right-auto rtl:sm:right-auto sm:bottom-4 md:bottom-5 sm:left-1/2 sm:-translate-x-1/2 z-[5] flex items-center gap-2 sm:gap-3 bg-black/40 px-2.5 sm:px-4 py-1 sm:py-2.5 rounded-full backdrop-blur-2xl border border-white/10 shadow-2xl">
         {/* Toggle Pause / Resume Button */}
         <button
           onClick={(e) => {

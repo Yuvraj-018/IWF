@@ -152,7 +152,7 @@ export default function GovernancePage() {
                       <span className="text-xs font-bold px-2.5 py-1 rounded-full text-white" style={{ backgroundColor: tier.color }}>{tier.tier}</span>
                       <div>
                         <h3 className="font-bold text-black text-sm">{tier.title}</h3>
-                        <p className="text-xs font-semibold" style={{ color: tier.color }}>{tier.role}</p>
+                        <p className="text-xs font-semibold" style={{ color: `color-mix(in srgb, ${tier.color} 65%, black)` }}>{tier.role}</p>
                       </div>
                     </div>
                     <div className="w-full h-0.5 rounded-full mb-3" style={{ backgroundColor: tier.color, opacity: 0.2 }} />
@@ -191,7 +191,7 @@ export default function GovernancePage() {
                     </div>
                     <div>
                       <p className="text-xs font-bold text-slate-800 mb-1">{title}</p>
-                      <p className="text-xs text-slate-500 leading-relaxed">{desc}</p>
+                      <p className="text-sm text-slate-500 leading-relaxed">{desc}</p>
                     </div>
                   </div>
                 ))}
@@ -236,7 +236,7 @@ export default function GovernancePage() {
                   <div key={title} className="p-4 bg-slate-50 rounded-xl border border-slate-100 text-center">
                     <div className="text-3xl mb-2">{emoji}</div>
                     <p className="text-xs font-bold text-slate-800 mb-1">{title}</p>
-                    <p className="text-xs text-slate-500 leading-relaxed">{desc}</p>
+                    <p className="text-sm text-slate-500 leading-relaxed">{desc}</p>
                   </div>
                 ))}
               </div>

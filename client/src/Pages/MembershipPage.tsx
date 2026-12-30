@@ -322,7 +322,7 @@ export default function MembershipPage() {
                   ].map((stage, idx, arr) => (
                     <div key={idx} className="relative">
                       <div className="flex items-center gap-3 bg-white p-2.5 rounded-lg border border-blue-100 shadow-2xs">
-                        <span className="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                        <span className="w-5 h-5 rounded-full bg-blue-600 text-white text-[12px] font-bold flex items-center justify-center shrink-0">
                           {idx + 1}
                         </span>
                         <div className="text-xs">
@@ -373,11 +373,11 @@ export default function MembershipPage() {
                   key={idx}
                   className="bg-white p-3 rounded-lg border border-slate-200 text-center shadow-2xs"
                 >
-                  <span className="text-[11px] font-mono font-bold text-brand-orange block mb-1">
+                  <span className="text-[13px] font-mono font-bold text-brand-orange block mb-1">
                     {step.no}
                   </span>
                   <p className="font-semibold text-xs text-[#071527]">{step.title}</p>
-                  <p className="text-[10px] text-slate-500 mt-0.5">{step.sub}</p>
+                  <p className="text-[12px] text-slate-500 mt-0.5">{step.sub}</p>
                 </div>
               ))}
             </div>
@@ -451,7 +451,7 @@ export default function MembershipPage() {
                       }`}
                     >
                       {tier.popular && (
-                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-500 text-white text-[11px] font-bold px-3 py-0.5 rounded-full uppercase tracking-wider shadow-xs">
+                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-500 text-white text-[13px] font-bold px-3 py-0.5 rounded-full uppercase tracking-wider shadow-xs">
                           Most Popular
                         </div>
                       )}
@@ -480,21 +480,21 @@ export default function MembershipPage() {
                             </span>
                             <span className="text-xs text-slate-500 font-medium">/ year</span>
                           </div>
-                          <span className="text-[11px] text-slate-500 block mt-0.5">
+                          <span className="text-[13px] text-slate-500 block mt-0.5">
                             Approx. {tier.monthlyEquiv} contribution
                           </span>
                         </div>
 
                         {/* Suitable for */}
                         <div className="mb-4">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5">
+                          <span className="text-[13px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5">
                             Suitable For:
                           </span>
                           <div className="flex flex-wrap gap-1">
                             {tier.suitableFor.map((item, idx) => (
                               <span
                                 key={idx}
-                                className="text-[11px] bg-white/80 border border-slate-200/80 rounded px-2 py-0.5 text-slate-700"
+                                className="text-[13px] bg-white/80 border border-slate-200/80 rounded px-2 py-0.5 text-slate-700"
                               >
                                 {item}
                               </span>
@@ -504,7 +504,7 @@ export default function MembershipPage() {
 
                         {/* Features */}
                         <div className="space-y-2 mb-6">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                          <span className="text-[13px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
                             What you receive:
                           </span>
                           {tier.features.map((feat, idx) => (
@@ -514,7 +514,7 @@ export default function MembershipPage() {
                             >
                               <Check
                                 className="w-3.5 h-3.5 shrink-0 mt-0.5"
-                                style={{ color: tier.accentColor }}
+                                style={{ color: `color-mix(in srgb, ${tier.accentColor} 65%, black)` }}
                               />
                               <span>{feat}</span>
                             </div>
@@ -760,7 +760,7 @@ export default function MembershipPage() {
                 >
                   <div>
                     <h3 className="font-bold text-sm text-[#071527] mb-1">{card.title}</h3>
-                    <p className="text-xs text-slate-600 leading-relaxed mb-4">{card.desc}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed mb-4">{card.desc}</p>
                   </div>
                   <Link
                     to={card.href as any}
@@ -876,7 +876,7 @@ export default function MembershipPage() {
             <h2 className="text-2xl sm:text-3xl font-semibold text-[#071527] mt-1 mb-3">
               Ready to Become Part of ISLAH?
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto mb-6 leading-relaxed">
+            <p className="text-sm text-slate-600 max-w-xl mx-auto mb-6 leading-relaxed">
               Become part of a community working for learning, participation, service and meaningful
               development across Bihar and beyond.
             </p>

@@ -210,7 +210,7 @@ export default function CareerGuidance() {
                     <h4 className="text-xs font-bold text-slate-900 leading-tight">
                       {item.title}
                     </h4>
-                    <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
+                    <p className="text-[13px] text-slate-500 leading-tight mt-0.5">
                       {item.sub}
                     </p>
                   </div>
@@ -233,7 +233,7 @@ export default function CareerGuidance() {
                       The Challenge
                     </div>
 
-                    <h2 className="text-xl md:text-2xl font-bold text-slate-900 mb-3">
+                    <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-3">
                       Need of Career Guidance & Mentorship
                     </h2>
 
@@ -290,7 +290,7 @@ export default function CareerGuidance() {
                       More Information
                     </div>
 
-                    <h2 className="text-xl md:text-2xl font-bold text-slate-900 mb-3">
+                    <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-3">
                       Bridging the Career Information Chasm
                     </h2>
 
@@ -327,7 +327,7 @@ export default function CareerGuidance() {
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                               <span>{card.title}</span>
                             </div>
-                            <p className="text-[11px] text-slate-500 ps-5 leading-tight">
+                            <p className="text-[13px] text-slate-500 ps-5 leading-tight">
                               {card.desc}
                             </p>
                           </div>
@@ -338,7 +338,7 @@ export default function CareerGuidance() {
 
                   <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-800">
                     <span>Aptitude • Mentorship • Admissions</span>
-                    <span className="text-[#ea580c]">100% Free for Rural Youth</span>
+                    <span className="text-brand-orange">100% Free for Rural Youth</span>
                   </div>
                 </div>
               </ScrollReveal>
@@ -375,7 +375,7 @@ export default function CareerGuidance() {
         <section className="py-16 bg-slate-50">
           <div className="max-w-7xl mx-auto px-4">
             <div className="text-center max-w-3xl mx-auto mb-12">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#ea580c] bg-orange-50 border border-orange-200 px-3.5 py-1 rounded-full">
+              <span className="text-xs font-bold uppercase tracking-widest text-brand-orange bg-orange-50 border border-orange-200 px-3.5 py-1 rounded-full">
                 5 Pillars of Support
               </span>
               <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mt-3 mb-3">
@@ -452,7 +452,7 @@ export default function CareerGuidance() {
                         <h4 className="text-xs md:text-sm font-bold text-slate-900 mb-2 leading-tight">
                           {imp.title}
                         </h4>
-                        <p className="text-xs text-slate-500 leading-relaxed">
+                        <p className="text-sm text-slate-500 leading-relaxed">
                           {imp.desc}
                         </p>
                       </div>
@@ -490,7 +490,7 @@ export default function CareerGuidance() {
             <div className="grid sm:grid-cols-2 gap-5">
               <Link to="/donate" hash="donation-form" search={{ financialType: "Education & Learning", initiative: "Career Guidance & Mentorship (CGM)" }} className="p-6 rounded-2xl bg-white border border-slate-200 hover:border-orange-300 hover:bg-orange-50/20 text-slate-900 text-start shadow-xs hover:shadow-md transition-all flex items-center justify-between group hover:scale-[1.01] active:scale-95">
                 <div>
-                  <div className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider text-brand-orange bg-orange-50 px-2.5 py-0.5 rounded border border-orange-200 mb-2">
+                  <div className="inline-flex items-center text-[13px] font-bold uppercase tracking-wider text-brand-orange bg-orange-50 px-2.5 py-0.5 rounded border border-orange-200 mb-2">
                     Direct Sponsorship
                   </div>
                   <h4 className="text-lg font-bold text-slate-900 group-hover:text-brand-orange transition-colors">
@@ -507,7 +507,7 @@ export default function CareerGuidance() {
 
               <Link to="/mentor" hash="mentor-form" className="p-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-start shadow-md hover:shadow-lg transition-all flex items-center justify-between group hover:scale-[1.01] active:scale-95">
                 <div>
-                  <div className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider text-emerald-300 bg-emerald-950/60 px-2.5 py-0.5 rounded border border-emerald-700/50 mb-2">
+                  <div className="inline-flex items-center text-[13px] font-bold uppercase tracking-wider text-emerald-300 bg-emerald-950/60 px-2.5 py-0.5 rounded border border-emerald-700/50 mb-2">
                     Share Your Expertise
                   </div>
                   <h4 className="text-lg font-bold text-white group-hover:text-amber-200 transition-colors">

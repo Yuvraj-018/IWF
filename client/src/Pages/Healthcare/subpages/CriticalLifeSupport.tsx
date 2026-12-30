@@ -184,7 +184,7 @@ function RedesignHeroSection() {
                 className="flex items-center gap-3 p-3 sm:p-4 rounded-xl bg-orange-50/60 border border-orange-100"
               >
                 <div className="w-9 h-9 rounded-lg bg-orange-100 flex items-center justify-center shrink-0">
-                  <Icon className="w-4.5 h-4.5 text-[#f97316]" />
+                  <Icon className="w-4.5 h-4.5 text-brand-orange" />
                 </div>
                 <div className="min-w-0">
                   <span className="text-base sm:text-xl font-semibold text-slate-900 block leading-tight">
@@ -309,7 +309,7 @@ function BottomCTABanner() {
       <div className={CONTAINER}>
         <div className="grid lg:grid-cols-2 gap-6 lg:gap-10 items-start">
           <div>
-            <h2 className="text-xl sm:text-2xl font-semibold text-[#0b1f3b] text-balance">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-[#0b1f3b] text-balance">
               You can be the reason for someone&apos;s second chance at life.
             </h2>
             <p className="text-sm text-slate-600 mt-1.5 text-pretty">
@@ -524,7 +524,7 @@ function PolicySection() {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-200 pb-6">
             <div>
-              <div className="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full mb-2">
+              <div className="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 text-[12px] font-bold uppercase tracking-wider px-3 py-1 rounded-full mb-2">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                 Transparency & Governance Policy
               </div>
@@ -550,19 +550,19 @@ function PolicySection() {
             <div className="grid sm:grid-cols-3 gap-3 pt-2">
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                 <div className="font-bold text-slate-900 mb-1">Direct Provider Payments</div>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Payments are routed directly to verified hospitals, pharmacies, and diagnostic centres with receipts.
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                 <div className="font-bold text-slate-900 mb-1">Surplus Fund Governance</div>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Any excess funds after verified treatment are transferred to the Health & Well-Being Surplus Fund for emergency patients.
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                 <div className="font-bold text-slate-900 mb-1">Independent Verification</div>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Every patient case undergoes multi-tier physical and clinical verification before fundraising commences.
                 </p>
               </div>

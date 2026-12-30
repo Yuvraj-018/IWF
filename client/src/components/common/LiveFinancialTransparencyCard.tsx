@@ -76,7 +76,7 @@ export default function LiveFinancialTransparencyCard() {
         </div>
 
         <div className="text-end shrink-0">
-          <span className="text-[11px] text-slate-400 block">Published {fmtDate(data.publishedAt || data.lastAuditedAt)}</span>
+          <span className="text-[13px] text-slate-400 block">Published {fmtDate(data.publishedAt || data.lastAuditedAt)}</span>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
             <span>{data.reconciledPercentage ?? 0}% reconciled with bank</span>
@@ -89,7 +89,7 @@ export default function LiveFinancialTransparencyCard() {
         <div className="bg-white/5 border border-white/10 rounded-xl p-4">
           <span className="text-xs text-slate-400">Received</span>
           <div className="text-xl sm:text-2xl font-bold font-mono text-emerald-400 mt-1">{fmtINR(totalDonations)}</div>
-          <span className="text-[11px] text-slate-400 mt-0.5 block">
+          <span className="text-[13px] text-slate-400 mt-0.5 block">
             Donations, grants and fees{data.refundsRupees ? ` · ${fmtINR(data.refundsRupees)} refunded` : ""}
           </span>
         </div>
@@ -97,13 +97,13 @@ export default function LiveFinancialTransparencyCard() {
         <div className="bg-white/5 border border-white/10 rounded-xl p-4">
           <span className="text-xs text-slate-400">Spent</span>
           <div className="text-xl sm:text-2xl font-bold font-mono text-amber-400 mt-1">{fmtINR(totalExpenditure)}</div>
-          <span className="text-[11px] text-slate-400 mt-0.5 block">Payments made in the period</span>
+          <span className="text-[13px] text-slate-400 mt-0.5 block">Payments made in the period</span>
         </div>
 
         <div className="bg-white/5 border border-white/10 rounded-xl p-4">
           <span className="text-xs text-slate-400">Committed</span>
           <div className="text-xl sm:text-2xl font-bold font-mono text-teal-300 mt-1">{fmtINR(data.committedRupees)}</div>
-          <span className="text-[11px] text-slate-400 mt-0.5 block">
+          <span className="text-[13px] text-slate-400 mt-0.5 block">
             Approved but not yet paid{netReserve !== undefined ? ` · received less spent ${fmtINR(netReserve)}` : ""}
           </span>
         </div>
@@ -140,7 +140,7 @@ export default function LiveFinancialTransparencyCard() {
           <HeartHandshake className="w-4 h-4 text-emerald-400" />
           <span>Transparency Builds Trust</span>
         </div>
-        <div className="font-mono text-[11px]">
+        <div className="font-mono text-[13px]">
           Last updated: {fmtDate(data.lastUpdatedAt || data.publishedAt)}
         </div>
       </div>

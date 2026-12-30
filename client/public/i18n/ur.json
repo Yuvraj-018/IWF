@@ -136,7 +136,11 @@
   "Educational Institution": "تعلیمی ادارہ",
   "Contribution": "عطیہ",
   "Bihar": "بہار",
-  "Darbhanga": "دربھنگہ"
+  "Darbhanga": "دربھنگہ",
+  "ISLAH": "اصلاح",
+  "ISLAH WELFARE FOUNDATION": "اصلاح ویلفیئر فاؤنڈیشن",
+  "Islah Welfare Foundation": "اصلاح ویلفیئر فاؤنڈیشن",
+  "ISLAH Welfare Foundation": "اصلاح ویلفیئر فاؤنڈیشن"
  },
  "navigation": {
   "Islah Home": "اصلاح ہوم",
@@ -165,7 +169,7 @@
   "Legal & Policies:": "قانونی امور اور پالیسیاں:",
   "All Policies": "تمام پالیسیاں",
   "Disclaimer": "اعلانِ لاتعلقی",
-  "© 2026 Islah Welfare Foundation. All Rights Reserved.": "© 2026 Islah Welfare Foundation۔ جملہ حقوق محفوظ ہیں۔",
+  "© 2026 Islah Welfare Foundation. All Rights Reserved.": "© 2026 اصلاح ویلفیئر فاؤنڈیشن۔ جملہ حقوق محفوظ ہیں۔",
   "Leadership & Management": "قیادت اور انتظامیہ",
   "FINANCIAL TRANSPARENCY": "مالی شفافیت",
   "Legal Status & Registration": "قانونی حیثیت اور رجسٹریشن",
@@ -184,7 +188,7 @@
   "Gallery": "گیلری",
   "Photo Gallery": "تصویری گیلری",
   "Photo & Video Gallery": "تصویری اور ویڈیو گیلری",
-  "ISLAH Community": "ISLAH کمیونٹی",
+  "ISLAH Community": "اصلاح کمیونٹی",
   "Members & Donors": "اراکین اور عطیہ دہندگان",
   "Members & Supporters": "اراکین اور معاونین",
   "Partners & Donors": "شراکت دار اور عطیہ دہندگان",
@@ -231,7 +235,13 @@
   "Close navigation menu": "مینو بند کریں",
   "Collapse": "سمیٹیں",
   "Expand": "کھولیں",
-  "NEW": "نیا"
+  "NEW": "نیا",
+  "Islah": "اصلاح",
+  "Knowledge, Opportunity, A Better Future.": "علم، مواقع، ایک بہتر مستقبل۔",
+  "Care | Empower | Uplift": "نگہداشت | بااختیار بنانا | ترقی",
+  "Islah empowers underprivileged communities through education, healthcare, women empowerment, skill development and social welfare initiatives.": "اصلاح تعلیم، صحت، خواتین کو بااختیار بنانے، ہنر کی ترقی اور سماجی بہبود کے کاموں کے ذریعے محروم طبقات کو بااختیار بناتا ہے۔",
+  "Islah Logo": "اصلاح کا لوگو",
+  "ISLAH Logo": "اصلاح کا لوگو"
  },
  "homepage": {
   "OUR CAMPAIGNS": "ہماری مہمات",
@@ -874,7 +884,8 @@
   "{} donation{}": "{} عطیات{}",
   "Left to ISLAH — where the need is greatest": "ISLAH پر چھوڑا — جہاں سب سے زیادہ ضرورت ہو",
   "General Support Across ISLAH's Programmes": "ISLAH کے تمام پروگراموں میں عمومی تعاون",
-  "General Support — ISLAH Programmes": "عمومی تعاون — ISLAH پروگرام"
+  "General Support — ISLAH Programmes": "عمومی تعاون — ISLAH پروگرام",
+  "B-144, Abul Fazal Enclave-II, Okhla, New Delhi, Delhi-110025": "بی-144، ابوالفضل انکلیو-II، اوکھلا، نئی دہلی، دہلی-110025"
  },
  "membership": {
   "MEMBER": "رکن",
@@ -1078,7 +1089,11 @@
   "LET'S STAY CONNECTED": "رابطے میں رہیں",
   "Email Us": "ای میل کریں",
   "Visit Us": "ہم سے ملیں",
-  "Our 4 Offices": "ہمارے 4 دفاتر",
+  "Our {} Offices": "ہمارے {} دفاتر",
+  "Our Offices": "ہمارے دفاتر",
+  "Administrative Office": "انتظامی دفتر",
+  "Registered Office": "رجسٹرڈ دفتر",
+  "Back to top": "اوپر جائیں",
   "OUR OFFICES": "ہمارے دفاتر",
   "Contact Person:": "رابطہ کار:",
   "Get Directions →": "راستہ دیکھیں →",

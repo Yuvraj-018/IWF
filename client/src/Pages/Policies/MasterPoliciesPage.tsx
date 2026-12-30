@@ -245,7 +245,7 @@ export default function MasterPoliciesPage() {
             {/* Official Legal Compendium Download Banner */}
             <div className="rounded-2xl border border-orange-200/90 bg-gradient-to-r from-orange-50 via-white to-amber-50/70 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-100 text-brand-orange text-[11px] font-bold uppercase tracking-wider">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-100 text-brand-orange text-[13px] font-bold uppercase tracking-wider">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>Official Statutory Compendium</span>
                 </div>
@@ -321,7 +321,7 @@ export default function MasterPoliciesPage() {
                         <h3 className="text-sm sm:text-base font-semibold text-[#0b1f3b] leading-snug">
                           {pol.title}
                         </h3>
-                        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 mt-0.5">
+                        <p className="text-[13px] font-medium uppercase tracking-wide text-slate-500 mt-0.5">
                           {pol.category}
                         </p>
                       </div>

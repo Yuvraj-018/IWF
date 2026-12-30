@@ -85,7 +85,7 @@ export function CommunityOverviewTab({
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B2238] mt-1 tracking-tight">
               One Community. Four Ways to Connect.
             </h2>
-            <p className="text-slate-600 text-xs sm:text-sm mt-1.5 leading-relaxed">
+            <p className="text-slate-600 text-sm mt-1.5 leading-relaxed">
               Explore our community directories and discover the individuals, organisations and supporters who help ISLAH create opportunities for a better tomorrow.
             </p>
           </div>
@@ -126,7 +126,7 @@ export function CommunityOverviewTab({
                   </div>
                   <h3 className="text-base sm:text-lg font-bold text-[#0B2238] leading-tight">Members</h3>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed min-h-[36px]">
+                <p className="text-sm text-slate-600 leading-relaxed min-h-[36px]">
                   Our members form an important part of the ISLAH community.
                 </p>
 
@@ -170,14 +170,14 @@ export function CommunityOverviewTab({
                   </div>
                   <h3 className="text-base sm:text-lg font-bold text-[#0B2238] leading-tight">Donors</h3>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed min-h-[36px]">
+                <p className="text-sm text-slate-600 leading-relaxed min-h-[36px]">
                   Acknowledge our supporters who help advance our mission.
                 </p>
 
                 {/* Stat Pill */}
                 <div className="inline-flex items-center gap-2 mt-3 bg-white/95 px-3 py-1.5 rounded-full border border-[#f5e4c3] shadow-2xs">
-                  <div className="w-5 h-5 rounded-full bg-[#fef3d6] text-[#d97706] flex items-center justify-center shrink-0">
-                    <Heart className="w-3.5 h-3.5 text-[#d97706]" />
+                  <div className="w-5 h-5 rounded-full bg-[#fef3d6] text-amber-600 flex items-center justify-center shrink-0">
+                    <Heart className="w-3.5 h-3.5 text-amber-600" />
                   </div>
                   <div className="flex items-baseline gap-1.5">
                     <StatCount value={counts?.donors} />
@@ -189,7 +189,7 @@ export function CommunityOverviewTab({
               <div className="pt-3.5 mt-2 border-t border-[#f5e4c3]/60">
                 <button
                   onClick={() => onSwitchTab("donors")}
-                  className="text-xs font-bold text-[#d97706] hover:text-[#b45309] inline-flex items-center gap-1.5 transition cursor-pointer"
+                  className="text-xs font-bold text-amber-600 hover:text-amber-600 inline-flex items-center gap-1.5 transition cursor-pointer"
                 >
                   <span>Explore Donors</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -214,14 +214,14 @@ export function CommunityOverviewTab({
                   </div>
                   <h3 className="text-base sm:text-lg font-bold text-[#0B2238] leading-tight">Partners &amp; Sponsors</h3>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed min-h-[36px]">
+                <p className="text-sm text-slate-600 leading-relaxed min-h-[36px]">
                   Collaborating organisations and programme supporters.
                 </p>
 
                 {/* Stat Pill */}
                 <div className="inline-flex items-center gap-2 mt-3 bg-white/95 px-3 py-1.5 rounded-full border border-[#d0e4f7] shadow-2xs">
-                  <div className="w-5 h-5 rounded-full bg-[#e0f0fe] text-[#2563eb] flex items-center justify-center shrink-0">
-                    <Building2 className="w-3.5 h-3.5 text-[#2563eb]" />
+                  <div className="w-5 h-5 rounded-full bg-[#e0f0fe] text-blue-600 flex items-center justify-center shrink-0">
+                    <Building2 className="w-3.5 h-3.5 text-blue-600" />
                   </div>
                   <div className="flex items-baseline gap-1.5">
                     <StatCount value={counts?.partners} />
@@ -233,7 +233,7 @@ export function CommunityOverviewTab({
               <div className="pt-3.5 mt-2 border-t border-[#d0e4f7]/60">
                 <button
                   onClick={() => onSwitchTab("partners")}
-                  className="text-xs font-bold text-[#2563eb] hover:text-[#1d4ed8] inline-flex items-center gap-1.5 transition cursor-pointer"
+                  className="text-xs font-bold text-blue-600 hover:text-blue-600 inline-flex items-center gap-1.5 transition cursor-pointer"
                 >
                   <span>Explore Partners</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -258,14 +258,14 @@ export function CommunityOverviewTab({
                   </div>
                   <h3 className="text-base sm:text-lg font-bold text-[#0B2238] leading-tight">Volunteers &amp; Mentors</h3>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed min-h-[36px]">
+                <p className="text-sm text-slate-600 leading-relaxed min-h-[36px]">
                   People who contribute their time, skills and expertise.
                 </p>
 
                 {/* Stat Pill */}
                 <div className="inline-flex items-center gap-2 mt-3 bg-white/95 px-3 py-1.5 rounded-full border border-[#e2d5f5] shadow-2xs">
-                  <div className="w-5 h-5 rounded-full bg-[#f3e8ff] text-[#7c3aed] flex items-center justify-center shrink-0">
-                    <GraduationCap className="w-3.5 h-3.5 text-[#7c3aed]" />
+                  <div className="w-5 h-5 rounded-full bg-[#f3e8ff] text-violet-600 flex items-center justify-center shrink-0">
+                    <GraduationCap className="w-3.5 h-3.5 text-violet-600" />
                   </div>
                   <div className="flex items-baseline gap-1.5">
                     <StatCount value={counts?.volunteers} />
@@ -277,7 +277,7 @@ export function CommunityOverviewTab({
               <div className="pt-3.5 mt-2 border-t border-[#e2d5f5]/60">
                 <button
                   onClick={() => onSwitchTab("volunteers")}
-                  className="text-xs font-bold text-[#7c3aed] hover:text-[#5b21b6] inline-flex items-center gap-1.5 transition cursor-pointer"
+                  className="text-xs font-bold text-violet-600 hover:text-violet-600 inline-flex items-center gap-1.5 transition cursor-pointer"
                 >
                   <span>Explore Volunteers &amp; Mentors</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -351,7 +351,7 @@ export function CommunityOverviewTab({
                   : "bg-white hover:bg-slate-50 text-slate-700 border border-slate-200"
               }`}
             >
-              <Heart className="w-3.5 h-3.5 text-[#d97706]" />
+              <Heart className="w-3.5 h-3.5 text-amber-600" />
               <span>Donors</span>
             </button>
             <button
@@ -515,7 +515,7 @@ export function CommunityOverviewTab({
               <h3 className="text-xl sm:text-2xl font-black text-[#0B2238]">
                 Want to Join Our Community?
               </h3>
-              <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+              <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                 Visit our <span className="font-bold text-[#1c558c]">Get Involved</span> section for detailed information on how to join, contribute and make an impact.
               </p>
             </div>
@@ -558,7 +558,7 @@ export function CommunityOverviewTab({
             <h3 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0B2238] font-serif tracking-tight">
               A Stronger Community. A Brighter Future.
             </h3>
-            <p className="text-slate-600 text-xs sm:text-sm mt-2 max-w-2xl leading-relaxed">
+            <p className="text-slate-600 text-sm mt-2 max-w-2xl leading-relaxed">
               Every member, donor, partner, sponsor, volunteer and mentor plays a role in building a
               more inclusive, empowered and sustainable future for rural and underserved
               communities.
@@ -614,14 +614,14 @@ export function CommunityOverviewTab({
 
               {/* Golden Cursive Tagline */}
               <div className="relative text-start sm:text-end shrink-0">
-                <p className="font-['Caveat',cursive] text-2xl sm:text-3xl text-[#c28b38] leading-tight select-none rotate-[-2deg]">
+                <p className="font-['Caveat',cursive] text-2xl sm:text-3xl text-amber-600 leading-tight select-none rotate-[-2deg]">
                   Together,<br />
                   we can make a<br />
                   difference.
                 </p>
                 <svg
                   viewBox="0 0 110 14"
-                  className="w-24 sm:w-28 h-3 text-[#c28b38] sm:ms-auto mt-0.5"
+                  className="w-24 sm:w-28 h-3 text-amber-600 sm:ms-auto mt-0.5"
                   fill="none"
                 >
                   <path

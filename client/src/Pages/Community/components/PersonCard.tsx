@@ -16,10 +16,10 @@ import type { CommunityPerson, CommunityRole } from "@/services/communityService
 
 const ROLE: Record<CommunityRole, { label: string; icon: typeof User; cls: string }> = {
   member: { label: "Member", icon: ShieldCheck, cls: "bg-[#e6f0fa] text-[#0f3b68] border-[#cbe0f5]" },
-  donor: { label: "Donor", icon: Heart, cls: "bg-[#fef3d6] text-[#b45309] border-[#fde68a]" },
+  donor: { label: "Donor", icon: Heart, cls: "bg-[#fef3d6] text-amber-600 border-[#fde68a]" },
   partner: { label: "Partner", icon: Building2, cls: "bg-[#e1f0fa] text-[#1d6fad] border-[#bae0fd]" },
-  volunteer: { label: "Volunteer", icon: Handshake, cls: "bg-[#f0ebf8] text-[#6c529e] border-[#e2d5f5]" },
-  mentor: { label: "Mentor", icon: GraduationCap, cls: "bg-[#f0ebf8] text-[#6c529e] border-[#e2d5f5]" },
+  volunteer: { label: "Volunteer", icon: Handshake, cls: "bg-[#f0ebf8] text-violet-600 border-[#e2d5f5]" },
+  mentor: { label: "Mentor", icon: GraduationCap, cls: "bg-[#f0ebf8] text-violet-600 border-[#e2d5f5]" },
 };
 
 const CARD_NAME: Record<string, string> = {
@@ -65,7 +65,7 @@ function RoleBadges({ person }: { person: CommunityPerson }) {
       {person.roles.map((r) => {
         const { label, icon: Icon, cls } = ROLE[r];
         return (
-          <span key={r} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold ${cls}`}>
+          <span key={r} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[13px] font-bold ${cls}`}>
             <Icon className="w-3 h-3" /> {label}
           </span>
         );

@@ -93,14 +93,14 @@ export default function SponsorPage() {
                   className={`rounded-xl border border-slate-200 bg-white p-5 transition ${p.hover} flex flex-col`}
                 >
                   <span
-                    className={`self-start text-[11px] font-semibold px-2 py-0.5 rounded-full ${p.bg} ${p.icon}`}
+                    className={`self-start text-[13px] font-semibold px-2 py-0.5 rounded-full ${p.bg} ${p.icon}`}
                   >
                     {String(i + 1).padStart(2, "0")} · {programmes.length} programmes
                   </span>
                   <h3 className="text-sm sm:text-base font-semibold text-[#071527] mt-2.5 leading-snug">
                     {s.name}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                  <p className="text-sm text-slate-600 mt-1 leading-relaxed">
                     {SPONSOR_AREAS[s.name]}
                   </p>
                 </div>

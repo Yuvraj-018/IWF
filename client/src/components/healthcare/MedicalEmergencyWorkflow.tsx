@@ -195,7 +195,7 @@ export default function MedicalEmergencyWorkflow({
                     <h3 className="text-sm font-semibold text-[#0b1f3b] mb-1.5">
                       {item.title}
                     </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed flex-1">
+                    <p className="text-sm text-slate-600 leading-relaxed flex-1">
                       {item.description}
                     </p>
 

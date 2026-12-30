@@ -60,7 +60,7 @@ export default function ValuesSection() {
                 <h3 className="font-bold text-[#0b1f3b] text-sm uppercase tracking-widest mb-3">
                   {val.title}
                 </h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   {val.desc}
                 </p>
               </div>

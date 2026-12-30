@@ -74,12 +74,12 @@ export default function CommunityLearningCentrePage() {
                 const IconC = pill.icon;
                 return (
                   <div key={pill.title} className="bg-white p-4 rounded-xl border border-slate-200 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#15803d] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-50 text-green-600 flex items-center justify-center shrink-0">
                       <IconC className="w-5 h-5" />
                     </div>
                     <div>
                       <h4 className="text-xs font-bold text-slate-900">{pill.title}</h4>
-                      <p className="text-[11px] text-slate-500">{pill.desc}</p>
+                      <p className="text-[13px] text-slate-500">{pill.desc}</p>
                     </div>
                   </div>
                 );
@@ -105,7 +105,7 @@ export default function CommunityLearningCentrePage() {
                   </div>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Rural areas in India are not only facing challenges in access to quality formal education but also a growing gap in moral, ethical, and value-based learning. While schools focus primarily on academic curriculum, there is limited structured space for character building, community learning, and value education.
                 </p>
 
@@ -142,7 +142,7 @@ export default function CommunityLearningCentrePage() {
                     “To create a community-based learning space that promotes moral values, ethical development, basic Islamic education, and social awareness, especially among children and youth in rural areas.”
                   </p>
                   <div className="pt-2 border-t border-slate-200">
-                    <p className="text-xs text-slate-600 italic leading-relaxed">
+                    <p className="text-sm text-slate-600 italic leading-relaxed">
                       “To nurture minds, strengthen values and empower communities through knowledge, character and collective growth.”
                     </p>
                   </div>
@@ -152,7 +152,7 @@ export default function CommunityLearningCentrePage() {
                   <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-800">
                     OUR COMMITMENT
                   </h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">
+                  <p className="text-sm text-slate-600 leading-relaxed">
                     CLC ensures education works hand in hand with cultural grounding. By combining moral instruction with civic responsibility, we help children grow into empathetic, ethical, and proactive citizens.
                   </p>
                 </div>
@@ -165,7 +165,7 @@ export default function CommunityLearningCentrePage() {
         <section className="py-16 bg-slate-50 border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
             <div className="text-center max-w-2xl mx-auto space-y-2">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#15803d]">
+              <span className="text-xs font-bold uppercase tracking-widest text-green-600">
                 PROJECT APPROACH
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
@@ -292,7 +292,7 @@ export default function CommunityLearningCentrePage() {
                   <Globe className="w-4 h-4 text-blue-600" />
                   <span>FUTURE VISION</span>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Islah aims to scale this model across multiple rural areas, creating a network of Community Learning Centres that promote:
                 </p>
                 <div className="space-y-1.5 text-xs text-slate-700">

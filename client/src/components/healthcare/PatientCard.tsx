@@ -38,12 +38,12 @@ export function PatientCard({
           loading="lazy"
         />
         {urgent && (
-          <span className="absolute top-1.5 start-1.5 bg-red-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider shadow-sm">
+          <span className="absolute top-1.5 start-1.5 bg-red-600 text-white text-[12px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider shadow-sm">
             URGENT
           </span>
         )}
         <span
-          className={`absolute top-1.5 end-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider shadow-sm ${conditionColor}`}
+          className={`absolute top-1.5 end-1.5 text-[12px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider shadow-sm ${conditionColor}`}
         >
           {condition}
         </span>
@@ -61,14 +61,14 @@ export function PatientCard({
         <div className="h-px bg-slate-100 my-0.5" />
 
         <div className="flex items-baseline gap-1.5 min-w-0">
-          <span className="text-[10px] font-black text-[#f97316] uppercase tracking-wide shrink-0">
+          <span className="text-[12px] font-black text-brand-orange uppercase tracking-wide shrink-0">
             Disease:
           </span>
           <span className="text-xs text-slate-800 font-bold truncate leading-snug">{disease}</span>
         </div>
 
         <div className="flex items-baseline gap-1.5 min-w-0">
-          <span className="text-[10px] font-black text-[#0b1f3b] uppercase tracking-wide shrink-0">
+          <span className="text-[12px] font-black text-[#0b1f3b] uppercase tracking-wide shrink-0">
             Hospital:
           </span>
           <span className="text-xs text-slate-700 font-semibold truncate leading-snug">{hospital}</span>
@@ -77,11 +77,11 @@ export function PatientCard({
         {/* Financial & Action Footer pinned cleanly to bottom */}
         <div className="mt-auto pt-1.5">
           <div className="py-1.5 flex items-center justify-between border-t border-b border-slate-100">
-            <span className="text-[10px] font-black text-[#0b1f3b] uppercase tracking-wide">
+            <span className="text-[12px] font-black text-[#0b1f3b] uppercase tracking-wide">
               Needed
             </span>
-            <div className="flex items-center gap-0.5 text-sm text-[#f97316] font-black">
-              <IndianRupee className="w-3.5 h-3.5 text-[#f97316] shrink-0" />
+            <div className="flex items-center gap-0.5 text-sm text-brand-orange font-black">
+              <IndianRupee className="w-3.5 h-3.5 text-brand-orange shrink-0" />
               <span>{neededAmount.toLocaleString("en-IN")}</span>
             </div>
           </div>
@@ -90,14 +90,14 @@ export function PatientCard({
             <Link
               to="/patients/$patientSlug"
               params={{ patientSlug: slug }}
-              className="w-full bg-[#0b1f3b] hover:bg-slate-800 text-white font-bold text-[11px] py-2 sm:py-1.5 px-2 rounded-lg flex items-center justify-center gap-1 transition-colors duration-200 active:scale-95 text-center"
+              className="w-full bg-[#0b1f3b] hover:bg-slate-800 text-white font-bold text-[13px] py-2 sm:py-1.5 px-2 rounded-lg flex items-center justify-center gap-1 transition-colors duration-200 active:scale-95 text-center"
             >
               <Eye className="w-3.5 h-3.5 shrink-0" />
               <span>View More</span>
             </Link>
             <a
               href={`/donate?patient=${encodeURIComponent(slug)}&name=${encodeURIComponent(name)}&amount=${encodeURIComponent(neededAmount)}#donation-form`}
-              className="w-full bg-[#f97316] hover:bg-orange-600 text-white font-extrabold text-[11px] py-2 sm:py-1.5 px-2 rounded-lg flex items-center justify-center gap-1 transition-colors duration-200 active:scale-95 text-center shadow-xs"
+              className="w-full bg-[#f97316] hover:bg-orange-600 text-white font-extrabold text-[13px] py-2 sm:py-1.5 px-2 rounded-lg flex items-center justify-center gap-1 transition-colors duration-200 active:scale-95 text-center shadow-xs"
             >
               <Heart className="w-3.5 h-3.5 fill-white shrink-0" />
               <span>Donate</span>

@@ -312,7 +312,7 @@ export default function AgricultureLanding() {
                       <AlertCircle className="w-4 h-4 text-slate-300" />
                     </div>
                     <h3 className="font-bold text-base text-brand-green-dark mb-2">{ch.title}</h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{ch.desc}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">{ch.desc}</p>
                   </div>
                 </div>
               </ScrollReveal>
@@ -369,7 +369,7 @@ export default function AgricultureLanding() {
                         <span className="text-xs font-mono font-bold text-slate-400">{pillar.num}</span>
                       </div>
                       <h3 className="font-bold text-base text-slate-900 mb-2">{pillar.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{pillar.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{pillar.desc}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -401,7 +401,7 @@ export default function AgricultureLanding() {
                         <span className="text-xs font-mono font-bold text-brand-orange">
                           {init.abbr} • 0{index + 1}
                         </span>
-                        <span className="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">
+                        <span className="text-[12px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">
                           {init.tag}
                         </span>
                       </div>
@@ -411,7 +411,7 @@ export default function AgricultureLanding() {
                       <h3 className="font-bold text-base text-brand-green-dark mb-2 leading-snug group-hover:text-brand-green transition-colors">
                         {init.title}
                       </h3>
-                      <p className="text-xs text-slate-600 leading-relaxed mb-6">{init.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed mb-6">{init.desc}</p>
                     </div>
                     <Link
                       to={init.href}
@@ -462,11 +462,11 @@ export default function AgricultureLanding() {
                 <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs hover:shadow-md hover:border-slate-300 transition-all h-full flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-[10px] font-mono font-bold text-brand-orange">STAGE {stage.step}</span>
+                      <span className="text-[12px] font-mono font-bold text-brand-orange">STAGE {stage.step}</span>
                     </div>
                     <h3 className="text-sm font-bold text-slate-900 mb-1">{stage.title}</h3>
-                    <p className="text-[11px] font-semibold text-brand-orange mb-2">{stage.tag}</p>
-                    <p className="text-[11px] text-slate-600 leading-relaxed">{stage.desc}</p>
+                    <p className="text-[13px] font-semibold text-brand-orange mb-2">{stage.tag}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">{stage.desc}</p>
                   </div>
                   {idx < RURAL_LIVELIHOOD_PATHWAY.length - 1 && (
                     <div className="hidden lg:flex justify-end pt-3">
@@ -499,7 +499,7 @@ export default function AgricultureLanding() {
                     0{index + 1}
                   </span>
                   <h4 className="font-bold text-sm text-brand-green-dark mb-1.5">{eco.title}</h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">{eco.desc}</p>
+                  <p className="text-sm text-slate-600 leading-relaxed">{eco.desc}</p>
                 </div>
               </ScrollReveal>
             ))}

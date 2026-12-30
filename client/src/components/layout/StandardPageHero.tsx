@@ -118,7 +118,7 @@ export function StandardPageHero({
           {/* Left Column: Heading, Copy & Action Buttons */}
           <div className="space-y-2 sm:space-y-2.5 text-start">
             {badge && (
-              <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 px-3 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-brand-orange mb-0.5">
+              <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 px-3 py-0.5 rounded-full text-[12px] sm:text-[13px] font-extrabold uppercase tracking-widest text-brand-orange mb-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-brand-orange animate-pulse" />
                 {badge}
               </div>
@@ -129,7 +129,7 @@ export function StandardPageHero({
             </h1>
 
             {typeof description === "string" ? (
-              <p className="text-slate-300 text-xs sm:text-sm md:text-base leading-relaxed max-w-xl font-normal">
+              <p className="text-slate-300 text-sm md:text-base leading-relaxed max-w-xl font-normal">
                 {description}
               </p>
             ) : (
@@ -236,9 +236,9 @@ export function StandardPageHero({
 
                 <div className="w-8 sm:w-10 h-[1.5px] bg-sky-400/60 mb-2" />
 
-                <div className="text-[9px] sm:text-[10px] font-extrabold tracking-[0.22em] text-slate-300 uppercase space-y-0.5 text-end leading-tight">
+                <div className="text-[12px] font-extrabold tracking-[0.22em] text-slate-300 uppercase space-y-0.5 text-end leading-tight">
                   {verticalWords.map((word, i) => (
-                    <p key={i}>{word}</p>
+                    <p key={i} className="text-[12px] leading-tight drop-shadow-[0_1px_2px_#071527]">{word}</p>
                   ))}
                 </div>
               </div>

@@ -289,10 +289,10 @@ export default function SkillsLanding() {
               <div className="lg:col-span-7 space-y-4">
                 <ScrollReveal>
                   <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden text-slate-800">
-                    <div className="absolute -top-4 -end-4 text-slate-100 select-none pointer-events-none">
+                    <div className="absolute -top-4 -end-4 text-slate-300 select-none pointer-events-none">
                       <Wrench className="w-36 h-36" />
                     </div>
-                    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-4">
+                    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[12px] font-bold text-slate-700 uppercase tracking-wider mb-4">
                       <span>🌿</span> Economic Empowerment
                     </div>
                     <div className="space-y-4 relative z-10">
@@ -346,7 +346,7 @@ export default function SkillsLanding() {
                 </p>
                 <div className="flex items-center justify-center gap-3 mb-4">
                   <span className="h-px w-8 bg-brand-green" />
-                  <h2 className="text-xl md:text-2xl font-semibold text-slate-900 tracking-wide">
+                  <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 tracking-wide">
                     Why Livelihood Interventions Matter
                   </h2>
                   <span className="h-px w-8 bg-brand-green" />
@@ -373,7 +373,7 @@ export default function SkillsLanding() {
                         <h4 className="text-sm font-semibold text-slate-900 mb-1.5 transition-colors">
                           {item.title}
                         </h4>
-                        <p className="text-xs text-slate-600 leading-relaxed transition-colors">
+                        <p className="text-sm text-slate-600 leading-relaxed transition-colors">
                           {item.desc}
                         </p>
                       </div>
@@ -434,7 +434,7 @@ export default function SkillsLanding() {
                 </p>
                 <div className="flex items-center justify-center gap-3 mb-4">
                   <span className="h-px w-8 bg-brand-green" />
-                  <h2 className="text-xl md:text-2xl font-semibold text-slate-900 tracking-wide">
+                  <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 tracking-wide">
                     Our 4-Pillar Approach
                   </h2>
                   <span className="h-px w-8 bg-brand-green" />
@@ -454,7 +454,7 @@ export default function SkillsLanding() {
                       key={idx}
                       className="group bg-white hover:bg-slate-50/80 rounded-xl p-6 border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between relative overflow-hidden"
                     >
-                      <span className="absolute top-2 end-4 text-5xl font-extrabold text-slate-100 select-none">
+                      <span className="absolute top-2 end-4 text-5xl font-extrabold text-slate-300 select-none">
                         {pillar.num}
                       </span>
                       <div className="relative z-10">
@@ -464,7 +464,7 @@ export default function SkillsLanding() {
                         <h4 className="text-base font-semibold text-slate-900 mb-2.5 transition-colors">
                           {pillar.num} — {pillar.title}
                         </h4>
-                        <p className="text-xs text-slate-600 leading-relaxed transition-colors">
+                        <p className="text-sm text-slate-600 leading-relaxed transition-colors">
                           {pillar.desc}
                         </p>
                       </div>
@@ -486,7 +486,7 @@ export default function SkillsLanding() {
                 </p>
                 <div className="flex items-center justify-center gap-3 mb-4">
                   <span className="h-px w-8 bg-brand-green" />
-                  <h2 className="text-xl md:text-2xl font-semibold text-slate-900 tracking-wide">
+                  <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 tracking-wide">
                     Our Key Initiatives
                   </h2>
                   <span className="h-px w-8 bg-brand-green" />
@@ -527,7 +527,7 @@ export default function SkillsLanding() {
                       to={init.href}
                       className="group bg-white hover:bg-slate-50/80 rounded-2xl p-7 border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between relative overflow-hidden"
                     >
-                      <span className="absolute top-3 end-4 text-6xl font-extrabold text-slate-100 select-none">
+                      <span className="absolute top-3 end-4 text-6xl font-extrabold text-slate-300 select-none">
                         {init.num}
                       </span>
                       <div className="relative z-10">
@@ -535,7 +535,7 @@ export default function SkillsLanding() {
                           <div className="w-12 h-12 rounded-xl bg-orange-50 text-brand-orange flex items-center justify-center transition-colors">
                             <Icon className="w-6 h-6" />
                           </div>
-                          <span className="text-[10px] font-semibold text-brand-orange uppercase tracking-wider bg-orange-50 px-3 py-1 rounded-full transition-colors border border-orange-200/60">
+                          <span className="text-[12px] font-semibold text-brand-orange uppercase tracking-wider bg-orange-50 px-3 py-1 rounded-full transition-colors border border-orange-200/60">
                             {init.tag}
                           </span>
                         </div>
@@ -548,7 +548,7 @@ export default function SkillsLanding() {
                           {init.title}
                         </h3>
 
-                        <p className="text-xs md:text-sm text-slate-600 leading-relaxed mb-6 transition-colors">
+                        <p className="text-sm text-slate-600 leading-relaxed mb-6 transition-colors">
                           {init.desc}
                         </p>
                       </div>
@@ -579,7 +579,7 @@ export default function SkillsLanding() {
                 </p>
                 <div className="flex items-center justify-center gap-3 mb-4">
                   <span className="h-px w-8 bg-brand-green" />
-                  <h2 className="text-xl md:text-2xl font-semibold text-slate-900 tracking-wide">
+                  <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 tracking-wide">
                     From Skills to Self-Reliance
                   </h2>
                   <span className="h-px w-8 bg-brand-green" />
@@ -598,17 +598,17 @@ export default function SkillsLanding() {
                     className="bg-white text-slate-700 rounded-xl p-4 text-center border border-slate-200 shadow-xs hover:shadow-sm hover:border-slate-300 relative group transition-all flex flex-col justify-between"
                   >
                     <div>
-                      <span className="text-[10px] font-bold text-brand-orange uppercase tracking-wider block mb-1">
+                      <span className="text-[12px] font-bold text-brand-orange uppercase tracking-wider block mb-1">
                         Step {p.step}
                       </span>
                       <p className="text-sm md:text-base font-bold text-slate-800 tracking-wide mb-1">
                         {p.title}
                       </p>
-                      <p className="text-[11px] font-semibold text-emerald-600 mb-2 leading-tight">
+                      <p className="text-[13px] font-semibold text-emerald-600 mb-2 leading-tight">
                         {p.tag}
                       </p>
                     </div>
-                    <p className="text-[10px] text-slate-500 leading-tight">
+                    <p className="text-[12px] text-slate-500 leading-tight">
                       {p.desc}
                     </p>
                   </div>
@@ -640,7 +640,7 @@ export default function SkillsLanding() {
                     <div className="w-5 h-5 rounded-full bg-brand-green/10 text-brand-green flex items-center justify-center shrink-0 mt-0.5">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                     </div>
-                    <span className="text-xs md:text-sm text-slate-800 font-medium leading-relaxed">
+                    <span className="text-sm text-slate-800 font-medium leading-relaxed">
                       {target}
                     </span>
                   </div>
@@ -660,7 +660,7 @@ export default function SkillsLanding() {
                 </p>
                 <div className="flex items-center justify-center gap-3 mb-4">
                   <span className="h-px w-8 bg-brand-green" />
-                  <h2 className="text-xl md:text-2xl font-semibold text-slate-900 tracking-wide">
+                  <h2 className="text-2xl md:text-3xl font-semibold text-slate-900 tracking-wide">
                     Expected Impact
                   </h2>
                   <span className="h-px w-8 bg-brand-green" />
@@ -681,7 +681,7 @@ export default function SkillsLanding() {
                     <div className="w-6 h-6 rounded-full bg-brand-green/10 text-brand-green flex items-center justify-center shrink-0 mt-0.5">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                     </div>
-                    <p className="text-xs md:text-sm font-medium text-slate-800 leading-relaxed">
+                    <p className="text-sm font-medium text-slate-800 leading-relaxed">
                       {outcome}
                     </p>
                   </div>
@@ -700,7 +700,7 @@ export default function SkillsLanding() {
               <p className="text-xs font-semibold uppercase tracking-widest text-brand-orange mb-2">
                 Partner With Us
               </p>
-              <h2 className="text-xl sm:text-2xl font-semibold text-white mb-3">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-white mb-3">
                 Support Livelihoods &amp; Rural Enterprises
               </h2>
               <p className="text-slate-300 max-w-2xl mx-auto text-sm leading-relaxed mb-6">

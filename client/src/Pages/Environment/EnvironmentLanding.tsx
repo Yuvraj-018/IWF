@@ -320,7 +320,7 @@ export default function EnvironmentLanding() {
                       <span className="text-xs font-mono font-bold text-slate-400">{challenge.num}</span>
                     </div>
                     <h3 className="font-bold text-base text-slate-900 mb-2">{challenge.title}</h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{challenge.desc}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">{challenge.desc}</p>
                   </div>
                 </div>
               </ScrollReveal>
@@ -354,7 +354,7 @@ export default function EnvironmentLanding() {
                         <span className="text-xs font-mono font-bold text-slate-400">{pillar.num}</span>
                       </div>
                       <h3 className="font-bold text-base text-brand-green-dark mb-2">{pillar.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{pillar.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{pillar.desc}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -406,7 +406,7 @@ export default function EnvironmentLanding() {
                   <div className="bg-white rounded-xl border border-slate-200/80 p-8 hover:shadow-lg hover:border-brand-green/40 transition-all flex flex-col justify-between h-full group">
                     <div>
                       <div className="flex items-center justify-between mb-4">
-                        <span className="inline-block bg-brand-orange/10 border border-brand-orange/30 text-brand-orange text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded">
+                        <span className="inline-block bg-brand-orange/10 border border-brand-orange/30 text-brand-orange text-[12px] font-bold uppercase tracking-widest px-2.5 py-1 rounded">
                           Initiative {init.num} • {init.abbr}
                         </span>
                         <span className="text-xs font-semibold text-slate-400 group-hover:text-brand-green transition-colors">
@@ -464,11 +464,11 @@ export default function EnvironmentLanding() {
               <ScrollReveal key={stage.step} delay={idx * 0.05}>
                 <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:shadow-md hover:border-slate-300 transition-all h-full flex flex-col justify-between">
                   <div>
-                    <span className="text-[10px] font-mono font-bold text-brand-orange mb-2 block">
+                    <span className="text-[12px] font-mono font-bold text-brand-orange mb-2 block">
                       STAGE {stage.step}
                     </span>
                     <h3 className="text-base font-bold text-slate-900 mb-2 leading-snug">{stage.title}</h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{stage.desc}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">{stage.desc}</p>
                   </div>
                   {idx < RURAL_FOCUS_STEPS.length - 1 && (
                     <div className="hidden lg:flex justify-end pt-4">
@@ -504,7 +504,7 @@ export default function EnvironmentLanding() {
                         <IconComp className="w-4 h-4" />
                       </div>
                       <h3 className="font-bold text-sm text-slate-900 mb-1.5 leading-snug">{mod.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{mod.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{mod.desc}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -576,7 +576,7 @@ export default function EnvironmentLanding() {
               “Protecting the environment is not only about saving nature. It is about protecting the resources, livelihoods and future of the communities that depend upon it.”
             </blockquote>
             <p className="text-xs font-bold tracking-widest uppercase text-slate-500 mb-6">— ISLAH</p>
-            <p className="text-slate-600 text-xs sm:text-sm leading-relaxed max-w-2xl mx-auto text-balance">
+            <p className="text-slate-600 text-sm leading-relaxed max-w-2xl mx-auto text-balance">
               ISLAH promotes environmental responsibility through education, community action, conservation,
               and practical local solutions.
             </p>

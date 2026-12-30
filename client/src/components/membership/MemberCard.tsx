@@ -659,7 +659,7 @@ export function MemberCardViewer({ data }: { data: MemberCardData }) {
             </button>
           ))}
         </div>
-        <span className="text-[11px] text-slate-500">Digital membership card</span>
+        <span className="text-[13px] text-slate-500">Digital membership card</span>
       </div>
 
       <div className="rounded-[18px] shadow-lg shadow-slate-300/50 overflow-hidden">

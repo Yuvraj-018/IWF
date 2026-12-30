@@ -245,7 +245,7 @@ export default function GreenVillageCleanCommunity() {
                         <span className="text-xs font-mono font-bold text-slate-400">{pillar.num}</span>
                       </div>
                       <h3 className="font-bold text-base text-brand-green-dark mb-2">{pillar.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{pillar.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{pillar.desc}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -277,7 +277,7 @@ export default function GreenVillageCleanCommunity() {
                         <IconComp className="w-4 h-4" />
                       </div>
                       <h3 className="font-bold text-sm text-slate-900 mb-1.5 leading-snug">{mod.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{mod.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{mod.desc}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -310,12 +310,12 @@ export default function GreenVillageCleanCommunity() {
               <ScrollReveal key={stage.step} delay={idx * 0.05}>
                 <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:shadow-md hover:border-slate-300 transition-all h-full flex flex-col justify-between">
                   <div>
-                    <span className="text-[10px] font-mono font-bold text-brand-orange mb-2 block">
+                    <span className="text-[12px] font-mono font-bold text-brand-orange mb-2 block">
                       STAGE {stage.step}
                     </span>
                     <h3 className="text-base font-bold text-slate-900 mb-1">{stage.label}</h3>
-                    <p className="text-[11px] font-semibold text-brand-orange mb-2">{stage.tag}</p>
-                    <p className="text-xs text-slate-600 leading-relaxed">{stage.desc}</p>
+                    <p className="text-[13px] font-semibold text-brand-orange mb-2">{stage.tag}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">{stage.desc}</p>
                   </div>
                   {idx < COMMUNITY_PATHWAY.length - 1 && (
                     <div className="hidden lg:flex justify-end pt-4">
@@ -400,10 +400,10 @@ export default function GreenVillageCleanCommunity() {
             <span className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-3 block">
               Continuous Shared Responsibility
             </span>
-            <h2 className="text-xl md:text-2xl font-bold mb-4 leading-snug">
+            <h2 className="text-2xl md:text-3xl font-bold mb-4 leading-snug">
               Every Resident an Environmental Steward
             </h2>
-            <p className="text-slate-300 text-xs sm:text-sm leading-relaxed max-w-3xl mx-auto mb-8 text-balance">
+            <p className="text-slate-300 text-sm leading-relaxed max-w-3xl mx-auto mb-8 text-balance">
               ISLAH believes that a cleaner village is not created by occasional campaigns alone. It requires
               continuous awareness, community participation and shared responsibility across every household.
             </p>

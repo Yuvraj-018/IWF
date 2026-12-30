@@ -15,7 +15,7 @@ export type FieldErrors = Record<string, string>;
 // ============================================================================
 
 const BASE_INPUT =
-  "w-full px-3.5 py-2.5 rounded-lg border bg-white text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:ring-2";
+  "w-full px-3.5 py-2.5 rounded-lg border bg-white text-sm text-slate-800 placeholder:text-zinc-500 outline-none transition focus:ring-2";
 
 export function inputClass(hasError?: boolean) {
   return `${BASE_INPUT} ${
@@ -61,19 +61,19 @@ export function Field({
 }) {
   return (
     <div id={`field-${name}`} className={`scroll-mt-28 ${className}`}>
-      <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">
+      <label className="block text-sm font-semibold text-slate-700 mb-1.5">
         {label}
         {required && <span className="text-red-500 ms-0.5">*</span>}
         {optional && <span className="text-slate-400 font-normal ms-1">(Optional)</span>}
       </label>
       {children}
       {error ? (
-        <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
+        <p className="mt-1 text-sm text-red-600 flex items-center gap-1">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
           {error}
         </p>
       ) : hint ? (
-        <p className="mt-1 text-xs text-slate-600 leading-snug">{hint}</p>
+        <p className="mt-1 text-sm text-slate-600 leading-snug">{hint}</p>
       ) : null}
     </div>
   );
@@ -84,7 +84,7 @@ export function SubHeading({ title, desc }: { title: string; desc?: string }) {
   return (
     <div className="pt-1">
       <h4 className="text-[15px] font-semibold text-[#071527]">{title}</h4>
-      {desc && <p className="text-[13px] text-slate-600 mt-0.5 leading-relaxed">{desc}</p>}
+      {desc && <p className="text-sm text-slate-600 mt-0.5 leading-relaxed">{desc}</p>}
     </div>
   );
 }
@@ -508,7 +508,7 @@ export function FileUpload({
         )}
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-slate-800 truncate">{value.name}</p>
-          <p className="text-[11px] text-slate-500">{(value.size / 1024).toFixed(0)} KB</p>
+          <p className="text-[13px] text-slate-500">{(value.size / 1024).toFixed(0)} KB</p>
         </div>
         <button
           type="button"
@@ -546,7 +546,7 @@ export function FileUpload({
               <span>Photo</span>
             </button>
           </div>
-          <p className="text-[11px] text-slate-500 mt-1">Max {MAX_UPLOAD_MB} MB</p>
+          <p className="text-[13px] text-slate-500 mt-1">Max {MAX_UPLOAD_MB} MB</p>
           <input
             ref={photoRef}
             type="file"

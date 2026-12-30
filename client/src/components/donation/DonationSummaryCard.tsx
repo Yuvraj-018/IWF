@@ -69,7 +69,7 @@ export function DonationSummaryCard({
           </p>
           {safeAmount > 0 && (
             <span
-              className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${style.color}`}
+              className={`inline-flex items-center gap-1 text-[13px] font-semibold px-2 py-0.5 rounded-full border ${style.color}`}
             >
               <TierIcon className="w-3.5 h-3.5" /> {tier.label}
             </span>
@@ -80,7 +80,7 @@ export function DonationSummaryCard({
 
       <div className="p-5 space-y-4">
         <div>
-          <span className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold">
+          <span className="text-[13px] uppercase tracking-wide text-slate-500 font-semibold">
             Supporting
           </span>
           <p className="text-sm font-semibold text-[#071527] mt-0.5">
@@ -89,7 +89,7 @@ export function DonationSummaryCard({
           {patientName && (
             <p className="text-xs font-medium text-brand-orange">Patient: {patientName}</p>
           )}
-          <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+          <p className="text-sm text-slate-600 mt-1 leading-relaxed">
             {CAUSE_IMPACTS[cause] ?? CAUSE_IMPACTS["General Donation"]}
           </p>
         </div>
@@ -116,7 +116,7 @@ export function DonationSummaryCard({
           </ul>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-500">
           <span className="inline-flex items-center gap-1">
             <Lock className="w-3.5 h-3.5 text-emerald-600" /> Secure payment
           </span>

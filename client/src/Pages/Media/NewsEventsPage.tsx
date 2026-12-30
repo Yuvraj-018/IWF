@@ -225,12 +225,12 @@ export function NewsEventsPage() {
                           className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                         />
                         <div className="absolute top-3 start-3 flex items-center gap-2">
-                          <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-sm">
+                          <span className="px-2.5 py-1 rounded-md text-[12px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-sm">
                             {item.category}
                           </span>
                         </div>
                         <div className="absolute bottom-3 start-3">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold bg-white/90 text-slate-800 backdrop-blur-sm shadow-sm">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-bold bg-white/90 text-slate-800 backdrop-blur-sm shadow-sm">
                             <Calendar className="w-3 h-3 text-emerald-700" />
                             <span>{item.date}</span>
                           </span>
@@ -242,7 +242,7 @@ export function NewsEventsPage() {
                           <h3 className="text-base font-bold text-slate-900 group-hover:text-emerald-700 transition line-clamp-2">
                             {item.title}
                           </h3>
-                          <p className="text-xs text-slate-600 mt-2 leading-relaxed line-clamp-3">
+                          <p className="text-sm text-slate-600 mt-2 leading-relaxed line-clamp-3">
                             {item.excerpt}
                           </p>
                         </div>
@@ -261,7 +261,7 @@ export function NewsEventsPage() {
                               href={item.pdfUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-800 text-[11px] font-bold transition"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-800 text-[13px] font-bold transition"
                             >
                               <Download className="w-3 h-3" />
                               <span>PDF</span>
@@ -281,7 +281,7 @@ export function NewsEventsPage() {
                       >
                         {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Load more
                       </button>
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-[13px] text-slate-400">
                         Showing {liveItems.length} of {total}
                       </span>
                     </div>
@@ -306,7 +306,7 @@ export function NewsEventsPage() {
                     {upcomingEvents.map((evt: any, idx: number) => (
                       <div key={idx} className="py-3.5 flex items-start gap-3">
                         <div className="p-2 rounded-xl bg-emerald-50 text-emerald-800 text-center shrink-0 w-14 border border-emerald-100">
-                          <div className="text-[10px] font-bold uppercase tracking-wider">
+                          <div className="text-[12px] font-bold uppercase tracking-wider">
                             {evt.month}
                           </div>
                           <div className="text-lg font-black leading-tight">{evt.day}</div>
@@ -315,12 +315,12 @@ export function NewsEventsPage() {
                           <h4 className="text-xs font-bold text-slate-900 leading-snug">
                             {evt.title}
                           </h4>
-                          <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-1">
+                          <div className="flex items-center gap-1 text-[13px] text-slate-500 mt-1">
                             <MapPin className="w-3 h-3 text-emerald-600" />
                             <span>{evt.location || "Bihar"}</span>
                           </div>
                           {(evt.startTime || evt.eventStatus === "Ongoing") && (
-                            <div className="text-[11px] text-slate-500 mt-0.5">
+                            <div className="text-[13px] text-slate-500 mt-0.5">
                               {evt.eventStatus === "Ongoing" && <span className="font-bold text-emerald-700 me-1">Happening now ·</span>}
                               {evt.startTime}
                               {evt.endTime ? ` – ${evt.endTime}` : ""}
@@ -331,7 +331,7 @@ export function NewsEventsPage() {
                               href={evt.registrationUrl}
                               target={evt.registrationUrl.startsWith("/") ? undefined : "_blank"}
                               rel="noopener noreferrer"
-                              className="inline-block text-[11px] font-bold text-emerald-700 hover:underline mt-1"
+                              className="inline-block text-[13px] font-bold text-emerald-700 hover:underline mt-1"
                             >
                               Register →
                             </a>

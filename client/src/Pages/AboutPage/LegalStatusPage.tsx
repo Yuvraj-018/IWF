@@ -224,7 +224,7 @@ export default function LegalStatusPage() {
                     <Building2 className="w-6 h-6" />
                   </div>
                   <div>
-                    <h2 className="text-xl sm:text-2xl font-black text-[#0b1f3b] tracking-tight">
+                    <h2 className="text-2xl sm:text-3xl font-black text-[#0b1f3b] tracking-tight">
                       Our Legal Identity
                     </h2>
                     <p className="text-xs text-slate-500 font-medium">
@@ -321,7 +321,7 @@ export default function LegalStatusPage() {
               </div>
 
               <div className="pt-4 border-t border-blue-100">
-                <p className="text-[11px] text-slate-500 font-medium leading-tight">
+                <p className="text-[13px] text-slate-500 font-medium leading-tight">
                   Guided by institutional ethics, transparency policies, and public accountability.
                 </p>
               </div>
@@ -369,7 +369,7 @@ export default function LegalStatusPage() {
                       )}
 
                       {item.status && (
-                        <div className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/80 mb-3">
+                        <div className="inline-flex items-center gap-1 text-[12px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/80 mb-3">
                           <CheckCircle2 className="w-3 h-3 text-blue-600" />
                           <span>{item.status}</span>
                         </div>
@@ -420,7 +420,7 @@ export default function LegalStatusPage() {
               <div className={statutoryReports.length === 0 ? "hidden" : "overflow-x-auto"}>
                 <table className="w-full text-xs text-start">
                   <thead>
-                    <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                    <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[12px]">
                       <th className="py-2.5 pe-3">Document</th>
                       <th className="py-2.5 px-2">Financial Year</th>
                       <th className="py-2.5 px-2">Status</th>
@@ -434,7 +434,7 @@ export default function LegalStatusPage() {
                           <div className="flex items-center gap-2">
                             <span>{report.title}</span>
                             {report.fileSize && (
-                              <span className="text-[10px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                              <span className="text-[12px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
                                 {report.fileSize}
                               </span>
                             )}
@@ -442,7 +442,7 @@ export default function LegalStatusPage() {
                         </td>
                         <td className="py-3 px-2 font-mono font-semibold text-slate-600">{report.year}</td>
                         <td className="py-3 px-2">
-                          <span className="inline-flex items-center gap-1 font-bold text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 font-bold text-[13px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                             <Check className="w-3 h-3" />
                             {report.status}
                           </span>
@@ -453,13 +453,13 @@ export default function LegalStatusPage() {
                               href={report.fileUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-brand-orange transition-colors"
+                              className="inline-flex items-center gap-1 text-[13px] font-bold text-blue-600 hover:text-brand-orange transition-colors"
                             >
                               <span>View / Download</span>
                               <Download className="w-3 h-3" />
                             </a>
                           ) : (
-                            <a href="/contact" className="text-[11px] font-bold text-blue-600 hover:text-brand-orange transition-colors">
+                            <a href="/contact" className="text-[13px] font-bold text-blue-600 hover:text-brand-orange transition-colors">
                               Ask for a copy
                             </a>
                           )}
@@ -473,7 +473,7 @@ export default function LegalStatusPage() {
 
             {/* 80G Declaration Callout */}
             <div className="p-4 rounded-xl bg-orange-50/60 border border-orange-200/80 text-xs text-slate-700 leading-relaxed space-y-1">
-              <span className="font-black text-brand-orange uppercase text-[11px] block">
+              <span className="font-black text-brand-orange uppercase text-[13px] block">
                 80G Tax Exemption Declaration
               </span>
               <p className="italic">

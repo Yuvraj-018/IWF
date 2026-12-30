@@ -102,7 +102,7 @@ export function VolunteersDirectoryTab({
                 Meet Our Volunteers &amp; Mentors
               </h2>
             </div>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+            <p className="text-sm text-slate-600 mt-1 leading-relaxed">
               Dedicated individuals from diverse backgrounds, united by a shared purpose &mdash; to create positive and lasting change in communities.
             </p>
           </div>
@@ -112,7 +112,7 @@ export function VolunteersDirectoryTab({
             <div className="absolute top-1 end-2 text-[#071527]/10 font-serif text-6xl select-none pointer-events-none">
               &ldquo;
             </div>
-            <p className="font-serif italic text-xs sm:text-sm text-[#0B2238] leading-relaxed relative z-10">
+            <p className="font-serif italic text-sm text-[#0B2238] leading-relaxed relative z-10">
               &ldquo;A little time, shared with purpose, can create lasting change.&rdquo;
             </p>
             <div className="flex justify-end mt-1 text-[#1c558c]">
@@ -291,7 +291,7 @@ export function VolunteersDirectoryTab({
                   </div>
                   <div>
                     <span className="font-extrabold text-[#0B2238] block text-xs">Purposeful Contribution</span>
-                    <span className="text-slate-600 leading-relaxed text-xs">
+                    <span className="text-slate-600 leading-relaxed text-sm">
                       Make a real difference in the lives of individuals and communities.
                     </span>
                   </div>
@@ -304,7 +304,7 @@ export function VolunteersDirectoryTab({
                   </div>
                   <div>
                     <span className="font-extrabold text-[#0B2238] block text-xs">Share Your Expertise</span>
-                    <span className="text-slate-600 leading-relaxed text-xs">
+                    <span className="text-slate-600 leading-relaxed text-sm">
                       Use your skills and experience to create meaningful change.
                     </span>
                   </div>
@@ -317,7 +317,7 @@ export function VolunteersDirectoryTab({
                   </div>
                   <div>
                     <span className="font-extrabold text-[#0B2238] block text-xs">Learn &amp; Collaborate</span>
-                    <span className="text-slate-600 leading-relaxed text-xs">
+                    <span className="text-slate-600 leading-relaxed text-sm">
                       Gain new perspectives and work with a diverse team.
                     </span>
                   </div>
@@ -330,7 +330,7 @@ export function VolunteersDirectoryTab({
                   </div>
                   <div>
                     <span className="font-extrabold text-[#0B2238] block text-xs">Community Impact</span>
-                    <span className="text-slate-600 leading-relaxed text-xs">
+                    <span className="text-slate-600 leading-relaxed text-sm">
                       Be part of sustainable solutions for stronger communities.
                     </span>
                   </div>
@@ -354,7 +354,7 @@ export function VolunteersDirectoryTab({
                 <h4 className="text-sm font-extrabold text-[#0B2238]">
                   Your Skills Can Open Doors
                 </h4>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Whether you are a professional, student or retired individual &mdash; your time, knowledge and experience can help build brighter futures for rural communities.
                 </p>
                 <div>
@@ -403,7 +403,7 @@ export function VolunteersDirectoryTab({
                 <h3 className="text-xl sm:text-2xl font-black mt-1 leading-snug">
                   Be Part of Something Bigger.
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+                <p className="text-sm text-slate-300 mt-2 leading-relaxed">
                   Contribute your time, knowledge or experience to strengthen communities.
                 </p>
               </div>
@@ -428,7 +428,7 @@ export function VolunteersDirectoryTab({
                 <h4 className="text-lg font-bold text-[#0B2238]">
                   Not sure where to begin?
                 </h4>
-                <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
                   We&apos;ll help you find the right opportunity based on your interests and skills.
                 </p>
               </div>

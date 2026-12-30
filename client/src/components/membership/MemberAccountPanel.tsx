@@ -522,7 +522,7 @@ export function MemberAccountTab({
           <span className="text-xs font-semibold text-slate-600">Confirm Password</span>
           <input type="password" autoComplete="new-password" className={input} value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} />
         </label>
-        <p className="text-[11px] text-slate-500">At least 8 characters, with letters and a number.</p>
+        <p className="text-[13px] text-slate-500">At least 8 characters, with letters and a number.</p>
         <div className="flex justify-end">
           <button
             type="button"
@@ -594,7 +594,7 @@ export function MemberInvolvementTab({
     )}
     <div className="overflow-x-auto rounded-2xl border border-slate-200">
       <table className="w-full text-sm">
-        <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+        <thead className="bg-slate-50 text-[13px] uppercase tracking-wide text-slate-500">
           <tr>
             <th className="text-start px-4 py-2.5">Applied for</th>
             <th className="hidden sm:table-cell text-start px-4 py-2.5">Reference</th>
@@ -607,7 +607,7 @@ export function MemberInvolvementTab({
             <tr key={a.applicationId} className="border-t border-slate-100">
               <td className="px-4 py-2.5 font-medium text-slate-800">
                 {APP_TYPE_LABEL[a.type] || a.type}
-                <span className="block sm:hidden font-mono font-normal text-[11px] text-slate-500 whitespace-nowrap">{a.applicationId}</span>
+                <span className="block sm:hidden font-mono font-normal text-[13px] text-slate-500 whitespace-nowrap">{a.applicationId}</span>
               </td>
               <td className="hidden sm:table-cell px-4 py-2.5 font-mono text-xs text-slate-600">{a.applicationId}</td>
               <td className="hidden sm:table-cell px-4 py-2.5 text-slate-600">

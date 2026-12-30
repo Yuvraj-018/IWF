@@ -76,7 +76,7 @@ export default function RuralWomenEntrepreneurship() {
                     </div>
                     <div>
                       <h4 className="text-base font-bold text-slate-900 mb-1">{p.title}</h4>
-                      <p className="text-xs text-slate-600 leading-relaxed">{p.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{p.desc}</p>
                     </div>
                   </div>
                 );
@@ -92,7 +92,7 @@ export default function RuralWomenEntrepreneurship() {
               <p className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-2">Incubation Support</p>
               <div className="flex items-center justify-center gap-3 mb-3">
                 <span className="h-px w-8 bg-brand-green" />
-                <h2 className="text-xl md:text-2xl font-semibold text-slate-900">How We Build Women-Led Businesses</h2>
+                <h2 className="text-2xl md:text-3xl font-semibold text-slate-900">How We Build Women-Led Businesses</h2>
                 <span className="h-px w-8 bg-brand-green" />
               </div>
               <p className="text-slate-600 max-w-2xl mx-auto text-sm">A structured handholding model ensuring new enterprises survive and thrive beyond initial startup.</p>

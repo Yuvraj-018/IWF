@@ -25,7 +25,7 @@ export function EnglishName({ value }: { value: string }) {
 
   if (!foreign) return null;
   return (
-    <div className="mt-2 block text-[11px] text-slate-600">
+    <div className="mt-2 block text-[13px] text-slate-600">
       <span>Name in English letters, as it will be printed. Correct it if needed.</span>
       <input
         type="text"

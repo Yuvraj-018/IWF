@@ -63,7 +63,7 @@ export default function AcademicPathwaysPage() {
         <section className="py-14 bg-slate-50 border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             <div className="text-center max-w-2xl mx-auto space-y-2">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#15803d]">
+              <span className="text-xs font-bold uppercase tracking-widest text-green-600">
                 FROM POTENTIAL TO POSSIBILITY
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
@@ -88,7 +88,7 @@ export default function AcademicPathwaysPage() {
                     Identify Potential • Inspire Excellence • Nurture Talent
                   </p>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   RATS seeks to identify promising students from rural communities through structured academic and aptitude-based assessments, ensuring merit is recognized regardless of background.
                 </p>
                 <div className="space-y-2 pt-2 border-t border-slate-100 text-xs text-slate-700">
@@ -110,20 +110,20 @@ export default function AcademicPathwaysPage() {
               {/* Component 2: CES */}
               <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold px-3 py-1 rounded-md bg-emerald-100 text-[#15803d]">
+                  <span className="text-xs font-bold px-3 py-1 rounded-md bg-emerald-100 text-green-600">
                     COMPONENT 02
                   </span>
-                  <BookOpen className="w-6 h-6 text-[#15803d]" />
+                  <BookOpen className="w-6 h-6 text-green-600" />
                 </div>
                 <div>
                   <h3 className="text-xl font-bold text-slate-900">
                     Coaching &amp; Examination Support (CES)
                   </h3>
-                  <p className="text-xs font-bold text-[#15803d] mt-0.5">
+                  <p className="text-xs font-bold text-green-600 mt-0.5">
                     Learn • Prepare • Perform
                   </p>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Structured academic coaching for students preparing for Board examinations (CBCE), entrance examinations, scholarship tests, and competitive academic admissions.
                 </p>
                 <div className="space-y-2 pt-2 border-t border-slate-100 text-xs text-slate-700">
@@ -157,7 +157,7 @@ export default function AcademicPathwaysPage() {
                 <h3 className="text-xl font-bold text-slate-900">
                   Overcoming the Competitive Disadvantage
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   For many students in rural and economically disadvantaged communities, barriers include:
                 </p>
                 <div className="space-y-2 text-xs text-slate-700">
@@ -188,14 +188,14 @@ export default function AcademicPathwaysPage() {
                 <h3 className="text-2xl font-bold text-white leading-snug">
                   Creating Fairer Pathways to Academic Opportunity
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p className="text-sm text-slate-300 leading-relaxed">
                   To identify and nurture academic potential among rural and underserved students while providing them with the knowledge, preparation, resources and guidance needed to pursue higher educational and career opportunities.
                 </p>
                 <div className="p-4 bg-white/5 border border-white/10 rounded-2xl">
                   <p className="text-xs font-extrabold text-emerald-300">
                     Conceptual Understanding + Study Skills + Confidence + Academic Discipline
                   </p>
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[13px] text-slate-400 mt-1">
                     Moving beyond rote memorisation toward true problem-solving mastery.
                   </p>
                 </div>
@@ -208,7 +208,7 @@ export default function AcademicPathwaysPage() {
         <section className="py-16 bg-slate-50 border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 text-center">
             <div className="max-w-2xl mx-auto space-y-2">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#15803d]">
+              <span className="text-xs font-bold uppercase tracking-widest text-green-600">
                 LEARNER JOURNEY
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
@@ -229,9 +229,9 @@ export default function AcademicPathwaysPage() {
                 { step: "06", title: "Progress", desc: "Higher Education & Opportunity", color: "#0b1f3b" },
               ].map((st) => (
                 <div key={st.step} className="p-4 rounded-2xl bg-white border border-slate-200 text-start space-y-1.5 shadow-2xs">
-                  <span className="text-xs font-bold" style={{ color: st.color }}>{st.step}</span>
+                  <span className="text-xs font-bold" style={{ color: `color-mix(in srgb, ${st.color} 65%, black)` }}>{st.step}</span>
                   <h4 className="font-bold text-sm text-slate-900">{st.title}</h4>
-                  <p className="text-[11px] text-slate-500 leading-snug">{st.desc}</p>
+                  <p className="text-[13px] text-slate-500 leading-snug">{st.desc}</p>
                 </div>
               ))}
             </div>
@@ -242,7 +242,7 @@ export default function AcademicPathwaysPage() {
         <section className="py-16 bg-white border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             <div className="max-w-3xl space-y-2">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#15803d]">
+              <span className="text-xs font-bold uppercase tracking-widest text-green-600">
                 MEASURABLE OUTCOMES
               </span>
               <h3 className="text-2xl sm:text-3xl font-bold text-slate-900">
@@ -265,7 +265,7 @@ export default function AcademicPathwaysPage() {
                 "Development of a culture of learning, aspiration and achievement",
               ].map((imp) => (
                 <div key={imp} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#15803d] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0 mt-0.5" />
                   <span className="text-xs text-slate-700 leading-snug">{imp}</span>
                 </div>
               ))}

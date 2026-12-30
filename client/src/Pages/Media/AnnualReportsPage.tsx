@@ -86,7 +86,7 @@ export function AnnualReportsPage() {
                 <div className="text-xs font-bold text-slate-900 uppercase tracking-wider mt-1">
                   {stat.label}
                 </div>
-                <div className="text-[11px] text-slate-500 mt-1">{stat.desc}</div>
+                <div className="text-[13px] text-slate-500 mt-1">{stat.desc}</div>
               </div>
             ))}
           </div>
@@ -118,7 +118,7 @@ export function AnnualReportsPage() {
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                     />
                     <div className="absolute top-2 start-2">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-700 text-white shadow-sm">
+                      <span className="px-2 py-0.5 rounded text-[12px] font-bold uppercase tracking-wider bg-emerald-700 text-white shadow-sm">
                         {report.year}
                       </span>
                     </div>
@@ -130,7 +130,7 @@ export function AnnualReportsPage() {
                       <h3 className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 transition line-clamp-1">
                         {report.title}
                       </h3>
-                      <p className="text-[11px] text-slate-500 mt-1 leading-snug line-clamp-2">
+                      <p className="text-[13px] text-slate-500 mt-1 leading-snug line-clamp-2">
                         {report.summary}
                       </p>
                     </div>
@@ -140,7 +140,7 @@ export function AnnualReportsPage() {
                         href={report.pdfUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center justify-center gap-1.5 w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-800 text-[11px] font-bold transition cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-800 text-[13px] font-bold transition cursor-pointer"
                       >
                         <Download className="w-3 h-3" />
                         <span>Download ({report.fileSize})</span>
@@ -164,7 +164,7 @@ export function AnnualReportsPage() {
                 {highlights.map((h, i) => (
                   <div key={i} className="py-3">
                     <div className="text-xs font-bold text-slate-800">{h.title}</div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">{h.desc}</div>
+                    <div className="text-[13px] text-slate-500 mt-0.5">{h.desc}</div>
                   </div>
                 ))}
               </div>
@@ -174,14 +174,14 @@ export function AnnualReportsPage() {
             <div className="bg-gradient-to-br from-[#071527] to-[#0c2340] text-white rounded-2xl p-6 shadow-md border border-slate-800">
               <div className="flex items-center gap-2 text-brand-orange mb-2">
                 <ShieldCheck className="w-5 h-5 text-brand-orange" />
-                <span className="text-[11px] font-bold uppercase tracking-wider text-white">
+                <span className="text-[13px] font-bold uppercase tracking-wider text-white">
                   {aboutTitle}
                 </span>
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed mt-2">
+              <p className="text-sm text-slate-300 leading-relaxed mt-2">
                 {aboutText}
               </p>
-              <div className="mt-4 pt-4 border-t border-slate-700/60 text-[11px] text-slate-400 font-semibold">
+              <div className="mt-4 pt-4 border-t border-slate-700/60 text-[13px] text-slate-400 font-semibold">
                 Section 8 Registered Non-Profit • 12A & 80G Certified
               </div>
             </div>

@@ -165,7 +165,7 @@ export default function PatientProfilePage() {
                     className="w-full h-72 md:h-84 object-cover object-center group-hover:scale-105 transition-transform duration-500"
                   />
                   {patient.urgent && (
-                    <span className="absolute top-3.5 start-3.5 bg-red-600 text-white text-[11px] font-black px-2.5 py-1 rounded uppercase tracking-wider shadow">
+                    <span className="absolute top-3.5 start-3.5 bg-red-600 text-white text-[13px] font-black px-2.5 py-1 rounded uppercase tracking-wider shadow">
                       URGENT
                     </span>
                   )}
@@ -215,7 +215,7 @@ export default function PatientProfilePage() {
                   <div className="bg-red-50/70 border border-red-200/80 rounded-2xl p-4">
                     <div className="flex items-center gap-2 mb-1.5">
                       <Stethoscope className="w-4 h-4 text-red-600 shrink-0" />
-                      <span className="text-[11px] font-black text-red-800 uppercase tracking-wider">
+                      <span className="text-[13px] font-black text-red-800 uppercase tracking-wider">
                         MEDICAL DIAGNOSIS
                       </span>
                     </div>
@@ -232,11 +232,11 @@ export default function PatientProfilePage() {
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                       <div className="flex items-center gap-2">
                         <Building2 className="w-4 h-4 text-sky-700 shrink-0" />
-                        <span className="text-[11px] font-black text-sky-800 uppercase tracking-wider">
+                        <span className="text-[13px] font-black text-sky-800 uppercase tracking-wider">
                           HOSPITAL
                         </span>
                       </div>
-                      <span className="text-[11px] font-bold text-sky-700">
+                      <span className="text-[13px] font-bold text-sky-700">
                         ADMITTED {formatDate(patient.admissionDate)}
                       </span>
                     </div>
@@ -255,10 +255,10 @@ export default function PatientProfilePage() {
               <div className="space-y-6">
                 {/* PATIENT STORY */}
                 <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
-                  <span className="text-xs font-bold text-[#ea580c] uppercase tracking-widest block mb-2">
+                  <span className="text-xs font-bold text-brand-orange uppercase tracking-widest block mb-2">
                     PATIENT STORY
                   </span>
-                  <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 mb-3">
+                  <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 mb-3">
                     The Human Behind the Case
                   </h2>
 
@@ -290,7 +290,7 @@ export default function PatientProfilePage() {
 
                 {/* Case Progress Timeline (Right Column in Design) */}
                 <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
-                  <span className="text-xs font-bold text-[#ea580c] uppercase tracking-wider block mb-1">
+                  <span className="text-xs font-bold text-brand-orange uppercase tracking-wider block mb-1">
                     Islah FIELD UPDATES
                   </span>
                   <h3 className="text-xl font-semibold text-slate-900 mb-4">
@@ -316,7 +316,7 @@ export default function PatientProfilePage() {
                         return (
                           <li key={idx} className="relative">
                             <span
-                              className={`absolute -start-7 top-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center text-[10px] font-black ${dot}`}
+                              className={`absolute -start-7 top-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center text-[12px] font-black ${dot}`}
                             >
                               {status === "done" ? "✓" : idx + 1}
                             </span>
@@ -333,7 +333,7 @@ export default function PatientProfilePage() {
                                 <span className="font-bold text-slate-900 text-xs">{update.title}</span>
                                 <span className="flex items-center gap-2 shrink-0">
                                   <span
-                                    className={`text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded ${
+                                    className={`text-[12px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded ${
                                       status === "done"
                                         ? "bg-emerald-100 text-emerald-800"
                                         : status === "current"
@@ -344,11 +344,11 @@ export default function PatientProfilePage() {
                                     {stepLabel}
                                   </span>
                                   {update.date && (
-                                    <span className="text-[10px] text-slate-400 font-medium">{formatDate(update.date)}</span>
+                                    <span className="text-[12px] text-slate-400 font-medium">{formatDate(update.date)}</span>
                                   )}
                                 </span>
                               </div>
-                              {update.text && <p className="text-slate-600 leading-relaxed text-xs">{update.text}</p>}
+                              {update.text && <p className="text-slate-600 leading-relaxed text-sm">{update.text}</p>}
                             </div>
                           </li>
                         );
@@ -363,7 +363,7 @@ export default function PatientProfilePage() {
                     <BadgeCheck className="w-4 h-4 text-emerald-600" />
                     TRANSPARENCY &amp; VERIFICATION
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 mb-2">
+                  <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 mb-2">
                     100% Verified by Islah Field Team
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 mb-6">
@@ -378,18 +378,18 @@ export default function PatientProfilePage() {
                           <Shield className="w-5 h-5" />
                         </div>
                         <div>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase">CASE REFERENCE</p>
+                          <p className="text-[12px] font-bold text-slate-400 uppercase">CASE REFERENCE</p>
                           <p className="text-sm font-bold text-slate-900">{patient.verificationId}</p>
                         </div>
                       </div>
 
                       <div className="border-t border-slate-200 pt-3 space-y-2 text-xs">
                         <div>
-                          <span className="text-slate-400 font-bold block text-[10px] uppercase">VERIFIED BY</span>
+                          <span className="text-slate-400 font-bold block text-[12px] uppercase">VERIFIED BY</span>
                           <span className="font-semibold text-slate-800">{patient.verifiedBy}</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 font-bold block text-[10px] uppercase">VERIFICATION DATE</span>
+                          <span className="text-slate-400 font-bold block text-[12px] uppercase">VERIFICATION DATE</span>
                           <span className="font-semibold text-slate-800">{formatDate(patient.verificationDate)}</span>
                         </div>
                       </div>
@@ -426,7 +426,7 @@ export default function PatientProfilePage() {
                                 href={doc.fileUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-[11px] font-bold text-[#ea580c] hover:underline shrink-0"
+                                className="text-[13px] font-bold text-brand-orange hover:underline shrink-0"
                               >
                                 View
                               </a>
@@ -449,9 +449,9 @@ export default function PatientProfilePage() {
                     <p className="text-xs font-black uppercase tracking-wider">
                       TREATMENT COST ESTIMATE
                     </p>
-                    <p className="text-[10px] text-slate-300 font-medium">Case: {patient.verificationId}</p>
+                    <p className="text-[12px] text-slate-300 font-medium">Case: {patient.verificationId}</p>
                   </div>
-                  <IndianRupee className="w-5 h-5 text-[#ea580c]" />
+                  <IndianRupee className="w-5 h-5 text-brand-orange" />
                 </div>
 
                 {/* Breakdown List */}
@@ -473,7 +473,7 @@ export default function PatientProfilePage() {
                     <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                       TOTAL REQUIRED
                     </span>
-                    <span className="text-xl font-black text-[#ea580c]">
+                    <span className="text-xl font-black text-brand-orange">
                       ₹ {patient.neededAmount.toLocaleString("en-IN")}
                     </span>
                   </div>
@@ -512,14 +512,14 @@ export default function PatientProfilePage() {
                   </div>
                   <a
                     href={`tel:${contactDetails.phone.replace(/\s+/g, "")}`}
-                    className="inline-flex items-center gap-1.5 shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-[#0b1f3b] hover:border-[#ea580c] hover:text-[#ea580c] transition"
+                    className="inline-flex items-center gap-1.5 shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-[#0b1f3b] hover:border-[#ea580c] hover:text-brand-orange transition"
                   >
                     <Phone className="w-3.5 h-3.5" /> {contactDetails.phone}
                   </a>
                 </div>
                 <div className="border-t border-slate-100 pt-4">
                   <p className="flex items-center gap-2 text-sm font-semibold text-slate-900 mb-2.5">
-                    <BadgeCheck className="w-4 h-4 text-[#ea580c]" /> Islah&apos;s transparency pledge
+                    <BadgeCheck className="w-4 h-4 text-brand-orange" /> Islah&apos;s transparency pledge
                   </p>
                   <ul className="space-y-1.5 text-xs text-slate-600">
                     {[
@@ -538,7 +538,7 @@ export default function PatientProfilePage() {
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                       <span>
                         Administration cost as per the{" "}
-                        <Link to="/medical-treatment-policy" className="underline text-[#ea580c] hover:text-orange-700">
+                        <Link to="/medical-treatment-policy" className="underline text-brand-orange hover:text-orange-700">
                           medical treatment policy
                         </Link>
                       </span>
@@ -558,7 +558,7 @@ export default function PatientProfilePage() {
         {/* MORE PATIENTS NEED YOUR SUPPORT */}
         <section className="pt-10 px-4 lg:px-12 max-w-7xl mx-auto">
           <div className="text-center max-w-2xl mx-auto mb-6">
-            <span className="text-xs font-black text-[#ea580c] uppercase tracking-widest block mb-2">
+            <span className="text-xs font-black text-brand-orange uppercase tracking-widest block mb-2">
               OTHERS NEEDING HELP
             </span>
             <h2 className="text-2xl sm:text-3xl font-semibold text-[#0b1f3b]">

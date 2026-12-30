@@ -268,7 +268,7 @@ export default function EducationLandingPage() {
                   >
                     <div
                       className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
-                      style={{ backgroundColor: st.bg, color: st.color }}
+                      style={{ backgroundColor: st.bg, color: `color-mix(in srgb, ${st.color} 65%, black)` }}
                     >
                       <IconComponent className="w-6 h-6" />
                     </div>
@@ -279,7 +279,7 @@ export default function EducationLandingPage() {
                       <div className="text-xs sm:text-sm font-bold text-slate-800 mt-1">
                         {st.label}
                       </div>
-                      <div className="text-[11px] text-slate-500 hidden sm:block">
+                      <div className="text-[13px] text-slate-500 hidden sm:block">
                         {st.sub}
                       </div>
                     </div>
@@ -420,11 +420,11 @@ export default function EducationLandingPage() {
                   className="bg-white rounded-xl p-4 border border-slate-200 flex flex-col justify-between text-start hover:border-slate-300 transition"
                 >
                   <div className="space-y-1.5">
-                    <div className="text-xs font-bold tracking-widest" style={{ color: st.color }}>
+                    <div className="text-xs font-bold tracking-widest" style={{ color: `color-mix(in srgb, ${st.color} 65%, black)` }}>
                       {st.step}
                     </div>
                     <h3 className="font-semibold text-sm text-[#0b1f3b]">{st.title}</h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{st.desc}</p>
+                    <p className="text-sm lg:text-xs text-slate-600 leading-relaxed">{st.desc}</p>
                   </div>
                   <div className="h-1 w-6 rounded-full mt-3" style={{ backgroundColor: st.color }} />
                 </div>
@@ -454,11 +454,11 @@ export default function EducationLandingPage() {
                       <div className="flex items-center justify-between">
                         <span
                           className="w-10 h-10 rounded-lg flex items-center justify-center"
-                          style={{ backgroundColor: `${init.color}14`, color: init.color }}
+                          style={{ backgroundColor: `${init.color}14`, color: `color-mix(in srgb, ${init.color} 65%, black)` }}
                         >
                           <IconComponent className="w-5 h-5" />
                         </span>
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        <span className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">
                           {init.num} · {init.badge}
                         </span>
                       </div>
@@ -495,7 +495,7 @@ export default function EducationLandingPage() {
                     key={pil.title}
                     className="bg-white rounded-xl p-4 border border-slate-200 flex gap-3 hover:border-slate-300 transition"
                   >
-                    <div className="w-9 h-9 rounded-lg bg-emerald-50 text-[#15803d] flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-lg bg-emerald-50 text-green-600 flex items-center justify-center shrink-0">
                       <IconComponent className="w-4.5 h-4.5" />
                     </div>
                     <div>
@@ -530,7 +530,7 @@ export default function EducationLandingPage() {
                 "Development of capable, self-reliant rural communities",
               ].map((impact) => (
                 <div key={impact} className="flex items-start gap-3 rounded-xl bg-slate-50 border border-slate-200 p-4">
-                  <CheckCircle2 className="w-4 h-4 text-[#15803d] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0 mt-0.5" />
                   <span className="text-sm text-slate-800 leading-snug">{impact}</span>
                 </div>
               ))}
@@ -553,7 +553,7 @@ export default function EducationLandingPage() {
                     key={stage}
                     className={`p-3 rounded-xl bg-white border border-slate-200 text-center ${i === 4 ? "col-span-2 sm:col-span-1" : ""}`}
                   >
-                    <p className="text-[11px] uppercase font-semibold tracking-wider text-slate-500">{stage}</p>
+                    <p className="text-[13px] uppercase font-semibold tracking-wider text-slate-500">{stage}</p>
                     <p className="text-sm font-semibold text-[#0b1f3b] mt-0.5">{code}</p>
                     <p className="text-xs text-slate-600">{line}</p>
                   </div>

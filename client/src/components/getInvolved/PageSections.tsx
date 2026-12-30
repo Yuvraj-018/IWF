@@ -119,7 +119,7 @@ export function IconCards({ items, columns = 3 }: { items: CardItem[]; columns?:
                   {it.title}
                 </h3>
                 {it.desc && (
-                  <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                  <p className="text-sm text-slate-600 mt-1 leading-relaxed">
                     {it.desc}
                   </p>
                 )}
@@ -150,7 +150,7 @@ export function JourneySteps({ steps }: { steps: { title: string; desc: string }
             {i + 1}
           </span>
           <p className="text-sm font-semibold text-[#071527] mt-2.5">{s.title}</p>
-          <p className="text-xs text-slate-600 mt-1 leading-relaxed">{s.desc}</p>
+          <p className="text-sm text-slate-600 mt-1 leading-relaxed">{s.desc}</p>
         </li>
       ))}
     </ol>

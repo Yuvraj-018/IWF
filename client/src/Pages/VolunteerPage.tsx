@@ -127,14 +127,14 @@ export default function VolunteerPage() {
                   className={`rounded-xl border border-slate-200 bg-white p-5 transition hover:border-slate-300 ${p.hover} flex flex-col`}
                 >
                   <span
-                    className={`self-start text-[11px] font-semibold px-2 py-0.5 rounded-full ${p.bg} ${p.icon}`}
+                    className={`self-start text-[13px] font-semibold px-2 py-0.5 rounded-full ${p.bg} ${p.icon}`}
                   >
                     {sector.areas.length} activity areas
                   </span>
                   <h3 className="text-sm sm:text-base font-semibold text-[#071527] mt-2.5 leading-snug">
                     {sector.name}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                  <p className="text-sm text-slate-600 mt-1 leading-relaxed">
                     {sector.short}
                   </p>
                   <ul className="mt-3 pt-3 border-t border-slate-100 space-y-1 text-xs text-slate-600 flex-1">
@@ -241,7 +241,7 @@ export default function VolunteerPage() {
           {/* Volunteer Handbook Download Banner */}
           <div className="mt-8 rounded-2xl border border-orange-200/90 bg-gradient-to-r from-orange-50 via-white to-amber-50/70 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
             <div className="space-y-1">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-100 text-brand-orange text-[11px] font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-100 text-brand-orange text-[13px] font-bold uppercase tracking-wider">
                 Official Volunteer Blueprint
               </span>
               <h3 className="text-base sm:text-lg font-bold text-[#071527]">

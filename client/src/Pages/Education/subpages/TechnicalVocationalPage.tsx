@@ -193,7 +193,7 @@ export default function TechnicalVocationalPage() {
                     <h4 className="text-xs font-bold text-slate-900 leading-tight">
                       {item.step}
                     </h4>
-                    <p className="text-[11px] text-slate-500 leading-tight">
+                    <p className="text-[13px] text-slate-500 leading-tight">
                       {item.sub}
                     </p>
                   </div>
@@ -212,7 +212,7 @@ export default function TechnicalVocationalPage() {
                 <ScrollReveal>
                   <div className="h-full bg-white rounded-2xl p-8 border border-slate-200 shadow-sm flex flex-col justify-between">
                     <div>
-                      <span className="text-xs font-bold uppercase tracking-widest text-[#ea580c] bg-orange-50 border border-orange-200 px-3 py-1 rounded-full mb-3 inline-block">
+                      <span className="text-xs font-bold uppercase tracking-widest text-brand-orange bg-orange-50 border border-orange-200 px-3 py-1 rounded-full mb-3 inline-block">
                         Why TVET?
                       </span>
                       <h2 className="text-2xl font-bold text-slate-900 mb-4">
@@ -236,7 +236,7 @@ export default function TechnicalVocationalPage() {
                             <h4 className="text-xs font-bold text-slate-900 mb-1">
                               {pt.title}
                             </h4>
-                            <p className="text-xs text-slate-600 leading-relaxed">
+                            <p className="text-sm text-slate-600 leading-relaxed">
                               {pt.desc}
                             </p>
                           </div>
@@ -270,12 +270,12 @@ export default function TechnicalVocationalPage() {
                       <div className="relative ps-6 space-y-4 before:absolute before:start-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-emerald-300/40">
                         {PATHWAY_STEPS.map((step, idx) => (
                           <div key={idx} className="relative flex items-center gap-3">
-                            <span className="absolute -start-6 w-4 h-4 rounded-full bg-emerald-600 border-2 border-white flex items-center justify-center text-[9px] font-bold text-white shadow-xs" />
+                            <span className="absolute -start-6 w-4 h-4 rounded-full bg-emerald-600 border-2 border-white flex items-center justify-center text-[12px] font-bold text-white shadow-xs" />
                             <div>
                               <div className="text-xs font-bold text-slate-900">
                                 {step.label}
                               </div>
-                              <div className="text-[11px] text-slate-600">
+                              <div className="text-[13px] text-slate-600">
                                 {step.sub}
                               </div>
                             </div>
@@ -397,7 +397,7 @@ export default function TechnicalVocationalPage() {
         <section className="py-16 bg-slate-50 border-t border-slate-200">
           <div className="max-w-7xl mx-auto px-4">
             <div className="text-center max-w-3xl mx-auto mb-12">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#ea580c] bg-orange-50 border border-orange-200 px-3.5 py-1 rounded-full">
+              <span className="text-xs font-bold uppercase tracking-widest text-brand-orange bg-orange-50 border border-orange-200 px-3.5 py-1 rounded-full">
                 Learn • Practise • Qualify • Connect • Earn • Grow
               </span>
               <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mt-3 mb-3">
@@ -418,14 +418,14 @@ export default function TechnicalVocationalPage() {
                         <span className="w-9 h-9 rounded-xl bg-emerald-50 text-[#004724] border border-emerald-200 flex items-center justify-center font-bold text-sm">
                           {step.num}
                         </span>
-                        <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                        <span className="text-[13px] font-bold text-slate-400 uppercase tracking-wider">
                           Phase {idx + 1}
                         </span>
                       </div>
                       <h3 className="text-base font-bold text-slate-900 mb-2">
                         {step.title}
                       </h3>
-                      <p className="text-xs md:text-sm text-slate-600 leading-relaxed">
+                      <p className="text-sm text-slate-600 leading-relaxed">
                         {step.desc}
                       </p>
                     </div>
@@ -463,7 +463,7 @@ export default function TechnicalVocationalPage() {
                       <h4 className="text-sm font-bold text-slate-900 mb-2">
                         {imp.title}
                       </h4>
-                      <p className="text-xs text-slate-600 leading-relaxed">
+                      <p className="text-sm text-slate-600 leading-relaxed">
                         {imp.desc}
                       </p>
                     </div>
@@ -501,7 +501,7 @@ export default function TechnicalVocationalPage() {
                 <h3 className="text-xl md:text-2xl font-bold">
                   Build a Self-Reliant & Empowered Community
                 </h3>
-                <p className="text-xs text-slate-300 mt-1 max-w-lg leading-relaxed text-balance">
+                <p className="text-sm text-slate-300 mt-1 max-w-lg leading-relaxed text-balance">
                   Partner with us to fund training kits, sponsor a vocational
                   batch, or provide apprenticeship opportunities.
                 </p>

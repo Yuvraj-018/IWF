@@ -148,7 +148,7 @@ export function DonationConfirmation({
         {outcome.paymentId && (
           <div className="mt-4">
             <CopyChip label="Payment ID" value={outcome.paymentId} />
-            <p className="text-[11px] text-slate-500 mt-1.5">
+            <p className="text-[13px] text-slate-500 mt-1.5">
               Keep this ID. If money was debited and you have not heard from us within one working
               day, contact donor care with it.
             </p>
@@ -308,7 +308,7 @@ function DonationSuccess({
               Return to ISLAH <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-          <p className="text-[11px] text-slate-500 text-center mt-2.5 leading-relaxed">
+          <p className="text-sm text-slate-500 text-center mt-2.5 leading-relaxed">
             {recordsReady ? (
               <>
                 Your donation receipt and acknowledgement card have also been sent to{" "}

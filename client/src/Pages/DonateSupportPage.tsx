@@ -204,14 +204,14 @@ export default function DonateSupportPage() {
                   className={`rounded-xl border border-slate-200 bg-white p-5 transition ${p.hover} flex flex-col`}
                 >
                   <span
-                    className={`self-start text-[11px] font-semibold px-2 py-0.5 rounded-full ${p.bg} ${p.icon}`}
+                    className={`self-start text-[13px] font-semibold px-2 py-0.5 rounded-full ${p.bg} ${p.icon}`}
                   >
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <h3 className="text-sm sm:text-base font-semibold text-[#071527] mt-2.5 leading-snug">
                     {a.name}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed flex-1">
+                  <p className="text-sm text-slate-600 mt-1 leading-relaxed flex-1">
                     {a.desc}
                   </p>
                   <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
@@ -241,7 +241,7 @@ export default function DonateSupportPage() {
               <h3 className="text-sm sm:text-base font-semibold text-[#071527]">
                 {GENERAL_SUPPORT}
               </h3>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+              <p className="text-sm text-slate-600 mt-1 leading-relaxed">
                 Not sure where to give? ISLAH will allocate your contribution to current priorities.
               </p>
             </div>
@@ -265,7 +265,7 @@ export default function DonateSupportPage() {
           <div className="rounded-xl border border-slate-200 bg-white overflow-hidden max-w-4xl">
             <table className="w-full text-start">
               <thead className="bg-slate-50 border-b border-slate-200">
-                <tr className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <tr className="text-[13px] font-semibold uppercase tracking-wide text-slate-500">
                   <th className="px-4 sm:px-5 py-3">Level</th>
                   <th className="px-4 sm:px-5 py-3">Contribution</th>
                   <th className="px-4 sm:px-5 py-3 text-end">

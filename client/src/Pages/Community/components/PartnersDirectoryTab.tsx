@@ -87,7 +87,7 @@ export function PartnersDirectoryTab({
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B2238] tracking-tight">
               Our Partners &amp; Sponsors
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+            <p className="text-sm text-slate-600 mt-1 leading-relaxed">
               We are grateful to our valued partners and sponsors who stand with us in our mission to create opportunities and build stronger, more resilient communities.
             </p>
           </div>
@@ -97,7 +97,7 @@ export function PartnersDirectoryTab({
             <div className="absolute top-1 end-2 text-[#071527]/10 font-serif text-6xl select-none pointer-events-none">
               &ldquo;
             </div>
-            <p className="font-serif italic text-xs sm:text-sm text-[#0B2238] leading-relaxed relative z-10">
+            <p className="font-serif italic text-sm text-[#0B2238] leading-relaxed relative z-10">
               &ldquo;Together, we build stronger communities and a more inclusive future.&rdquo;
             </p>
             <div className="flex justify-end mt-1 text-[#1c558c]">
@@ -275,7 +275,7 @@ export function PartnersDirectoryTab({
                   </div>
                   <div>
                     <span className="font-extrabold text-[#0B2238] block text-xs">Meaningful Impact</span>
-                    <span className="text-slate-600 leading-relaxed text-xs">
+                    <span className="text-slate-600 leading-relaxed text-sm">
                       Support initiatives that create real and lasting change.
                     </span>
                   </div>
@@ -288,7 +288,7 @@ export function PartnersDirectoryTab({
                   </div>
                   <div>
                     <span className="font-extrabold text-[#0B2238] block text-xs">Shared Expertise</span>
-                    <span className="text-slate-600 leading-relaxed text-xs">
+                    <span className="text-slate-600 leading-relaxed text-sm">
                       Combine knowledge, resources and local engagement.
                     </span>
                   </div>
@@ -301,7 +301,7 @@ export function PartnersDirectoryTab({
                   </div>
                   <div>
                     <span className="font-extrabold text-[#0B2238] block text-xs">CSR Opportunities</span>
-                    <span className="text-slate-600 leading-relaxed text-xs">
+                    <span className="text-slate-600 leading-relaxed text-sm">
                       Explore eligible corporate social responsibility projects.
                     </span>
                   </div>
@@ -314,7 +314,7 @@ export function PartnersDirectoryTab({
                   </div>
                   <div>
                     <span className="font-extrabold text-[#0B2238] block text-xs">Sustainable Development</span>
-                    <span className="text-slate-600 leading-relaxed text-xs">
+                    <span className="text-slate-600 leading-relaxed text-sm">
                       Build long-term solutions for rural and underserved communities.
                     </span>
                   </div>
@@ -338,7 +338,7 @@ export function PartnersDirectoryTab({
                 <h4 className="text-sm font-extrabold text-[#0B2238]">
                   Your Support Builds Stronger Communities
                 </h4>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   Whether through partnership, sponsorship or collaboration, your support helps us expand opportunities and create lasting impact.
                 </p>
                 <div>
@@ -387,7 +387,7 @@ export function PartnersDirectoryTab({
                 <h3 className="text-xl sm:text-2xl font-black mt-1 leading-snug">
                   Be a Part of Something Bigger.
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+                <p className="text-sm text-slate-300 mt-2 leading-relaxed">
                   Partner, support, collaborate or contribute — together we can build stronger, more inclusive and sustainable communities.
                 </p>
               </div>
@@ -412,7 +412,7 @@ export function PartnersDirectoryTab({
                 <h4 className="text-lg font-bold text-[#0B2238]">
                   Not sure where to begin?
                 </h4>
-                <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
                   Visit our Get Involved section for detailed information on how to partner, sponsor or collaborate with ISLAH.
                 </p>
               </div>

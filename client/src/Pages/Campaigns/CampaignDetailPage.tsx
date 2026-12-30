@@ -99,7 +99,7 @@ export default function CampaignDetailPage({
           {/* Core Philosophy */}
           <div className="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200 shadow-xs flex flex-col justify-between space-y-4">
             <div>
-              <span className="text-xs font-bold uppercase tracking-widest text-[#15803d]">
+              <span className="text-xs font-bold uppercase tracking-widest text-green-600">
                 FOUNDATIONAL PRINCIPLE
               </span>
               <h3 className="text-xl font-bold text-slate-900 mt-1">
@@ -114,7 +114,7 @@ export default function CampaignDetailPage({
               <div className="bg-emerald-50/90 border-s-4 border-[#15803d] p-3.5 rounded-e-xl text-xs text-slate-800 italic leading-relaxed">
                 “{campaign.quote.text}”
                 {campaign.quote.author && (
-                  <span className="block not-italic font-bold text-[10px] text-emerald-800 mt-1">
+                  <span className="block not-italic font-bold text-[12px] text-emerald-800 mt-1">
                     — {campaign.quote.author}
                   </span>
                 )}
@@ -134,7 +134,7 @@ export default function CampaignDetailPage({
           {/* The Challenge We Address */}
           <div className="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200 shadow-xs flex flex-col justify-between space-y-4">
             <div>
-              <span className="text-xs font-bold uppercase tracking-widest text-[#f97316]">
+              <span className="text-xs font-bold uppercase tracking-widest text-brand-orange">
                 GROUND REALITIES
               </span>
               <h3 className="text-xl font-bold text-slate-900 mt-1">
@@ -161,7 +161,7 @@ export default function CampaignDetailPage({
         <section className="space-y-4">
           <ScrollReveal>
             <div className="text-center max-w-5xl mx-auto space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-widest text-brand-orange">
+              <span className="text-[13px] font-bold uppercase tracking-widest text-brand-orange">
                 SYSTEMIC INTERVENTION
               </span>
               <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-slate-900 tracking-tight whitespace-normal md:whitespace-nowrap">
@@ -189,7 +189,7 @@ export default function CampaignDetailPage({
                     <h4 className="font-bold text-slate-900 text-sm">
                       {step.title}
                     </h4>
-                    <p className="text-[11px] text-slate-500 leading-snug">
+                    <p className="text-[13px] text-slate-500 leading-snug">
                       {step.desc}
                     </p>
                   </div>
@@ -203,10 +203,10 @@ export default function CampaignDetailPage({
         <section className="space-y-6">
           <ScrollReveal>
             <div className="text-center max-w-2xl mx-auto space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-widest text-brand-orange">
+              <span className="text-[13px] font-bold uppercase tracking-widest text-brand-orange">
                 CORE INITIATIVES
               </span>
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
                 KEY INTERVENTIONS & FOCUS AREAS
               </h2>
               <p className="text-xs text-slate-500">
@@ -226,10 +226,10 @@ export default function CampaignDetailPage({
                       <Icon className="w-5 h-5" />
                     </div>
                     <div>
-                      <h4 className="font-bold text-slate-900 text-xs sm:text-sm group-hover:text-[#15803d]">
+                      <h4 className="font-bold text-slate-900 text-xs sm:text-sm group-hover:text-green-600">
                         {f.title}
                       </h4>
-                      <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                      <p className="text-[13px] text-slate-500 mt-1 leading-relaxed">
                         {f.desc}
                       </p>
                     </div>
@@ -245,7 +245,7 @@ export default function CampaignDetailPage({
           <section className="space-y-4 pt-4 border-t border-slate-200">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-widest text-rose-600">
+                <span className="text-[13px] font-bold uppercase tracking-widest text-rose-600">
                   URGENT PATIENT CASES
                 </span>
                 <h3 className="text-xl font-bold text-slate-900">
@@ -327,10 +327,10 @@ export default function CampaignDetailPage({
         <section id="donate-section" className="space-y-6 pt-4 scroll-mt-20">
           <ScrollReveal>
             <div className="text-center max-w-2xl mx-auto space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-widest text-[#15803d]">
+              <span className="text-[13px] font-bold uppercase tracking-widest text-green-600">
                 MAKE AN IMPACT
               </span>
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
                 SUPPORT {campaign.name.toUpperCase()}
               </h2>
               <p className="text-xs text-slate-500">
@@ -353,7 +353,7 @@ export default function CampaignDetailPage({
                   <h4 className="font-bold text-xs text-slate-900">
                     {tier.label}
                   </h4>
-                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                  <p className="text-[13px] text-slate-500 leading-relaxed">
                     {tier.impact}
                   </p>
                 </div>
@@ -406,17 +406,17 @@ export default function CampaignDetailPage({
                 className="bg-white rounded-xl p-3.5 border border-slate-200 shadow-2xs hover:shadow-md hover:border-[#15803d] transition flex items-center justify-between group"
               >
                 <div>
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">
+                  <span className="text-[12px] font-bold uppercase tracking-wider text-slate-400 block">
                     CAMPAIGN {oc.num}
                   </span>
-                  <h5 className="font-bold text-xs text-slate-900 group-hover:text-[#15803d] transition-colors">
+                  <h5 className="font-bold text-xs text-slate-900 group-hover:text-green-600 transition-colors">
                     {oc.name}
                   </h5>
-                  <p className="text-[10px] text-slate-500 mt-0.5 truncate max-w-[180px]">
+                  <p className="text-[12px] text-slate-500 mt-0.5 truncate max-w-[180px]">
                     {oc.tagline}
                   </p>
                 </div>
-                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#15803d] group-hover:translate-x-1 transition-all shrink-0" />
+                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-green-600 group-hover:translate-x-1 transition-all shrink-0" />
               </a>
             ))}
           </div>

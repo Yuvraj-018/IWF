@@ -22,7 +22,7 @@ export default function CommitmentToChange() {
   ];
 
   return (
-    <section className="relative py-20 overflow-hidden">
+    <section className="on-dark relative py-20 overflow-hidden">
       {/* Background Image & Overlay */}
       <div
         className="absolute inset-0 bg-slate-900"

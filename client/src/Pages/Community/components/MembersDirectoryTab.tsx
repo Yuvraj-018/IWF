@@ -150,7 +150,7 @@ export function MembersDirectoryTab({
                       type="checkbox"
                       checked={selectedCategories.includes("Blue")}
                       onChange={() => toggleCategory("Blue")}
-                      className="rounded text-[#2563eb] focus:ring-[#2563eb] w-4 h-4"
+                      className="rounded text-blue-600 focus:ring-[#2563eb] w-4 h-4"
                     />
                     <span>Blue Card (Community Member)</span>
                   </label>
@@ -159,7 +159,7 @@ export function MembersDirectoryTab({
                       type="checkbox"
                       checked={selectedCategories.includes("Yellow")}
                       onChange={() => toggleCategory("Yellow")}
-                      className="rounded text-[#d97706] focus:ring-[#d97706] w-4 h-4"
+                      className="rounded text-amber-600 focus:ring-[#d97706] w-4 h-4"
                     />
                     <span>Yellow Card (Contributing Member)</span>
                   </label>
@@ -168,7 +168,7 @@ export function MembersDirectoryTab({
                       type="checkbox"
                       checked={selectedCategories.includes("Green")}
                       onChange={() => toggleCategory("Green")}
-                      className="rounded text-[#059669] focus:ring-[#059669] w-4 h-4"
+                      className="rounded text-emerald-600 focus:ring-[#059669] w-4 h-4"
                     />
                     <span>Green Card (Patron Member)</span>
                   </label>
@@ -177,7 +177,7 @@ export function MembersDirectoryTab({
                       type="checkbox"
                       checked={selectedCategories.includes("Orange")}
                       onChange={() => toggleCategory("Orange")}
-                      className="rounded text-[#ea580c] focus:ring-[#ea580c] w-4 h-4"
+                      className="rounded text-brand-orange focus:ring-[#ea580c] w-4 h-4"
                     />
                     <span>Orange Card (Organisation)</span>
                   </label>
@@ -223,7 +223,7 @@ export function MembersDirectoryTab({
               <h4 className="text-base font-extrabold text-[#0B2238]">
                 Are you a member?
               </h4>
-              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
                 Check your membership status, renew your plan and download your member card.
               </p>
 
@@ -392,7 +392,7 @@ export function MembersDirectoryTab({
               <h3 className="text-xl sm:text-2xl font-black mt-1 leading-snug">
                 Be a Part of Something Bigger.
               </h3>
-              <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+              <p className="text-sm text-slate-300 mt-2 leading-relaxed">
                 Partner, support, collaborate or contribute — together we can build stronger, more inclusive and sustainable communities.
               </p>
             </div>
@@ -417,7 +417,7 @@ export function MembersDirectoryTab({
               <h4 className="text-lg font-bold text-[#0B2238]">
                 Become a Member
               </h4>
-              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
                 Join the ISLAH community and be part of a movement for lasting change.
               </p>
             </div>

@@ -248,7 +248,7 @@ export default function EnvironmentalAwareness() {
                         <span className="text-xs font-mono font-bold text-slate-400">{pillar.num}</span>
                       </div>
                       <h3 className="font-bold text-base text-brand-green-dark mb-2">{pillar.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{pillar.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{pillar.desc}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -280,7 +280,7 @@ export default function EnvironmentalAwareness() {
                         <IconComp className="w-4 h-4" />
                       </div>
                       <h3 className="font-bold text-sm text-slate-900 mb-1.5 leading-snug">{mod.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{mod.desc}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{mod.desc}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -314,11 +314,11 @@ export default function EnvironmentalAwareness() {
                 <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs hover:shadow-md hover:border-slate-300 transition-all h-full flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-2.5">
-                      <span className="text-[10px] font-mono font-bold text-brand-orange">STEP {stage.step}</span>
+                      <span className="text-[12px] font-mono font-bold text-brand-orange">STEP {stage.step}</span>
                     </div>
                     <h3 className="text-sm font-bold text-slate-900 mb-1">{stage.label}</h3>
-                    <p className="text-[11px] font-semibold text-brand-orange mb-2">{stage.tag}</p>
-                    <p className="text-[11px] text-slate-600 leading-relaxed">{stage.desc}</p>
+                    <p className="text-[13px] font-semibold text-brand-orange mb-2">{stage.tag}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">{stage.desc}</p>
                   </div>
                   {idx < ACTION_PATHWAY.length - 1 && (
                     <div className="hidden lg:flex justify-end pt-3">
@@ -390,10 +390,10 @@ export default function EnvironmentalAwareness() {
             <span className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-3 block">
               Our Commitment
             </span>
-            <h2 className="text-xl md:text-2xl font-bold mb-4 leading-snug">
+            <h2 className="text-2xl md:text-3xl font-bold mb-4 leading-snug">
               Transforming Knowledge into Responsible Action
             </h2>
-            <p className="text-slate-300 text-xs sm:text-sm leading-relaxed max-w-3xl mx-auto mb-8 text-balance">
+            <p className="text-slate-300 text-sm leading-relaxed max-w-3xl mx-auto mb-8 text-balance">
               ISLAH believes that environmental awareness should go beyond information. Our goal is to help
               communities transform knowledge into responsible behaviour and collective action that sustains the planet.
             </p>

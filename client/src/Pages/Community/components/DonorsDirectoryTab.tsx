@@ -87,7 +87,7 @@ export function DonorsDirectoryTab({
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B2238] tracking-tight">
               Our Donors
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+            <p className="text-sm text-slate-600 mt-1 leading-relaxed">
               We are grateful to our donors whose support helps us continue our work in education, healthcare, skills, livelihoods and community development.
             </p>
           </div>
@@ -97,7 +97,7 @@ export function DonorsDirectoryTab({
             <div className="absolute top-1 end-2 text-[#071527]/10 font-serif text-6xl select-none pointer-events-none">
               &ldquo;
             </div>
-            <p className="font-serif italic text-xs sm:text-sm text-[#0B2238] leading-relaxed relative z-10">
+            <p className="font-serif italic text-sm text-[#0B2238] leading-relaxed relative z-10">
               &ldquo;A generous heart builds a stronger and more inclusive community.&rdquo;
             </p>
             <div className="flex justify-end mt-1 text-[#1c558c]">
@@ -275,7 +275,7 @@ export function DonorsDirectoryTab({
                 </div>
               </div>
 
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-sm text-slate-600 leading-relaxed">
                 Levels follow the total of a donor's public donations. Names are shown only with the donor's consent.
               </p>
 
@@ -334,7 +334,7 @@ export function DonorsDirectoryTab({
                     Your Support Creates Real Impact
                   </h4>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   From better learning spaces to healthier communities, your contribution helps us build opportunities where they are needed most.
                 </p>
                 <div>
@@ -374,7 +374,7 @@ export function DonorsDirectoryTab({
                 <h3 className="text-2xl sm:text-3xl font-black mt-1 leading-snug">
                   Join Our Donor Community
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-300 mt-2 max-w-xl leading-relaxed">
+                <p className="text-sm text-slate-300 mt-2 max-w-xl leading-relaxed">
                   Whether you are an individual, a business or an institution, your support can help us create lasting change.
                 </p>
               </div>
