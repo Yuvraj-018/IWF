@@ -5,7 +5,7 @@ import { LedgerEntry } from "../models/LedgerEntry.js";
 import { Donation } from "../models/Donation.js";
 import { Expense } from "../models/Expense.js";
 import { normalizeWorkArea, workAreaName } from "../config/financeTaxonomy.js";
-import { INCOME_TYPES, financialYearRange } from "../services/reportService.js";
+import { INCOME_TYPES, financialYearRange, payableAt } from "../services/reportService.js";
 import { getActor, logAudit } from "../services/auditService.js";
 import { ProgrammeUpdate } from "../models/ProgrammeUpdate.js";
 
@@ -96,7 +96,7 @@ export async function publishSnapshot(req: Request, res: Response): Promise<void
 
     const [committedAgg, donationAgg, reach] = await Promise.all([
       Expense.aggregate([
-        { $match: { status: "approved", "payment.status": { $ne: "paid" }, date: { $gte: range.from, $lte: range.to } } },
+        { $match: payableAt(range.to) },
         { $group: { _id: null, paise: { $sum: "$amountPaise" } } },
       ]),
       Donation.aggregate([

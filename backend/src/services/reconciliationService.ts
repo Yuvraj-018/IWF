@@ -28,16 +28,47 @@ function usableReference(reference?: string): RegExp | null {
   return clean.length >= 6 && /\d/.test(clean) ? new RegExp(escapeRegex(clean), "i") : null;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** A cheque can be paid in for three months after its date. */
+const CHEQUE_DAYS = 92;
+
+/** Whether the bank line names this cheque: the same number, with or without the zeros in front. */
+function namesCheque(line: Pick<IBankStatementLine, "reference" | "narration">, reference?: string): boolean {
+  const number = String(reference || "").replace(/\D/g, "").replace(/^0+/, "");
+  if (!number) return false;
+  const shown = `${line.reference || ""} ${line.narration || ""}`.match(/\d+/g) || [];
+  return shown.some((n) => n.replace(/^0+/, "") === number && (n.length >= 6 || number.length >= 4));
+}
+
+/** Cheques of the bank line's amount that were given in the three months before it and have not cleared. */
+async function openCheques(line: IBankStatementLine) {
+  const entries = await LedgerEntry.find({
+    direction: "debit",
+    type: "expense",
+    sourceType: "expense",
+    amountPaise: line.debitPaise,
+    paymentMethod: /cheque/i,
+    "reconciliation.status": "unreconciled",
+    effectiveDate: { $gte: new Date(line.date.getTime() - CHEQUE_DAYS * DAY_MS), $lte: new Date(line.date.getTime() + 5 * DAY_MS) },
+  })
+    .sort({ effectiveDate: 1 })
+    .limit(20);
+  if (!entries.length) return [];
+  const vouchers = await Expense.find({ _id: { $in: entries.map((e) => e.sourceId) } }).select("payment.reference").lean();
+  const numbers = new Map(vouchers.map((v) => [String(v._id), v.payment?.reference]));
+  return entries.map((entry) => ({ entry, number: numbers.get(String(entry.sourceId)) }));
+}
+
 /**
  * Updates a ledger entry's reconciliation block and mirrors it onto the source expense
- * (Expense.reconciledAt), so the expense register can show paid vs reconciled.
+ * (Expense.reconciledAt and the bank's own date), so the expense register can show paid vs reconciled.
  */
-async function markLedgerReconciled(ledgerId: Types.ObjectId | string, update: Record<string, unknown>) {
+async function markLedgerReconciled(ledgerId: Types.ObjectId | string, update: Record<string, unknown>, bankDate: Date) {
   const entry = await LedgerEntry.findByIdAndUpdate(ledgerId, update, { new: true })
     .select("sourceType sourceId")
     .lean();
   if (entry?.sourceType === "expense") {
-    await Expense.updateOne({ _id: entry.sourceId }, { $set: { reconciledAt: new Date() } });
+    await Expense.updateOne({ _id: entry.sourceId }, { $set: { reconciledAt: new Date(), bankDate } });
   }
 }
 
@@ -46,7 +77,7 @@ async function markLedgerUnreconciled(ledgerId: Types.ObjectId | string, update:
     .select("sourceType sourceId")
     .lean();
   if (entry?.sourceType === "expense") {
-    await Expense.updateOne({ _id: entry.sourceId }, { $unset: { reconciledAt: "" } });
+    await Expense.updateOne({ _id: entry.sourceId }, { $unset: { reconciledAt: "", bankDate: "" } });
   }
 }
 
@@ -417,7 +448,7 @@ export async function runAutoMatching(statementId?: string): Promise<{
           "reconciliation.bankLineId": line._id,
           "reconciliation.at": new Date(),
           "reconciliation.by": "auto_matcher",
-        });
+        }, line.date);
 
         matchedCount++;
         continue;
@@ -441,7 +472,11 @@ export async function runAutoMatching(statementId?: string): Promise<{
         }
       }
 
-      // Rule 2B: Amount + Date proximity (±5 days)
+      // Rule 2B: the cheque number is on the bank line. A cheque may clear weeks after it was given.
+      const cheques = matchedLedger ? [] : await openCheques(line);
+      if (!matchedLedger) matchedLedger = cheques.find((c) => namesCheque(line, c.number))?.entry;
+
+      // Rule 2C: Amount + Date proximity (±5 days)
       if (!matchedLedger) {
         const candidateEntries = await LedgerEntry.find({
           direction: "debit",
@@ -463,6 +498,16 @@ export async function runAutoMatching(statementId?: string): Promise<{
         }
       }
 
+      // Rule 2D: only the amount fits an older cheque, so a person confirms it.
+      if (!matchedLedger && cheques.length) {
+        line.matchStatus = "suggested";
+        line.matchedLedgerEntryId = cheques[0].entry._id as Types.ObjectId;
+        line.notes = `Same amount as cheque ${cheques.map((c) => c.number).filter(Boolean).join(", ")}, not cleared yet. Check the number, then match it.`;
+        await line.save();
+        suggestedCount++;
+        continue;
+      }
+
       if (matchedLedger) {
         line.matchStatus = "matched";
         line.matchedLedgerEntryId = matchedLedger._id;
@@ -474,7 +519,7 @@ export async function runAutoMatching(statementId?: string): Promise<{
           "reconciliation.bankLineId": line._id,
           "reconciliation.at": new Date(),
           "reconciliation.by": "auto_matcher",
-        });
+        }, line.date);
 
         matchedCount++;
         continue;
@@ -557,7 +602,7 @@ export async function confirmLineMatch({
     "reconciliation.bankLineId": line._id,
     "reconciliation.at": new Date(),
     "reconciliation.by": adminUser,
-  });
+  }, line.date);
 
   return line;
 }
@@ -782,8 +827,13 @@ export async function findCandidatesForLine(lineId: string | Types.ObjectId): Pr
     idempotencyKey: { $not: /^rzp_pay_/ },
   };
 
-  // Fetch entries
-  const entries = await LedgerEntry.find(query).sort({ effectiveDate: -1 }).limit(20);
+  // Cheques of the same amount that have not cleared come first, however long ago they were given.
+  const [nearby, cheques] = await Promise.all([
+    LedgerEntry.find(query).sort({ effectiveDate: -1 }).limit(20),
+    line.debitPaise > 0 ? openCheques(line) : [],
+  ]);
+  const chequeNumbers = new Map(cheques.map((c) => [String(c.entry._id), c.number]));
+  const entries = [...cheques.map((c) => c.entry), ...nearby.filter((e) => !chequeNumbers.has(String(e._id)))];
 
   // Razorpay transfers not yet found in the bank, near the same day.
   const settlements = line.creditPaise > 0
@@ -809,7 +859,10 @@ export async function findCandidatesForLine(lineId: string | Types.ObjectId): Pr
     if (entry.amountPaise === targetPaise) {
       score += 50;
     }
-    if (line.reference && (entry.idempotencyKey.includes(line.reference) || entry.head.includes(line.reference))) {
+    const cheque = chequeNumbers.get(String(entry._id));
+    if (namesCheque(line, cheque)) {
+      score += 50;
+    } else if (line.reference && (entry.idempotencyKey.includes(line.reference) || entry.head.includes(line.reference))) {
       score += 50;
     }
     const daysDiff = Math.abs(entry.effectiveDate.getTime() - line.date.getTime()) / (24 * 60 * 60 * 1000);
@@ -824,7 +877,7 @@ export async function findCandidatesForLine(lineId: string | Types.ObjectId): Pr
       date: entry.effectiveDate,
       amountPaise: entry.amountPaise,
       amountRupees: entry.amountPaise / 100,
-      head: entry.head,
+      head: cheque ? `${entry.head} (cheque ${cheque})` : entry.head,
       type: entry.type,
       reconciliationStatus: entry.reconciliation.status,
       confidence,

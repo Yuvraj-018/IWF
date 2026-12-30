@@ -34,8 +34,21 @@ Test and live mode have separate keys and separate webhooks. Never put a secret 
 
 1. **Online Payments:** look at failed, unfinished and disputed payments. "Check with Razorpay" records a payment that was made but not reported.
 2. **Bank Reconciliation:** download the bank statement as CSV and upload it. Razorpay transfers are matched with their payments automatically. Match the rest by hand, or mark a line "Under review" with a note.
-3. **Expenses:** approve, return or reject what is waiting, and record payments with their bank reference.
+3. **Expenses:** approve, return or reject what is waiting, and record payments with their date and bank reference.
 4. **Financial Reports:** choose the period and download PDF or Excel (CSV). They are prepared from ISLAH's own records and are not audited statements.
+
+### Dates of an expense
+
+| Date | Meaning | Entered by |
+|---|---|---|
+| Bill date | The date on the bill | Finance Entry Staff, with the voucher |
+| Payment date | The day the money was sent or the cheque given | Finance Approver, with the Pay button. It may be recorded some days later, but with the real date |
+| Bank date | The day the money left the bank | Read from the bank statement when the line is matched |
+
+- An expense counts as spent on its **payment date** in the dashboard, budgets and reports. Until then it is shown as "to be paid".
+- Example: bill of 28 March, cheque given on 3 April, cleared on 10 April. On 31 March it is still to be paid. It is spent in April, in the new financial year.
+- A cheque stays "Cheque given, not cleared" until the statement shows it. If the cheque number is on the bank line, it is matched automatically for up to three months. If only the amount fits, it is suggested and a person confirms it.
+- Ask the CA once whether spending should be counted on the payment date.
 
 ## 4. Backup
 

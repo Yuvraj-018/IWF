@@ -53,6 +53,37 @@ const WORK_AREA_NAMES: Record<string, string> = {
   HRR: "Humanitarian Relief",
 };
 
+const day = (d?: string) =>
+  d ? new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "–";
+/** Today in India, as a date field wants it. */
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+/** "2026-04-03" → "2026-27" */
+function yearOf(date: string): string {
+  const [y, m] = date.split("-").map(Number);
+  const start = m >= 4 ? y : y - 1;
+  return `${start}-${String(start + 1).slice(-2)}`;
+}
+const CHEQUE_VALID_DAYS = 92;
+
+/** What happened to the money, in words. A cheque is given on one day and leaves the bank on another. */
+function payout(exp: ExpenseItem): { text: string; tone: "green" | "amber" | "blue" | "grey" | "red" } {
+  const { payment } = exp;
+  if (payment.status !== "paid") return exp.status === "approved" ? { text: "To be paid", tone: "amber" } : { text: "–", tone: "grey" };
+  if (exp.status === "cancelled") return { text: "Reversed", tone: "red" };
+  const cheque = /cheque/i.test(payment.method || "");
+  if (exp.reconciledAt) return { text: cheque ? "Cheque cleared" : "Paid, seen in bank", tone: "green" };
+  if (!cheque) return { text: "Paid", tone: "green" };
+  const old = payment.date && Date.now() - new Date(payment.date).getTime() > CHEQUE_VALID_DAYS * 86400000;
+  return old ? { text: "Cheque over 3 months old, not cleared", tone: "red" } : { text: "Cheque given, not cleared", tone: "blue" };
+}
+const TONES = {
+  green: "bg-emerald-50 text-emerald-800 border-emerald-300",
+  amber: "bg-amber-50 text-amber-800 border-amber-300",
+  blue: "bg-blue-50 text-blue-800 border-blue-200",
+  grey: "bg-slate-50 text-slate-500 border-slate-200",
+  red: "bg-rose-50 text-rose-700 border-rose-200",
+};
+
 const LEGACY_EXPENSE_HEADS = ["Medical Support", "Programme Activities", "Administration", "Travel & Logistics", "Others"];
 
 export default function ExpensesManager() {
@@ -167,7 +198,7 @@ export default function ExpensesManager() {
             <span>Expenses &amp; Disbursements</span>
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            1. Add the bill &nbsp;&rarr;&nbsp; 2. Another person approves it &nbsp;&rarr;&nbsp; 3. Pay it from the bank (net banking or cheque) &nbsp;&rarr;&nbsp; 4. Press Pay and enter the UTR or cheque number.
+            1. Add the bill &nbsp;&rarr;&nbsp; 2. Another person approves it &nbsp;&rarr;&nbsp; 3. Pay it from the bank (net banking or cheque) &nbsp;&rarr;&nbsp; 4. Press Pay and enter the payment date and UTR or cheque number.
           </p>
         </div>
 
@@ -193,7 +224,7 @@ export default function ExpensesManager() {
       {/* ── STATS STRIP ── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
-          <p className="text-xs text-slate-500 font-medium">Approved Spend</p>
+          <p className="text-xs text-slate-500 font-medium">Total Approved</p>
           <h3 className="text-xl font-black text-slate-900 mt-1">{formatINR(stats.totalAmount)}</h3>
           <p className="text-[10px] text-slate-400 mt-0.5">Paid and still to be paid</p>
         </div>
@@ -205,15 +236,15 @@ export default function ExpensesManager() {
         </div>
 
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
-          <p className="text-xs text-slate-500 font-medium">Approved (Unpaid Commitments)</p>
+          <p className="text-xs text-slate-500 font-medium">To Be Paid</p>
           <h3 className="text-xl font-black text-amber-600 mt-1">{stats.unpaidCount} vouchers</h3>
-          <p className="text-[10px] text-amber-800 font-medium mt-0.5">{formatINR(stats.unpaidAmount)} awaiting payout</p>
+          <p className="text-[10px] text-amber-800 font-medium mt-0.5">{formatINR(stats.unpaidAmount)} approved, not counted as spent yet</p>
         </div>
 
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
-          <p className="text-xs text-slate-500 font-medium">Paid &amp; Ledgered</p>
+          <p className="text-xs text-slate-500 font-medium">Spent (Paid)</p>
           <h3 className="text-xl font-black text-emerald-700 mt-1">{formatINR(stats.paidAmount)}</h3>
-          <p className="text-[10px] text-emerald-800 font-medium mt-0.5">Paid from the bank account</p>
+          <p className="text-[10px] text-emerald-800 font-medium mt-0.5">Counted on the payment date</p>
         </div>
       </div>
 
@@ -222,9 +253,9 @@ export default function ExpensesManager() {
         {[
           { id: "all", label: "All Expenses" },
           { id: "pending", label: "Pending Review", badge: stats.pendingCount },
-          { id: "approved", label: "Approved (Unpaid)", badge: stats.unpaidCount },
-          { id: "paid", label: "Paid & Disbursed" },
-          { id: "reconciled", label: "Reconciled with Bank" },
+          { id: "approved", label: "To Be Paid", badge: stats.unpaidCount },
+          { id: "paid", label: "Paid, Not Matched with Bank" },
+          { id: "reconciled", label: "Matched with Bank" },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -305,6 +336,11 @@ export default function ExpensesManager() {
             ))}
           </select>
         </div>
+        {fy !== "all" && (
+          <p className="sm:col-span-2 md:col-span-4 text-[11px] text-slate-500">
+            Paid bills are listed in the year they were paid in. Bills still waiting on 31 March stay in the list of the next year too.
+          </p>
+        )}
       </div>
 
       {/* ── EXPENSES DATA TABLE ── */}
@@ -314,13 +350,13 @@ export default function ExpensesManager() {
             <thead>
               <tr className="bg-slate-50/70 border-b border-slate-200/80 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 <th className="py-3 px-4">Voucher #</th>
-                <th className="py-3 px-4">Date</th>
+                <th className="py-3 px-4">Bill Date</th>
                 <th className="py-3 px-4">Payee / Vendor</th>
                 <th className="py-3 px-4">Expense Head</th>
                 <th className="py-3 px-4">Work Area</th>
                 <th className="py-3 px-4">Amount</th>
                 <th className="py-3 px-4 text-center">Review Status</th>
-                <th className="py-3 px-4 text-center">Payout</th>
+                <th className="py-3 px-4">Payment</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -351,11 +387,7 @@ export default function ExpensesManager() {
                       {exp.expenseNo}
                     </td>
                     <td className="py-3 px-4 text-slate-500 whitespace-nowrap text-[11px]">
-                      {new Date(exp.date).toLocaleDateString("en-IN", {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                      })}
+                      {day(exp.date)}
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-bold text-slate-900">{exp.payee.name}</div>
@@ -377,7 +409,7 @@ export default function ExpensesManager() {
                     <td className="py-3 px-4 text-center">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          ["approved", "paid", "reconciled"].includes(exp.lifecycle || exp.status)
+                          exp.status === "approved"
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
                             : exp.status === "submitted"
                             ? "bg-blue-50 text-blue-700 border border-blue-200/60"
@@ -386,19 +418,21 @@ export default function ExpensesManager() {
                             : "bg-rose-50 text-rose-700 border border-rose-200/60"
                         }`}
                       >
-                        {exp.lifecycle || exp.status}
+                        {exp.status}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-center">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          exp.payment.status === "paid"
-                            ? "bg-emerald-50 text-emerald-800 border border-emerald-300"
-                            : "bg-amber-50 text-amber-800 border border-amber-300"
-                        }`}
-                      >
-                        {exp.payment.status}
+                    <td className="py-3 px-4">
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-bold ${TONES[payout(exp).tone]}`}>
+                        {payout(exp).text}
                       </span>
+                      {exp.payment.status === "paid" && (
+                        <div className="mt-1 text-[10px] text-slate-500 whitespace-nowrap">
+                          <div>
+                            Paid {day(exp.payment.date)} · <span className="font-mono">{exp.payment.reference}</span>
+                          </div>
+                          {exp.bankDate && <div>Bank {day(exp.bankDate)}</div>}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1.5">
@@ -496,9 +530,11 @@ export default function ExpensesManager() {
                 >
                   {selectedExpense.status}
                 </span>
-                <p className="text-[10px] text-slate-500 font-mono mt-1">Payout: {selectedExpense.payment.status}</p>
+                <p className="text-[10px] text-slate-500 mt-1">{payout(selectedExpense).text}</p>
               </div>
             </div>
+
+            <ExpenseDates expense={selectedExpense} />
 
             {/* Payee & Invoice Info */}
             <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-3 text-xs">
@@ -688,6 +724,42 @@ export default function ExpensesManager() {
   );
 }
 
+/** Every date of a voucher and who did it. Only the payment date decides the month and year it is counted in. */
+function ExpenseDates({ expense }: { expense: ExpenseItem }) {
+  const { payment, approval } = expense;
+  const paid = payment.status === "paid";
+  const cheque = /cheque/i.test(payment.method || "");
+  const decided = approval?.reviewedAt && approval.status !== "pending";
+  const rows: Array<[string, string, string]> = [
+    ["Bill date", day(expense.date), expense.invoiceRef ? `Bill ${expense.invoiceRef}` : ""],
+    ["Entered", day(expense.createdAt), expense.createdBy],
+    [decided ? approval.status[0].toUpperCase() + approval.status.slice(1) : "Approved", decided ? day(approval.reviewedAt) : "Waiting", (decided && approval.reviewedBy) || ""],
+    [cheque && paid ? "Cheque given" : "Paid", paid ? day(payment.date) : "–", paid ? [`${payment.method} ${payment.reference || ""}`.trim(), payment.recordedBy].filter(Boolean).join(" · ") : ""],
+    [
+      cheque && paid ? "Cheque cleared" : "Left the bank",
+      expense.bankDate ? day(expense.bankDate) : paid && !expense.reconciledAt ? "Not seen yet" : "–",
+      expense.reconciledAt ? "From the bank statement" : paid ? "Comes from the bank statement after matching" : "",
+    ],
+  ];
+  return (
+    <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 text-xs">
+      <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Dates</h4>
+      <dl className="divide-y divide-slate-200/70">
+        {rows.map(([label, date, note]) => (
+          <div key={label} className="grid grid-cols-[7rem_6.5rem_1fr] gap-2 py-1.5">
+            <dt className="text-slate-500">{label}</dt>
+            <dd className="font-bold text-slate-900">{date}</dd>
+            <dd className="text-slate-500 break-words">{note}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-[11px] text-slate-500">
+        {paid ? "Counted as spent on the payment date." : "Not counted as spent until it is paid."}
+      </p>
+    </div>
+  );
+}
+
 // ─────────────────────────────────────────────────────────────
 // RECORD PAYMENT MODAL
 // ─────────────────────────────────────────────────────────────
@@ -703,15 +775,25 @@ function RecordPaymentModal({
   const taxonomy = useFinanceTaxonomy();
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
-    paymentDate: new Date().toISOString().split("T")[0],
+    paymentDate: today(),
     paymentMethod: "Bank Transfer",
     reference: "",
   });
+  const cheque = formData.paymentMethod === "Cheque";
+  const billDay = expense.date.slice(0, 10);
+  const approvedDay = expense.approval?.reviewedAt?.slice(0, 10);
+  const early = !formData.paymentDate
+    ? ""
+    : formData.paymentDate < billDay
+    ? `This is before the bill date (${day(expense.date)}). Go on only if it was an advance payment.`
+    : approvedDay && formData.paymentDate < approvedDay
+    ? `This is before the voucher was approved (${day(expense.approval.reviewedAt)}). Check the date.`
+    : "";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.reference) {
-      toast.error("Please provide Bank UTR or Cheque reference");
+      toast.error("Enter the UTR or cheque number");
       return;
     }
 
@@ -723,7 +805,7 @@ function RecordPaymentModal({
         reference: formData.reference,
       });
 
-      toast.success(`Disbursement of ${formatINR(expense.amount)} recorded! Ledger debited.`);
+      toast.success(`Payment of ${formatINR(expense.amount)} recorded on ${day(formData.paymentDate)}`);
       onSuccess();
     } catch (err: any) {
       toast.error(err.message || "Failed to record payment");
@@ -762,10 +844,11 @@ function RecordPaymentModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-bold text-slate-700">Payment Date *</label>
+              <label className="text-[11px] font-bold text-slate-700">{cheque ? "Cheque Given On *" : "Payment Date *"}</label>
               <input
                 type="date"
                 required
+                max={today()}
                 value={formData.paymentDate}
                 onChange={(e) => setFormData({ ...formData, paymentDate: e.target.value })}
                 className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-purple-500 focus:outline-none"
@@ -785,12 +868,26 @@ function RecordPaymentModal({
             </div>
           </div>
 
+          {early && (
+            <p className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>{early}</span>
+            </p>
+          )}
+          {formData.paymentDate && (
+            <p className="text-[11px] text-slate-500">
+              Enter the day the {cheque ? "cheque was given" : "money was sent"}, even if you record it later. Bill date: {day(expense.date)}. The
+              expense will count on {day(formData.paymentDate)}, in FY {yearOf(formData.paymentDate)}.
+              {cheque && " The day the cheque clears is filled in from the bank statement."}
+            </p>
+          )}
+
           <div>
-            <label className="text-[11px] font-bold text-slate-700">Bank UTR / Cheque Reference *</label>
+            <label className="text-[11px] font-bold text-slate-700">{cheque ? "Cheque Number *" : "Bank UTR / Transaction ID *"}</label>
             <input
               type="text"
               required
-              placeholder="e.g. UTR-SBI-882299"
+              placeholder={cheque ? "e.g. 000123" : "e.g. UTR-SBI-882299"}
               value={formData.reference}
               onChange={(e) => setFormData({ ...formData, reference: e.target.value })}
               className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-purple-500 focus:outline-none"
@@ -836,7 +933,7 @@ function AddExpenseVoucherModal({
   const taxonomy = useFinanceTaxonomy();
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
-    date: (returned?.date || new Date().toISOString()).slice(0, 10),
+    date: returned?.date.slice(0, 10) || today(),
     amount: returned ? String(returned.amount) : "",
     head: returned?.head || "",
     workAreaId: returned?.workAreaId || "GEN",
@@ -898,7 +995,7 @@ function AddExpenseVoucherModal({
             <div>
               <h3 className="text-base font-bold text-slate-900">{returned ? `Correct voucher ${returned.expenseNo}` : "Add Expense Voucher"}</h3>
               <p className="text-[11px] text-slate-500">
-                {returned?.approval?.comments ? `To correct: ${returned.approval.comments}` : "Another finance user approves it before it is paid."}
+                {returned?.approval?.comments ? `To correct: ${returned.approval.comments}` : "Another finance user approves it. The payment date is entered later, when it is paid."}
               </p>
             </div>
           </div>

@@ -23,6 +23,9 @@ export interface IExpensePayment {
   method?: string;
   bankAccountId?: Types.ObjectId;
   reference?: string;
+  /** Who recorded the payment here, and when. `date` is the day the money was sent or the cheque given. */
+  recordedBy?: string;
+  recordedAt?: Date;
 }
 
 export interface IExpenseApproval {
@@ -50,6 +53,8 @@ export interface IExpense extends Document {
   fundingSource?: string;
   /** Set when the payment's ledger entry is matched to a bank statement line. */
   reconciledAt?: Date;
+  /** The day the money left the bank, read from that statement line. A cheque clears days after it is given. */
+  bankDate?: Date;
   status: ExpenseStatus;
   payment: IExpensePayment;
   approval: IExpenseApproval;
@@ -80,6 +85,7 @@ const ExpenseSchema = new Schema<IExpense>(
     office: { type: String },
     fundingSource: { type: String, default: "general" },
     reconciledAt: { type: Date },
+    bankDate: { type: Date },
     status: {
       type: String,
       enum: ["draft", "submitted", "approved", "returned", "rejected", "cancelled"],
@@ -92,6 +98,8 @@ const ExpenseSchema = new Schema<IExpense>(
       method: { type: String },
       bankAccountId: { type: Schema.Types.ObjectId, ref: "BankAccount" },
       reference: { type: String },
+      recordedBy: { type: String },
+      recordedAt: { type: Date },
     },
     approval: {
       status: { type: String, default: "pending" },
@@ -107,6 +115,7 @@ const ExpenseSchema = new Schema<IExpense>(
 
 ExpenseSchema.index({ status: 1, date: -1 });
 ExpenseSchema.index({ workAreaId: 1, date: -1 });
+ExpenseSchema.index({ "payment.status": 1, "payment.date": -1 });
 
 ExpenseSchema.pre("save", function () {
   if (!this.voucherNo && this.expenseNo) {

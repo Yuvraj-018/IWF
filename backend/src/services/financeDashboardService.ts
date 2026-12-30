@@ -7,7 +7,7 @@ import { ProgrammeUpdate } from "../models/ProgrammeUpdate.js";
 import { Expense } from "../models/Expense.js";
 import { Refund } from "../models/Refund.js";
 import { BankStatementLine } from "../models/BankStatement.js";
-import { INCOME_TYPES, ledgerMatch, scopeMatch } from "./reportService.js";
+import { INCOME_TYPES, SPENT, ledgerMatch, scopeMatch, signedPaise } from "./reportService.js";
 import { endOfIstMonth, istDay, istDayRange, istMidnight, istYearMonth } from "../utils/dateUtils.js";
 
 export interface DashboardQueryParams {
@@ -115,10 +115,10 @@ export class FinanceDashboardService {
     ] = await Promise.all([
       this.getKpis(startDate, endDate, prevStartDate, prevEndDate, scope),
       // Never chart future periods: anchor at today when the range ends later (e.g. current FY).
-      this.getDonationTrends(startDate, new Date(Math.min(endDate.getTime(), Date.now())), interval, scope),
+      this.getDonationTrends(startDate, new Date(Math.min(endDate.getTime(), Date.now())), interval, scope, ledgerScope),
       this.getDonationsByCategory(startDate, endDate, scope),
       this.getRecentTransactions(10, scope),
-      this.getExpenseSummary(startDate, endDate, scope),
+      this.getExpenseSummary(startDate, endDate, ledgerScope),
       this.getMonthlyFinancialSummary(startDate, endDate, prevStartDate, prevEndDate, scope, ledgerScope),
       this.getRecentActivity(),
       this.getAttentionChecks(startDate, endDate, scope, ledgerScope),
@@ -175,9 +175,9 @@ export class FinanceDashboardService {
         status: "Active",
         $or: [{ lastUpdateAt: { $exists: false } }, { lastUpdateAt: { $lt: staleBefore } }],
       }),
-      Expense.aggregate([
-        { $match: { ...scope, status: "approved", "payment.status": "paid", "payment.date": { $gte: startDate, $lte: endDate } } },
-        { $group: { _id: "$workAreaId", amountPaise: { $sum: "$amountPaise" } } },
+      LedgerEntry.aggregate([
+        { $match: { ...ledgerScope, ...SPENT, effectiveDate: { $gte: startDate, $lte: endDate } } },
+        { $group: { _id: "$workAreaId", amountPaise: signedPaise("debit") } },
       ]),
     ]);
 
@@ -363,7 +363,7 @@ export class FinanceDashboardService {
   /**
    * 2. Donation Trend (6 historical points + breakdown)
    */
-  private async getDonationTrends(rangeStart: Date, referenceDate: Date, interval: "daily" | "weekly" | "monthly", scope: Scope) {
+  private async getDonationTrends(rangeStart: Date, referenceDate: Date, interval: "daily" | "weekly" | "monthly", scope: Scope, ledgerScope: Scope) {
     // One point per day / week / month across the chosen range (ending today for ranges that run
     // into the future), so changing the period filter changes the chart. Capped at 24 points.
     const MAX_POINTS = 24;
@@ -424,16 +424,10 @@ export class FinanceDashboardService {
           },
         },
       ]);
-    // Approved or paid expenses in the same buckets, so income and spend can be charted together.
-    const expenseBuckets: Array<{ _id: Date | string; paise: number }> = await Expense.aggregate([
-      {
-        $match: {
-          ...scope,
-          status: "approved",
-          date: { $gte: boundaries[0], $lt: boundaries[boundaries.length - 1] },
-        },
-      },
-      { $bucket: { groupBy: "$date", boundaries, default: "out", output: { paise: { $sum: "$amountPaise" } } } },
+    // Money paid out in the same buckets, so income and spend can be charted together.
+    const expenseBuckets: Array<{ _id: Date | string; paise: number }> = await LedgerEntry.aggregate([
+      { $match: { ...ledgerScope, ...SPENT, effectiveDate: { $gte: boundaries[0], $lt: boundaries[boundaries.length - 1] } } },
+      { $bucket: { groupBy: "$effectiveDate", boundaries, default: "out", output: { paise: signedPaise("debit") } } },
     ]);
     const byStart = new Map(buckets.filter((b) => b._id instanceof Date).map((b) => [(b._id as Date).getTime(), b]));
     const expenseByStart = new Map(
@@ -548,22 +542,18 @@ export class FinanceDashboardService {
   /**
    * 5. Expense Summary
    */
-  private async getExpenseSummary(startDate: Date, endDate: Date, scope: Scope) {
-    const expenses = await Expense.aggregate([
-      {
-        $match: {
-          ...scope,
-          status: "approved",
-          date: { $gte: startDate, $lte: endDate },
-        },
-      },
-      {
-        $group: {
-          _id: "$head",
-          totalPaise: { $sum: "$amountPaise" },
-        },
-      },
+  private async getExpenseSummary(startDate: Date, endDate: Date, ledgerScope: Scope) {
+    const rows: Array<{ _id: string; totalPaise: number }> = await LedgerEntry.aggregate([
+      { $match: { ...ledgerScope, ...SPENT, effectiveDate: { $gte: startDate, $lte: endDate } } },
+      { $group: { _id: "$head", totalPaise: signedPaise("debit") } },
     ]);
+    // A reversal is named "Reversal of <head> (<voucher>)" and lowers that head.
+    const byHead = new Map<string, number>();
+    for (const row of rows) {
+      const head = String(row._id || "").replace(/^Reversal of (.+) \([^()]*\)$/, "$1");
+      byHead.set(head, (byHead.get(head) || 0) + row.totalPaise);
+    }
+    const expenses = [...byHead].map(([_id, totalPaise]) => ({ _id, totalPaise }));
 
     const totalPaise = expenses.reduce((acc, curr) => acc + (curr.totalPaise || 0), 0);
     const totalExpenses = Math.round(totalPaise / 100);
@@ -572,6 +562,7 @@ export class FinanceDashboardService {
     const colors = ["#3b82f6", "#a855f7", "#f59e0b", "#06b6d4", "#10b981"];
     const sorted = [...expenses]
       .map((e) => ({ head: headNames.get(e._id) || e._id || "Unclassified", amount: Math.round((e.totalPaise || 0) / 100) }))
+      .filter((e) => e.amount > 0)
       .sort((a, b) => b.amount - a.amount);
     const top = sorted.slice(0, 5);
     const restAmount = sorted.slice(5).reduce((t, e) => t + e.amount, 0);
@@ -619,9 +610,9 @@ export class FinanceDashboardService {
         { $group: { _id: null, paise: { $sum: { $cond: [{ $eq: ["$direction", "credit"] }, "$amountPaise", { $multiply: ["$amountPaise", -1] }] } } } },
       ]);
     const spent = (from: Date, to: Date) =>
-      Expense.aggregate([
-        { $match: { ...scope, status: "approved", date: { $gte: from, $lte: to } } },
-        { $group: { _id: null, totalPaise: { $sum: "$amountPaise" } } },
+      LedgerEntry.aggregate([
+        { $match: { ...ledgerScope, ...SPENT, effectiveDate: { $gte: from, $lte: to } } },
+        { $group: { _id: null, totalPaise: signedPaise("debit") } },
       ]);
     const [curGifts, prevGifts, curFees, prevFees, currentExpenses, prevExpenses] = await Promise.all([
       received(startDate, endDate),

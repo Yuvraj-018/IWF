@@ -772,7 +772,7 @@ export default function DonationOverview() {
                         {expenses.formattedTotal}
                       </span>
                       <span className="text-[8px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">
-                        Total Expenses
+                        Paid Expenses
                       </span>
                     </div>
                   </div>
@@ -1111,7 +1111,7 @@ function AddExpenseModal({
         paymentMethod: formData.paymentMethod,
       });
 
-      toast.success("Expense voucher recorded and posted to ledger!");
+      toast.success("Expense voucher sent for approval. It counts as spent once it is paid.");
       onSuccess();
     } catch (err: any) {
       toast.error(err.message || "Failed to record expense");
@@ -1144,7 +1144,7 @@ function AddExpenseModal({
         <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-bold text-slate-700">Expense Date *</label>
+              <label className="text-[11px] font-bold text-slate-700">Invoice / Bill Date *</label>
               <input
                 type="date"
                 required
@@ -1251,7 +1251,7 @@ function AddExpenseModal({
               className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
             >
               {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>Post Expense</span>
+              <span>Send for Approval</span>
             </button>
           </div>
         </form>

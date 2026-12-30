@@ -751,7 +751,12 @@ export default function ReconciliationManager() {
                           </div>
 
                           <div className="flex items-center justify-between text-xs text-slate-600">
-                            <span className="font-medium">{cand.head}</span>
+                            <span className="font-medium">
+                              {cand.head}
+                              <span className="block text-[10px] text-slate-400">
+                                {new Date(cand.date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
+                              </span>
+                            </span>
                             <span className="font-mono font-bold text-emerald-700">
                               ₹ {cand.amountRupees.toLocaleString("en-IN")}
                             </span>

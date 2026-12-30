@@ -293,6 +293,8 @@ export interface ExpenseItem {
   office?: string;
   fundingSource?: string;
   reconciledAt?: string;
+  /** The day the money left the bank, from the matched statement line. */
+  bankDate?: string;
   /** submitted → approved → paid → reconciled, or returned / rejected / cancelled. */
   lifecycle?: string;
   status: "submitted" | "approved" | "returned" | "rejected" | "cancelled";
@@ -301,6 +303,8 @@ export interface ExpenseItem {
     date?: string;
     method?: string;
     reference?: string;
+    recordedBy?: string;
+    recordedAt?: string;
   };
   approval: {
     status: string;
@@ -318,6 +322,7 @@ export interface BudgetOverview {
   summary: {
     totalAllocated: number;
     totalSpent: number;
+    totalPayable: number;
     totalRemaining: number;
     overallUtilization: number;
   };
@@ -326,6 +331,8 @@ export interface BudgetOverview {
     name: string;
     allocated: number;
     spent: number;
+    /** Approved bills that are still to be paid. */
+    payable: number;
     remaining: number;
     utilization: number;
     status: string;

@@ -241,7 +241,7 @@ export default function ImpactFigures() {
               <p className="text-lg font-black text-emerald-900">{inr(donations)}</p>
             </div>
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-100">
-              <p className="text-[10px] font-bold text-rose-700 uppercase">Spent (approved expenses)</p>
+              <p className="text-[10px] font-bold text-rose-700 uppercase">Spent (paid expenses)</p>
               <p className="text-lg font-black text-rose-900">{inr(expenses)}</p>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">

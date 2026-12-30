@@ -77,6 +77,7 @@ export default function BudgetsManager() {
   const summary = data?.summary || {
     totalAllocated: 0,
     totalSpent: 0,
+    totalPayable: 0,
     totalRemaining: 0,
     overallUtilization: 0,
   };
@@ -132,9 +133,9 @@ export default function BudgetsManager() {
         </div>
 
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
-          <p className="text-xs text-slate-500 font-medium">Actual Incurred Spend</p>
+          <p className="text-xs text-slate-500 font-medium">Spent (Paid)</p>
           <h3 className="text-xl font-black text-blue-700 mt-1">{formatINR(summary.totalSpent)}</h3>
-          <p className="text-[10px] text-slate-400 mt-0.5">Verified voucher disbursements</p>
+          <p className="text-[10px] text-amber-700 font-medium mt-0.5">To be paid, not included: {formatINR(summary.totalPayable)}</p>
         </div>
 
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
@@ -221,9 +222,15 @@ export default function BudgetsManager() {
                       <p className="font-bold text-slate-800">{sec.isSet ? formatINR(sec.allocated) : "Not set"}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-slate-400">Incurred</p>
+                      <p className="text-[10px] text-slate-400">Spent (paid)</p>
                       <p className="font-bold text-blue-700">{formatINR(sec.spent)}</p>
                     </div>
+                    {sec.payable > 0 && (
+                      <div className="col-span-2 pt-1 border-t border-slate-50 flex items-center justify-between">
+                        <span className="text-[10px] text-slate-400">Approved, to be paid</span>
+                        <span className="text-xs font-bold text-amber-700">{formatINR(sec.payable)}</span>
+                      </div>
+                    )}
                     <div className="col-span-2 pt-1 border-t border-slate-50 flex items-center justify-between">
                       <span className="text-[10px] text-slate-400">{sec.remaining < 0 ? "Spent over the budget" : "Remaining"}</span>
                       <span className={`text-xs font-bold ${sec.remaining < 0 ? "text-rose-600" : "text-orange-600"}`}>

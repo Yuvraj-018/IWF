@@ -34,17 +34,9 @@ export default function ProgrammesDashboard() {
   })();
   const [period, setPeriod] = useState<Period>(() => defaultPeriod(fyLabel));
 
-  // Derive programme sectors dynamically from registered budget lines in MongoDB
-  const sectors = useMemo(() => {
-    if (budgetsData?.budgets && Array.isArray(budgetsData.budgets) && budgetsData.budgets.length > 0) {
-      return budgetsData.budgets.map((b: any) => ({
-        code: b.sectorCode || b.code || "SEC",
-        name: b.sector || b.name || "Programme Sector",
-        leadOfficer: b.leadOfficer || b.allocatedBy || "Working Committee",
-      }));
-    }
-    return [];
-  }, [budgetsData]);
+  // Work areas with their budget and what was paid, from the budgets page.
+  const sectors: any[] = useMemo(() => budgetsData?.sectorBudgets || [], [budgetsData]);
+  const inr = (n: number) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 
   useEffect(() => {
     async function loadData() {
@@ -67,8 +59,8 @@ export default function ProgrammesDashboard() {
     loadData();
   }, [period.from, period.to, period.interval, seesFinance, seesBudgets]);
 
-  const totalAllocated = budgetsData?.totalAllocated || 0;
-  const totalSpent = financeData?.monthlyFinancialSummary?.totalExpenses || 0;
+  const totalAllocated = budgetsData?.summary?.totalAllocated || 0;
+  const totalSpent = financeData?.monthlyFinancialSummary?.expenses || 0;
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-12 font-sans select-none">
@@ -216,7 +208,7 @@ export default function ProgrammesDashboard() {
           </div>
         ) : sectors.length === 0 ? (
           <div className="py-10 text-center text-slate-400 text-xs">
-            No active programme sectors registered in budget master yet. Add budget allocations under Donations &amp; Finance to view sector tracking.
+            Budgets could not be loaded, or your role does not include them.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -224,8 +216,8 @@ export default function ProgrammesDashboard() {
               <thead>
                 <tr className="border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
                   <th className="pb-3">Sector Name &amp; Code</th>
-                  <th className="pb-3">Lead Working Committee</th>
-                  <th className="pb-3">Budget Status</th>
+                  <th className="pb-3">Budget (FY)</th>
+                  <th className="pb-3">Spent (Paid)</th>
                   <th className="pb-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -244,9 +236,10 @@ export default function ProgrammesDashboard() {
                           </div>
                         </div>
                       </td>
-                      <td className="py-4 text-slate-600">{sector.leadOfficer}</td>
-                      <td className="py-4 text-slate-500 font-medium">
-                        Configured in Budget Register
+                      <td className="py-4 text-slate-600">{sector.isSet ? inr(sector.allocated) : "Not set"}</td>
+                      <td className="py-4 text-slate-600">
+                        {inr(sector.spent)}
+                        {sector.payable > 0 && <span className="block text-[11px] text-amber-700">{inr(sector.payable)} to be paid</span>}
                       </td>
                       <td className="py-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">

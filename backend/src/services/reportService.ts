@@ -62,9 +62,32 @@ export function financialYearRange(fy: string): { from: Date; to: Date } | null 
 const rupees = (paise: number) => Math.round(paise) / 100;
 const share = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 /** Adds entries whose direction is the normal one and takes away the ones that undo it. */
-const signedPaise = (direction: "credit" | "debit") => ({
+export const signedPaise = (direction: "credit" | "debit") => ({
   $sum: { $cond: [{ $eq: ["$direction", direction] }, "$amountPaise", { $multiply: ["$amountPaise", -1] }] },
 });
+
+/**
+ * Money spent: the ledger's expense entries, dated on the day of payment, less the ones reversed. The dashboard,
+ * budgets and reports all count with this, so an expense never lands in two different months.
+ */
+export const SPENT = { sourceType: "expense", type: { $in: ["expense", "reversal"] } };
+
+/**
+ * Vouchers still to be paid at the end of a period: approved, billed by then and not paid by then. A bill of
+ * 28 March paid on 3 April is still to be paid on 31 March, and spent in April.
+ */
+export function payableAt(to?: Date): Record<string, any> {
+  const unpaid = { "payment.status": { $ne: "paid" } };
+  return { status: "approved", ...(to ? { date: { $lte: to }, $or: [unpaid, { "payment.date": { $gt: to } }] } : unpaid) };
+}
+
+/** Spending of a financial year for each work area, in paise. */
+export async function yearSpend(fy: string): Promise<Map<string, number>> {
+  const rows = await LedgerEntry.aggregate([{ $match: { fy, ...SPENT } }, { $group: { _id: "$workAreaId", paise: signedPaise("debit") } }]);
+  const spent = new Map<string, number>();
+  for (const s of rows) spent.set(normalizeWorkArea(s._id), (spent.get(normalizeWorkArea(s._id)) || 0) + s.paise);
+  return spent;
+}
 
 function dateFilter(params: ReportFilterParams): { $gte?: Date; $lte?: Date } | null {
   if (!params.from && !params.to) return null;
@@ -197,11 +220,13 @@ export async function generateIncomeBySourceReport(params: ReportFilterParams) {
 
 /**
  * 2. Expenditure by work area and initiative. Money paid out and money only approved are kept apart:
- * paid counts on the payment date, a commitment on the voucher's date.
+ * paid counts on the payment date, a commitment is what was still to be paid when the period ended.
  */
 export async function generateExpenditureBySectorReport(params: ReportFilterParams) {
   const range = params.fy ? financialYearRange(params.fy) : null;
-  const dates = dateFilter({ from: params.from || range?.from, to: params.to || range?.to });
+  const to = params.to || range?.to;
+  const dates = dateFilter({ from: params.from || range?.from, to });
+  const isPaid = { $eq: ["$payment.status", "paid"] };
   const [rows, filterText] = await Promise.all([
     Expense.aggregate([
       {
@@ -209,13 +234,13 @@ export async function generateExpenditureBySectorReport(params: ReportFilterPara
           ...scopeMatch(params),
           status: "approved",
           ...(dates
-            ? { $or: [{ "payment.status": "paid", "payment.date": dates }, { "payment.status": { $ne: "paid" }, date: dates }] }
+            ? { $or: [{ "payment.status": "paid", "payment.date": dates }, payableAt(to)] }
             : {}),
         },
       },
       {
         $group: {
-          _id: { area: "$workAreaId", initiative: "$initiativeId", head: "$head", paid: { $eq: ["$payment.status", "paid"] } },
+          _id: { area: "$workAreaId", initiative: "$initiativeId", head: "$head", paid: to ? { $and: [isPaid, { $lte: ["$payment.date", to] }] } : isPaid },
           count: { $sum: 1 },
           paise: { $sum: "$amountPaise" },
         },
@@ -324,17 +349,9 @@ export async function generateIncomeVsExpenditureReport(params: ReportFilterPara
  * 4. Budget against what was really paid in the year (less reversed expenses).
  */
 export async function generateBudgetVarianceReport(fy: string = getCurrentFinancialYear()) {
-  const [budgets, spends] = await Promise.all([
-    Budget.find({ fy }).lean(),
-    LedgerEntry.aggregate([
-      { $match: { fy, sourceType: "expense", type: { $in: ["expense", "reversal"] } } },
-      { $group: { _id: "$workAreaId", paise: signedPaise("debit") } },
-    ]),
-  ]);
+  const [budgets, spent] = await Promise.all([Budget.find({ fy }).lean(), yearSpend(fy)]);
   const allocated = new Map<string, number>();
   for (const b of budgets) allocated.set(normalizeWorkArea(b.workAreaId), (allocated.get(normalizeWorkArea(b.workAreaId)) || 0) + b.allocatedPaise);
-  const spent = new Map<string, number>();
-  for (const s of spends) spent.set(normalizeWorkArea(s._id), (spent.get(normalizeWorkArea(s._id)) || 0) + s.paise);
 
   let totalAllocatedPaise = 0;
   let totalSpentPaise = 0;

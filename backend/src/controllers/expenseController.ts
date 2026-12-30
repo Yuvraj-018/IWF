@@ -14,7 +14,8 @@ import { applyScopeFilter } from "../utils/piiFilter.js";
 import { RbacRequest } from "../middlewares/rbac.js";
 import { financialYearOf, monthKeyOf } from "../utils/idGenerator.js";
 import { GENERAL_FUND, WORK_AREAS, isFundingSource, isOffice, normalizeWorkArea } from "../config/financeTaxonomy.js";
-import { financialYearRange } from "../services/reportService.js";
+import { financialYearRange, payableAt, yearSpend } from "../services/reportService.js";
+import { istDay } from "../utils/dateUtils.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 
 /**
@@ -177,15 +178,21 @@ export async function listExpenses(req: Request, res: Response): Promise<void> {
       filter.fundingSource = String(req.query.fundingSource);
     }
 
-    if (req.query.fy && req.query.fy !== "all") {
-      const parts = String(req.query.fy).split("-");
-      const startYear = parseInt(parts[0], 10);
-      if (!isNaN(startYear)) {
-        filter.date = {
-          $gte: new Date(startYear, 3, 1, 0, 0, 0, 0),
-          $lte: new Date(startYear + 1, 2, 31, 23, 59, 59, 999),
-        };
-      }
+    // A paid voucher belongs to the year it was paid in, like in the budgets and reports. One that still has to
+    // be reviewed or paid stays in view after 31 March too, until it is settled.
+    const year = financialYearRange(String(req.query.fy || ""));
+    if (year) {
+      const within = { $gte: year.from, $lte: year.to };
+      filter.$and = [
+        {
+          $or: [
+            { status: "approved", "payment.status": "paid", "payment.date": within },
+            { status: "approved", "payment.status": { $ne: "paid" }, date: { $lte: year.to } },
+            { status: { $in: ["submitted", "returned"] }, date: { $lte: year.to } },
+            { status: { $nin: ["approved", "submitted", "returned"] }, date: within },
+          ],
+        },
+      ];
     }
 
     if (req.query.search) {
@@ -422,6 +429,10 @@ export async function recordPayment(req: Request, res: Response): Promise<void> 
       res.status(400).json({ success: false, message: "Invalid payment date" });
       return;
     }
+    if (istDay(payDate) > istDay(new Date())) {
+      res.status(400).json({ success: false, message: "The payment date is in the future. Record the payment once the money is sent or the cheque is given." });
+      return;
+    }
     if (paymentMethod !== "Cash" && !String(reference || "").trim()) {
       res.status(400).json({ success: false, message: "Payment reference (UTR / cheque number) is required" });
       return;
@@ -438,6 +449,8 @@ export async function recordPayment(req: Request, res: Response): Promise<void> 
             method: paymentMethod,
             reference: String(reference || "").trim() || `CASH-${Date.now()}`,
             bankAccountId: bankAccountId || undefined,
+            recordedBy: actor.name || actor.email,
+            recordedAt: new Date(),
           },
         },
       },
@@ -448,14 +461,6 @@ export async function recordPayment(req: Request, res: Response): Promise<void> 
       return;
     }
     expense.payment = paid.payment;
-
-    await logAudit({
-      req,
-      action: "finance.expense:pay",
-      resourceType: "expense",
-      resourceId: expense._id.toString(),
-      reason: `Payment disbursed by ${actor.name} (${actor.email})`,
-    });
 
     // Dual-entry Ledger Post: Debit expense (booked in the FY of the payment date)
     try {
@@ -483,9 +488,21 @@ export async function recordPayment(req: Request, res: Response): Promise<void> 
         idempotencyKey: `pay_exp_${expense.expenseNo}`,
         createdBy: actor.name || actor.email,
       });
-    } catch (ledgerErr) {
-      console.warn("Ledger creation warning for recorded payment:", ledgerErr);
+    } catch (ledgerErr: any) {
+      // Spending is counted from the ledger, so a payment without its entry is taken back and can be recorded again.
+      if (ledgerErr?.code !== 11000) {
+        await Expense.updateOne({ _id: expense._id }, { $set: { payment: { status: "unpaid", method: paymentMethod } } });
+        throw ledgerErr;
+      }
     }
+
+    await logAudit({
+      req,
+      action: "finance.expense:pay",
+      resourceType: "expense",
+      resourceId: expense._id.toString(),
+      reason: `Payment disbursed by ${actor.name} (${actor.email})`,
+    });
 
     // Budget Utilization Update: Increment spentPaise on the payment's FY budget
     try {
@@ -535,6 +552,11 @@ export async function reverseExpense(req: Request, res: Response): Promise<void>
       return;
     }
 
+    if (expense.status === "cancelled") {
+      res.status(409).json({ success: false, message: "This voucher is already cancelled." });
+      return;
+    }
+
     const wasPaid = expense.payment?.status === "paid";
     expense.status = "cancelled";
     expense.approval = {
@@ -544,18 +566,8 @@ export async function reverseExpense(req: Request, res: Response): Promise<void>
       comments: reason || "Expense cancelled and reversed",
     };
 
-    await expense.save();
-
-    await logAudit({
-      req,
-      action: "finance.expense:reverse",
-      resourceType: "expense",
-      resourceId: expense._id.toString(),
-      severity: "high",
-      reason: reason || `Expense cancelled and reversed by ${actor.name}`,
-    });
-
-    // If it was already paid and ledgered, post an offsetting credit reversal
+    // If it was already paid and ledgered, post an offsetting credit reversal. It comes first: without it the
+    // voucher stays as it is, so that the ledger and the register never disagree.
     if (wasPaid) {
       try {
         const now = new Date();
@@ -588,10 +600,21 @@ export async function reverseExpense(req: Request, res: Response): Promise<void>
           { fy, workAreaId: expense.workAreaId },
           { $inc: { spentPaise: -expense.amountPaise } }
         );
-      } catch (revErr) {
-        console.warn("Reversal ledger entry post warning:", revErr);
+      } catch (revErr: any) {
+        if (revErr?.code !== 11000) throw revErr;
       }
     }
+
+    await expense.save();
+
+    await logAudit({
+      req,
+      action: "finance.expense:reverse",
+      resourceType: "expense",
+      resourceId: expense._id.toString(),
+      severity: "high",
+      reason: reason || `Expense cancelled and reversed by ${actor.name}`,
+    });
 
     res.json({
       success: true,
@@ -613,32 +636,36 @@ export async function getBudgets(req: Request, res: Response): Promise<void> {
 
     const dbBudgets = await Budget.find({ fy }).lean();
 
-    // Approved vouchers of the year, paid or not
+    // Spent is what was paid in the year. What was still to be paid at its end is shown beside it.
     const range = financialYearRange(fy);
-    const actualSpend = await Expense.aggregate([
-      { $match: { status: "approved", ...(range ? { date: { $gte: range.from, $lte: range.to } } : {}) } },
-      { $group: { _id: "$workAreaId", totalPaise: { $sum: "$amountPaise" } } },
+    const [spendMap, payables] = await Promise.all([
+      yearSpend(fy),
+      range && range.from <= new Date()
+        ? Expense.aggregate([{ $match: payableAt(range.to) }, { $group: { _id: "$workAreaId", paise: { $sum: "$amountPaise" } } }])
+        : [],
     ]);
-    const spendMap = new Map<string, number>();
-    for (const { _id, totalPaise: paise } of actualSpend) {
-      const code = normalizeWorkArea(_id);
-      spendMap.set(code, (spendMap.get(code) || 0) + paise);
-    }
+    const payableMap = new Map<string, number>();
+    for (const { _id, paise } of payables) payableMap.set(normalizeWorkArea(_id), (payableMap.get(normalizeWorkArea(_id)) || 0) + paise);
 
     let totalAllocated = 0;
     let totalSpent = 0;
-    const areas = spendMap.has("GEN") || dbBudgets.some((b) => b.workAreaId === "GEN") ? [...WORK_AREAS, GENERAL_FUND] : WORK_AREAS;
+    let totalPayable = 0;
+    const areas = spendMap.has("GEN") || payableMap.has("GEN") || dbBudgets.some((b) => b.workAreaId === "GEN") ? [...WORK_AREAS, GENERAL_FUND] : WORK_AREAS;
     const sectorBudgets = areas.map((area) => {
       const own = dbBudgets.filter((b) => normalizeWorkArea(b.workAreaId) === area.code);
       const allocated = Math.round(own.reduce((sum, b) => sum + b.allocatedPaise, 0) / 100);
       const spent = Math.round((spendMap.get(area.code) || 0) / 100);
       totalAllocated += allocated;
+      const payable = Math.round((payableMap.get(area.code) || 0) / 100);
       totalSpent += spent;
+      totalPayable += payable;
       return {
         code: area.code,
         name: area.name,
         allocated,
         spent,
+        // Approved, but not paid yet: not part of "spent".
+        payable,
         // Below zero when more was spent than planned.
         remaining: allocated - spent,
         utilization: allocated > 0 ? Math.round((spent / allocated) * 100) : 0,
@@ -656,6 +683,7 @@ export async function getBudgets(req: Request, res: Response): Promise<void> {
       summary: {
         totalAllocated,
         totalSpent,
+        totalPayable,
         totalRemaining,
         overallUtilization,
       },
