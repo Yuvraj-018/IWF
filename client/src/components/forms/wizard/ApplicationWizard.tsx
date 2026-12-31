@@ -41,8 +41,9 @@ import {
 } from "@/components/forms/formFields";
 import { EnglishName } from "@/components/forms/EnglishName";
 import { ContactInUse, LockedName, useAccountName } from "@/components/forms/accountName";
+import { AccountNote, LockedValue, changedValues, knownPlace, useAccountFill, useFixedContact, useMyDetails } from "@/components/forms/myDetails";
 import { ApiError } from "@/services/apiClient";
-import type { AccountLookup } from "@/services/memberService";
+import type { AccountLookup, MyDetails } from "@/services/memberService";
 import { EMAIL_RE, URL_RE, isValidPhone, phoneError } from "@/components/forms/formRules";
 import { SectorAreaPicker, flattenSectorAreas, type SectorPickerValue } from "./SectorAreaPicker";
 
@@ -139,6 +140,8 @@ export interface WizardConfig {
   steps: [StepDef, StepDef, StepDef];
   initial?: Values;
   toPayload: (v: Values) => PayloadCore;
+  /** For an organisation: the contact details are its own, so nothing is fixed to the person who is signed in. */
+  forOrganisation?: Cond;
   success: {
     title: string;
     body: string;
@@ -269,6 +272,29 @@ function formatForReview(
   return String(val ?? "");
 }
 
+/** What the account fills in, as far as this form asks for it. The person can change all of it. */
+function accountGroups(cfg: WizardConfig, d: MyDetails | null, organisation: boolean): (Values | null)[] {
+  if (!d) return [];
+  const fields = allFields(cfg);
+  const known = new Set(fields.map((f) => f.key));
+  const offers = (key: string, value: string) =>
+    fields.some((f) => f.key === key && f.type === "select" && Array.isArray(f.options) && f.options.includes(value));
+  const contact = [d.phone ? { phone: d.phone, countryCode: d.countryCode } : null, d.email ? { email: d.email } : null];
+  // A person's own place is not their company's, and the other way round.
+  const place = organisation === d.organisation ? knownPlace(d) : null;
+  const all: (Values | null)[] = [
+    ...contact,
+    place,
+    d.ageGroup && offers("ageGroup", d.ageGroup) ? { ageGroup: d.ageGroup } : null,
+    d.gender && offers("gender", d.gender) ? { gender: d.gender } : null,
+    organisation ? { contactName: d.organisation ? d.contactName : d.name } : null,
+    organisation && d.organisation ? { orgName: d.name } : null,
+    organisation && d.organisation ? { orgWebsite: d.website } : null,
+    organisation && d.organisation ? { contactRole: d.contactRole } : null,
+  ];
+  return all.filter((g) => g && Object.keys(g).some((k) => known.has(k) && g[k]));
+}
+
 // ============================================================================
 // Component
 // ============================================================================
@@ -277,13 +303,13 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
   const storageKey = `islah_application_draft_${config.id}`;
   const initial = useMemo(() => buildInitial(config), [config]);
 
-  const [v, setValues] = useState<Values>(initial);
+  const [typed, setValues] = useState<Values>(initial);
   const [files, setFiles] = useState<Record<string, UploadedFile | null>>({});
+  const [draftReady, setDraftReady] = useState(false);
   const [step, setStep] = useState(0);
   const [maxStep, setMaxStep] = useState(0);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [savedLabel, setSavedLabel] = useState<string | null>(null);
-  const [draftReady, setDraftReady] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileReset, setTurnstileReset] = useState(0);
   // Files already uploaded in an earlier (failed) attempt are reused on retry, not re-sent.
@@ -291,6 +317,16 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [reference, setReference] = useState<string | null>(null);
+
+  // ---------------------------------------------------------------- details from My Account
+  const { signedIn, details } = useMyDetails();
+  const organisation = Boolean(config.forOrganisation?.(typed));
+  const fixed = useFixedContact(details, !organisation);
+  const base = useAccountFill(initial, accountGroups(config, details, organisation), setValues, draftReady);
+  const v = useMemo<Values>(() => {
+    const { name, ...contact } = fixed;
+    return name ? { ...typed, ...contact, fullName: name } : typed;
+  }, [typed, fixed]);
 
   // ---------------------------------------------------------------- whose mobile number and email
   // One mobile number and one email belong to one person. Organisations have no personal name field here.
@@ -300,10 +336,12 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
   const contactPhone = isValidPhone(v.countryCode || "+91", String(v.phone || "")) ? String(v.phone) : "";
   const contactEmail = EMAIL_RE.test(String(v.email || "").trim()) ? String(v.email).trim() : "";
   const contactKey = `${contactPhone}|${contactEmail.toLowerCase()}`;
-  const foundAccount = useAccountName({ phone: contactPhone, email: contactEmail }, asksOwnName, "application");
+  const foundAccount = useAccountName({ phone: contactPhone, email: contactEmail }, asksOwnName && !fixed.name, "application");
   // The server checks again on submit; what it finds is shown the same way.
   const [refused, setRefused] = useState<{ key: string; account: AccountLookup } | null>(null);
-  const account = asksOwnName ? (foundAccount ?? (refused?.key === contactKey ? refused.account : null)) : null;
+  const refusal = refused?.key === contactKey ? refused.account : null;
+  const mine: AccountLookup | null = fixed.name && !refusal ? { name: fixed.name, owner: true } : null;
+  const account = asksOwnName ? (mine ?? foundAccount ?? refusal) : null;
   const [confirmedKey, setConfirmedKey] = useState("");
   const nameConfirmed = Boolean(account && !account.conflict && (account.owner || confirmedKey === contactKey));
   /** The field that shows the notice. */
@@ -324,13 +362,13 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
     setDraftReady(true);
   }, [storageKey, initial]);
 
-  const isDirty = useMemo(() => JSON.stringify(v) !== JSON.stringify(initial), [v, initial]);
+  const isDirty = useMemo(() => JSON.stringify(typed) !== JSON.stringify(base), [typed, base]);
 
   useEffect(() => {
     if (!draftReady || !isDirty || reference) return;
     const t = setTimeout(() => {
       try {
-        localStorage.setItem(storageKey, JSON.stringify({ values: v }));
+        localStorage.setItem(storageKey, JSON.stringify({ values: changedValues(typed, base) }));
         setSavedLabel(
           `Draft saved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
         );
@@ -339,7 +377,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
       }
     }, 700);
     return () => clearTimeout(t);
-  }, [v, isDirty, draftReady, reference, storageKey]);
+  }, [typed, base, isDirty, draftReady, reference, storageKey]);
 
   const resetAll = (message?: string) => {
     try {
@@ -347,7 +385,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
     } catch {
       /* ignore */
     }
-    setValues(initial);
+    setValues(base);
     setFiles({});
     setErrors({});
     setStep(0);
@@ -473,7 +511,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
       const res = await submitApplication({
         type: config.applicationType,
         ...core,
-        ...(nameConfirmed ? { confirmAccountName: true } : {}),
+        ...(nameConfirmed && !mine ? { confirmAccountName: true } : {}),
         resumeUrl: primaryDoc?.url,
         selectedSectors: sectorValue.sectors,
         subclassifications: flattenSectorAreas(sectorValue),
@@ -821,7 +859,17 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
         error={err}
         className={spanClass(f.span)}
       >
-        {f.key === "fullName" && account && nameConfirmed ? <LockedName account={account} /> : control}
+        {f.key === "fullName" && mine ? (
+          <LockedValue value={mine.name} label={f.label} />
+        ) : f.key === "fullName" && account && nameConfirmed ? (
+          <LockedName account={account} />
+        ) : f.key === "phone" && fixed.phone && !refusal ? (
+          <LockedValue value={`${fixed.countryCode} ${fixed.phone}`} label={f.label} />
+        ) : f.key === "email" && fixed.email && !refusal ? (
+          <LockedValue value={fixed.email} label={f.label} />
+        ) : (
+          control
+        )}
         {/^(fullName|contactName|orgName|displayName)$/.test(f.key) && !(f.key === "fullName" && nameConfirmed) && <EnglishName value={String(v[f.key] || "")} organisation={f.key === "orgName" || (f.key === "displayName" && v[f.key] === v.orgName)} />}
         {account && f.key === accountField && !account.owner && (
           <ContactInUse
@@ -948,6 +996,8 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
           </p>
         </div>
 
+        {step === 0 && <AccountNote signedIn={signedIn} filled={Boolean(details)} className="mb-5" />}
+
         {/* Review summary on the final step */}
         {isLast && (
           <div className="grid md:grid-cols-2 gap-3 mb-5">
@@ -1009,8 +1059,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
               </div>
             )}
             <p className="text-[13px] text-slate-500">
-              By submitting, you confirm that you have reviewed your application and the required
-              declarations.
+              We will read your form and contact you. Sending it does not mean it is approved.
             </p>
           </div>
         )}

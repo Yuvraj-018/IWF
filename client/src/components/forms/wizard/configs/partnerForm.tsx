@@ -1,13 +1,12 @@
 import type { Values, WizardConfig } from "../ApplicationWizard";
 import {
   DOC_ACCEPT,
-  declaration,
+  WHATSAPP_HINT,
+  agreementSection,
   hearAboutFields,
   locationInitial,
   locationSection,
-  policyDeclaration,
   recognitionField,
-  updatesDeclaration,
 } from "../fieldKit";
 
 const isIndividual = (v: Values) => v.partnerType === "Individual";
@@ -30,7 +29,8 @@ export const partnerFormConfig: WizardConfig = {
   id: "partner",
   applicationType: "partner",
   refPrefix: "PAR",
-  initial: { ...locationInitial(), whatsappCode: "+91" },
+  initial: { ...locationInitial() },
+  forOrganisation: isOrg,
   toPayload: (v) => ({
     fullName: (isIndividual(v) ? v.fullName : v.contactName).trim(),
     email: v.email.trim(),
@@ -55,7 +55,6 @@ export const partnerFormConfig: WizardConfig = {
               label: "What type of partner are you applying as?",
               required: true,
               placeholder: "Select partner type",
-              hint: "The fields below adapt to your selection.",
             },
           ],
         },
@@ -95,7 +94,6 @@ export const partnerFormConfig: WizardConfig = {
         },
         {
           title: "Organisation details",
-          desc: "Registration details may be requested during due diligence.",
           visibleIf: isOrg,
           fields: [
             {
@@ -124,14 +122,6 @@ export const partnerFormConfig: WizardConfig = {
               ],
             },
             {
-              key: "orgYear",
-              type: "text",
-              variant: "year",
-              label: "Year of Establishment",
-              optional: true,
-              placeholder: "YYYY",
-            },
-            {
               key: "orgWebsite",
               type: "text",
               inputType: "url",
@@ -139,41 +129,11 @@ export const partnerFormConfig: WizardConfig = {
               optional: true,
               placeholder: "https://",
             },
-            {
-              key: "orgRegNumber",
-              type: "text",
-              label: "Registration Number / Legal ID",
-              optional: true,
-              hint: "Where applicable.",
-            },
-            {
-              key: "orgLogo",
-              type: "file",
-              accept: "image/png,image/jpeg,image/webp",
-              imageOnly: true,
-              label: "Organisation Logo",
-              optional: true,
-              hint: "PNG, JPG or WebP, up to 4 MB. A transparent PNG works best.",
-            },
-            {
-              key: "logoPermission",
-              type: "checkbox",
-              label: "Logo use permission",
-              span: 2,
-              text: (
-                <span className="text-slate-600">
-                  (Optional) We permit ISLAH Welfare Foundation to display our name and logo on its
-                  website, reports and publicity material to acknowledge this partnership. We can
-                  withdraw this permission at any time by writing to ISLAH.
-                </span>
-              ),
-            },
           ],
         },
-        { ...locationSection({ title: "Address", visibleIf: (v) => Boolean(v.partnerType) }) },
+        locationSection({ visibleIf: (v) => Boolean(v.partnerType) }),
         {
-          title: "Authorised contact",
-          desc: "For organisations, the contact person should be authorised to communicate on its behalf.",
+          title: "Contact details",
           visibleIf: (v) => Boolean(v.partnerType),
           fields: [
             {
@@ -197,9 +157,9 @@ export const partnerFormConfig: WizardConfig = {
               key: "email",
               type: "text",
               inputType: "email",
-              label: "Official Email Address",
+              label: "Email Address",
               required: true,
-              placeholder: "name@organisation.org",
+              placeholder: "name@example.com",
             },
             {
               key: "phone",
@@ -207,13 +167,7 @@ export const partnerFormConfig: WizardConfig = {
               codeKey: "countryCode",
               label: "Mobile Number",
               required: true,
-            },
-            {
-              key: "whatsapp",
-              type: "phone",
-              codeKey: "whatsappCode",
-              label: "WhatsApp Number (if different)",
-              optional: true,
+              hint: WHATSAPP_HINT,
             },
           ],
         },
@@ -226,16 +180,7 @@ export const partnerFormConfig: WizardConfig = {
           title: "Areas of interest",
           desc: "Which areas of ISLAH's work are you interested in supporting?",
           columns: 1,
-          fields: [
-            { key: "sectors", type: "sectors", label: "Areas of interest", required: true },
-            {
-              key: "preferredSector",
-              type: "select",
-              label: "Preferred Sector / First Choice",
-              optional: true,
-              options: (v) => v.sectors?.sectors ?? [],
-            },
-          ],
+          fields: [{ key: "sectors", type: "sectors", label: "Areas of interest", required: true }],
         },
         {
           title: "Type of partnership & contribution",
@@ -285,95 +230,32 @@ export const partnerFormConfig: WizardConfig = {
               type: "textarea",
               rows: 3,
               span: 2,
-              label: "Please describe your proposed contribution",
+              label: "How would you like to work with ISLAH?",
               required: true,
-              placeholder:
-                "Resources, expertise, services, funding or opportunities you could offer",
+              placeholder: "What you can offer and what you would like to do together",
               validate: (val) =>
                 String(val).trim().length < 20 ? "Please write at least 20 characters." : undefined,
-            },
-          ],
-        },
-        {
-          title: "Proposed collaboration & outcomes",
-          fields: [
-            {
-              key: "collaboration",
-              type: "textarea",
-              rows: 3,
-              label: "How do you envision working with ISLAH?",
-              required: true,
-              placeholder: "Your proposed role and any programme you'd like to develop jointly",
-              validate: (val) =>
-                String(val).trim().length < 20 ? "Please write at least 20 characters." : undefined,
-            },
-            {
-              key: "outcomes",
-              type: "textarea",
-              rows: 3,
-              label: "What would you like to achieve through this partnership?",
-              optional: true,
-              placeholder: "Intended outcomes, beneficiaries, geography and impact",
             },
             {
               key: "proposedLocation",
               type: "text",
-              label: "Proposed Location / Area of Operation",
+              span: 2,
+              label: "Where would you like to work?",
               optional: true,
               placeholder: "Village / Block / District / State",
-            },
-            {
-              key: "targetCommunity",
-              type: "text",
-              label: "Target Community / Beneficiary Group",
-              optional: true,
-            },
-            {
-              key: "timeline",
-              type: "pills",
-              span: 2,
-              label: "Proposed Timeline",
-              options: [
-                "Immediate / Short-Term",
-                "Within 3–6 Months",
-                "Within 6–12 Months",
-                "Long-Term Collaboration",
-                "To Be Discussed",
-              ],
             },
           ],
         },
         {
-          title: "Supporting documents",
-          desc: "Optional at the application stage. PDF, DOC or images up to 4 MB each.",
-          columns: 2,
+          title: "Supporting document",
+          desc: "Optional. One file up to 4 MB: a profile, registration or letter.",
+          columns: 1,
           fields: [
             {
               key: "docProfile",
               type: "file",
               accept: DOC_ACCEPT,
-              label: "Organisation Profile",
-              optional: true,
-            },
-            {
-              key: "docRegistration",
-              type: "file",
-              accept: DOC_ACCEPT,
-              label: "Registration / Credentials",
-              optional: true,
-            },
-            {
-              key: "docCsr",
-              type: "file",
-              accept: DOC_ACCEPT,
-              label: "CSR Profile / Funding Guidelines",
-              optional: true,
-            },
-            {
-              key: "docAuthorisation",
-              type: "file",
-              accept: DOC_ACCEPT,
-              label: "Letter of Interest / Authorisation",
+              label: "Upload one file",
               optional: true,
             },
           ],
@@ -382,7 +264,7 @@ export const partnerFormConfig: WizardConfig = {
     },
     {
       title: "Review & Submit",
-      intro: "Check your details, then confirm the declarations below.",
+      intro: "Check your details, then submit.",
       sections: [
         {
           title: "Additional information",
@@ -396,19 +278,11 @@ export const partnerFormConfig: WizardConfig = {
               "Institutional / Professional Network",
               "Other",
             ]),
-            {
-              key: "comments",
-              type: "textarea",
-              rows: 2,
-              span: 2,
-              label: "Additional Comments",
-              optional: true,
-            },
           ],
         },
         {
           title: "Partner directory recognition",
-          desc: "Public listing happens only after partnership approval. Logo use requires separate permission.",
+          desc: "Your name is shown only after approval, and only if you choose so.",
           columns: 3,
           fields: [
             recognitionField(
@@ -417,7 +291,7 @@ export const partnerFormConfig: WizardConfig = {
                 {
                   id: "public",
                   title: "Public Recognition",
-                  desc: "Display my name or my organisation's approved name in the Partner Directory.",
+                  desc: "Show my name, or my organisation's name and website, in the partner list.",
                 },
                 {
                   id: "private",
@@ -434,36 +308,15 @@ export const partnerFormConfig: WizardConfig = {
           ],
         },
         {
-          title: "Public listing details",
+          title: "Your logo",
           visibleIf: (v) => isOrg(v) && v.recognition === "public",
+          columns: 1,
           fields: [
-            {
-              key: "displayName",
-              type: "text",
-              label: "Display Name of Organisation",
-              optional: true,
-            },
-            {
-              key: "displayWebsite",
-              type: "text",
-              inputType: "url",
-              label: "Approved Website Link",
-              optional: true,
-              placeholder: "https://",
-            },
-            {
-              key: "displayDescription",
-              type: "text",
-              label: "Approved Partnership / Sector Description",
-              optional: true,
-              span: 2,
-            },
             {
               key: "logoConsent",
               type: "checkbox",
-              label: "Logo permission",
-              text: "I am authorised to permit ISLAH to display our organisation logo.",
-              span: 2,
+              label: "Logo may be shown",
+              text: "ISLAH may show our logo on its website. (Optional)",
             },
             {
               key: "logoFile",
@@ -471,43 +324,16 @@ export const partnerFormConfig: WizardConfig = {
               accept: "image/png,image/jpeg,image/webp",
               imageOnly: true,
               label: "Organisation Logo",
-              hint: "PNG, JPG or WEBP, up to 4 MB. A transparent or white background works best.",
+              hint: "PNG, JPG or WebP, up to 4 MB.",
               required: true,
-              span: 2,
               visibleIf: (v) => Boolean(v.logoConsent),
             },
           ],
         },
-        {
-          title: "Declaration & consent",
-          columns: 1,
-          fields: [
-            declaration(
-              "declAccurate",
-              "I confirm that the information provided is accurate to the best of my knowledge and that I am authorised to submit it where applicable.",
-            ),
-            policyDeclaration(
-              "declPolicy",
-              "I have read and agree to ISLAH's",
-              "Partnership Policy & Code of Conduct",
-              "/partnership-policy",
-            ),
-            declaration(
-              "declNoGuarantee",
-              "I acknowledge that submitting this application does not guarantee approval, funding, endorsement or formal partnership.",
-            ),
-            policyDeclaration(
-              "declPrivacy",
-              "I have read the",
-              "Privacy Notice",
-              "/privacy-policy",
-              " and consent to the use of my information for application review, communication, due diligence and partnership administration.",
-            ),
-            updatesDeclaration(
-              "I would like to receive updates about ISLAH's programmes, partnership opportunities and community impact.",
-            ),
-          ],
-        },
+        agreementSection(
+          { text: "Partnership Policy & Code of Conduct", to: "/partnership-policy" },
+          isOrg,
+        ),
       ],
     },
   ],

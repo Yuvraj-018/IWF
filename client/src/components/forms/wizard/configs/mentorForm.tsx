@@ -4,14 +4,12 @@ import type { WizardConfig } from "../ApplicationWizard";
 import {
   DOC_ACCEPT,
   PREFERRED_DAYS,
-  declaration,
+  agreementSection,
   hearAboutFields,
   locationInitial,
   locationSection,
   personalSection,
-  policyDeclaration,
   recognitionField,
-  updatesDeclaration,
 } from "../fieldKit";
 
 export const mentorFormConfig: WizardConfig = {
@@ -26,7 +24,6 @@ export const mentorFormConfig: WizardConfig = {
     countryCode: v.countryCode || "+91",
     city: v.city,
     state: v.state,
-    organization: v.organisation,
     message: v.motivation,
   }),
   steps: [
@@ -54,18 +51,11 @@ export const mentorFormConfig: WizardConfig = {
               placeholder: "e.g. Professor, Software Engineer",
             },
             {
-              key: "organisation",
-              type: "text",
-              label: "Organisation / Institution",
-              optional: true,
-              placeholder: "Organisation, institution or business",
-            },
-            {
               key: "expertise",
               type: "text",
-              label: "Field / Area of Expertise",
+              label: "Your subject or field",
               required: true,
-              placeholder: "Your primary professional or specialist field",
+              placeholder: "e.g. Mathematics, law, software",
             },
             {
               key: "experienceYears",
@@ -87,27 +77,6 @@ export const mentorFormConfig: WizardConfig = {
               label: "LinkedIn / Portfolio / Profile",
               optional: true,
               placeholder: "https://",
-            },
-            {
-              key: "domain",
-              type: "select",
-              label: "Professional Domain",
-              optional: true,
-              options: [
-                "Education",
-                "Healthcare",
-                "Law",
-                "Engineering",
-                "IT",
-                "Finance",
-                "Agriculture",
-                "Business",
-                "Research",
-                "Media & Communication",
-                "Environment",
-                "Social Development",
-                "Other",
-              ],
             },
           ],
         },
@@ -150,7 +119,7 @@ export const mentorFormConfig: WizardConfig = {
         },
         {
           title: "Mentorship sectors",
-          desc: "Choose one or more sectors, then the specific areas in which you can offer guidance.",
+          desc: "Choose one or more areas, then what you can guide in.",
           columns: 1,
           fields: [
             {
@@ -158,23 +127,6 @@ export const mentorFormConfig: WizardConfig = {
               type: "sectors",
               label: "Select your mentorship sectors",
               required: true,
-            },
-            {
-              key: "preferredSector",
-              type: "select",
-              label: "Primary Mentorship Sector",
-              required: true,
-              placeholder: "Select your first-choice sector",
-              options: (v) => v.sectors?.sectors ?? [],
-            },
-            {
-              key: "subjects",
-              type: "textarea",
-              rows: 2,
-              label: "Subject / Domain Expertise",
-              optional: true,
-              placeholder:
-                "Subjects, specialist knowledge or professional topics you can mentor in",
             },
           ],
         },
@@ -216,26 +168,6 @@ export const mentorFormConfig: WizardConfig = {
               span: 2,
             },
             {
-              key: "frequency",
-              type: "select",
-              label: "Preferred Mentorship Frequency",
-              required: true,
-              options: [
-                "Weekly",
-                "Fortnightly",
-                "Monthly",
-                "Occasional / As required",
-                "To be discussed",
-              ],
-            },
-            {
-              key: "sessionDuration",
-              type: "select",
-              label: "Preferred Session Duration",
-              optional: true,
-              options: ["30 minutes", "45 minutes", "60 minutes", "90 minutes or more", "Flexible"],
-            },
-            {
               key: "mentorshipType",
               type: "chips",
               columns: 3,
@@ -255,7 +187,7 @@ export const mentorFormConfig: WizardConfig = {
             {
               key: "timeCommitment",
               type: "select",
-              label: "Expected Time Commitment",
+              label: "Time You Can Give",
               required: true,
               options: [
                 "1–2 hours per month",
@@ -265,84 +197,44 @@ export const mentorFormConfig: WizardConfig = {
                 "Flexible / To be discussed",
               ],
             },
-            {
-              key: "startDate",
-              type: "date",
-              futureOnly: true,
-              label: "Preferred Start Date",
-              optional: true,
-            },
           ],
         },
         {
           title: "Experience & motivation",
           fields: [
             {
-              key: "hasExperience",
-              type: "pills",
-              options: ["Yes", "No", "Informal experience only"],
-              label: "Previous mentoring, teaching, coaching or advisory experience?",
-              required: true,
-              span: 2,
-            },
-            {
-              key: "prevOrg",
-              type: "text",
-              label: "Previous Organisation / Initiative",
-              optional: true,
-              visibleIf: (v) => v.hasExperience === "Yes",
-            },
-            {
               key: "prevExperience",
               type: "textarea",
               rows: 2,
               span: 2,
-              label: "Brief Description of Your Mentoring Experience",
+              label: "Your mentoring or teaching experience",
               optional: true,
-              visibleIf: (v) => v.hasExperience && v.hasExperience !== "No",
-              placeholder: "Who you supported, topics covered and your responsibilities",
+              placeholder: "Who you helped and what you taught",
             },
             {
               key: "motivation",
               type: "textarea",
               rows: 3,
+              span: 2,
               label: "Why would you like to become a mentor with ISLAH?",
               required: true,
+              placeholder: "A few lines are enough",
               validate: (val) =>
                 String(val).trim().length < 20 ? "Please write at least 20 characters." : undefined,
-            },
-            {
-              key: "contribution",
-              type: "textarea",
-              rows: 3,
-              label: "How can you contribute through mentorship?",
-              required: true,
-              placeholder: "Knowledge, experience or practical support you could offer",
-              validate: (val) =>
-                String(val).trim().length < 20 ? "Please write at least 20 characters." : undefined,
-            },
-            {
-              key: "menteeGains",
-              type: "textarea",
-              rows: 2,
-              span: 2,
-              label: "What would you like your mentees to gain?",
-              optional: true,
             },
           ],
         },
         {
           title: "Supporting documents",
-          desc: "A CV is recommended. Identity documents are requested later only where necessary.",
+          desc: "Both are optional.",
           fields: [
             {
               key: "cv",
               type: "file",
               isResume: true,
-              accept: "application/pdf,.doc,.docx",
-              label: "CV / Professional Profile",
+              accept: DOC_ACCEPT,
+              label: "CV or certificates (one file)",
               optional: true,
-              hint: "Recommended — PDF or DOCX.",
             },
             {
               key: "photo",
@@ -352,28 +244,13 @@ export const mentorFormConfig: WizardConfig = {
               label: "Professional Photograph",
               optional: true,
             },
-            {
-              key: "certificates",
-              type: "file",
-              accept: DOC_ACCEPT,
-              label: "Certificates / Portfolio",
-              optional: true,
-            },
-            {
-              key: "idProof",
-              type: "file",
-              accept: DOC_ACCEPT,
-              label: "Identity Proof",
-              optional: true,
-              hint: "Only if specifically requested.",
-            },
           ],
         },
       ],
     },
     {
       title: "Review & Submit",
-      intro: "Check your details, then confirm the declarations below.",
+      intro: "Check your details, then submit.",
       sections: [
         {
           title: "Additional information",
@@ -389,14 +266,6 @@ export const mentorFormConfig: WizardConfig = {
               "Event or programme",
               "Other",
             ]),
-            {
-              key: "additionalInfo",
-              type: "textarea",
-              rows: 2,
-              span: 2,
-              label: "Additional Information",
-              optional: true,
-            },
           ],
         },
         {
@@ -423,30 +292,7 @@ export const mentorFormConfig: WizardConfig = {
             ]),
           ],
         },
-        {
-          title: "Declaration & consent",
-          columns: 1,
-          fields: [
-            declaration(
-              "declAccurate",
-              "I confirm that the information provided in this application is true and accurate to the best of my knowledge.",
-            ),
-            policyDeclaration(
-              "declPolicy",
-              "I have read and agree to the",
-              "Mentorship Policy & Code of Conduct",
-              "/mentorship-policy",
-              ", and will follow the applicable standards if selected as a mentor.",
-            ),
-            declaration(
-              "declProcessing",
-              "I understand that ISLAH will use my information to review my application, assess suitability, contact me and coordinate relevant opportunities, in accordance with its privacy notice.",
-            ),
-            updatesDeclaration(
-              "I would like to receive updates about ISLAH's mentorship opportunities, programmes and impact. I may opt out at any time.",
-            ),
-          ],
-        },
+        agreementSection({ text: "Mentorship Policy & Code of Conduct", to: "/mentorship-policy" }),
       ],
     },
   ],

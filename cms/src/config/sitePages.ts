@@ -427,7 +427,7 @@ export const SITE_PAGES: SitePage[] = [
     editor: "contactOffices",
     lists: [
       { label: "Main phone, email & social links", to: "/settings?tab=organization" },
-      { label: "Messages sent from the contact form", to: "/applications" },
+      { label: "Messages sent from the contact form", to: "/applications?tab=contact_inquiries" },
     ],
   },
   {

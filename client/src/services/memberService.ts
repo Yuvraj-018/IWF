@@ -538,3 +538,28 @@ export async function renewMember(
     body: JSON.stringify(payload),
   });
 }
+
+/** The signed-in person's own details, which the forms fill in. */
+export interface MyDetails {
+  /** The account is a company's or institution's; `name` is then the organisation's. */
+  organisation: boolean;
+  name: string;
+  contactName: string;
+  contactRole: string;
+  website: string;
+  countryCode: string;
+  phone: string;
+  email: string;
+  country: string;
+  state: string;
+  city: string;
+  address: string;
+  pin: string;
+  ageGroup: string;
+  gender: string;
+}
+
+export async function getMyDetails(): Promise<MyDetails | null> {
+  const res = await apiRequest<{ success: boolean; data: MyDetails | null }>("/members/me/form-details", { headers: memberHeaders() });
+  return res.data || null;
+}

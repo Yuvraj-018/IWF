@@ -32,6 +32,9 @@ export const MEMBER_LIST = ["community.directory:view", "membership.member:view"
 export const COMMUNITY_OVERVIEW = ["community.overview:view", "community.directory:view"];
 export const DONOR_LIST = ["community.directory:view"];
 
+/** Messages sent from the website: the "Contact Inquiries" tab of the forms hub. */
+export const CONTACT_ENQUIRIES = "/applications?tab=contact_inquiries";
+
 const FINANCE_PAGES: Array<[string, string[]]> = [
   ["/finance/expenses", ["finance.expense:view"]],
   ["/finance/reconciliation", ["finance.reconciliation:view"]],
@@ -44,7 +47,6 @@ const FINANCE_PAGES: Array<[string, string[]]> = [
 /** Pages the dashboards link to, longest path first. Used to leave out links a person cannot open. */
 const PAGES: Array<[string, string[]]> = [
   ...FINANCE_PAGES,
-  ["/membership/applications", ["membership.application:view"]],
   ["/membership", ["membership.member:view"]],
   ["/volunteers", VOLUNTEERS],
   ["/partners", PARTNERS],
@@ -56,6 +58,8 @@ const PAGES: Array<[string, string[]]> = [
   ["/careers/applications", CAREER_APPLICATIONS],
   ["/careers", ["cms.career:view"]],
   ["/applications", FORMS_HUB],
+  ["/governance/financial-reports", ["finance.report:view"]],
+  ["/governance", ["governance.report:view"]],
   ["/programmes/initiatives", ["programme.initiative:view"]],
   ["/programmes/reports", ["finance.report:view"]],
   ["/programmes", ["programme.overview:view"]],
@@ -73,6 +77,7 @@ const PAGES: Array<[string, string[]]> = [
 
 /** The permissions that open a page of the CMS; none means every staff member may open it. */
 export function pageAccess(to: string): string[] {
+  if (to.startsWith(CONTACT_ENQUIRIES)) return ["cms.contact:view"];
   const path = to.split("?")[0];
   return PAGES.find(([p]) => path === p || path.startsWith(p.endsWith("/") ? p : `${p}/`))?.[1] ?? [];
 }

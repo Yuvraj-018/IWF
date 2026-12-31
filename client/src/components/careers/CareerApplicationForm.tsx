@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { EnglishName } from "@/components/forms/EnglishName";
 import { AlertCircle, ArrowRight, CheckCheck, RefreshCw } from "lucide-react";
@@ -20,6 +19,16 @@ import {
   type UploadedFile,
 } from "@/components/forms/formFields";
 import { EMAIL_RE, QUALIFICATIONS, isValidPhone, phoneError } from "@/components/forms/formRules";
+import {
+  AccountNote,
+  LockedValue,
+  knownPlace,
+  useAccountFill,
+  useFixedContact,
+  useMyDetails,
+} from "@/components/forms/myDetails";
+import { AgreementText } from "@/components/forms/Agreement";
+import type { MyDetails } from "@/services/memberService";
 import { GENERAL_APPLICATION } from "@/content/careerOpenings";
 import { INDIAN_STATES } from "@/content/locations";
 
@@ -47,6 +56,22 @@ const EMPTY = {
   declaration: false,
 };
 
+const POLICIES = [
+  { text: "Employment Policy", to: "/employment-policy" },
+  { text: "Code of Conduct", to: "/code-of-conduct" },
+];
+
+/** What the account fills in. The candidate can change it. */
+function accountGroups(d: MyDetails | null): (Partial<typeof EMPTY> | null)[] {
+  if (!d || d.organisation) return [];
+  const place = knownPlace(d);
+  return [
+    place
+      ? { state: place.country === "India" ? place.state : OUTSIDE_INDIA, city: place.city }
+      : null,
+  ];
+}
+
 export function CareerApplicationForm({
   positions,
   selectedPosition,
@@ -55,7 +80,15 @@ export function CareerApplicationForm({
   /** Pre-selects a position when a candidate clicks "Apply Now" on a role. */
   selectedPosition?: string;
 }) {
-  const [v, setV] = useState(EMPTY);
+  const [typed, setV] = useState(EMPTY);
+  // The name, mobile number and email of a signed-in person come from My Account.
+  const { signedIn, details } = useMyDetails();
+  const fixed = useFixedContact(details);
+  const base = useAccountFill(EMPTY, accountGroups(details), setV);
+  const v = useMemo(() => {
+    const { name, ...contact } = fixed;
+    return name ? { ...typed, ...contact, fullName: name } : typed;
+  }, [typed, fixed]);
   const [resume, setResume] = useState<UploadedFile | null>(null);
   const [photo, setPhoto] = useState<UploadedFile | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -178,7 +211,7 @@ export function CareerApplicationForm({
           type="button"
           onClick={() => {
             setReference(null);
-            setV(EMPTY);
+            setV(base);
             setResume(null);
             setPhoto(null);
           }}
@@ -194,6 +227,7 @@ export function CareerApplicationForm({
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-xs">
+      <AccountNote signedIn={signedIn} filled={Boolean(fixed.name)} className="mb-4" />
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-3.5">
         <Field name="position" label="Position Applied For" required error={errors.position}>
           <SelectInput
@@ -205,34 +239,52 @@ export function CareerApplicationForm({
           />
         </Field>
         <Field name="fullName" label="Full Name" required error={errors.fullName}>
-          <input
-            type="text"
-            value={v.fullName}
-            maxLength={60}
-            onKeyDown={blockNumbersOnKeyDown}
-            onChange={(e) => set("fullName", sanitizeName(e.target.value))}
-            placeholder="Enter your full name"
-            className={inputClass(has("fullName"))}
-          />
-          <EnglishName value={v.fullName} />
+          {fixed.name ? (
+            <LockedValue value={fixed.name} label="Full Name" />
+          ) : (
+            <>
+              <input
+                type="text"
+                value={v.fullName}
+                maxLength={60}
+                onKeyDown={blockNumbersOnKeyDown}
+                onChange={(e) => set("fullName", sanitizeName(e.target.value))}
+                placeholder="Enter your full name"
+                className={inputClass(has("fullName"))}
+              />
+              <EnglishName value={v.fullName} />
+            </>
+          )}
         </Field>
         <Field name="phone" label="Mobile Number" required error={errors.phone}>
-          <PhoneInput
-            countryCode={v.countryCode}
-            onCountryCodeChange={(c) => set("countryCode", c)}
-            value={v.phone}
-            onChange={(p) => set("phone", p)}
-            hasError={has("phone")}
-          />
+          {fixed.phone ? (
+            <LockedValue value={`${v.countryCode} ${v.phone}`} label="Mobile Number" />
+          ) : (
+            <>
+              <PhoneInput
+                countryCode={v.countryCode}
+                onCountryCodeChange={(c) => set("countryCode", c)}
+                value={v.phone}
+                onChange={(p) => set("phone", p)}
+                hasError={has("phone")}
+              />
+            </>
+          )}
         </Field>
         <Field name="email" label="Email Address" required error={errors.email}>
-          <input
-            type="email"
-            value={v.email}
-            onChange={(e) => set("email", e.target.value)}
-            placeholder="Enter email address"
-            className={inputClass(has("email"))}
-          />
+          {fixed.email ? (
+            <LockedValue value={fixed.email} label="Email Address" />
+          ) : (
+            <>
+              <input
+                type="email"
+                value={v.email}
+                onChange={(e) => set("email", e.target.value)}
+                placeholder="Enter email address"
+                className={inputClass(has("email"))}
+              />
+            </>
+          )}
         </Field>
         <Field name="qualification" label="Qualification" required error={errors.qualification}>
           <SelectInput
@@ -307,23 +359,7 @@ export function CareerApplicationForm({
           required
           hasError={has("declaration")}
         >
-          I confirm that the above information is correct, and I have read and agree to the{" "}
-          <Link
-            to="/employment-policy"
-            target="_blank"
-            className="text-brand-orange font-semibold underline underline-offset-2"
-          >
-            Employment Policy
-          </Link>{" "}
-          and{" "}
-          <Link
-            to="/code-of-conduct"
-            target="_blank"
-            className="text-brand-orange font-semibold underline underline-offset-2"
-          >
-            Code of Conduct
-          </Link>
-          .
+          <AgreementText policies={POLICIES} />
         </CheckboxRow>
       </div>
 

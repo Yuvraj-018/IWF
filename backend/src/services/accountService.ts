@@ -487,3 +487,124 @@ export async function clearCopiedCardHide(numbers: string[]): Promise<void> {
     { arrayFilters: [{ $or: [{ "card.memberNo": { $in: numbers } }, { "card.receiptNo": { $in: numbers } }] }] }
   );
 }
+
+// ── Forms filled from the account ────────────────────────────────────────────
+
+export interface FormDetails {
+  /** True when the account is a company's or institution's: `name` is then the organisation's. */
+  organisation: boolean;
+  name: string;
+  contactName: string;
+  contactRole: string;
+  website: string;
+  countryCode: string;
+  phone: string;
+  email: string;
+  country: string;
+  state: string;
+  city: string;
+  address: string;
+  pin: string;
+  ageGroup: string;
+  gender: string;
+}
+
+const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+/** Stand-ins saved where the donor gave nothing. */
+const NOT_GIVEN = /^(not specified|online supporter|0+)$/i;
+const given = (v: unknown): string => {
+  const text = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+  return NOT_GIVEN.test(text) ? "" : text;
+};
+
+/** What the website's forms fill in for the signed-in person: from their membership first, then their latest form. */
+export async function formDetails(req: Request): Promise<FormDetails | null> {
+  const records = await accountRecords(req);
+  if (!records) return null;
+  const { member } = records;
+  const session = member ? null : readDonorSession(req);
+  const donations = records.donations.filter((d) => ["Success", "Partially Refunded"].includes(d.paymentStatus)).reverse();
+  const applications = [...records.applications].reverse();
+  // Someone who has given or applied in their own name is a person, also when they once wrote for a company.
+  const person =
+    records.donations.map(donationPersonName).find(Boolean) ||
+    records.applications.filter((a) => !isOrganisationApplication(a)).map((a) => realName(a.fullName)).find(Boolean);
+  const company = applications.find(isOrganisationApplication);
+  // A company's gifts are kept out of a person's account, so they are looked up only for someone with nothing of their own.
+  let gift: IDonation | null = null;
+  if (session && !person && !company) {
+    const own = [...(realPhone(session.phone) ? [phoneFilter(realPhone(session.phone))] : []), ...(realEmail(session.email) ? [emailFilter(realEmail(session.email))] : [])];
+    if (own.length) {
+      gift = await Donation.findOne({ $or: own, donorType: "Corporate", paymentStatus: { $in: ["Success", "Partially Refunded"] } }).sort({ createdAt: -1 });
+      if (gift) donations.push(gift);
+    }
+  }
+  const organisation = member ? isOrganisationMember(member) : !person && Boolean(company || gift);
+  const giver = gift?.metadata?.organisation;
+
+  const name = member
+    ? realName(member.name)
+    : person || given(company?.organization) || given(giver?.name || gift?.donorName) || realName(company?.fullName);
+  if (!name) return null;
+
+  // The contact proved at sign-in comes first; the other one from the person's records.
+  const all: { phone?: string; email?: string; countryCode?: string }[] = [...(member ? [member] : []), ...donations, ...applications];
+  const ownPhone = realPhone(member?.phone || session?.phone);
+  const ownEmail = realEmail(member?.email || session?.email);
+  let phone = ownPhone || all.map((r) => realPhone(r.phone)).find(Boolean) || "";
+  let email = ownEmail || all.map((r) => realEmail(r.email)).find(Boolean) || "";
+  if (!organisation && phone && email) {
+    // A contact that our records give to someone else is left for the person to type: the forms would refuse it.
+    const { account, conflict } = await applicantAccount({ phone, email });
+    if (conflict || (account && !sameName(account.name, name))) {
+      if (ownPhone) email = "";
+      else phone = "";
+    }
+  }
+  const countryCode = all.find((r) => realPhone(r.phone) === phone && r.countryCode)?.countryCode || "+91";
+
+  const places = [
+    ...(member
+      ? [{ at: Infinity, address: member.address, city: member.district, state: member.state, pin: member.pincode, country: member.metadata?.country || member.metadata?.orgCountry }]
+      : []),
+    ...[
+      ...donations.map((d) => ({ at: +new Date(d.createdAt), address: d.address, city: d.city, state: d.state, pin: d.pincode, country: d.metadata?.country })),
+      ...applications.map((a) => ({ at: +new Date(a.createdAt), address: a.formData?.address, city: a.city, state: a.state, pin: a.formData?.pin, country: a.formData?.country })),
+    ].sort((a, b) => b.at - a.at),
+  ]
+    .map((p) => {
+      const place = { country: given(p.country) || "India", state: given(p.state), city: given(p.city), address: given(p.address), pin: given(p.pin) };
+      // Donations without a postal address were saved with "City, State" in its place.
+      if (place.address === `${place.city}, ${place.state}`) place.address = "";
+      return place;
+    })
+    .filter((p) => p.state && p.city);
+  const place = places[0] || { country: "India", state: "", city: "", address: "", pin: "" };
+  // The full address may be on an older form for the same city.
+  const full = place.address ? place : places.find((p) => p.address && p.city === place.city && p.state === place.state) || place;
+
+  const personal: { at: number; ageGroup?: string; gender?: string }[] = organisation
+    ? []
+    : [
+        ...applications.map((a) => ({ at: +new Date(a.createdAt), ageGroup: a.formData?.ageGroup, gender: a.formData?.gender })),
+        ...(member ? [{ at: +new Date(member.createdAt), ageGroup: member.metadata?.ageGroup, gender: member.metadata?.gender }] : []),
+      ];
+  const lastYear = Date.now() - YEAR_MS;
+
+  return {
+    organisation,
+    name,
+    contactName: organisation ? given(member?.metadata?.representative?.name) || given(company?.fullName) || given(giver?.contactPerson) : "",
+    contactRole: organisation ? given(member?.metadata?.representative?.designation) || given(company?.formData?.contactRole) || given(giver?.designation) : "",
+    website: organisation ? given(member?.metadata?.orgWebsite) || given(company?.formData?.orgWebsite) : "",
+    countryCode,
+    phone,
+    email,
+    ...place,
+    address: full.address,
+    pin: full.pin || place.pin,
+    // An age group given long ago may no longer be right.
+    ageGroup: given(personal.find((p) => p.ageGroup && p.at > lastYear)?.ageGroup),
+    gender: given(personal.find((p) => p.gender)?.gender),
+  };
+}

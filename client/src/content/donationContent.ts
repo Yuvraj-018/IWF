@@ -132,13 +132,13 @@ export const DOCUMENTATION_OPTIONS: { id: DocumentationPreference; title: string
   [
     {
       id: "standard",
-      title: "Standard Donation Receipt / Acknowledgement",
-      desc: "A receipt and acknowledgement for your records.",
+      title: "Donation receipt",
+      desc: "A receipt for your records.",
     },
     {
       id: "tax",
-      title: "Applicable Tax-Deduction Documentation, if eligible",
-      desc: "Needs your legal name, PAN and complete postal address.",
+      title: "Tax receipt, if your donation is eligible",
+      desc: "We need your legal name, PAN and full address.",
     },
   ];
 

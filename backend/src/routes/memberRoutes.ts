@@ -16,6 +16,7 @@ import {
   clearMemberPassword,
   memberPasswordLogin,
   myCardPhoto,
+  myFormDetails,
   myMemberAccount,
   setMemberPassword,
   updateMyMemberProfile,
@@ -54,6 +55,8 @@ memberRouter.post("/verify-otp", otpVerifyNetworkLimiter, verifyMemberOtp);
 // Member account (X-Member-Token from OTP or password sign-in)
 memberRouter.post("/login", memberLoginLimiter, memberPasswordLogin);
 memberRouter.get("/me", myMemberAccount);
+// Any signed-in person, also a donor or applicant without membership.
+memberRouter.get("/me/form-details", myFormDetails);
 memberRouter.put("/me", updateMyMemberProfile);
 memberRouter.post("/me/password", setMemberPassword);
 memberRouter.post("/me/photo", uploadRateLimiter, uploadMiddleware.single("file"), updateMyPhoto);

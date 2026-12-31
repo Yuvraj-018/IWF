@@ -287,11 +287,22 @@ export default function App() {
           <Route
             path="/membership/applications"
             element={
-              <ProtectedRoute permission="membership.application:view" moduleName="Membership Applications">
-                <ApplicationsManager initialTab="membership" />
+              <ProtectedRoute permission="membership.member:view" moduleName="Membership Applications">
+                <MembersManager />
               </ProtectedRoute>
             }
           />
+          {["/membership/cards", "/membership/renewals"].map((path) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <ProtectedRoute permission="membership.member:view" moduleName="Membership">
+                  <MembersManager />
+                </ProtectedRoute>
+              }
+            />
+          ))}
           <Route path="/membership/*" element={<Navigate to="/membership" replace />} />
 
           {/* 5. Volunteers & Mentors */}

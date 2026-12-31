@@ -1,17 +1,14 @@
-import { QUALIFICATIONS } from "@/components/forms/formRules";
 import { SERVICE_LOCATIONS } from "@/content/sectorCatalogue";
 import type { WizardConfig } from "../ApplicationWizard";
 import {
   DOC_ACCEPT,
   PREFERRED_DAYS,
-  declaration,
+  agreementSection,
   hearAboutFields,
   locationInitial,
   locationSection,
   personalSection,
-  policyDeclaration,
   recognitionField,
-  updatesDeclaration,
 } from "../fieldKit";
 
 export const volunteerFormConfig: WizardConfig = {
@@ -26,7 +23,6 @@ export const volunteerFormConfig: WizardConfig = {
     countryCode: v.countryCode || "+91",
     city: v.city,
     state: v.state,
-    organization: v.organisation,
     message: v.motivation,
   }),
   steps: [
@@ -38,17 +34,8 @@ export const volunteerFormConfig: WizardConfig = {
         }),
         locationSection(),
         {
-          title: "Education & professional background",
-          desc: "Optional. It helps us suggest roles that suit you.",
+          title: "Your work",
           fields: [
-            {
-              key: "qualification",
-              type: "select",
-              options: QUALIFICATIONS,
-              label: "Highest Educational Qualification",
-              optional: true,
-              placeholder: "Select qualification",
-            },
             {
               key: "occupation",
               type: "select",
@@ -67,20 +54,6 @@ export const volunteerFormConfig: WizardConfig = {
                 "Other",
               ],
             },
-            {
-              key: "organisation",
-              type: "text",
-              label: "Organisation / Institution",
-              optional: true,
-              placeholder: "College, university or employer",
-            },
-            {
-              key: "fieldOfStudy",
-              type: "text",
-              label: "Professional Profile / Field of Study",
-              optional: true,
-              placeholder: "Your profession or subject",
-            },
           ],
         },
       ],
@@ -90,7 +63,7 @@ export const volunteerFormConfig: WizardConfig = {
       sections: [
         {
           title: "Areas of interest",
-          desc: "Select one or more sectors, then pick the specific areas you'd like to help with.",
+          desc: "Choose one or more areas, then what you would like to help with.",
           columns: 1,
           fields: [
             {
@@ -99,14 +72,6 @@ export const volunteerFormConfig: WizardConfig = {
               label: "Which areas would you like to contribute to?",
               required: true,
               noReview: false,
-            },
-            {
-              key: "preferredSector",
-              type: "select",
-              label: "Preferred Sector / First Choice",
-              optional: true,
-              placeholder: "Select your primary area",
-              options: (v) => v.sectors?.sectors ?? [],
             },
           ],
         },
@@ -138,36 +103,13 @@ export const volunteerFormConfig: WizardConfig = {
               ],
             },
             {
-              key: "volunteeredBefore",
-              type: "pills",
-              options: ["Yes", "No"],
-              label: "Have you volunteered before?",
-              required: true,
-            },
-            {
-              key: "prevOrg",
-              type: "text",
-              label: "Previous Organisation / Initiative",
-              optional: true,
-              visibleIf: (v) => v.volunteeredBefore === "Yes",
-            },
-            {
               key: "prevExperience",
               type: "textarea",
               rows: 2,
               span: 2,
-              label: "Brief Description of Previous Volunteering",
+              label: "Your experience",
               optional: true,
-              visibleIf: (v) => v.volunteeredBefore === "Yes",
-              placeholder: "Your responsibilities and activities",
-            },
-            {
-              key: "additionalSkills",
-              type: "textarea",
-              rows: 2,
-              span: 2,
-              label: "Additional Skills or Relevant Experience",
-              optional: true,
+              placeholder: "Volunteering, work or skills that may help",
             },
           ],
         },
@@ -221,30 +163,6 @@ export const volunteerFormConfig: WizardConfig = {
                 "To be discussed",
               ],
             },
-            {
-              key: "startDate",
-              type: "date",
-              futureOnly: true,
-              label: "Preferred Start Date",
-              optional: true,
-            },
-            {
-              key: "contributionType",
-              type: "chips",
-              columns: 3,
-              span: 2,
-              label: "Preferred Contribution Type",
-              required: true,
-              options: [
-                "Regular volunteering",
-                "Project-based contribution",
-                "Event-based volunteering",
-                "Professional / technical assistance",
-                "Mentoring",
-                "Research or content contribution",
-                "Flexible, depending on opportunity",
-              ],
-            },
           ],
         },
         {
@@ -257,25 +175,15 @@ export const volunteerFormConfig: WizardConfig = {
               span: 2,
               label: "Why would you like to volunteer with ISLAH?",
               required: true,
-              placeholder:
-                "What motivates you, which community issues matter to you, and how you hope to contribute",
+              placeholder: "A few lines are enough",
               validate: (val) =>
                 String(val).trim().length < 20 ? "Please write at least 20 characters." : undefined,
-            },
-            {
-              key: "learnGoals",
-              type: "textarea",
-              rows: 2,
-              span: 2,
-              label: "What would you like to contribute or learn through volunteering?",
-              optional: true,
             },
           ],
         },
         {
           title: "Documents",
-          desc: "Upload only what is necessary. Don't upload sensitive documents unless requested.",
-          columns: 3,
+          desc: "Both are optional.",
           fields: [
             {
               key: "photo",
@@ -286,19 +194,11 @@ export const volunteerFormConfig: WizardConfig = {
               optional: true,
             },
             {
-              key: "idProof",
-              type: "file",
-              accept: DOC_ACCEPT,
-              label: "Identity Proof",
-              optional: true,
-              hint: "Only if appropriate for the role.",
-            },
-            {
               key: "supportingDoc",
               type: "file",
               isResume: true,
               accept: DOC_ACCEPT,
-              label: "CV / Portfolio / Certificates",
+              label: "CV or certificates (one file)",
               optional: true,
             },
           ],
@@ -307,32 +207,21 @@ export const volunteerFormConfig: WizardConfig = {
     },
     {
       title: "Review & Submit",
-      intro: "Check your details, then confirm the declarations below.",
+      intro: "Check your details, then submit.",
       sections: [
         {
           title: "Additional information",
           fields: [
-            ...hearAboutFields(
-              [
-                "ISLAH website",
-                "Social media",
-                "Friend or family",
-                "Educational institution",
-                "Community organisation",
-                "Volunteer / mentor referral",
-                "Event or campaign",
-                "Other",
-              ],
-              "If referred, please mention the name",
-            ),
-            {
-              key: "anythingElse",
-              type: "textarea",
-              rows: 2,
-              span: 2,
-              label: "Anything else you would like us to know?",
-              optional: true,
-            },
+            ...hearAboutFields([
+              "ISLAH website",
+              "Social media",
+              "Friend or family",
+              "Educational institution",
+              "Community organisation",
+              "Volunteer / mentor referral",
+              "Event or campaign",
+              "Other",
+            ]),
           ],
         },
         {
@@ -362,30 +251,7 @@ export const volunteerFormConfig: WizardConfig = {
             ),
           ],
         },
-        {
-          title: "Declaration & consent",
-          columns: 1,
-          fields: [
-            declaration(
-              "declAccurate",
-              "I confirm that the information provided in this application is true and accurate to the best of my knowledge.",
-            ),
-            policyDeclaration(
-              "declPolicy",
-              "I have read and agree to the",
-              "Volunteer Policy & Code of Conduct",
-              "/volunteer-policy",
-              ", and agree to abide by the applicable requirements if accepted as a volunteer.",
-            ),
-            declaration(
-              "declProcessing",
-              "I understand that ISLAH will use the information I provide to review my application and contact me about volunteering opportunities, in accordance with its privacy notice.",
-            ),
-            updatesDeclaration(
-              "I would like to receive updates about ISLAH's programmes, volunteering opportunities and impact. I may opt out at any time.",
-            ),
-          ],
-        },
+        agreementSection({ text: "Volunteer Policy & Code of Conduct", to: "/volunteer-policy" }),
       ],
     },
   ],

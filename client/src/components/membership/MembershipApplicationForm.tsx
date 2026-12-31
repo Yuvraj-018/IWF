@@ -20,7 +20,7 @@ import {
   sanitizeName,
 } from "@/utils/formValidation";
 import { INDIAN_STATES } from "@/content/locations";
-import { checkExistingMembership } from "@/services/memberService";
+import { checkExistingMembership, type MyDetails } from "@/services/memberService";
 import {
   AGE_GROUPS,
   COUNTRIES,
@@ -32,14 +32,10 @@ import {
   MEMBERSHIP_TIERS,
   ORG_CONTRIBUTION_WAYS,
   ORG_HEAR_ABOUT_OPTIONS,
-  ORG_REG_TYPES,
   ORG_TYPES,
   OTHER_CONTRIBUTION,
-  OTHER_SECTOR,
   PAN_RE,
   RECOGNITION_OPTIONS,
-  REP_RELATIONSHIPS,
-  SECTOR_OPTIONS,
   URL_RE,
   computeValidTill,
   expiryMonthDate,
@@ -68,6 +64,17 @@ import {
 } from "@/components/forms/formFields";
 import { EnglishName } from "@/components/forms/EnglishName";
 import { LockedName, useAccountName } from "@/components/forms/accountName";
+import {
+  AccountNote,
+  LockedValue,
+  changedValues,
+  knownPlace,
+  useAccountFill,
+  useFixedContact,
+  useMyDetails,
+} from "@/components/forms/myDetails";
+import { AgreementTicks } from "@/components/forms/Agreement";
+import { NAMES_SOMEONE, WHATSAPP_HINT } from "@/components/forms/wizard/fieldKit";
 import { MemberCardViewer, type MemberCardData } from "./MemberCard";
 import { downloadReceiptPdf, type ReceiptData } from "./membershipReceipt";
 import { formatDocLongDate } from "@/components/documents/docUtils";
@@ -94,88 +101,100 @@ const INITIAL = {
   periodChoice: "1" as "1" | "2" | "custom",
   customYears: "3",
 
-  // Interests (shared)
-  sectors: [] as string[],
-  otherSector: "",
-  preferredSector: "",
-
   // Individual — additional
   hearAbout: "",
   referralName: "",
-  whyJoin: "",
 
   recognition: "" as Recognition | "",
 
   // Organisation — details
   orgType: "",
   orgLegalName: "",
-  orgCommonName: "",
-  orgEstYear: "",
   orgWebsite: "",
   orgEmail: "",
   orgCountryCode: "+91",
   orgPhone: "",
-  orgRegType: "",
   orgRegNumber: "",
-  orgRegAuthority: "",
   orgPan: "",
   orgAddress: "",
   orgCity: "",
   orgState: "",
   orgCountry: "India",
   orgPin: "",
-  corrSame: true,
-  corrAddress: "",
 
   // Organisation — authorised representative
   repName: "",
   repDesignation: "",
-  repDepartment: "",
   repCountryCode: "+91",
   repPhone: "",
   repEmail: "",
-  repRelationship: "",
-  repAuthorised: "",
-  signatoryDetails: "",
 
   // Organisation — profile & contribution
-  orgIntro: "",
   contributions: [] as string[],
   otherContribution: "",
   orgWhyJoin: "",
-  orgStrengths: "",
-  collaborated: "",
-  collabDetails: "",
   orgHearAbout: "",
   orgReferral: "",
   logoConsent: false,
 
   // Declarations
-  declAccurate: false,
-  declPolicy: false,
-  declProcessing: false,
-  declStatus: false,
-  optUpdates: true,
-  declRepName: "",
-  declRepDesignation: "",
-  declElectronic: false,
+  declaration: false,
+  optUpdates: false,
 };
 
 type FormValues = typeof INITIAL;
-type FileKey =
-  "photo" | "idProof" | "orgRegCert" | "orgBrochure" | "orgAuthLetter" | "orgAdditional";
+type FileKey = "photo" | "orgRegCert" | "orgAuthLetter";
+const NO_FILES: Record<FileKey, UploadedFile | null> = {
+  photo: null,
+  orgRegCert: null,
+  orgAuthLetter: null,
+};
+const POLICIES = [
+  { text: "Membership Policy", to: "/membership-policy" },
+  { text: "Code of Conduct", to: "/code-of-conduct" },
+];
 
 const STORAGE_DRAFT_KEY = "islah_membership_draft_v3";
 
 const STEPS = [
   { id: 1, label: "Your Details" },
-  { id: 2, label: "Membership & Interests" },
+  { id: 2, label: "Membership" },
   { id: 3, label: "Review & Submit" },
 ];
 
 interface SubmissionResult {
   card: MemberCardData;
   receipt: ReceiptData;
+}
+
+/** What the account fills in. The person can change all of it. */
+function accountGroups(d: MyDetails | null, isOrg: boolean): (Partial<FormValues> | null)[] {
+  if (!d) return [];
+  const place = isOrg === d.organisation ? knownPlace(d) : null;
+  const address = isOrg === d.organisation;
+  if (!isOrg) {
+    return [
+      d.phone ? { countryCode: d.countryCode, phone: d.phone } : null,
+      d.email ? { email: d.email } : null,
+      AGE_GROUPS.includes(d.ageGroup) ? { ageGroup: d.ageGroup } : null,
+      GENDERS.includes(d.gender) ? { gender: d.gender } : null,
+      place ? { country: place.country, state: place.state, district: place.city } : null,
+      place && address && d.address ? { fullAddress: d.address, pinCode: d.pin } : null,
+    ];
+  }
+  const own = d.organisation;
+  return [
+    (own ? d.contactName : d.name) ? { repName: own ? d.contactName : d.name } : null,
+    d.contactRole && own ? { repDesignation: d.contactRole } : null,
+    d.phone ? { repCountryCode: d.countryCode, repPhone: d.phone } : null,
+    d.email ? { repEmail: d.email } : null,
+    own ? { orgLegalName: d.name } : null,
+    own && d.website ? { orgWebsite: d.website } : null,
+    own && d.phone ? { orgCountryCode: d.countryCode, orgPhone: d.phone } : null,
+    own && d.email ? { orgEmail: d.email } : null,
+    place ? { orgCountry: place.country, orgState: place.state, orgCity: place.city } : null,
+    place && d.address ? { orgAddress: d.address, orgPin: d.pin } : null,
+  ];
 }
 
 // ============================================================================
@@ -193,15 +212,8 @@ export function MembershipApplicationForm({
   tier: TierType;
   onTierChange: (t: TierType) => void;
 }) {
-  const [v, setValues] = useState<FormValues>(INITIAL);
-  const [files, setFiles] = useState<Record<FileKey, UploadedFile | null>>({
-    photo: null,
-    idProof: null,
-    orgRegCert: null,
-    orgBrochure: null,
-    orgAuthLetter: null,
-    orgAdditional: null,
-  });
+  const [typed, setValues] = useState<FormValues>(INITIAL);
+  const [files, setFiles] = useState(NO_FILES);
   const [step, setStep] = useState(1);
   const [maxStepReached, setMaxStepReached] = useState(1);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -213,12 +225,22 @@ export function MembershipApplicationForm({
   /** Set when the email/mobile already has a membership: such a person renews instead of applying. */
   const [existingMembership, setExistingMembership] = useState<string | null>(null);
   const [checkingExisting, setCheckingExisting] = useState(false);
+
+  const isOrg = mode === "organisation";
+  // Details from My Account. The name, mobile number and email of a signed-in person are not changed here.
+  const { signedIn, details } = useMyDetails();
+  const fixed = useFixedContact(details, !isOrg);
+  const base = useAccountFill(INITIAL, accountGroups(details, isOrg), setValues, draftReady);
+  const v = useMemo<FormValues>(() => {
+    const { name, ...contact } = fixed;
+    return name ? { ...typed, ...contact, fullName: name } : typed;
+  }, [typed, fixed]);
+
   // Changed contact details need a fresh check.
   useEffect(() => {
     setExistingMembership(null);
   }, [v.email, v.phone, v.orgEmail, v.orgPhone, mode]);
 
-  const isOrg = mode === "organisation";
   const effectiveTier: TierType = isOrg
     ? "Orange"
     : INDIVIDUAL_TIERS.includes(tier)
@@ -229,13 +251,14 @@ export function MembershipApplicationForm({
   const fee = tierConfig.amount * years;
 
   // A known mobile number or email (a donor, say) brings its account's name with it.
-  const account = useAccountName(
+  const foundAccount = useAccountName(
     {
       phone: isValidPhone(v.countryCode, v.phone) ? v.phone : "",
       email: EMAIL_RE.test(v.email.trim()) ? v.email.trim() : "",
     },
-    !isOrg,
+    !isOrg && !fixed.name,
   );
+  const account = fixed.name ? { name: fixed.name, owner: true } : foundAccount;
 
   const otpTarget = isOrg ? v.repPhone : v.phone;
   const otpCountryCode = isOrg ? v.repCountryCode : v.countryCode;
@@ -257,9 +280,12 @@ export function MembershipApplicationForm({
     if (errors[key]) setErrors(({ [key]: _omit, ...rest }) => rest);
   };
 
-  const toggleIn = (key: "sectors" | "contributions", option: string) => {
-    const list = v[key];
-    set(key, list.includes(option) ? list.filter((x) => x !== option) : [...list, option]);
+  const toggleContribution = (option: string) => {
+    const list = v.contributions;
+    set(
+      "contributions",
+      list.includes(option) ? list.filter((x) => x !== option) : [...list, option],
+    );
   };
 
   // --------------------------------------------------------------------------
@@ -271,7 +297,13 @@ export function MembershipApplicationForm({
       const raw = localStorage.getItem(STORAGE_DRAFT_KEY);
       if (raw) {
         const draft = JSON.parse(raw);
-        if (draft?.values) setValues({ ...INITIAL, ...draft.values });
+        if (draft?.values) {
+          // Drafts of the earlier, longer form keep only the answers that are still asked.
+          const known = Object.entries(draft.values).filter(
+            ([k]) => k in INITIAL && !("declAccurate" in draft.values && k === "optUpdates"),
+          );
+          setValues({ ...INITIAL, ...Object.fromEntries(known) });
+        }
         if (draft?.mode) onModeChange(draft.mode);
         if (draft?.tier) onTierChange(draft.tier);
         setSavedLabel("Draft restored");
@@ -283,21 +315,16 @@ export function MembershipApplicationForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const isDirty = useMemo(
-    () =>
-      Object.keys(INITIAL).some(
-        (k) =>
-          JSON.stringify(v[k as keyof FormValues]) !==
-          JSON.stringify(INITIAL[k as keyof FormValues]),
-      ),
-    [v],
-  );
+  const isDirty = useMemo(() => JSON.stringify(typed) !== JSON.stringify(base), [typed, base]);
 
   useEffect(() => {
     if (!draftReady || !isDirty || result) return;
     const t = setTimeout(() => {
       try {
-        localStorage.setItem(STORAGE_DRAFT_KEY, JSON.stringify({ values: v, mode, tier }));
+        localStorage.setItem(
+          STORAGE_DRAFT_KEY,
+          JSON.stringify({ values: changedValues(typed, base), mode, tier }),
+        );
         setSavedLabel(
           `Draft saved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
         );
@@ -306,7 +333,7 @@ export function MembershipApplicationForm({
       }
     }, 700);
     return () => clearTimeout(t);
-  }, [v, mode, tier, isDirty, draftReady, result]);
+  }, [typed, base, mode, tier, isDirty, draftReady, result]);
 
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => {
@@ -325,15 +352,8 @@ export function MembershipApplicationForm({
     } catch {
       /* ignore */
     }
-    setValues(INITIAL);
-    setFiles({
-      photo: null,
-      idProof: null,
-      orgRegCert: null,
-      orgBrochure: null,
-      orgAuthLetter: null,
-      orgAdditional: null,
-    });
+    setValues(base);
+    setFiles(NO_FILES);
     setErrors({});
     setStep(1);
     setMaxStepReached(1);
@@ -358,10 +378,10 @@ export function MembershipApplicationForm({
     const req = (key: string, val: string, msg: string) => {
       if (!val.trim()) e[key] = msg;
     };
-    const currentYear = new Date().getFullYear();
 
     if (s === 1 && !isOrg) {
-      if (!account && v.fullName.trim().length < 3) e.fullName = "Enter your full name (at least 3 letters).";
+      if (!account && v.fullName.trim().length < 3)
+        e.fullName = "Enter your full name (at least 3 letters).";
       req("ageGroup", v.ageGroup, "Select your age group.");
       if (!isValidPhone(v.countryCode, v.phone))
         e.phone = phoneError(v.countryCode, v.phone) ?? "Enter a valid mobile number.";
@@ -384,11 +404,6 @@ export function MembershipApplicationForm({
       req("orgType", v.orgType, "Select the type of organisation.");
       if (v.orgLegalName.trim().length < 3)
         e.orgLegalName = "Enter the organisation's registered legal name.";
-      if (
-        v.orgEstYear &&
-        (!/^\d{4}$/.test(v.orgEstYear) || +v.orgEstYear < 1800 || +v.orgEstYear > currentYear)
-      )
-        e.orgEstYear = `Enter a valid year between 1800 and ${currentYear}.`;
       if (v.orgWebsite && !URL_RE.test(v.orgWebsite.trim()))
         e.orgWebsite = "Enter a valid website, e.g. https://example.org.";
       if (!EMAIL_RE.test(v.orgEmail.trim()))
@@ -408,22 +423,13 @@ export function MembershipApplicationForm({
       )
         e.orgPin =
           v.orgCountry === "India" ? "Enter the 6-digit PIN code." : "Enter a valid postal code.";
-      if (!v.corrSame) req("corrAddress", v.corrAddress, "Enter the correspondence address.");
 
       if (v.repName.trim().length < 3) e.repName = "Enter the representative's full name.";
       req("repDesignation", v.repDesignation, "Enter the representative's designation.");
       if (!isValidPhone(v.repCountryCode, v.repPhone))
         e.repPhone = phoneError(v.repCountryCode, v.repPhone) ?? "Enter a valid mobile number.";
       if (!EMAIL_RE.test(v.repEmail.trim()))
-        e.repEmail = "Enter the representative's official email.";
-      req("repRelationship", v.repRelationship, "Select the relationship with the organisation.");
-      req("repAuthorised", v.repAuthorised, "Please confirm whether this person is authorised.");
-      if (v.repAuthorised === "No")
-        req(
-          "signatoryDetails",
-          v.signatoryDetails,
-          "Enter the authorised signatory's name and designation.",
-        );
+        e.repEmail = "Enter the representative's email address.";
     }
 
     if (s === 2) {
@@ -439,21 +445,12 @@ export function MembershipApplicationForm({
           req("otherContribution", v.otherContribution, "Please describe the other contribution.");
         if (v.orgWhyJoin.trim().length < 20)
           e.orgWhyJoin = "Please share a short reason (at least 20 characters).";
-        req("collaborated", v.collaborated, "Please select an option.");
       }
       req("recognition", v.recognition, "Choose how you would like to be recognised.");
     }
 
     if (s === 3) {
-      if (!v.declAccurate) e.declAccurate = "Required";
-      if (!v.declPolicy) e.declPolicy = "Required";
-      if (!v.declProcessing) e.declProcessing = "Required";
-      if (!v.declStatus) e.declStatus = "Required";
-      if (isOrg) {
-        req("declRepName", v.declRepName, "Enter the authorised representative's name.");
-        req("declRepDesignation", v.declRepDesignation, "Enter the designation.");
-        if (!v.declElectronic) e.declElectronic = "Required";
-      }
+      if (!v.declaration) e.declaration = "Required";
     }
     return e;
   };
@@ -477,7 +474,9 @@ export function MembershipApplicationForm({
     setCheckingExisting(true);
     try {
       const res = await checkExistingMembership(email, phone);
-      setExistingMembership(res.exists ? res.message || "A membership already exists for these details." : null);
+      setExistingMembership(
+        res.exists ? res.message || "A membership already exists for these details." : null,
+      );
       return Boolean(res.exists);
     } catch {
       // Could not check (offline / rate limit): continue; the payment step checks again.
@@ -506,13 +505,6 @@ export function MembershipApplicationForm({
       scrollToFormTop();
       return;
     }
-    if (target === 3 && isOrg) {
-      setValues((p) => ({
-        ...p,
-        declRepName: p.declRepName || p.repName,
-        declRepDesignation: p.declRepDesignation || p.repDesignation,
-      }));
-    }
     setErrors({});
     setStep(target);
     setMaxStepReached((m) => Math.max(m, target));
@@ -540,7 +532,7 @@ export function MembershipApplicationForm({
     const e = validate(3);
     if (Object.keys(e).length) {
       setErrors(e);
-      toast.error("Please accept the required declarations and verify your details.");
+      toast.error("Please tick the box to agree before you continue.");
       setTimeout(() => focusFirstError(e), 50);
       return;
     }
@@ -549,7 +541,13 @@ export function MembershipApplicationForm({
       const from = new Date();
       const till = computeValidTill(from, years);
       // The server saves the account's name; a masked one is not sent.
-      const name = isOrg ? v.orgLegalName.trim() : account ? (account.owner ? account.name : "") : v.fullName.trim();
+      const name = isOrg
+        ? v.orgLegalName.trim()
+        : account
+          ? account.owner
+            ? account.name
+            : ""
+          : v.fullName.trim();
       const email = (isOrg ? v.orgEmail : v.email).trim();
       const phone = isOrg ? v.orgPhone : v.phone;
       const countryCode = isOrg ? v.orgCountryCode : v.countryCode;
@@ -559,39 +557,26 @@ export function MembershipApplicationForm({
         ...(isOrg
           ? {
               orgType: v.orgType,
-              orgCommonName: v.orgCommonName,
-              orgEstYear: v.orgEstYear,
               orgWebsite: v.orgWebsite,
               orgOfficialPhone: `${v.orgCountryCode} ${v.orgPhone}`,
-              orgRegType: v.orgRegType,
               orgRegNumber: v.orgRegNumber,
-              orgRegAuthority: v.orgRegAuthority,
               orgPan: v.orgPan,
               orgCountry: v.orgCountry,
-              correspondenceAddress: v.corrSame ? "Same as registered office" : v.corrAddress,
               representative: {
                 name: v.repName,
                 designation: v.repDesignation,
-                department: v.repDepartment,
                 phone: `${v.repCountryCode} ${v.repPhone}`,
                 email: v.repEmail,
-                relationship: v.repRelationship,
-                authorised: v.repAuthorised,
-                signatoryDetails: v.signatoryDetails,
               },
-              orgIntro: v.orgIntro,
               contributions: v.contributions,
               otherContribution: v.otherContribution,
               whyJoin: v.orgWhyJoin,
-              strengths: v.orgStrengths,
-              collaborated: v.collaborated,
-              collabDetails: v.collabDetails,
               hearAbout: v.orgHearAbout,
-              referralName: v.orgReferral,
+              referralName: NAMES_SOMEONE.test(v.orgHearAbout) ? v.orgReferral : "",
               logoConsent: v.logoConsent,
               declaration: {
-                name: v.declRepName,
-                designation: v.declRepDesignation,
+                name: v.repName,
+                designation: v.repDesignation,
                 date: from.toISOString(),
               },
             }
@@ -600,12 +585,8 @@ export function MembershipApplicationForm({
               gender: v.gender,
               country: v.country,
               hearAbout: v.hearAbout,
-              referralName: v.referralName,
-              whyJoin: v.whyJoin,
+              referralName: NAMES_SOMEONE.test(v.hearAbout) ? v.referralName : "",
             }),
-        sectors: v.sectors,
-        otherSector: v.otherSector,
-        preferredSector: v.preferredSector,
         optUpdates: v.optUpdates,
         documents: Object.fromEntries(
           Object.entries(files)
@@ -653,7 +634,10 @@ export function MembershipApplicationForm({
       });
 
       if (!orderData || !orderData.order_id) {
-        throw new Error(orderData?.message || "Could not initialize payment gateway. Please check connection and try again.");
+        throw new Error(
+          orderData?.message ||
+            "Could not initialize payment gateway. Please check connection and try again.",
+        );
       }
 
       // ── Step 2: Open Razorpay Official Payment Gateway Modal ──
@@ -694,7 +678,7 @@ export function MembershipApplicationForm({
       for (const [key, f] of Object.entries(files)) {
         if (f && f.file instanceof File && key !== "photo") {
           try {
-            const isConfidential = key === "idProof" || key === "orgRegCert" || key === "orgAuthLetter";
+            const isConfidential = key === "orgRegCert" || key === "orgAuthLetter";
             const folder = isOrg ? "members/organizations" : "members/documents";
             const docUpload = await uploadSingleFile(f.file, folder, isConfidential);
             uploadedDocs[key] = {
@@ -817,15 +801,8 @@ export function MembershipApplicationForm({
 
   const startOver = () => {
     setResult(null);
-    setValues(INITIAL);
-    setFiles({
-      photo: null,
-      idProof: null,
-      orgRegCert: null,
-      orgBrochure: null,
-      orgAuthLetter: null,
-      orgAdditional: null,
-    });
+    setValues(base);
+    setFiles(NO_FILES);
     setStep(1);
     setMaxStepReached(1);
     setVerifiedFor(null);
@@ -868,7 +845,9 @@ export function MembershipApplicationForm({
               ].map(([k, val]) => (
                 <div key={k} className="flex justify-between gap-3 px-4 py-2.5">
                   <dt className="text-slate-500">{k}</dt>
-                  <dd data-personal className="font-medium text-[#071527] text-end">{val}</dd>
+                  <dd data-personal className="font-medium text-[#071527] text-end">
+                    {val}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -913,11 +892,15 @@ export function MembershipApplicationForm({
         <input
           type="text"
           value={v[key] as string}
-          onChange={(e) => set(key, (sanitize ? sanitize(e.target.value) : e.target.value) as never)}
+          onChange={(e) =>
+            set(key, (sanitize ? sanitize(e.target.value) : e.target.value) as never)
+          }
           className={inputClass(has(key))}
           {...rest}
         />
-        {/^(fullName|orgLegalName|orgCommonName|repName|declRepName)$/.test(key) && <EnglishName value={String(v[key] || "")} organisation={key.startsWith("org")} />}
+        {/^(fullName|orgLegalName|repName)$/.test(key) && (
+          <EnglishName value={String(v[key] || "")} organisation={key.startsWith("org")} />
+        )}
       </>
     );
   };
@@ -1058,6 +1041,8 @@ export function MembershipApplicationForm({
               </div>
             </div>
 
+            <AccountNote signedIn={signedIn} filled={Boolean(details)} className="mb-5" />
+
             {!isOrg ? (
               <>
                 <div className="space-y-3.5">
@@ -1065,24 +1050,33 @@ export function MembershipApplicationForm({
                   <div className={grid}>
                     <Field
                       name="phone"
-                      label="Mobile / WhatsApp Number"
+                      label="Mobile Number"
                       required
+                      hint={fixed.phone ? undefined : WHATSAPP_HINT}
                       error={err("phone")}
                     >
-                      <PhoneInput
-                        countryCode={v.countryCode}
-                        onCountryCodeChange={(c) => set("countryCode", c)}
-                        value={v.phone}
-                        onChange={(p) => set("phone", p)}
-                        hasError={has("phone")}
-                      />
+                      {fixed.phone ? (
+                        <LockedValue value={`${v.countryCode} ${v.phone}`} label="Mobile Number" />
+                      ) : (
+                        <PhoneInput
+                          countryCode={v.countryCode}
+                          onCountryCodeChange={(c) => set("countryCode", c)}
+                          value={v.phone}
+                          onChange={(p) => set("phone", p)}
+                          hasError={has("phone")}
+                        />
+                      )}
                     </Field>
                     <Field name="email" label="Email Address" required error={err("email")}>
-                      {textInput("email", {
-                        type: "email",
-                        placeholder: "name@example.com",
-                        autoComplete: "email",
-                      })}
+                      {fixed.email ? (
+                        <LockedValue value={v.email} label="Email Address" />
+                      ) : (
+                        textInput("email", {
+                          type: "email",
+                          placeholder: "name@example.com",
+                          autoComplete: "email",
+                        })
+                      )}
                     </Field>
                     <Field
                       name="fullName"
@@ -1091,16 +1085,18 @@ export function MembershipApplicationForm({
                       error={err("fullName")}
                       className="sm:col-span-2"
                     >
-                      {account ? (
+                      {fixed.name ? (
+                        <LockedValue value={fixed.name} label="Full Name" />
+                      ) : account ? (
                         <LockedName account={account} />
                       ) : (
                         textInput("fullName", {
-                        placeholder: "As it should appear on your membership card",
-                        sanitize: sanitizeName,
-                        onKeyDown: blockNumbersOnKeyDown,
-                        autoComplete: "name",
-                        maxLength: 60,
-                      })
+                          placeholder: "As it should appear on your membership card",
+                          sanitize: sanitizeName,
+                          onKeyDown: blockNumbersOnKeyDown,
+                          autoComplete: "name",
+                          maxLength: 60,
+                        })
                       )}
                     </Field>
                     <Field name="ageGroup" label="Age Group" required error={err("ageGroup")}>
@@ -1211,25 +1207,9 @@ export function MembershipApplicationForm({
                         hasError={has("orgType")}
                       />
                     </Field>
-                    <Field name="orgCommonName" label="Common / Public Name" optional>
-                      {textInput("orgCommonName", {
-                        placeholder: "Name the organisation is commonly known by",
-                        maxLength: 120,
-                      })}
+                    <Field name="orgWebsite" label="Website" optional error={err("orgWebsite")}>
+                      {textInput("orgWebsite", { type: "url", placeholder: "https://" })}
                     </Field>
-                    <div className="grid grid-cols-[7rem_1fr] gap-3">
-                      <Field name="orgEstYear" label="Est. Year" optional error={err("orgEstYear")}>
-                        {textInput("orgEstYear", {
-                          placeholder: "YYYY",
-                          inputMode: "numeric",
-                          maxLength: 4,
-                          sanitize: (s) => sanitizeDigits(s, 4),
-                        })}
-                      </Field>
-                      <Field name="orgWebsite" label="Website" optional error={err("orgWebsite")}>
-                        {textInput("orgWebsite", { type: "url", placeholder: "https://" })}
-                      </Field>
-                    </div>
                     <Field
                       name="orgEmail"
                       label="Official Email Address"
@@ -1259,29 +1239,12 @@ export function MembershipApplicationForm({
                 </div>
 
                 <div className={section}>
-                  <SubHeading
-                    title="Registration"
-                    desc="Where applicable to your organisation's legal form."
-                  />
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-3.5">
-                    <Field name="orgRegType" label="Registration Type">
-                      <SelectInput
-                        value={v.orgRegType}
-                        onChange={(val) => set("orgRegType", val)}
-                        options={ORG_REG_TYPES}
-                        placeholder="Select"
-                      />
-                    </Field>
-                    <Field name="orgRegNumber" label="Registration Number">
+                  <SubHeading title="Registration" desc="Fill in what your organisation has." />
+                  <div className={grid}>
+                    <Field name="orgRegNumber" label="Registration Number" optional>
                       {textInput("orgRegNumber", {
                         placeholder: "Registration no.",
                         maxLength: 60,
-                      })}
-                    </Field>
-                    <Field name="orgRegAuthority" label="Authority / Jurisdiction" optional>
-                      {textInput("orgRegAuthority", {
-                        placeholder: "e.g. Registrar of Societies",
-                        maxLength: 120,
                       })}
                     </Field>
                     <Field name="orgPan" label="PAN / Tax ID" optional error={err("orgPan")}>
@@ -1345,28 +1308,12 @@ export function MembershipApplicationForm({
                       })}
                     </Field>
                   </div>
-                  <CheckboxRow checked={v.corrSame} onChange={(c) => set("corrSame", c)}>
-                    Correspondence address is the same as the registered office
-                  </CheckboxRow>
-                  {!v.corrSame && (
-                    <Field
-                      name="corrAddress"
-                      label="Correspondence Address"
-                      required
-                      error={err("corrAddress")}
-                    >
-                      {textInput("corrAddress", {
-                        placeholder: "Full correspondence address with PIN",
-                        maxLength: 250,
-                      })}
-                    </Field>
-                  )}
                 </div>
 
                 <div className={section}>
                   <SubHeading
-                    title="Authorised representative"
-                    desc="The person authorised to submit and manage this application on behalf of the organisation."
+                    title="Contact person"
+                    desc="The person who fills in this form for the organisation."
                   />
                   <div className="grid sm:grid-cols-3 gap-x-4 gap-y-3.5">
                     <Field name="repName" label="Full Name" required error={err("repName")}>
@@ -1388,16 +1335,11 @@ export function MembershipApplicationForm({
                         maxLength: 60,
                       })}
                     </Field>
-                    <Field name="repDepartment" label="Department / Unit" optional>
-                      {textInput("repDepartment", {
-                        placeholder: "Department or unit",
-                        maxLength: 60,
-                      })}
-                    </Field>
                     <Field
                       name="repPhone"
-                      label="Mobile / WhatsApp Number"
+                      label="Mobile Number"
                       required
+                      hint={WHATSAPP_HINT}
                       error={err("repPhone")}
                     >
                       <PhoneInput
@@ -1408,59 +1350,13 @@ export function MembershipApplicationForm({
                         hasError={has("repPhone")}
                       />
                     </Field>
-                    <Field
-                      name="repEmail"
-                      label="Official Email Address"
-                      required
-                      error={err("repEmail")}
-                    >
+                    <Field name="repEmail" label="Email Address" required error={err("repEmail")}>
                       {textInput("repEmail", {
                         type: "email",
                         placeholder: "name@organisation.org",
                       })}
                     </Field>
-                    <Field
-                      name="repRelationship"
-                      label="Relationship with Organisation"
-                      required
-                      error={err("repRelationship")}
-                    >
-                      <SelectInput
-                        value={v.repRelationship}
-                        onChange={(val) => set("repRelationship", val)}
-                        options={REP_RELATIONSHIPS}
-                        placeholder="Select"
-                        hasError={has("repRelationship")}
-                      />
-                    </Field>
                   </div>
-                  <Field
-                    name="repAuthorised"
-                    label="Is this person authorised to submit the application on behalf of the organisation?"
-                    required
-                    error={err("repAuthorised")}
-                  >
-                    <RadioPills
-                      options={["Yes", "No"]}
-                      value={v.repAuthorised}
-                      onChange={(val) => set("repAuthorised", val)}
-                      hasError={has("repAuthorised")}
-                    />
-                  </Field>
-                  {v.repAuthorised === "No" && (
-                    <Field
-                      name="signatoryDetails"
-                      label="Authorised Signatory Name and Designation"
-                      required
-                      error={err("signatoryDetails")}
-                      hint="Only an appropriately authorised representative should submit. Provide the authorised signatory's details."
-                    >
-                      {textInput("signatoryDetails", {
-                        placeholder: "e.g. Dr. A. Rahman, Chairperson",
-                        maxLength: 120,
-                      })}
-                    </Field>
-                  )}
                 </div>
               </>
             )}
@@ -1473,11 +1369,9 @@ export function MembershipApplicationForm({
         {step === 2 && (
           <div>
             <div className="mb-5">
-              <h3 className="text-base sm:text-lg font-semibold text-[#071527]">
-                {isOrg ? "Membership & Contribution" : "Membership & Interests"}
-              </h3>
+              <h3 className="text-base sm:text-lg font-semibold text-[#071527]">Membership</h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Choose your membership and tell us a little about your interests.
+                Choose your membership and for how many years.
               </p>
             </div>
 
@@ -1587,49 +1481,46 @@ export function MembershipApplicationForm({
               </div>
             </div>
 
-            {/* Interests */}
-            <div className={section}>
-
-              {isOrg && (
-                <>
+            {/* Contribution */}
+            {isOrg && (
+              <div className={section}>
+                <Field
+                  name="contributions"
+                  label="How would your organisation like to contribute?"
+                  required
+                  error={err("contributions")}
+                  hint="This is not a promise to give money."
+                >
+                  <CheckChips
+                    options={ORG_CONTRIBUTION_WAYS}
+                    selected={v.contributions}
+                    onToggle={toggleContribution}
+                    hasError={has("contributions")}
+                    columns={3}
+                  />
+                </Field>
+                {v.contributions.includes(OTHER_CONTRIBUTION) && (
                   <Field
-                    name="contributions"
-                    label="How would your organisation like to contribute?"
+                    name="otherContribution"
+                    label="Other contribution — please specify"
                     required
-                    error={err("contributions")}
-                    hint="Selecting an area indicates willingness to explore opportunities — not a funding commitment."
+                    error={err("otherContribution")}
                   >
-                    <CheckChips
-                      options={ORG_CONTRIBUTION_WAYS}
-                      selected={v.contributions}
-                      onToggle={(o) => toggleIn("contributions", o)}
-                      hasError={has("contributions")}
-                      columns={3}
-                    />
+                    {textInput("otherContribution", {
+                      placeholder: "Describe the contribution",
+                      maxLength: 160,
+                    })}
                   </Field>
-                  {v.contributions.includes(OTHER_CONTRIBUTION) && (
-                    <Field
-                      name="otherContribution"
-                      label="Other contribution — please specify"
-                      required
-                      error={err("otherContribution")}
-                    >
-                      {textInput("otherContribution", {
-                        placeholder: "Describe the contribution",
-                        maxLength: 160,
-                      })}
-                    </Field>
-                  )}
-                </>
-              )}
-            </div>
+                )}
+              </div>
+            )}
 
             {/* Additional information */}
             <div className={section}>
               <SubHeading title="Additional information" />
               {!isOrg ? (
                 <div className={grid}>
-                  <Field name="hearAbout" label="How did you hear about ISLAH?">
+                  <Field name="hearAbout" label="How did you hear about ISLAH?" optional>
                     <SelectInput
                       value={v.hearAbout}
                       onChange={(val) => set("hearAbout", val)}
@@ -1637,20 +1528,11 @@ export function MembershipApplicationForm({
                       placeholder="Select an option"
                     />
                   </Field>
-                  <Field name="referralName" label="Referral Name / Source" optional>
-                    {textInput("referralName", {
-                      placeholder: "Who or what referred you",
-                      maxLength: 80,
-                    })}
-                  </Field>
-                  <Field
-                    name="whyJoin"
-                    label="Why would you like to join ISLAH?"
-                    optional
-                    className="sm:col-span-2"
-                  >
-                    {textArea("whyJoin", "A few lines about your motivation", 2)}
-                  </Field>
+                  {NAMES_SOMEONE.test(v.hearAbout) && (
+                    <Field name="referralName" label="Who told you?" optional>
+                      {textInput("referralName", { placeholder: "Their name", maxLength: 80 })}
+                    </Field>
+                  )}
                 </div>
               ) : (
                 <div className={grid}>
@@ -1661,42 +1543,9 @@ export function MembershipApplicationForm({
                     error={err("orgWhyJoin")}
                     className="sm:col-span-2"
                   >
-                    {textArea("orgWhyJoin", "Share your organisation's motivation for joining", 3)}
+                    {textArea("orgWhyJoin", "A few lines are enough", 3)}
                   </Field>
-                  <Field name="orgIntro" label="Brief introduction to your organisation" optional>
-                    {textArea("orgIntro", "Purpose, principal activities, communities served", 3)}
-                  </Field>
-                  <Field
-                    name="orgStrengths"
-                    label="Strengths, expertise or resources you could contribute"
-                    optional
-                  >
-                    {textArea("orgStrengths", "Key strengths or resources", 3)}
-                  </Field>
-                  <Field
-                    name="collaborated"
-                    label="Has your organisation previously collaborated with ISLAH?"
-                    required
-                    error={err("collaborated")}
-                  >
-                    <RadioPills
-                      options={["Yes", "No", "Not sure"]}
-                      value={v.collaborated}
-                      onChange={(val) => set("collaborated", val)}
-                      hasError={has("collaborated")}
-                    />
-                  </Field>
-                  {v.collaborated === "Yes" ? (
-                    <Field name="collabDetails" label="Brief details of the collaboration" optional>
-                      {textInput("collabDetails", {
-                        placeholder: "Programme, year, nature of work",
-                        maxLength: 200,
-                      })}
-                    </Field>
-                  ) : (
-                    <div className="hidden sm:block" />
-                  )}
-                  <Field name="orgHearAbout" label="How did you hear about ISLAH?">
+                  <Field name="orgHearAbout" label="How did you hear about ISLAH?" optional>
                     <SelectInput
                       value={v.orgHearAbout}
                       onChange={(val) => set("orgHearAbout", val)}
@@ -1704,9 +1553,11 @@ export function MembershipApplicationForm({
                       placeholder="Select an option"
                     />
                   </Field>
-                  <Field name="orgReferral" label="Referral Name / Organisation" optional>
-                    {textInput("orgReferral", { placeholder: "Who referred you", maxLength: 80 })}
-                  </Field>
+                  {NAMES_SOMEONE.test(v.orgHearAbout) && (
+                    <Field name="orgReferral" label="Who told you?" optional>
+                      {textInput("orgReferral", { placeholder: "Their name", maxLength: 80 })}
+                    </Field>
+                  )}
                 </div>
               )}
             </div>
@@ -1714,8 +1565,8 @@ export function MembershipApplicationForm({
             {/* Documents */}
             <div className={section}>
               <SubHeading
-                title={isOrg ? "Supporting documents" : "Documents"}
-                desc="Share only what is necessary. Documents are accessible only to authorised ISLAH personnel."
+                title={isOrg ? "Supporting documents" : "Your photo"}
+                desc="Only ISLAH staff can open the papers you upload."
               />
               {!isOrg ? (
                 <div className={grid}>
@@ -1732,54 +1583,20 @@ export function MembershipApplicationForm({
                       imageOnly
                     />
                   </Field>
-                  <Field
-                    name="idProof"
-                    label="Identity Proof"
-                    optional
-                    hint="Requested only if required for verification."
-                  >
-                    <FileUpload
-                      value={files.idProof}
-                      onChange={(f) => setFile("idProof", f)}
-                      accept="image/*,application/pdf"
-                    />
-                  </Field>
                 </div>
               ) : (
                 <div className={grid}>
-                  <Field
-                    name="orgRegCert"
-                    label="Registration Certificate"
-                    hint="Where applicable."
-                  >
+                  <Field name="orgRegCert" label="Registration Certificate" optional>
                     <FileUpload
                       value={files.orgRegCert}
                       onChange={(f) => setFile("orgRegCert", f)}
                       accept="image/*,application/pdf"
                     />
                   </Field>
-                  <Field
-                    name="orgAuthLetter"
-                    label="Authorisation Letter / Resolution"
-                    hint="Required where needed to establish authority to apply."
-                  >
+                  <Field name="orgAuthLetter" label="Authorisation Letter" optional>
                     <FileUpload
                       value={files.orgAuthLetter}
                       onChange={(f) => setFile("orgAuthLetter", f)}
-                      accept="image/*,application/pdf"
-                    />
-                  </Field>
-                  <Field name="orgBrochure" label="Organisation Profile / Brochure" optional>
-                    <FileUpload
-                      value={files.orgBrochure}
-                      onChange={(f) => setFile("orgBrochure", f)}
-                      accept="application/pdf"
-                    />
-                  </Field>
-                  <Field name="orgAdditional" label="Additional Supporting Document" optional>
-                    <FileUpload
-                      value={files.orgAdditional}
-                      onChange={(f) => setFile("orgAdditional", f)}
                       accept="image/*,application/pdf"
                     />
                   </Field>
@@ -1791,7 +1608,7 @@ export function MembershipApplicationForm({
             <div className={section}>
               <SubHeading
                 title="Recognition in the ISLAH Community Directory"
-                desc="Optional public recognition does not affect your application. Contact details and documents are never published."
+                desc="Your choice does not affect your application. Your contact details are never shown."
               />
               <Field
                 name="recognition"
@@ -1812,8 +1629,7 @@ export function MembershipApplicationForm({
               </Field>
               {isOrg && v.recognition === "public" && (
                 <CheckboxRow checked={v.logoConsent} onChange={(c) => set("logoConsent", c)}>
-                  I am authorised to grant ISLAH permission to display our organisation's logo in
-                  the directory.
+                  ISLAH may show our logo on its website. (Optional)
                 </CheckboxRow>
               )}
             </div>
@@ -1827,9 +1643,7 @@ export function MembershipApplicationForm({
           <div>
             <div className="mb-5">
               <h3 className="text-base sm:text-lg font-semibold text-[#071527]">Review & Submit</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Check your details, confirm the declarations and verify your mobile number.
-              </p>
+              <p className="text-xs text-slate-500 mt-0.5">Check your details, then pay.</p>
             </div>
 
             <div className="grid md:grid-cols-2 gap-3">
@@ -1889,16 +1703,6 @@ export function MembershipApplicationForm({
                   }
                 />
                 <SummaryRow
-                  label="Interests"
-                  value={
-                    v.sectors.length
-                      ? v.sectors
-                          .map((s) => (s === OTHER_SECTOR && v.otherSector ? v.otherSector : s))
-                          .join(", ")
-                      : "–"
-                  }
-                />
-                <SummaryRow
                   label="Documents"
                   value={
                     Object.values(files).filter(Boolean).length
@@ -1910,140 +1714,29 @@ export function MembershipApplicationForm({
             </div>
 
             <div className={section}>
-              <SubHeading title="Declaration & consent" />
-              <div className="space-y-0.5">
-                <CheckboxRow
-                  checked={v.declAccurate}
-                  onChange={(c) => set("declAccurate", c)}
-                  required
-                  hasError={has("declAccurate")}
-                >
-                  {isOrg
-                    ? "I confirm that the information provided is accurate to the best of my knowledge and that I am authorised to submit this application on behalf of the organisation."
-                    : "I confirm that the information provided in this application is true and accurate to the best of my knowledge."}
-                </CheckboxRow>
-                <CheckboxRow
-                  checked={v.declPolicy}
-                  onChange={(c) => set("declPolicy", c)}
-                  required
-                  hasError={has("declPolicy")}
-                >
-                  I have read and agree to the{" "}
-                  <a
-                    href="/membership-policy"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="text-brand-orange font-semibold underline underline-offset-2"
-                  >
-                    Membership Policy
-                  </a>{" "}
-                  and{" "}
-                  <a
-                    href="/code-of-conduct"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="text-brand-orange font-semibold underline underline-offset-2"
-                  >
-                    Code of Conduct
-                  </a>
-                  {isOrg
-                    ? ", and the organisation will comply with the applicable requirements."
-                    : ", and agree to comply with the applicable requirements."}
-                </CheckboxRow>
-                <CheckboxRow
-                  checked={v.declProcessing}
-                  onChange={(c) => set("declProcessing", c)}
-                  required
-                  hasError={has("declProcessing")}
-                >
-                  I understand that ISLAH will use the information provided to process this
-                  application, communicate
-                  {isOrg ? " with the authorised representative" : " with me"} and administer the
-                  membership in accordance with its privacy notice.
-                </CheckboxRow>
-                <CheckboxRow
-                  checked={v.declStatus}
-                  onChange={(c) => set("declStatus", c)}
-                  required
-                  hasError={has("declStatus")}
-                >
-                  {isOrg
-                    ? "I understand that submission or payment alone does not establish membership where further approval is required, and that organisational membership does not confer trustee or governance status, voting rights, funding, accreditation or a formal partnership."
-                    : "I understand that submitting an application or completing payment does not by itself establish membership if further review is required. My membership status will be communicated by ISLAH."}
-                </CheckboxRow>
-                <CheckboxRow checked={v.optUpdates} onChange={(c) => set("optUpdates", c)}>
-                  <span className="text-slate-500">
-                    (Optional) {isOrg ? "We would" : "I would"} like to receive updates about
-                    ISLAH's programmes, activities and impact.
-                  </span>
-                </CheckboxRow>
-              </div>
-
-              {isOrg && (
-                <div className="grid sm:grid-cols-3 gap-x-4 gap-y-3.5 pt-2">
-                  <Field
-                    name="declRepName"
-                    label="Name of Authorised Representative"
-                    required
-                    error={err("declRepName")}
-                  >
-                    {textInput("declRepName", {
-                      sanitize: sanitizeName,
-                      onKeyDown: blockNumbersOnKeyDown,
-                      maxLength: 60,
-                    })}
-                  </Field>
-                  <Field
-                    name="declRepDesignation"
-                    label="Designation"
-                    required
-                    error={err("declRepDesignation")}
-                  >
-                    {textInput("declRepDesignation", { maxLength: 60 })}
-                  </Field>
-                  <Field name="declDate" label="Date">
-                    <input
-                      type="text"
-                      readOnly
-                      value={formatDisplayDate(new Date())}
-                      className={`${inputClass(false)} bg-slate-50 text-slate-600`}
-                    />
-                  </Field>
-                  <div className="sm:col-span-3">
-                    <CheckboxRow
-                      checked={v.declElectronic}
-                      onChange={(c) => set("declElectronic", c)}
-                      required
-                      hasError={has("declElectronic")}
-                    >
-                      I confirm that I am submitting this application on behalf of the organisation
-                      named above.
-                    </CheckboxRow>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className={section}>
-              <SubHeading
-                title="Identity & Payment Verification"
-                desc="Your contact information and payment are verified securely via the Razorpay payment gateway upon completing your contribution."
+              <AgreementTicks
+                agreed={v.declaration}
+                onAgree={(c) => set("declaration", c)}
+                hasError={has("declaration")}
+                policies={POLICIES}
+                organisation={isOrg}
+                updates={v.optUpdates}
+                onUpdates={(c) => set("optUpdates", c)}
               />
-              <div className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 max-w-xl">
-                <CheckCheck className="w-5 h-5 text-emerald-600 shrink-0" />
-                <span>
-                  Mobile: <strong className="text-slate-900 font-mono">{otpCountryCode} {otpTarget}</strong> will be authenticated directly via Razorpay during payment.
-                </span>
-              </div>
+              <p className="text-xs text-slate-600">
+                You will pay safely through Razorpay. If your application needs a check, we will
+                tell you when your membership starts.
+              </p>
             </div>
           </div>
         )}
 
         {/* Existing member: renew from the status portal instead of applying again */}
         {existingMembership && step === 1 && (
-          <div role="alert" className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs sm:text-sm text-amber-900">
+          <div
+            role="alert"
+            className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs sm:text-sm text-amber-900"
+          >
             <p className="font-semibold">You are already an ISLAH member</p>
             <p className="mt-1 leading-relaxed">{existingMembership}</p>
             <a
@@ -2151,7 +1844,8 @@ function SummaryRow({ label, value, strong }: { label: string; value: string; st
   return (
     <div className="flex justify-between gap-3 text-xs sm:text-[13px]">
       <dt className="text-slate-500 shrink-0">{label}</dt>
-      <dd data-personal
+      <dd
+        data-personal
         className={`text-end break-words min-w-0 ${strong ? "font-semibold text-[#071527]" : "text-slate-800"}`}
       >
         {value || "–"}

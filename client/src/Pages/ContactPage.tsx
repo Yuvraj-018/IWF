@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "@/utils/toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -32,6 +32,7 @@ import { EnglishName } from "@/components/forms/EnglishName";
 import { CityField } from "@/components/forms/formFields";
 import { isValidPhone, maxDigits, phoneError, phonePlaceholder } from "@/components/forms/phone";
 import { INDIAN_STATES } from "@/content/locations";
+import { AccountNote, LockedValue, knownPlace, useFixedContact, useMyDetails } from "@/components/forms/myDetails";
 
 // ─── Data from Contact Page Structure Specification ───────────────────────────
 
@@ -101,13 +102,6 @@ const contactSchema = z
     phone: z.string().trim().min(1, "Enter your mobile number"),
     cityDistrict: z.string().trim().optional(),
     state: z.string().trim().optional(),
-    pinCode: z
-      .string()
-      .trim()
-      .optional()
-      .refine((val) => !val || /^\d{6}$/.test(val), {
-        message: "PIN code must be 6 digits",
-      }),
     enquiryType: z.string().min(1, "Please select an enquiry type"),
     regionalOfficeTarget: z.string().optional(),
     message: z.string().trim().min(10, "Message must be at least 10 characters"),
@@ -168,6 +162,7 @@ function ContactForm() {
     register,
     handleSubmit,
     setValue,
+    getValues,
     watch,
     reset,
     formState: { errors, isSubmitting },
@@ -180,7 +175,6 @@ function ContactForm() {
       phone: "",
       cityDistrict: "",
       state: "",
-      pinCode: "",
       enquiryType: "General Enquiry",
       regionalOfficeTarget: "",
       message: "",
@@ -207,21 +201,49 @@ function ContactForm() {
     }
   }, [setValue]);
 
+  // Details from My Account. A person's name, mobile number and email are fixed; the rest can be changed.
+  const { signedIn, details } = useMyDetails();
+  const fixed = useFixedContact(details);
+  const filled = useRef<Partial<ContactFormData>>({});
+  useEffect(() => {
+    if (submitted) return;
+    const place = details && knownPlace(details);
+    const next: Partial<ContactFormData> = details
+      ? {
+          fullName: (details.organisation && details.contactName) || details.name,
+          email: details.email,
+          ...(details.phone ? { countryCode: details.countryCode, phone: details.phone } : {}),
+          ...(place?.country === "India" ? { state: place.state, cityDistrict: place.city } : {}),
+        }
+      : {};
+    const before = filled.current;
+    filled.current = next;
+    const now = getValues();
+    // What we filled in for the last person goes with them; nothing typed is replaced.
+    const open = (k: keyof ContactFormData) => !now[k] || now[k] === before[k];
+    const put = (keys: (keyof ContactFormData)[], fix: boolean) => {
+      if (!fix && !keys.every(open)) return;
+      for (const k of keys) if (next[k] || before[k]) setValue(k, (next[k] ?? "") as never);
+    };
+    put(["fullName"], Boolean(fixed.name));
+    put(["email"], Boolean(fixed.email));
+    if (fixed.phone || open("phone")) {
+      const dial = next.countryCode || "+91";
+      if (next.phone || before.phone) {
+        setCountryCode(dial);
+        setValue("countryCode", dial);
+        setValue("phone", next.phone ?? "");
+      }
+    }
+    put(["state", "cityDistrict"], false);
+  }, [details, fixed, submitted, getValues, setValue]);
+
   const onSubmit = async (data: ContactFormData) => {
     try {
       setSubmitError(null);
       const randomCode = Math.floor(10000 + Math.random() * 90000);
       const generatedRef = `ISLAH-ENQ-${new Date().getFullYear()}-${randomCode}`;
 
-
-      const addressLine = [data.cityDistrict, data.state, data.pinCode ? `PIN: ${data.pinCode}` : ""]
-        .filter(Boolean)
-        .join(", ");
-
-      const officeDetails =
-        data.enquiryType === "Regional Office Enquiry" && data.regionalOfficeTarget
-          ? `\nOffice Target: ${data.regionalOfficeTarget}`
-          : "";
 
       const { submitContact } = await import("@/services/contactService");
       const json = await submitContact({
@@ -234,7 +256,6 @@ function ContactForm() {
         enquiryType: data.enquiryType,
         cityDistrict: data.cityDistrict,
         state: data.state,
-        pinCode: data.pinCode,
         preferredContactMethod: data.preferredContactMethod || "Email",
         regionalOfficeTarget: data.regionalOfficeTarget,
         referenceNumber: generatedRef,
@@ -272,7 +293,7 @@ function ContactForm() {
           <span>SEND US A MESSAGE</span>
         </h3>
         <p className="text-slate-300 text-xs sm:text-sm mt-1 leading-relaxed">
-          We'd love to hear from you. Whether you have a question, want to volunteer, explore a partnership, support our programmes, or learn more about ISLAH, send us a message and our team will get back to you.
+          Ask us anything. We usually reply within one or two days.
         </p>
       </div>
 
@@ -346,11 +367,16 @@ function ContactForm() {
                 </div>
               </div>
 
+              <AccountNote signedIn={signedIn} filled={Boolean(details)} />
+
               {/* Full Name */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Full Name <span className="text-red-500">*</span>
                 </label>
+                {fixed.name ? (
+                  <LockedValue value={fixed.name} label="Full Name" className={inputCls} />
+                ) : (
                 <input
                   {...register("fullName", {
                     onChange: (e) => {
@@ -361,8 +387,9 @@ function ContactForm() {
                   placeholder="Enter your full name"
                   className={inputCls}
                 />
+                )}
                 <FieldError msg={errors.fullName?.message} />
-                <EnglishName value={watch("fullName") || ""} />
+                {!fixed.name && <EnglishName value={watch("fullName") || ""} />}
               </div>
 
               {/* Email Address & Phone Number */}
@@ -371,18 +398,25 @@ function ContactForm() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Email Address <span className="text-red-500">*</span>
                   </label>
+                  {fixed.email ? (
+                    <LockedValue value={fixed.email} label="Email Address" className={inputCls} />
+                  ) : (
                   <input
                     {...register("email")}
                     type="email"
                     placeholder="you@example.com"
                     className={inputCls}
                   />
+                  )}
                   <FieldError msg={errors.email?.message} />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Phone / WhatsApp Number <span className="text-red-500">*</span>
+                    Mobile Number <span className="text-red-500">*</span>
                   </label>
+                  {fixed.phone ? (
+                    <LockedValue value={`${fixed.countryCode} ${fixed.phone}`} label="Mobile Number" className={inputCls} />
+                  ) : (
                   <div className="flex gap-2 h-10">
                     <PhoneCodeSelect
                       value={countryCode}
@@ -405,16 +439,17 @@ function ContactForm() {
                       className={inputCls}
                     />
                   </div>
+                  )}
                   <FieldError msg={errors.phone?.message} />
                 </div>
               </div>
 
-              {/* Address: City / District, State, PIN Code */}
+              {/* Address: State, City / District */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Address
                 </label>
-                <div className="grid sm:grid-cols-3 gap-3">
+                <div className="grid sm:grid-cols-2 gap-3">
                   <div>
                     <select
                       value={watchState || ""}
@@ -440,20 +475,6 @@ function ContactForm() {
                       onChange={(val) => setValue("cityDistrict", val)}
                       className={inputCls}
                     />
-                  </div>
-                  <div>
-                    <input
-                      {...register("pinCode", {
-                        onChange: (e) => {
-                          e.target.value = sanitizeDigits(e.target.value, 6);
-                        },
-                      })}
-                      onKeyDown={blockNonDigitsOnKeyDown}
-                      placeholder="PIN Code"
-                      maxLength={6}
-                      className={inputCls}
-                    />
-                    <FieldError msg={errors.pinCode?.message} />
                   </div>
                 </div>
               </div>

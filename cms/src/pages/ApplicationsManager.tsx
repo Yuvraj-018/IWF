@@ -1,4 +1,5 @@
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { api } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { ANY_APPLICATION, APPLICATION_ACCESS, TAX_80G, reviewAccess } from "../config/access";
@@ -75,20 +76,35 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
     : tab === "tax_exemption" ? hasAny(TAX_80G)
     : tab === "archived" ? seesApplications || seesContacts
     : hasAny(APPLICATION_ACCESS[tab] || ["membership.application:view"]);
-  const [filters, setFilters] = useState<ApplicationFilters>({});
+  // Links from the top bar name the tab (?tab=) and the one record to show (&open=).
+  const location = useLocation();
+  const link = new URLSearchParams(location.search);
+  const linkedRecord = link.get("open") || "";
+  const linkedTab = () => {
+    if (careersOnly) return "career";
+    const asked = initialTab || link.get("tab") || "";
+    return asked && mayOpenTab(asked) ? asked : ["all", "contact_inquiries", "tax_exemption"].find(mayOpenTab) || "all";
+  };
+  const linkedFilters = (tab: string): ApplicationFilters =>
+    linkedRecord && !OTHER_LISTS.includes(tab) ? { search: linkedRecord } : {};
+  const [filters, setFilters] = useState<ApplicationFilters>(() => linkedFilters(linkedTab()));
   const [summary, setSummary] = useState<ApplicationSummary | null>(null);
   const [apps, setApps] = useState<any[]>([]);
   const [contacts, setContacts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTabState] = useState(
-    careersOnly ? "career" : initialTab || ["all", "contact_inquiries", "tax_exemption"].find(mayOpenTab) || "all"
-  );
+  const [activeTab, setActiveTabState] = useState(linkedTab);
 
+  // Every click on a link counts, also one to the page that is already open.
+  const openedLink = useRef(location.key);
+  const [followed, setFollowed] = useState(0); // starts the filter bar afresh, with the link's own search
   useEffect(() => {
-    if (initialTab) {
-      setActiveTab(initialTab);
-    }
-  }, [initialTab]);
+    if (openedLink.current === location.key) return;
+    openedLink.current = location.key;
+    const tab = linkedTab();
+    setActiveTab(tab);
+    if (linkedRecord) setFilters(linkedFilters(tab));
+    setFollowed((n) => n + 1);
+  }, [location.key]);
 
   // Each tab is fetched one page at a time from the server. The archive tab shows two
   // independently paged lists (applications, contact enquiries), hence page2/meta2.
@@ -174,8 +190,13 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
   };
 
   useEffect(() => {
-    loadData(false);
-  }, [activeTab, page, page2, filters]);
+    // A record that has just come in is not in the saved list yet.
+    loadData(Boolean(linkedRecord));
+  }, [activeTab, page, page2, filters, linkedRecord]);
+
+  useEffect(() => {
+    if (linkedRecord && !loading) document.getElementById(`enquiry-${linkedRecord}`)?.scrollIntoView({ block: "center" });
+  }, [linkedRecord, loading, activeTab]);
 
   useEffect(() => {
     loadSummary();
@@ -340,7 +361,7 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
       {careersOnly && <CareerReport summary={summary} onPick={(pick) => changeFilters({ ...filters, ...pick })} />}
       {!OTHER_LISTS.includes(activeTab) && (
         <ApplicationFilterBar
-          key={activeTab}
+          key={`${activeTab}-${followed}`}
           type={listType}
           value={filters}
           onChange={changeFilters}
@@ -369,7 +390,10 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
             {activeContacts.map((c) => (
               <div
                 key={c._id}
-                className="p-5 rounded-2xl bg-white border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4 group hover:border-[#f97316]/40 transition shadow-xs"
+                id={`enquiry-${c._id}`}
+                className={`p-5 rounded-2xl bg-white border flex flex-col md:flex-row md:items-center justify-between gap-4 group hover:border-[#f97316]/40 transition shadow-xs ${
+                  c._id === linkedRecord ? "border-[#f97316] ring-2 ring-[#f97316]/25" : "border-slate-200"
+                }`}
               >
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">

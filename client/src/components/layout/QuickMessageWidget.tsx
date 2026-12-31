@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { CheckCircle2, Loader2, Mail, MessageCircle, Phone, Send, X } from "lucide-react";
 import Turnstile from "@/components/common/Turnstile";
@@ -12,8 +12,26 @@ import {
   sanitizeName,
 } from "@/utils/formValidation";
 
+import {
+  LockedValue,
+  useAccountFill,
+  useFixedContact,
+  useMyDetails,
+} from "@/components/forms/myDetails";
+import type { MyDetails } from "@/services/memberService";
+
 type Fields = { name: string; email: string; countryCode: string; mobile: string; message: string };
 const EMPTY: Fields = { name: "", email: "", countryCode: "+91", mobile: "", message: "" };
+
+/** An organisation's account fills these in, and they stay open. A person's own are fixed. */
+const accountGroups = (d: MyDetails | null): Partial<Fields>[] =>
+  d?.organisation
+    ? [
+        { name: d.contactName || d.name },
+        { email: d.email },
+        { countryCode: d.countryCode, mobile: d.phone },
+      ].filter((g) => Object.values(g).every(Boolean))
+    : [];
 
 const inputCls = (bad?: boolean) =>
   `w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-zinc-500 outline-none transition focus:ring-2 ${
@@ -33,7 +51,20 @@ function Err({ msg }: { msg?: string }) {
 export function QuickMessageWidget() {
   const { contactDetails } = useSiteSettings();
   const [open, setOpen] = useState(false);
-  const [v, setV] = useState<Fields>(EMPTY);
+  const [typed, setV] = useState<Fields>(EMPTY);
+  // Looked up only when the message box is opened.
+  const { details } = useMyDetails(open);
+  const fixed = useFixedContact(details);
+  const base = useAccountFill(EMPTY, accountGroups(details), setV);
+  const v = useMemo<Fields>(
+    () => ({
+      ...typed,
+      ...(fixed.name ? { name: fixed.name } : {}),
+      ...(fixed.email ? { email: fixed.email } : {}),
+      ...(fixed.phone ? { mobile: fixed.phone, countryCode: fixed.countryCode! } : {}),
+    }),
+    [typed, fixed],
+  );
   const [errors, setErrors] = useState<Partial<Record<keyof Fields | "form", string>>>({});
   const [status, setStatus] = useState<"idle" | "loading" | "success">("idle");
   const [token, setToken] = useState("");
@@ -93,7 +124,7 @@ export function QuickMessageWidget() {
         turnstileToken: token,
       });
       setStatus("success");
-      setV(EMPTY);
+      setV(base);
     } catch (err) {
       setStatus("idle");
       // The security token was spent by this attempt; get a fresh one for the retry.
@@ -181,15 +212,19 @@ export function QuickMessageWidget() {
                     >
                       Name <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      id="qm-name"
-                      autoComplete="name"
-                      value={v.name}
-                      onKeyDown={blockNumbersOnKeyDown}
-                      onChange={(e) => set("name", sanitizeName(e.target.value))}
-                      placeholder="Your name"
-                      className={inputCls(Boolean(errors.name))}
-                    />
+                    {fixed.name ? (
+                      <LockedValue value={fixed.name} label="Name" className={inputCls()} />
+                    ) : (
+                      <input
+                        id="qm-name"
+                        autoComplete="name"
+                        value={v.name}
+                        onKeyDown={blockNumbersOnKeyDown}
+                        onChange={(e) => set("name", sanitizeName(e.target.value))}
+                        placeholder="Your name"
+                        className={inputCls(Boolean(errors.name))}
+                      />
+                    )}
                     <Err msg={errors.name} />
                   </div>
                   <div>
@@ -199,15 +234,19 @@ export function QuickMessageWidget() {
                     >
                       Email <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      id="qm-email"
-                      type="email"
-                      autoComplete="email"
-                      value={v.email}
-                      onChange={(e) => set("email", e.target.value)}
-                      placeholder="name@example.com"
-                      className={inputCls(Boolean(errors.email))}
-                    />
+                    {fixed.email ? (
+                      <LockedValue value={fixed.email} label="Email" className={inputCls()} />
+                    ) : (
+                      <input
+                        id="qm-email"
+                        type="email"
+                        autoComplete="email"
+                        value={v.email}
+                        onChange={(e) => set("email", e.target.value)}
+                        placeholder="name@example.com"
+                        className={inputCls(Boolean(errors.email))}
+                      />
+                    )}
                     <Err msg={errors.email} />
                   </div>
                   <div>
@@ -217,28 +256,36 @@ export function QuickMessageWidget() {
                     >
                       Mobile <span className="text-red-500">*</span>
                     </label>
-                    <div className="flex gap-2 items-stretch">
-                      <PhoneCodeSelect
-                        value={v.countryCode}
-                        onChange={(dial) => {
-                          set("countryCode", dial);
-                          set("mobile", sanitizeDigits(v.mobile, maxDigits(dial)));
-                        }}
+                    {fixed.phone ? (
+                      <LockedValue
+                        value={`${v.countryCode} ${v.mobile}`}
+                        label="Mobile"
+                        className={inputCls()}
                       />
-                      <input
-                        id="qm-mobile"
-                        type="tel"
-                        inputMode="numeric"
-                        autoComplete="tel-national"
-                        value={v.mobile}
-                        onKeyDown={blockNonDigitsOnKeyDown}
-                        onChange={(e) =>
-                          set("mobile", sanitizeDigits(e.target.value, maxDigits(v.countryCode)))
-                        }
-                        placeholder={phonePlaceholder(v.countryCode)}
-                        className={inputCls(Boolean(errors.mobile))}
-                      />
-                    </div>
+                    ) : (
+                      <div className="flex gap-2 items-stretch">
+                        <PhoneCodeSelect
+                          value={v.countryCode}
+                          onChange={(dial) => {
+                            set("countryCode", dial);
+                            set("mobile", sanitizeDigits(v.mobile, maxDigits(dial)));
+                          }}
+                        />
+                        <input
+                          id="qm-mobile"
+                          type="tel"
+                          inputMode="numeric"
+                          autoComplete="tel-national"
+                          value={v.mobile}
+                          onKeyDown={blockNonDigitsOnKeyDown}
+                          onChange={(e) =>
+                            set("mobile", sanitizeDigits(e.target.value, maxDigits(v.countryCode)))
+                          }
+                          placeholder={phonePlaceholder(v.countryCode)}
+                          className={inputCls(Boolean(errors.mobile))}
+                        />
+                      </div>
+                    )}
                     <Err msg={errors.mobile} />
                   </div>
                   <div>
@@ -299,7 +346,9 @@ export function QuickMessageWidget() {
           }`}
         >
           {open ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
-          <span className="hidden sm:inline text-sm font-semibold">{open ? "Close" : "Message us"}</span>
+          <span className="hidden sm:inline text-sm font-semibold">
+            {open ? "Close" : "Message us"}
+          </span>
         </button>
       </div>
     </div>

@@ -10,7 +10,7 @@ const LABELS: Record<string, string> = {
   idProof: "Identity proof",
   orgLogo: "Organisation logo",
   logoFile: "Organisation logo",
-  docProfile: "Organisation profile",
+  docProfile: "Supporting document",
   docRegistration: "Registration / Credentials",
   docCsr: "CSR profile / Funding guidelines",
   docAuthorisation: "Letter of interest / Authorisation",

@@ -1,8 +1,11 @@
-import { Link } from "@tanstack/react-router";
+import { AgreementText, UpdatesText, type PolicyLink } from "@/components/forms/Agreement";
 import { AGE_GROUPS, COUNTRIES, GENDERS } from "@/components/forms/formRules";
 import type { FieldDef, SectionDef, Values } from "./ApplicationWizard";
 
 type Cond = (v: Values) => boolean;
+
+/** Under every mobile number: there is no separate WhatsApp box. */
+export const WHATSAPP_HINT = "A WhatsApp number is best.";
 
 /** Personal details block shared by individual applications. */
 export function personalSection(opts: { ageGroups?: string[]; title?: string } = {}): SectionDef {
@@ -23,8 +26,9 @@ export function personalSection(opts: { ageGroups?: string[]; title?: string } =
         key: "phone",
         type: "phone",
         codeKey: "countryCode",
-        label: "Mobile / WhatsApp Number",
+        label: "Mobile Number",
         required: true,
+        hint: WHATSAPP_HINT,
       },
       {
         key: "email",
@@ -54,86 +58,58 @@ export function personalSection(opts: { ageGroups?: string[]; title?: string } =
   };
 }
 
-/** Country / state / city / address / PIN block. */
-export function locationSection(
-  opts: {
-    title?: string;
-    prefix?: string;
-    visibleIf?: Cond;
-    addressRequired?: boolean;
-    pinRequired?: boolean;
-  } = {},
-): SectionDef {
-  const p = opts.prefix ?? "";
-  const k = (name: string) => (p ? `${p}${name[0].toUpperCase()}${name.slice(1)}` : name);
+/** Country, state and city. The full address is asked only where it goes on a receipt (donation, membership). */
+export function locationSection(opts: { title?: string; visibleIf?: Cond } = {}): SectionDef {
   return {
     title: opts.title ?? "Location",
     columns: 3,
     visibleIf: opts.visibleIf,
     fields: [
-      { key: k("country"), type: "select", options: COUNTRIES, label: "Country", required: true },
+      { key: "country", type: "select", options: COUNTRIES, label: "Country", required: true },
       {
-        key: k("state"),
+        key: "state",
         type: "state",
-        countryKey: k("country"),
-        cityKey: k("city"),
+        countryKey: "country",
+        cityKey: "city",
         label: "State / Union Territory",
         required: true,
       },
       {
-        key: k("city"),
+        key: "city",
         type: "city",
-        stateKey: k("state"),
-        countryKey: k("country"),
+        stateKey: "state",
+        countryKey: "country",
         label: "City / District",
         required: true,
-      },
-      {
-        key: k("address"),
-        type: "text",
-        label: "Full Address",
-        optional: !opts.addressRequired,
-        required: opts.addressRequired,
-        span: 2,
-        maxLength: 250,
-        placeholder: "House / street, locality, landmark",
-      },
-      {
-        key: k("pin"),
-        type: "text",
-        variant: "pin",
-        countryKey: k("country"),
-        label: "PIN / Postal Code",
-        optional: !opts.pinRequired,
-        required: opts.pinRequired,
-        placeholder: "PIN code",
       },
     ],
   };
 }
 
-export const locationInitial = (prefix = ""): Values =>
-  prefix ? { [`${prefix}Country`]: "India" } : { country: "India" };
+export const locationInitial = (): Values => ({ country: "India" });
 
-export function hearAboutFields(
-  options: string[],
-  referralLabel = "Referral Name / Source",
-): FieldDef[] {
+/** Answers to "How did you hear about ISLAH?" that name a person. */
+export const NAMES_SOMEONE = /friend|family|referral|existing|colleague|volunteer|mentor/i;
+
+/** One question. The box for a name opens only when a person told them. */
+export function hearAboutFields(options: string[]): FieldDef[] {
   return [
     {
       key: "hearAbout",
       type: "select",
       options,
       label: "How did you hear about ISLAH?",
+      optional: true,
       placeholder: "Select an option",
     },
     {
       key: "referral",
       type: "text",
-      label: referralLabel,
+      label: "Who told you?",
       optional: true,
       maxLength: 100,
-      placeholder: "Name or source",
+      placeholder: "Their name",
+      visibleIf: (v) => NAMES_SOMEONE.test(v.hearAbout || ""),
     },
   ];
 }
@@ -145,48 +121,27 @@ export function recognitionField(
   return { key: "recognition", type: "cards", label: question, required: true, span: 3, options };
 }
 
-/** Checkbox whose text links to a policy page in a new tab. */
-export function policyDeclaration(
-  key: string,
-  before: string,
-  linkText: string,
-  to: string,
-  after = ".",
-): FieldDef {
-  return {
-    key,
+/** The one tick that every form asks for, and the separate, optional one for news. */
+export function agreementSection(policy: PolicyLink, organisation?: Cond): SectionDef {
+  const tick = (forOrganisation: boolean, visibleIf?: Cond): FieldDef => ({
+    key: "declaration",
     type: "checkbox",
+    label: "Agreement",
     required: true,
-    label: linkText,
     span: 3,
-    text: (
-      <>
-        {before}{" "}
-        <Link
-          to={to}
-          target="_blank"
-          onClick={(e) => e.stopPropagation()}
-          className="text-brand-orange font-semibold underline underline-offset-2"
-        >
-          {linkText}
-        </Link>
-        {after}
-      </>
-    ),
+    visibleIf,
+    text: <AgreementText policies={[policy]} organisation={forOrganisation} />,
+  });
+  return {
+    columns: 1,
+    fields: [
+      ...(organisation
+        ? [tick(true, organisation), tick(false, (v) => !organisation(v))]
+        : [tick(false)]),
+      { key: "optUpdates", type: "checkbox", label: "Updates", span: 3, text: <UpdatesText /> },
+    ],
   };
 }
-
-export function declaration(key: string, text: string, required = true): FieldDef {
-  return { key, type: "checkbox", label: text, text, required, span: 3 };
-}
-
-export const updatesDeclaration = (text: string): FieldDef => ({
-  key: "optUpdates",
-  type: "checkbox",
-  label: "Updates",
-  span: 3,
-  text: <span className="text-slate-500">(Optional) {text}</span>,
-});
 
 export const PREFERRED_DAYS = ["Monday to Friday", "Saturday", "Sunday", "Flexible"];
 export const DOC_ACCEPT = "application/pdf,image/jpeg,image/png,.doc,.docx";

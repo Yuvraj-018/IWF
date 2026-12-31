@@ -4,7 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import { getClientUrl } from "../../services/config";
 import { api } from "../../services/api";
 import { AllowedLink } from "../common/Allowed";
-import { ANY_APPLICATION, CAREER_APPLICATIONS, COMMUNITY_OVERVIEW, DONOR_LIST, FORMS_HUB, MEMBER_LIST, PARTNERS, VOLUNTEERS } from "../../config/access";
+import { ANY_APPLICATION, CAREER_APPLICATIONS, CONTACT_ENQUIRIES, COMMUNITY_OVERVIEW, DONOR_LIST, FORMS_HUB, MEMBER_LIST, PARTNERS, VOLUNTEERS } from "../../config/access";
 import { ReauthModal } from "../common/ReauthModal";
 import {
   LayoutDashboard,
@@ -362,7 +362,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       prefix: "/membership",
       subItems: [
         { label: "Member Directory", path: "/membership", permission: "membership.member:view" },
-        { label: "Membership Applications", path: "/membership/applications", permission: "membership.application:view" },
+        { label: "Membership Applications", path: "/membership/applications", permission: "membership.member:view" },
       ],
     },
     {
@@ -797,7 +797,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                         return (
                           <Link
                             key={item._id}
-                            to={APPLICATION_PAGES[item.type] || "/applications"}
+                            to={`${APPLICATION_PAGES[item.type] || "/applications"}?open=${encodeURIComponent(item.applicationId || "")}`}
                             onClick={() => handleNotificationClick(item._id)}
                             style={{ backgroundColor: isRead ? "#ffffff" : "#fffaf5" }}
                             className="p-3.5 hover:bg-slate-50 transition flex items-start gap-3 block text-left"
@@ -827,21 +827,23 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                     )}
                   </div>
 
-                  <div className="p-2.5 bg-slate-50 border-t border-slate-100 text-center">
-                    <Link
-                      to={hasAny(FORMS_HUB) ? "/applications" : "/dashboard"}
-                      onClick={() => setNotificationsOpen(false)}
-                      className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] transition block py-1"
-                    >
-                      View All Applications &rarr;
-                    </Link>
-                  </div>
+                  {hasAny(ANY_APPLICATION) && (
+                    <div className="p-2.5 bg-slate-50 border-t border-slate-100 text-center">
+                      <Link
+                        to="/applications?tab=all"
+                        onClick={() => setNotificationsOpen(false)}
+                        className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] transition block py-1"
+                      >
+                        View All Applications &rarr;
+                      </Link>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
 
             {/* Messages Mail with Live Dynamic Count */}
-            <div className="relative" ref={messagesRef}>
+            <div className={can("cms.contact:view") ? "relative" : "hidden"} ref={messagesRef}>
               <button
                 onClick={() => {
                   setMessagesOpen(!messagesOpen);
@@ -903,7 +905,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                         return (
                           <Link
                             key={item._id}
-                            to="/communications"
+                            to={`${CONTACT_ENQUIRIES}&open=${item._id}`}
                             onClick={() => handleMessageClick(item)}
                             style={{ backgroundColor: isUnread ? "#fffaf5" : "#ffffff" }}
                             className="p-3.5 hover:bg-slate-50 transition flex items-start gap-3 block text-left"
@@ -946,7 +948,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
                   <div className="p-2.5 bg-slate-50 border-t border-slate-100 text-center">
                     <Link
-                      to="/communications"
+                      to={CONTACT_ENQUIRIES}
                       onClick={() => setMessagesOpen(false)}
                       className="text-xs font-bold text-[#f97316] hover:text-[#ea580c] transition block py-1"
                     >
@@ -1038,7 +1040,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                     <span>System Settings</span>
                   </AllowedLink>
                   <AllowedLink
-                    to="/finance/reports"
+                    to="/governance/financial-reports"
                     onClick={() => setUserDropdownOpen(false)}
                     className="flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 text-slate-700 font-medium"
                   >

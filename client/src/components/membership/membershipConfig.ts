@@ -145,19 +145,6 @@ export const INDIVIDUAL_TIERS: TierType[] = ["Blue", "Yellow", "Green"];
 // Option lists (as specified in the membership application document)
 // ============================================================================
 
-export const OTHER_SECTOR = "Other / Cross-Sectoral Interests";
-export const SECTOR_OPTIONS = [
-  "Education & Learning",
-  "Healthcare & Well-being",
-  "Women & Youth Empowerment",
-  "Skills & Livelihoods",
-  "Social Justice & Legal Empowerment",
-  "Agriculture & Rural Livelihoods",
-  "Environment & Sustainable Development",
-  "Humanitarian Relief & Rehabilitation",
-  OTHER_SECTOR,
-];
-
 export const HEAR_ABOUT_OPTIONS = [
   "ISLAH website",
   "Social media",
@@ -193,15 +180,6 @@ export const ORG_TYPES = [
   "Other",
 ];
 
-export const ORG_REG_TYPES = [
-  "Trust",
-  "Society",
-  "Section 8 Company",
-  "Educational Institution",
-  "Registered Company",
-  "Other",
-];
-
 export const OTHER_CONTRIBUTION = "Other contribution";
 export const ORG_CONTRIBUTION_WAYS = [
   "Technical or professional expertise",
@@ -215,15 +193,6 @@ export const ORG_CONTRIBUTION_WAYS = [
   "Networking and institutional linkages",
   "Financial support or sponsorship",
   OTHER_CONTRIBUTION,
-];
-
-export const REP_RELATIONSHIPS = [
-  "Founder / Trustee / Governing Body Member",
-  "Director / Senior Management",
-  "Head of Institution",
-  "Programme / Department Head",
-  "Authorised Administrative Representative",
-  "Other Authorised Representative",
 ];
 
 export const RECOGNITION_OPTIONS: Record<

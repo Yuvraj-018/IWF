@@ -34,6 +34,18 @@ import {
 import { EnglishName } from "@/components/forms/EnglishName";
 import { LockedName, useAccountName } from "@/components/forms/accountName";
 import {
+  AccountNote,
+  LockedValue,
+  changedValues,
+  knownPlace,
+  useAccountFill,
+  useFixedContact,
+  useMyDetails,
+} from "@/components/forms/myDetails";
+import { AgreementTicks } from "@/components/forms/Agreement";
+import { WHATSAPP_HINT } from "@/components/forms/wizard/fieldKit";
+import type { MyDetails } from "@/services/memberService";
+import {
   COUNTRIES,
   EMAIL_RE,
   PAN_RE,
@@ -84,7 +96,7 @@ import { donorDisplayName, type DonationValues } from "./donationModel";
 // State
 // ============================================================================
 
-type FileKey = "panCard" | "photo" | "orgLogo";
+type FileKey = "photo" | "orgLogo";
 type Files = Record<FileKey, UploadedFile | null>;
 
 const INITIAL: DonationValues = {
@@ -104,8 +116,6 @@ const INITIAL: DonationValues = {
   designation: "",
   countryCode: "+91",
   phone: "",
-  whatsappCode: "+91",
-  whatsapp: "",
   email: "",
   country: "India",
   state: "",
@@ -116,13 +126,10 @@ const INITIAL: DonationValues = {
   legalName: "",
   pan: "",
   hearAbout: "",
-  comments: "",
   recognition: "",
   displayOrgName: "",
   logoAuthorised: false,
-  declAccurate: false,
-  declPolicy: false,
-  declTax: false,
+  declaration: false,
   declIndian: false,
   optUpdates: false,
 };
@@ -132,7 +139,8 @@ const INITIAL: DonationValues = {
  * over from an earlier visit is never brought back, unlike the donor's own details.
  */
 function supportChoice(prefill?: DonationPrefill): Partial<DonationValues> {
-  const { supportArea, programme, patientSlug, patientName, supportTarget, purposeDetails } = INITIAL;
+  const { supportArea, programme, patientSlug, patientName, supportTarget, purposeDetails } =
+    INITIAL;
   const { contextLabel: _c, ...fields } = prefill || {};
   return {
     ...{ supportArea, programme, patientSlug, patientName, supportTarget, purposeDetails },
@@ -143,24 +151,29 @@ function supportChoice(prefill?: DonationPrefill): Partial<DonationValues> {
   };
 }
 
-const NO_FILES: Files = { panCard: null, photo: null, orgLogo: null };
+const NO_FILES: Files = { photo: null, orgLogo: null };
 
 /** v2: single support area, no contribution type or frequency. */
 const DRAFT_KEY = "islah_donation_draft_v2";
 /** Never kept in the browser draft. */
 const PRIVATE_KEYS: (keyof DonationValues)[] = ["pan"];
 
+const POLICIES = [
+  { text: "Donation Policy", to: "/donation-policy" },
+  { text: "Terms of Use", to: "/terms-and-conditions" },
+];
+
 const STEPS = [
-  { title: "Contribution", intro: "Choose what you would like to support and how much." },
+  { title: "Contribution", intro: "Choose what to support and how much to give." },
   {
     title: "Donor Details",
-    intro: "Tell us who the contribution is from and the receipt you need.",
+    intro: "Who is giving, and which receipt you need.",
   },
   {
-    title: "Preferences & Consent",
-    intro: "Recognition, communication and the required declarations.",
+    title: "Preferences",
+    intro: "How to show your name, and your agreement.",
   },
-  { title: "Review & Pay", intro: "Check your details. You can edit any section before paying." },
+  { title: "Review & Pay", intro: "Check your details, then pay." },
 ];
 const LAST = STEPS.length - 1;
 
@@ -198,7 +211,12 @@ function purposeLabel(v: DonationValues) {
 const TARGET_PROGRAMME = "A programme";
 const TARGET_PATIENT = "A specific patient";
 
-function validateStep(step: number, v: DonationValues, files: Files, nameKnown = false): FieldErrors {
+function validateStep(
+  step: number,
+  v: DonationValues,
+  files: Files,
+  nameKnown = false,
+): FieldErrors {
   const e: FieldErrors = {};
   const need = (key: string, ok: boolean, msg: string) => {
     if (!ok && !e[key]) e[key] = msg;
@@ -243,8 +261,6 @@ function validateStep(step: number, v: DonationValues, files: Files, nameKnown =
     if (!v.phone) e.phone = "Please fill in this field.";
     else if (!isValidPhone(v.countryCode, v.phone))
       e.phone = phoneError(v.countryCode, v.phone) ?? "Enter a valid mobile number.";
-    if (!org && v.whatsapp && !isValidPhone(v.whatsappCode, v.whatsapp))
-      e.whatsapp = phoneError(v.whatsappCode, v.whatsapp) ?? "Enter a valid WhatsApp number.";
     if (!v.email.trim()) e.email = "Please fill in this field.";
     else if (!EMAIL_RE.test(v.email.trim()))
       e.email = "Enter a valid email address, e.g. name@example.com.";
@@ -257,9 +273,8 @@ function validateStep(step: number, v: DonationValues, files: Files, nameKnown =
       isIndia(v) ? "Please select an option." : "Please fill in this field.",
     );
     need("city", Boolean(v.city.trim()), "Please select or type your city / district.");
-    if (tax)
+    if (tax) {
       need("address", v.address.trim().length >= 10, "Please enter your complete postal address.");
-    if (tax || v.pin) {
       if (!v.pin) e.pin = "Please fill in this field.";
       else if (isIndia(v) ? !/^\d{6}$/.test(v.pin) : !/^[A-Za-z0-9 -]{3,10}$/.test(v.pin))
         e.pin = isIndia(v) ? "PIN code must be 6 digits." : "Enter a valid postal code.";
@@ -288,17 +303,25 @@ function validateStep(step: number, v: DonationValues, files: Files, nameKnown =
   if (step === 2) {
     need("recognition", Boolean(v.recognition), "Please select an option.");
     if (v.recognition === "public" && isOrg(v) && files.orgLogo)
-      need(
-        "logoAuthorised",
-        v.logoAuthorised,
-        "Please confirm you are authorised to permit logo use.",
-      );
-    need("declAccurate", v.declAccurate, "Required");
-    need("declPolicy", v.declPolicy, "Required");
-    need("declTax", v.declTax, "Required");
+      need("logoAuthorised", v.logoAuthorised, "Please tick this box, or remove the logo.");
+    need("declaration", v.declaration, "Required");
     need("declIndian", v.declIndian, "Required");
   }
   return e;
+}
+
+/** What the account fills in. The donor can change all of it. */
+function accountGroups(d: MyDetails | null, org: boolean): (Partial<DonationValues> | null)[] {
+  if (!d) return [];
+  const place = org === d.organisation ? knownPlace(d) : null;
+  return [
+    d.phone ? { countryCode: d.countryCode, phone: d.phone } : null,
+    d.email ? { email: d.email } : null,
+    place,
+    place && d.address ? { address: d.address, pin: d.pin } : null,
+    ...(org ? [{ contactPerson: d.organisation ? d.contactName : d.name }] : []),
+    ...(org && d.organisation ? [{ orgName: d.name }, { designation: d.contactRole }] : []),
+  ].filter((g) => g && Object.values(g).some(Boolean));
 }
 
 // ============================================================================
@@ -312,7 +335,7 @@ export function DonationForm({
   prefill?: DonationPrefill;
   id?: string;
 }) {
-  const [v, setValues] = useState<DonationValues>(INITIAL);
+  const [typed, setValues] = useState<DonationValues>(INITIAL);
   const [files, setFiles] = useState<Files>(NO_FILES);
   const [step, setStep] = useState(0);
   const [maxStep, setMaxStep] = useState(0);
@@ -322,14 +345,24 @@ export function DonationForm({
   const [paying, setPaying] = useState(false);
   const [payNotice, setPayNotice] = useState<{ tone: "error" | "info"; text: string } | null>(null);
   const [outcome, setOutcome] = useState<DonationOutcome | null>(null);
+  // Details from My Account. The name, mobile number and email of a signed-in person are not changed here.
+  const { signedIn, details } = useMyDetails();
+  const fixed = useFixedContact(details, !isOrg(typed));
+  const base = useAccountFill(INITIAL, accountGroups(details, isOrg(typed)), setValues, draftReady);
+  const v = useMemo<DonationValues>(() => {
+    const { name, ...contact } = fixed;
+    return name ? { ...typed, ...contact, fullName: name } : typed;
+  }, [typed, fixed]);
+
   // A known mobile number or email brings its account's name with it.
-  const account = useAccountName(
+  const foundAccount = useAccountName(
     {
       phone: isValidPhone(v.countryCode, v.phone) ? v.phone : "",
       email: EMAIL_RE.test(v.email.trim()) ? v.email.trim() : "",
     },
-    !isOrg(v),
+    !isOrg(v) && !fixed.name,
   );
+  const account = fixed.name ? { name: fixed.name, owner: true } : foundAccount;
   const donorNameShown = account?.name ?? donorDisplayName(v);
   /** The name to fill in elsewhere: never a masked one. */
   const donorNameFull = account ? (account.owner ? account.name : "") : donorDisplayName(v);
@@ -368,7 +401,9 @@ export function DonationForm({
       if (raw) {
         const draft = JSON.parse(raw);
         if (draft?.values) {
-          next = { ...INITIAL, ...draft.values };
+          // Drafts of the earlier, longer form keep only the answers that are still asked.
+          const known = Object.entries(draft.values).filter(([k]) => k in INITIAL);
+          next = { ...INITIAL, ...Object.fromEntries(known) };
           setSavedLabel("Draft restored");
         }
       }
@@ -392,12 +427,13 @@ export function DonationForm({
     setStep(0);
   }, [link]);
 
-  const isDirty = useMemo(() => JSON.stringify(v) !== JSON.stringify(INITIAL), [v]);
+  const isDirty = useMemo(() => JSON.stringify(typed) !== JSON.stringify(base), [typed, base]);
 
-  const saveDraft = (values: DonationValues) => {
+  const saveDraft = () => {
     try {
-      const safe: Partial<DonationValues> = { ...values };
+      const safe = changedValues(typed, base);
       for (const k of PRIVATE_KEYS) delete safe[k];
+      if (safe.legalName === fixed.name) delete safe.legalName;
       localStorage.setItem(DRAFT_KEY, JSON.stringify({ values: safe }));
       setSavedLabel(
         `Draft saved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
@@ -409,9 +445,10 @@ export function DonationForm({
 
   useEffect(() => {
     if (!draftReady || !isDirty || outcome?.status === "success") return;
-    const t = setTimeout(() => saveDraft(v), 800);
+    const t = setTimeout(saveDraft, 800);
     return () => clearTimeout(t);
-  }, [v, isDirty, draftReady, outcome]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typed, base, isDirty, draftReady, outcome]);
 
   const clearDraft = () => {
     try {
@@ -423,7 +460,7 @@ export function DonationForm({
 
   const resetAll = (message?: string) => {
     clearDraft();
-    setValues(INITIAL);
+    setValues(base);
     setFiles(NO_FILES);
     setErrors({});
     setStep(0);
@@ -505,7 +542,7 @@ export function DonationForm({
         return;
       }
     }
-    saveDraft(v);
+    saveDraft();
     setErrors({});
     setStep(target);
     setMaxStep((m) => Math.max(m, target));
@@ -592,10 +629,10 @@ export function DonationForm({
       email: v.email.trim(),
       phone: v.phone,
       countryCode: v.countryCode,
-      address: v.address.trim() || [v.city, v.state].filter(Boolean).join(", "),
+      address: (tax && v.address.trim()) || [v.city, v.state].filter(Boolean).join(", "),
       city: v.city.trim(),
       state: v.state.trim(),
-      pincode: v.pin,
+      pincode: tax ? v.pin : "",
       financialType,
       workAreaId,
       frequency: "One Time",
@@ -626,20 +663,17 @@ export function DonationForm({
               designation: v.designation.trim(),
             }
           : undefined,
-        whatsapp: !org && v.whatsapp ? `${v.whatsappCode} ${v.whatsapp}` : undefined,
         country: v.country,
         documentation: v.documentation,
         legalName: tax ? v.legalName.trim() : undefined,
         hearAbout: v.hearAbout,
-        comments: v.comments.trim(),
         recognition: v.recognition,
         displayOrgName: v.recognition === "public" ? v.displayOrgName.trim() : undefined,
         recognitionLevel: tier.label,
         communicationConsent: v.optUpdates,
         declarations: {
-          accurate: v.declAccurate,
-          policy: v.declPolicy,
-          taxUnderstanding: v.declTax,
+          accurate: v.declaration,
+          policy: v.declaration,
           indianContribution: v.declIndian,
         },
       },
@@ -687,18 +721,17 @@ export function DonationForm({
     }
 
     // Payment captured by the gateway — store documents, then verify with ISLAH.
-    const upload = async (key: FileKey, folder: string, isPrivate = false) => {
+    const upload = async (key: FileKey, folder: string) => {
       const f = files[key];
       if (!f) return undefined;
       try {
-        return (await uploadSingleFile(f.file, folder, isPrivate)).url;
+        return (await uploadSingleFile(f.file, folder)).url;
       } catch (err) {
         console.warn(`Donation upload (${key}) failed:`, err);
         return undefined;
       }
     };
-    const [panFileUrl, donorPhotoUrl, orgLogoUrl] = await Promise.all([
-      tax ? upload("panCard", "donations/pan", true) : Promise.resolve(undefined),
+    const [donorPhotoUrl, orgLogoUrl] = await Promise.all([
       upload("photo", "donors/photos"),
       v.recognition === "public" && org
         ? upload("orgLogo", "donors/logos")
@@ -706,7 +739,7 @@ export function DonationForm({
     ]);
 
     const paidAt = new Date();
-    const base: Omit<DonationOutcome, "status"> = {
+    const paid: Omit<DonationOutcome, "status"> = {
       values: v,
       purpose,
       paymentId: payment.razorpay_payment_id,
@@ -719,7 +752,11 @@ export function DonationForm({
         razorpay_order_id: payment.razorpay_order_id,
         razorpay_payment_id: payment.razorpay_payment_id,
         razorpay_signature: payment.razorpay_signature,
-        donationData: { ...donationData, panFileUrl, donorPhotoUrl, metadata: { ...donationData.metadata, orgLogoUrl } },
+        donationData: {
+          ...donationData,
+          donorPhotoUrl,
+          metadata: { ...donationData.metadata, orgLogoUrl },
+        },
       });
       if (!res?.success) throw new Error(res?.message || "Verification failed");
 
@@ -732,7 +769,7 @@ export function DonationForm({
       clearDraft();
       const certificateNo: string | undefined = res.entity?.certificateNo;
       setOutcome({
-        ...base,
+        ...paid,
         status: "success",
         reference,
         receiptNo,
@@ -742,7 +779,7 @@ export function DonationForm({
       toast.success("Payment received. Thank you for supporting ISLAH!");
     } catch (err) {
       console.error("Donation verification error:", err);
-      setOutcome({ ...base, status: "pending" });
+      setOutcome({ ...paid, status: "pending" });
     } finally {
       setPaying(false);
       scrollToTop();
@@ -799,21 +836,26 @@ export function DonationForm({
     } = {},
   ) => (
     <>
-    <input
-      type={opts.type ?? "text"}
-      value={String(v[key] ?? "")}
-      maxLength={opts.maxLength ?? 150}
-      placeholder={opts.placeholder}
-      onKeyDown={opts.name ? blockNumbersOnKeyDown : undefined}
-      onChange={(e) => {
-        let next = e.target.value;
-        if (opts.name) next = sanitizeName(next);
-        if (opts.upper) next = next.toUpperCase().replace(/[^A-Z0-9]/g, "");
-        set(key, next as never);
-      }}
-      className={`${inputClass(Boolean(errors[key]))} ${opts.upper ? "uppercase font-mono tracking-wider" : ""}`}
-    />
-    {(opts.name || /^(legalName|orgName|displayOrgName)$/.test(key)) && <EnglishName value={String(v[key] ?? "")} organisation={/^(legalName|orgName|displayOrgName)$/.test(key)} />}
+      <input
+        type={opts.type ?? "text"}
+        value={String(v[key] ?? "")}
+        maxLength={opts.maxLength ?? 150}
+        placeholder={opts.placeholder}
+        onKeyDown={opts.name ? blockNumbersOnKeyDown : undefined}
+        onChange={(e) => {
+          let next = e.target.value;
+          if (opts.name) next = sanitizeName(next);
+          if (opts.upper) next = next.toUpperCase().replace(/[^A-Z0-9]/g, "");
+          set(key, next as never);
+        }}
+        className={`${inputClass(Boolean(errors[key]))} ${opts.upper ? "uppercase font-mono tracking-wider" : ""}`}
+      />
+      {(opts.name || /^(legalName|orgName|displayOrgName)$/.test(key)) && (
+        <EnglishName
+          value={String(v[key] ?? "")}
+          organisation={/^(legalName|orgName|displayOrgName)$/.test(key)}
+        />
+      )}
     </>
   );
   const err = (key: string) => errors[key];
@@ -824,14 +866,14 @@ export function DonationForm({
   const stepContribution = (
     <>
       {block(
-        "01 — Contribution Details",
+        "What to support",
         undefined,
         <>
           <Field
             name="supportArea"
             label="Preferred Support Area"
             required
-            hint="Choosing a programme is optional. Without one, ISLAH uses your contribution where it is needed most."
+            hint="You do not have to choose a programme. We will then use your donation where it is needed most."
             error={err("supportArea")}
           >
             <SupportAreaPicker
@@ -898,8 +940,8 @@ export function DonationForm({
                     {patientMode && selectedPatient && (
                       <p className="text-sm text-slate-600 leading-relaxed">
                         If {selectedPatient.name}'s verified need is already met, ISLAH will use
-                        your contribution for other patients under the same programme, in line
-                        with its{" "}
+                        your contribution for other patients under the same programme, in line with
+                        its{" "}
                         <Link
                           to="/donation-policy"
                           target="_blank"
@@ -921,7 +963,7 @@ export function DonationForm({
 
       {block(
         "Donation Amount",
-        "Online donations are one-time payments. Choose a suggested amount or enter your own.",
+        "This is a one-time payment.",
         <>
           <Field
             name="amount"
@@ -978,13 +1020,13 @@ export function DonationForm({
             </div>
           </Field>
 
-          <Field name="purposeDetails" label="Additional Purpose Details" optional>
+          <Field name="purposeDetails" label="A message about your donation" optional>
             <textarea
-              rows={3}
+              rows={2}
               maxLength={1000}
               value={v.purposeDetails}
               onChange={(e) => set("purposeDetails", e.target.value)}
-              placeholder="Please describe any specific purpose or initiative you would like your contribution to support."
+              placeholder="Anything you would like us to know"
               className={`${inputClass(false)} resize-y`}
             />
           </Field>
@@ -996,9 +1038,10 @@ export function DonationForm({
   const stepDonor = (
     <>
       {block(
-        "02 — Donor Information",
+        "Your details",
         undefined,
         <>
+          <AccountNote signedIn={signedIn} filled={Boolean(details)} />
           <Field name="donorCategory" label="Donor Category" required>
             <RadioPills
               options={DONOR_CATEGORIES}
@@ -1028,7 +1071,7 @@ export function DonationForm({
                 </Field>
                 <Field
                   name="contactPerson"
-                  label="Authorised Contact Person"
+                  label="Contact Person"
                   required
                   error={err("contactPerson")}
                 >
@@ -1043,8 +1086,9 @@ export function DonationForm({
                 </Field>
                 <Field
                   name="phone"
-                  label="Mobile Number with Country Code"
+                  label="Mobile Number"
                   required
+                  hint={fixed.phone ? undefined : WHATSAPP_HINT}
                   error={err("phone")}
                 >
                   <PhoneInput
@@ -1062,7 +1106,7 @@ export function DonationForm({
                   name="photo"
                   label="Photo"
                   optional
-                  hint="Used only with your recognition choice."
+                  hint="Shown only if you choose to show your name."
                 >
                   <FileUpload
                     value={files.photo}
@@ -1076,20 +1120,29 @@ export function DonationForm({
               <>
                 <Field
                   name="phone"
-                  label="Mobile Number with Country Code"
+                  label="Mobile Number"
                   required
+                  hint={fixed.phone ? undefined : WHATSAPP_HINT}
                   error={err("phone")}
                 >
-                  <PhoneInput
-                    countryCode={v.countryCode}
-                    onCountryCodeChange={(c) => set("countryCode", c)}
-                    value={v.phone}
-                    onChange={(p) => set("phone", p)}
-                    hasError={Boolean(err("phone"))}
-                  />
+                  {fixed.phone ? (
+                    <LockedValue value={`${v.countryCode} ${v.phone}`} label="Mobile Number" />
+                  ) : (
+                    <PhoneInput
+                      countryCode={v.countryCode}
+                      onCountryCodeChange={(c) => set("countryCode", c)}
+                      value={v.phone}
+                      onChange={(p) => set("phone", p)}
+                      hasError={Boolean(err("phone"))}
+                    />
+                  )}
                 </Field>
                 <Field name="email" label="Email Address" required error={err("email")}>
-                  {textInput("email", { type: "email", placeholder: "name@example.com" })}
+                  {fixed.email ? (
+                    <LockedValue value={v.email} label="Email Address" />
+                  ) : (
+                    textInput("email", { type: "email", placeholder: "name@example.com" })
+                  )}
                 </Field>
                 <Field
                   name="fullName"
@@ -1098,7 +1151,9 @@ export function DonationForm({
                   error={err("fullName")}
                   className="sm:col-span-2"
                 >
-                  {account ? (
+                  {fixed.name ? (
+                    <LockedValue value={fixed.name} label="Full Name" />
+                  ) : account ? (
                     <LockedName account={account} />
                   ) : (
                     textInput("fullName", {
@@ -1109,25 +1164,10 @@ export function DonationForm({
                   )}
                 </Field>
                 <Field
-                  name="whatsapp"
-                  label="WhatsApp Number"
-                  optional
-                  hint="Only if different from your mobile number."
-                  error={err("whatsapp")}
-                >
-                  <PhoneInput
-                    countryCode={v.whatsappCode}
-                    onCountryCodeChange={(c) => set("whatsappCode", c)}
-                    value={v.whatsapp}
-                    onChange={(p) => set("whatsapp", p)}
-                    hasError={Boolean(err("whatsapp"))}
-                  />
-                </Field>
-                <Field
                   name="photo"
                   label="Photo"
                   optional
-                  hint="Used only with your recognition choice."
+                  hint="Shown only if you choose to show your name."
                 >
                   <FileUpload
                     value={files.photo}
@@ -1144,10 +1184,8 @@ export function DonationForm({
       )}
 
       {block(
-        "Address Details",
-        tax
-          ? "A complete postal address is required for tax-deduction documentation."
-          : "We only collect the address needed for administration and your receipt.",
+        "Location",
+        undefined,
         grid(
           <>
             <Field
@@ -1190,54 +1228,18 @@ export function DonationForm({
                 hasError={Boolean(err("city"))}
               />
             </Field>
-            <Field
-              name="address"
-              label={tax ? "Complete Postal Address" : "Address"}
-              required={tax}
-              optional={!tax}
-              error={err("address")}
-              className="sm:col-span-2"
-            >
-              {textInput("address", {
-                placeholder: "House / street, locality, landmark",
-                maxLength: 250,
-              })}
-            </Field>
-            <Field
-              name="pin"
-              label="PIN / Postal Code"
-              required={tax}
-              optional={!tax}
-              error={err("pin")}
-            >
-              <input
-                type="text"
-                inputMode={isIndia(v) ? "numeric" : undefined}
-                value={v.pin}
-                maxLength={isIndia(v) ? 6 : 10}
-                placeholder={isIndia(v) ? "6-digit PIN" : "Postal code"}
-                onKeyDown={isIndia(v) ? blockNonDigitsOnKeyDown : undefined}
-                onChange={(e) =>
-                  set(
-                    "pin",
-                    isIndia(v) ? sanitizeDigits(e.target.value, 6) : e.target.value.toUpperCase(),
-                  )
-                }
-                className={inputClass(Boolean(err("pin")))}
-              />
-            </Field>
           </>,
           3,
         ),
       )}
 
       {block(
-        "03 — Receipt & Tax Documentation",
+        "Receipt",
         undefined,
         <>
           <Field
             name="documentation"
-            label="Documentation Preference"
+            label="Which receipt do you need?"
             required
             error={err("documentation")}
           >
@@ -1252,10 +1254,6 @@ export function DonationForm({
               hasError={Boolean(err("documentation"))}
             />
           </Field>
-          <p className="text-xs text-slate-600 leading-snug">
-            Tax-related documentation is subject to ISLAH's eligibility, applicable registration or
-            approval status, the nature of the contribution and the legal requirements in force.
-          </p>
 
           {tax && (
             <div className="rounded-lg border border-orange-200 bg-orange-50/40 p-3.5 space-y-3.5">
@@ -1284,38 +1282,53 @@ export function DonationForm({
                     {textInput("pan", { placeholder: "ABCPE1234F", maxLength: 10, upper: true })}
                   </Field>
                   <Field
-                    name="panCard"
-                    label="PAN Card"
-                    optional
-                    hint="Not required. Upload only if ISLAH asks for it for verification. Stored privately."
+                    name="address"
+                    label="Complete Postal Address"
+                    required
+                    error={err("address")}
                     className="sm:col-span-2"
                   >
-                    <FileUpload
-                      value={files.panCard}
-                      onChange={(f) => setFile("panCard", f)}
-                      accept="application/pdf,image/jpeg,image/png"
+                    {textInput("address", {
+                      placeholder: "House / street, locality, landmark",
+                      maxLength: 250,
+                    })}
+                  </Field>
+                  <Field name="pin" label="PIN / Postal Code" required error={err("pin")}>
+                    <input
+                      type="text"
+                      inputMode={isIndia(v) ? "numeric" : undefined}
+                      value={v.pin}
+                      maxLength={isIndia(v) ? 6 : 10}
+                      placeholder={isIndia(v) ? "6-digit PIN" : "Postal code"}
+                      onKeyDown={isIndia(v) ? blockNonDigitsOnKeyDown : undefined}
+                      onChange={(e) =>
+                        set(
+                          "pin",
+                          isIndia(v)
+                            ? sanitizeDigits(e.target.value, 6)
+                            : e.target.value.toUpperCase(),
+                        )
+                      }
+                      className={inputClass(Boolean(err("pin")))}
                     />
                   </Field>
                 </>,
               )}
               <p className="text-xs text-slate-600 leading-snug">
-                Your postal address, city, state, country and PIN above are used on the tax
-                documentation. ISLAH provides tax-related documentation only where legally
-                authorised and the relevant conditions are satisfied. A donation does not
-                automatically qualify for a tax deduction.
+                Your name, PAN and address are printed on the tax receipt. ISLAH gives a tax receipt
+                only where the law allows it, so not every donation gets a tax deduction.
               </p>
             </div>
           )}
         </>,
       )}
-
     </>
   );
 
   const stepPreferences = (
     <>
       {block(
-        "04 — Additional Information",
+        "Additional information",
         undefined,
         grid(
           <>
@@ -1327,28 +1340,18 @@ export function DonationForm({
                 placeholder="Select an option"
               />
             </Field>
-            <Field name="comments" label="Additional Comments" optional className="sm:col-span-2">
-              <textarea
-                rows={3}
-                maxLength={1000}
-                value={v.comments}
-                onChange={(e) => set("comments", e.target.value)}
-                placeholder="Share any relevant information about your contribution or the initiative you wish to support."
-                className={`${inputClass(false)} resize-y`}
-              />
-            </Field>
           </>,
         ),
         true,
       )}
 
       {block(
-        "05 — Donor Recognition & Privacy",
-        "Public recognition is optional and does not affect the ability to donate. Donor contact details and transaction information will not be published.",
+        "Showing your name",
+        "Your choice does not affect your donation. Your contact and payment details are never shown.",
         <>
           <Field
             name="recognition"
-            label="Would you like ISLAH to recognise your contribution publicly?"
+            label="May we show your name on our website?"
             required
             error={err("recognition")}
           >
@@ -1361,9 +1364,7 @@ export function DonationForm({
           </Field>
           {org && v.recognition === "public" && (
             <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 space-y-3.5">
-              <p className="text-xs font-semibold text-[#071527]">
-                Optional Public Listing Details
-              </p>
+              <p className="text-xs font-semibold text-[#071527]">Shown on the website</p>
               {grid(
                 <>
                   {org && (
@@ -1379,7 +1380,7 @@ export function DonationForm({
                       name="orgLogo"
                       label="Organisation Logo"
                       optional
-                      hint="Logo use requires appropriate permission."
+                      hint="PNG, JPG or WebP."
                       className="sm:col-span-2"
                     >
                       <FileUpload
@@ -1403,8 +1404,7 @@ export function DonationForm({
                     required
                     hasError={Boolean(err("logoAuthorised"))}
                   >
-                    I confirm that I am authorised to permit ISLAH to display this logo for donor
-                    recognition.
+                    ISLAH may show this logo on its website.
                   </CheckboxRow>
                 </div>
               )}
@@ -1414,79 +1414,29 @@ export function DonationForm({
       )}
 
       {block(
-        "06 — Declaration & Consent",
-        "Mandatory declarations",
+        "Your agreement",
+        undefined,
         <div className="space-y-1">
-          {(
-            [
-              [
-                "declAccurate",
-                <>
-                  I confirm that the information provided in this form is accurate to the best of my
-                  knowledge and that I am authorised to make this contribution, where applicable.
-                </>,
-              ],
-              [
-                "declPolicy",
-                <>
-                  I have read and agree to ISLAH's{" "}
-                  <Link
-                    to="/donation-policy"
-                    target="_blank"
-                    onClick={(e) => e.stopPropagation()}
-                    className="text-brand-orange font-semibold underline underline-offset-2"
-                  >
-                    Donation Policy
-                  </Link>{" "}
-                  and{" "}
-                  <Link
-                    to="/terms-and-conditions"
-                    target="_blank"
-                    onClick={(e) => e.stopPropagation()}
-                    className="text-brand-orange font-semibold underline underline-offset-2"
-                  >
-                    Terms of Use
-                  </Link>
-                  .
-                </>,
-              ],
-              [
-                "declTax",
-                <>
-                  I understand that any tax-related documentation or benefit is subject to ISLAH's
-                  eligibility and applicable legal requirements.
-                </>,
-              ],
-              [
-                "declIndian",
-                <>
-                  I am an Indian citizen and this contribution is made from my own / my
-                  organisation's Indian funds. (ISLAH cannot yet accept foreign contributions under
-                  FCRA.)
-                </>,
-              ],
-            ] as const
-          ).map(([key, text]) => (
-            <div key={key} id={`field-${key}`} className="scroll-mt-28">
-              <CheckboxRow
-                checked={v[key]}
-                onChange={(c) => set(key, c)}
-                required
-                hasError={Boolean(err(key))}
-              >
-                {text}
-              </CheckboxRow>
-            </div>
-          ))}
-          <p className="text-[13px] font-semibold text-[#071527] pt-3">
-            Optional Communication Preference
-          </p>
-          <CheckboxRow checked={v.optUpdates} onChange={(c) => set("optUpdates", c)}>
-            <span className="text-slate-600">
-              I would like to receive updates about ISLAH's programmes, donation opportunities and
-              community impact.
-            </span>
-          </CheckboxRow>
+          <div id="field-declIndian" className="scroll-mt-28">
+            <CheckboxRow
+              checked={v.declIndian}
+              onChange={(c) => set("declIndian", c)}
+              required
+              hasError={Boolean(err("declIndian"))}
+            >
+              I am an Indian citizen and this money is from my own / my organisation's Indian funds.
+              (By law, ISLAH cannot accept foreign money yet.)
+            </CheckboxRow>
+          </div>
+          <AgreementTicks
+            agreed={v.declaration}
+            onAgree={(c) => set("declaration", c)}
+            hasError={Boolean(err("declaration"))}
+            policies={POLICIES}
+            organisation={org}
+            updates={v.optUpdates}
+            onUpdates={(c) => set("optUpdates", c)}
+          />
         </div>,
       )}
     </>
@@ -1501,10 +1451,7 @@ export function DonationForm({
         ["Donor Category", org ? "Organisation" : "Individual"],
         ["Donor Acknowledgement", tier.label],
         ["Receipt Email", v.email.trim()],
-        [
-          "Documentation Preference",
-          DOCUMENTATION_OPTIONS.find((o) => o.id === v.documentation)?.title ?? "",
-        ],
+        ["Receipt", DOCUMENTATION_OPTIONS.find((o) => o.id === v.documentation)?.title ?? ""],
       ],
     },
     {
@@ -1514,7 +1461,8 @@ export function DonationForm({
         ["Support Area", v.supportArea],
         ["Programme / Initiative", programmeLabel(v)],
         ["Patient / Beneficiary", v.patientSlug ? v.patientName || "Selected patient" : ""],
-        ["Donation Purpose", v.purposeDetails.trim() || purposeLabel(v)],
+        ["Donation Purpose", purposeLabel(v)],
+        ["Your Message", v.purposeDetails.trim()],
       ],
     },
     {
@@ -1523,7 +1471,10 @@ export function DonationForm({
       rows: [
         ["Recognition Preference", v.recognition ? RECOGNITION_LABEL[v.recognition] : ""],
         ...(v.recognition === "public"
-          ? ([["Name Shown", (org && v.displayOrgName.trim()) || donorNameShown]] as [string, string][])
+          ? ([["Name Shown", (org && v.displayOrgName.trim()) || donorNameShown]] as [
+              string,
+              string,
+            ][])
           : []),
         ["Programme Updates", v.optUpdates ? "Yes" : "No"],
       ],
@@ -1559,7 +1510,9 @@ export function DonationForm({
                   .map(([label, text]) => (
                     <div key={label} className="flex justify-between gap-3 text-[13px] sm:text-sm">
                       <dt className="text-slate-500 shrink-0 max-w-[45%]">{label}</dt>
-                      <dd data-personal className="text-slate-800 text-end min-w-0 break-words">{text}</dd>
+                      <dd data-personal className="text-slate-800 text-end min-w-0 break-words">
+                        {text}
+                      </dd>
                     </div>
                   ))}
               </dl>
@@ -1701,7 +1654,7 @@ export function DonationForm({
       <div className="px-4 py-5 sm:p-7">
         <div className="mb-5">
           <h3 className="text-lg sm:text-xl font-semibold text-[#071527]">
-            {step === LAST ? "07 — Review & Secure Payment" : STEPS[step].title}
+            {step === LAST ? "Review & Pay" : STEPS[step].title}
           </h3>
           <p className="text-[13px] text-slate-600 mt-1">
             {STEPS[step].intro}{" "}
@@ -1781,7 +1734,12 @@ function SupportAreaPicker({
   renderDetails: (area: string) => React.ReactNode;
 }) {
   const specific = value !== GENERAL_SUPPORT && value !== NON_RECURRING_SUPPORT;
-  const row = (label: string, active: boolean, onClick: () => void, opts: { badge?: boolean; opens?: boolean; small?: boolean } = {}) => (
+  const row = (
+    label: string,
+    active: boolean,
+    onClick: () => void,
+    opts: { badge?: boolean; opens?: boolean; small?: boolean } = {},
+  ) => (
     <button
       type="button"
       role="radio"
@@ -1829,7 +1787,9 @@ function SupportAreaPicker({
       }`}
     >
       <div className={value === GENERAL_SUPPORT ? "bg-orange-50/40" : "bg-white"}>
-        {row(GENERAL_SUPPORT, value === GENERAL_SUPPORT, () => onChange(GENERAL_SUPPORT), { badge: true })}
+        {row(GENERAL_SUPPORT, value === GENERAL_SUPPORT, () => onChange(GENERAL_SUPPORT), {
+          badge: true,
+        })}
       </div>
       <div className={specific ? "bg-orange-50/40" : "bg-white"}>
         {row(SPECIFIC_AREA, specific, () => !specific && onChange(""), { opens: true })}
@@ -1845,7 +1805,10 @@ function SupportAreaPicker({
                 const details = active ? renderDetails(area) : null;
                 return (
                   <div key={area}>
-                    {row(area, active, () => onChange(area), { opens: programmesForArea(area).length > 0, small: true })}
+                    {row(area, active, () => onChange(area), {
+                      opens: programmesForArea(area).length > 0,
+                      small: true,
+                    })}
                     {details && <div className="px-4 pb-4 sm:ps-11">{details}</div>}
                   </div>
                 );
@@ -1855,7 +1818,9 @@ function SupportAreaPicker({
         )}
       </div>
       <div className={value === NON_RECURRING_SUPPORT ? "bg-orange-50/40" : "bg-white"}>
-        {row(NON_RECURRING_SUPPORT, value === NON_RECURRING_SUPPORT, () => onChange(NON_RECURRING_SUPPORT))}
+        {row(NON_RECURRING_SUPPORT, value === NON_RECURRING_SUPPORT, () =>
+          onChange(NON_RECURRING_SUPPORT),
+        )}
       </div>
     </div>
   );

@@ -157,7 +157,7 @@ export default function MembersManager() {
   const [members, setMembers] = useState<any[]>([]);
   const [ledgerLoading, setLedgerLoading] = useState(true);
   const [category, setCategory] = useState("");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(location.pathname === "/membership/applications" ? "Pending" : "");
   const [search, setSearch] = useState("");
 
   // Dynamic categories aggregated strictly from real MongoDB member records - ZERO mock data
@@ -185,7 +185,12 @@ export default function MembersManager() {
 
   // Sync tab with URL route
   useEffect(() => {
-    if (location.pathname.includes("/membership/categories")) {
+    // "Membership Applications" is the register showing only those still pending.
+    const pendingOnly = location.pathname === "/membership/applications";
+    setStatus(pendingOnly ? "Pending" : "");
+    if (pendingOnly) {
+      setManagerTab("ledger");
+    } else if (location.pathname.includes("/membership/categories")) {
       setManagerTab("categories");
     } else if (location.pathname.includes("/membership/cards")) {
       setManagerTab("cards");

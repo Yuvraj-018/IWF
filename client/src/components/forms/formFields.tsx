@@ -4,26 +4,14 @@ import Turnstile from "@/components/common/Turnstile";
 import { toast } from "sonner";
 import { AlertCircle, Check, CheckCircle2, RefreshCw, Upload, X, FileText } from "lucide-react";
 import { blockNonDigitsOnKeyDown, sanitizeDigits } from "@/utils/formValidation";
+import { inputClass } from "./inputClass";
 import { PhoneCodeSelect } from "./PhoneCodeSelect";
 import { maxDigits, phonePlaceholder } from "./phone";
 import { OTHER_CITY, districtsFor } from "@/content/indiaDistricts";
 
 export type FieldErrors = Record<string, string>;
 
-// ============================================================================
-// Shared class names
-// ============================================================================
-
-const BASE_INPUT =
-  "w-full px-3.5 py-2.5 rounded-lg border bg-white text-sm text-slate-800 placeholder:text-zinc-500 outline-none transition focus:ring-2";
-
-export function inputClass(hasError?: boolean) {
-  return `${BASE_INPUT} ${
-    hasError
-      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-      : "border-slate-300 focus:border-brand-orange focus:ring-brand-orange/15"
-  }`;
-}
+export { inputClass };
 
 /** Scroll to and focus the first field that has an error. */
 export function focusFirstError(errors: FieldErrors) {

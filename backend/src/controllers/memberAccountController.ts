@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { Request, Response } from "express";
 import { Member } from "../models/Member.js";
 import { hashPassword, verifyPassword } from "../utils/authUtils.js";
-import { MEMBER_SESSION_MINUTES, readMemberSession, signMemberSession } from "../utils/memberSession.js";
+import { MEMBER_SESSION_MINUTES, readDonorSession, readMemberSession, signMemberSession } from "../utils/memberSession.js";
 import { findMemberByIdentifier } from "./memberController.js";
 import { invalidateCache } from "../middlewares/cache.js";
 import { uploadToR2 } from "../services/r2Service.js";
@@ -10,6 +10,7 @@ import { uploadToCloudinary } from "../services/cloudinaryService.js";
 import {
   ACCOUNT_ROLES,
   accountRecords,
+  formDetails,
   isOrganisationMember,
   renameAccount,
   roleVisibilities,
@@ -369,4 +370,19 @@ export async function myMemberAccount(req: Request, res: Response): Promise<void
       signedInWith: session.via,
     },
   });
+}
+
+/** The signed-in person's own details, for the website's forms to fill in. */
+export async function myFormDetails(req: Request, res: Response): Promise<void> {
+  try {
+    res.setHeader("Cache-Control", "private, no-store");
+    if (!readMemberSession(req) && !readDonorSession(req)) {
+      res.status(401).json({ success: false, message: "Please sign in." });
+      return;
+    }
+    res.json({ success: true, data: await formDetails(req) });
+  } catch (error) {
+    console.error("myFormDetails error:", error);
+    res.status(500).json({ success: false, message: "Could not load your details." });
+  }
 }

@@ -1,13 +1,12 @@
 import { GENERAL_PROGRAMME_OPTIONS, SECTOR_PROGRAMMES } from "@/content/sectorCatalogue";
 import type { Values, WizardConfig } from "../ApplicationWizard";
 import {
-  declaration,
+  WHATSAPP_HINT,
+  agreementSection,
   hearAboutFields,
   locationInitial,
   locationSection,
-  policyDeclaration,
   recognitionField,
-  updatesDeclaration,
 } from "../fieldKit";
 
 const isIndividual = (v: Values) => v.sponsorType === "Individual Sponsor";
@@ -23,7 +22,8 @@ export const sponsorFormConfig: WizardConfig = {
   id: "sponsor",
   applicationType: "sponsor",
   refPrefix: "SPO",
-  initial: { ...locationInitial(), whatsappCode: "+91" },
+  initial: { ...locationInitial() },
+  forOrganisation: isOrg,
   toPayload: (v) => ({
     fullName: (isIndividual(v) ? v.fullName : v.contactName).trim(),
     email: v.email.trim(),
@@ -47,7 +47,6 @@ export const sponsorFormConfig: WizardConfig = {
               label: "How would you like to support ISLAH?",
               required: true,
               placeholder: "Select sponsor type",
-              hint: "The fields below adapt to your selection.",
               options: [
                 "Individual Sponsor",
                 "Company / Corporate",
@@ -122,21 +121,6 @@ export const sponsorFormConfig: WizardConfig = {
               optional: true,
               placeholder: "https://",
             },
-            {
-              key: "orgYear",
-              type: "text",
-              variant: "year",
-              label: "Year Established",
-              optional: true,
-              placeholder: "YYYY",
-            },
-            {
-              key: "orgRegNumber",
-              type: "text",
-              label: "Registration Number",
-              optional: true,
-              hint: "Where applicable.",
-            },
           ],
         },
         {
@@ -165,13 +149,7 @@ export const sponsorFormConfig: WizardConfig = {
               codeKey: "countryCode",
               label: "Mobile Number",
               required: true,
-            },
-            {
-              key: "whatsapp",
-              type: "phone",
-              codeKey: "whatsappCode",
-              label: "WhatsApp Number (if different)",
-              optional: true,
+              hint: WHATSAPP_HINT,
             },
             {
               key: "email",
@@ -183,7 +161,7 @@ export const sponsorFormConfig: WizardConfig = {
             },
           ],
         },
-        locationSection({ title: "Address", visibleIf: (v) => Boolean(v.sponsorType) }),
+        locationSection({ visibleIf: (v) => Boolean(v.sponsorType) }),
       ],
     },
     {
@@ -191,7 +169,7 @@ export const sponsorFormConfig: WizardConfig = {
       sections: [
         {
           title: "Areas & programmes",
-          desc: "Choose the sectors you'd like to support — the programme list updates to match.",
+          desc: "Choose the areas you would like to support. The programmes change to match.",
           columns: 1,
           fields: [
             {
@@ -199,13 +177,6 @@ export const sponsorFormConfig: WizardConfig = {
               type: "sectors",
               label: "Which areas would you like to support?",
               required: true,
-            },
-            {
-              key: "preferredSector",
-              type: "select",
-              label: "Preferred Sector / First Choice",
-              optional: true,
-              options: (v) => v.sectors?.sectors ?? [],
             },
             {
               key: "programmes",
@@ -223,7 +194,8 @@ export const sponsorFormConfig: WizardConfig = {
             {
               key: "estimate",
               type: "select",
-              label: "Estimated Sponsorship Contribution",
+              label: "How much would you like to give?",
+              optional: true,
               placeholder: "Select a range",
               options: [
                 "Below ₹5,000",
@@ -236,18 +208,10 @@ export const sponsorFormConfig: WizardConfig = {
               ],
             },
             {
-              key: "amount",
-              type: "text",
-              variant: "digits",
-              maxLength: 10,
-              label: "Proposed Amount (₹)",
-              optional: true,
-              placeholder: "Amount in rupees",
-            },
-            {
               key: "contributionType",
               type: "select",
-              label: "Sponsorship Contribution Type",
+              label: "What would you like to give?",
+              optional: true,
               placeholder: "Select",
               options: [
                 "Monetary Contribution",
@@ -260,7 +224,7 @@ export const sponsorFormConfig: WizardConfig = {
             {
               key: "duration",
               type: "select",
-              label: "Preferred Sponsorship Duration",
+              label: "For how long?",
               required: true,
               options: [
                 "One-Time Sponsorship",
@@ -275,82 +239,27 @@ export const sponsorFormConfig: WizardConfig = {
           ],
         },
         {
-          title: "Objective & expected impact",
-          desc: "Amounts are indicative and not a binding commitment. Final scope and terms are mutually agreed.",
+          title: "Purpose",
+          desc: "Nothing here is a commitment. We agree on the details together later.",
           fields: [
-            {
-              key: "objectives",
-              type: "chips",
-              columns: 3,
-              span: 2,
-              label: "What would you like your sponsorship to contribute towards?",
-              required: true,
-              options: [
-                "Improving Access to Education",
-                "Improving Access to Healthcare",
-                "Skills Development and Employability",
-                "Women Empowerment",
-                "Youth Development and Leadership",
-                "Agriculture and Rural Livelihoods",
-                "Environmental Protection and Sustainability",
-                "Humanitarian Assistance",
-                "Community Infrastructure and Essential Resources",
-                "Support for Vulnerable and Underserved Communities",
-                "Other",
-              ],
-            },
             {
               key: "objective",
               type: "textarea",
               rows: 3,
               span: 2,
-              label: "Please describe your sponsorship objective",
+              label: "What would you like your sponsorship to do?",
               required: true,
-              placeholder:
-                "The change you'd like to help achieve, intended beneficiaries or expected outcomes",
+              placeholder: "Who it should help and how. A few lines are enough",
               validate: (val) =>
                 String(val).trim().length < 20 ? "Please write at least 20 characters." : undefined,
             },
             {
               key: "targetArea",
               type: "text",
-              label: "Village / Block / District",
+              span: 2,
+              label: "Where should it help?",
               optional: true,
-            },
-            { key: "targetRegion", type: "text", label: "State / Region", optional: true },
-            { key: "targetGroup", type: "text", label: "Target Beneficiary Group", optional: true },
-            {
-              key: "beneficiaries",
-              type: "text",
-              variant: "digits",
-              maxLength: 7,
-              label: "Estimated Number of Beneficiaries",
-              optional: true,
-            },
-          ],
-        },
-        {
-          title: "Engagement preferences",
-          columns: 1,
-          fields: [
-            {
-              key: "engagement",
-              type: "chips",
-              columns: 3,
-              label: "How would you like to engage with ISLAH and the sponsored initiative?",
-              optional: true,
-              options: [
-                "Financial Sponsorship Only",
-                "Receive Programme Updates",
-                "Receive Impact / Utilisation Reports",
-                "Visit a Programme Location, Where Feasible",
-                "Employee Volunteering",
-                "Mentorship / Professional Expertise",
-                "Knowledge-Sharing / Training",
-                "Participate in Community Activities",
-                "Explore a Long-Term Relationship",
-                "Prefer to Discuss",
-              ],
+              placeholder: "Village / Block / District / State",
             },
           ],
         },
@@ -358,7 +267,7 @@ export const sponsorFormConfig: WizardConfig = {
     },
     {
       title: "Review & Submit",
-      intro: "Check your details, then confirm the declarations below.",
+      intro: "Check your details, then submit.",
       sections: [
         {
           title: "Additional information",
@@ -372,13 +281,6 @@ export const sponsorFormConfig: WizardConfig = {
               "Corporate / Institutional Network",
               "Other",
             ]),
-            {
-              key: "comments",
-              type: "textarea",
-              rows: 2,
-              label: "Additional Comments",
-              optional: true,
-            },
           ],
         },
         {
@@ -392,7 +294,7 @@ export const sponsorFormConfig: WizardConfig = {
                 {
                   id: "public",
                   title: "Public Recognition",
-                  desc: "Display my approved name or organisation name in the sponsor recognition section.",
+                  desc: "Show my name, or my organisation's name and website, in the sponsor list.",
                 },
                 {
                   id: "private",
@@ -408,66 +310,10 @@ export const sponsorFormConfig: WizardConfig = {
             ),
           ],
         },
-        {
-          title: "Public listing details",
-          visibleIf: (v) => v.recognition === "public",
-          fields: [
-            { key: "displayName", type: "text", label: "Preferred Display Name", optional: true },
-            {
-              key: "displayWebsite",
-              type: "text",
-              inputType: "url",
-              label: "Official Website Link",
-              optional: true,
-              placeholder: "https://",
-            },
-            {
-              key: "displayDescription",
-              type: "text",
-              label: "Short Sponsorship Description",
-              optional: true,
-              span: 2,
-            },
-            {
-              key: "logoConsent",
-              type: "checkbox",
-              label: "Logo permission",
-              text: "I am authorised to permit ISLAH to display our organisation logo.",
-              span: 2,
-              visibleIf: isOrg,
-            },
-          ],
-        },
-        {
-          title: "Declaration & consent",
-          columns: 1,
-          fields: [
-            declaration(
-              "declAccurate",
-              "I confirm that the information provided is accurate to the best of my knowledge and that I am authorised to submit it, where applicable.",
-            ),
-            policyDeclaration(
-              "declPolicy",
-              "I have read and agree to ISLAH's",
-              "Sponsorship Policy & Code of Conduct",
-              "/sponsorship-policy",
-            ),
-            policyDeclaration(
-              "declPrivacy",
-              "I have read the",
-              "Privacy Notice",
-              "/privacy-policy",
-              " and consent to the processing of my information for sponsorship enquiry management, review and communication.",
-            ),
-            declaration(
-              "declNoGuarantee",
-              "I understand that this application does not guarantee sponsorship approval, programme acceptance or public recognition, and that any sponsorship is subject to mutually agreed terms.",
-            ),
-            updatesDeclaration(
-              "I would like to receive updates about ISLAH's programmes, sponsorship opportunities and community impact.",
-            ),
-          ],
-        },
+        agreementSection(
+          { text: "Sponsorship Policy & Code of Conduct", to: "/sponsorship-policy" },
+          isOrg,
+        ),
       ],
     },
   ],

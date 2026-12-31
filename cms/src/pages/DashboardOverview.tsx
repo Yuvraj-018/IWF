@@ -584,7 +584,7 @@ export default function DashboardOverview() {
 
             <div className="space-y-2.5 my-2">
               {/* Item 1: Membership Applications */}
-              <AllowedLink to="/membership" className="flex items-center justify-between p-2 rounded-md hover:bg-slate-50 transition">
+              <AllowedLink to="/membership/applications" className="flex items-center justify-between p-2 rounded-md hover:bg-slate-50 transition">
                 <div className="flex items-center gap-2.5">
                   <div className="w-7 h-7 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center">
                     <Users className="w-3.5 h-3.5" />

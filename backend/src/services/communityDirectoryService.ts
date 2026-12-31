@@ -218,7 +218,9 @@ function toPerson(group: Source[]): CommunityPerson & { latest: number } {
     : // A display name was once asked for separately; it holds until the person edits their name.
       member?.name || chosen("displayName") || gifts.map(donationPersonName).find(Boolean) || known(service[0]?.record.fullName) ||
       known(partner?.formData?.displayName) || known(partner?.fullName) || "Supporter";
-  const website = known(partner?.formData?.displayWebsite);
+  // The forms ask for the website once now. Older ones asked again for this page; an empty answer there meant "none".
+  const website =
+    partner?.formData?.displayWebsite === undefined ? withScheme(known(partner?.formData?.orgWebsite)) : known(partner.formData.displayWebsite);
   const till = member?.validTill && expiryYearMonth(new Date(member.validTill));
 
   return {
@@ -333,6 +335,11 @@ export async function loadDirectorySetting(): Promise<DirectorySetting> {
   return doc?.data || {};
 }
 
+/** "example.org", as typed on a form, as a link. */
+function withScheme(url: string): string {
+  return url && !/^https?:\/\//i.test(url) ? `https://${url}` : url;
+}
+
 async function loadRecords(): Promise<[any[], any[], any[], DirectorySetting]> {
   return Promise.all([
     Member.find({ status: "Active", validTill: { $gte: new Date() } })
@@ -345,7 +352,7 @@ async function loadRecords(): Promise<[any[], any[], any[], DirectorySetting]> {
       .lean(),
     Application.find({ type: { $in: ["volunteer", "mentor", "partner", "sponsor"] }, status: "Approved" })
       .select(
-        "applicationId type fullName organization phone email selectedSectors approvedAt createdAt updatedAt formData.recognition formData.ageGroup formData.partnerType formData.sponsorType formData.displayName formData.displayWebsite formData.displayDescription formData.logoConsent formData.profilePhotoUrl formData.documents.logoFile"
+        "applicationId type fullName organization phone email selectedSectors approvedAt createdAt updatedAt formData.recognition formData.ageGroup formData.partnerType formData.sponsorType formData.displayName formData.displayWebsite formData.orgWebsite formData.displayDescription formData.logoConsent formData.profilePhotoUrl formData.documents.logoFile"
       )
       .lean(),
     loadDirectorySetting(),

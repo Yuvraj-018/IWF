@@ -15,6 +15,7 @@ export interface DonationValues {
   supportTarget: "programme" | "patient";
   amountPreset: string;
   amount: string;
+  /** The donor's own message. */
   purposeDetails: string;
   // 02 — Donor
   donorCategory: string;
@@ -25,8 +26,6 @@ export interface DonationValues {
   designation: string;
   countryCode: string;
   phone: string;
-  whatsappCode: string;
-  whatsapp: string;
   email: string;
   country: string;
   state: string;
@@ -39,15 +38,13 @@ export interface DonationValues {
   pan: string;
   // 05 — Additional
   hearAbout: string;
-  comments: string;
   // 06 — Recognition
   recognition: RecognitionPreference | "";
   displayOrgName: string;
   logoAuthorised: boolean;
   // 07 — Declarations
-  declAccurate: boolean;
-  declPolicy: boolean;
-  declTax: boolean;
+  /** The details are right, and the policies are agreed to. */
+  declaration: boolean;
   declIndian: boolean;
   optUpdates: boolean;
 }

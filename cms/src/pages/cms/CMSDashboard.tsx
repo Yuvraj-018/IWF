@@ -34,7 +34,7 @@ import { useSiteContentData } from "./SitePageEditor";
 import { pageCompleteness } from "./SitePages";
 import { useAuth } from "../../context/AuthContext";
 import { AllowedLink, Can } from "../../components/common/Allowed";
-import { pageAccess } from "../../config/access";
+import { CONTACT_ENQUIRIES, pageAccess } from "../../config/access";
 
 const TONES: Record<string, string> = {
   emerald: "bg-emerald-50 text-emerald-600 border-emerald-200/50",
@@ -245,7 +245,7 @@ export default function CMSDashboard() {
             ["Pending response", summary?.enquiries.pending],
             ["Resolved", summary?.enquiries.resolved],
           ]}
-          to="/communications"
+          to={CONTACT_ENQUIRIES}
         />
       </div>
 
@@ -412,7 +412,7 @@ export default function CMSDashboard() {
               {/* Manage Homepage */}
               <Can do="cms.settings:edit">
                 <button
-                  onClick={() => navigate("/settings")}
+                  onClick={() => navigate("/cms/pages/home")}
                   className="p-2.5 rounded-xl bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200 hover:border-[#f97316] text-left transition cursor-pointer flex flex-col items-start gap-1.5 group shadow-2xs"
                 >
                   <div className="w-7 h-7 rounded-lg bg-[#071527] group-hover:bg-[#f97316] text-white flex items-center justify-center transition shadow-2xs">
