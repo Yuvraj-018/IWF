@@ -405,7 +405,7 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
                     <div className="font-semibold text-[#071527] mb-1">{c.subject || "Subject"}</div>
                     <p className="whitespace-pre-line break-words">{c.message}</p>
                   </div>
-                  <EnglishTranslation kind="contact" id={c._id} language={c.preferredLanguage} typed={c.metadata?.typed} saved={c.englishTranslation} canEdit={can("cms.contact:edit")} />
+                  <EnglishTranslation kind="contact" id={c._id} language={c.preferredLanguage} typed={c.metadata?.typed} saved={c.englishTranslation} canEdit={can("cms.contact:edit")} name={c.name} onNamed={(name) => setContacts((list) => list.map((x) => (x._id === c._id ? { ...x, name } : x)))} />
                 </div>
 
                 <div className="flex md:flex-col items-center md:items-end justify-between gap-2 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-slate-200">
@@ -585,7 +585,7 @@ export default function ApplicationsManager({ initialTab, careersOnly }: { initi
                     <div className="font-semibold text-[#071527] mb-1">{c.subject || "Subject"}</div>
                     <p className="whitespace-pre-line break-words">{c.message}</p>
                   </div>
-                  <EnglishTranslation kind="contact" id={c._id} language={c.preferredLanguage} typed={c.metadata?.typed} saved={c.englishTranslation} canEdit={can("cms.contact:edit")} />
+                  <EnglishTranslation kind="contact" id={c._id} language={c.preferredLanguage} typed={c.metadata?.typed} saved={c.englishTranslation} canEdit={can("cms.contact:edit")} name={c.name} onNamed={(name) => setContacts((list) => list.map((x) => (x._id === c._id ? { ...x, name } : x)))} />
                 </div>
 
                 <div className="flex md:flex-col items-center md:items-end justify-between gap-2 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-slate-200">

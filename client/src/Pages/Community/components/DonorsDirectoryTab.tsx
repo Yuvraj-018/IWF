@@ -20,8 +20,8 @@ import type { RoleType } from "@/components/forms/RoleFormModal";
 import type { CommunityTab } from "./CommunitySelectiveBar";
 import { CommunityDirectorySubNav } from "./CommunityDirectorySubNav";
 
-import sectorEdu1Img from "@/assets/sector_education_1.png";
-import childrenRunningImg from "@/assets/vision2047/children-running.png";
+import sectorEdu1Img from "@/assets/sector_education_1.webp";
+import childrenRunningImg from "@/assets/vision2047/children-running.webp";
 
 interface DonorsDirectoryTabProps {
   onSwitchTab?: (tab: CommunityTab) => void;
@@ -350,7 +350,7 @@ export function DonorsDirectoryTab({
 
               {/* Photo */}
               <div className="h-44 w-full relative overflow-hidden">
-                <img
+                <img loading="lazy"
                   src={childrenRunningImg}
                   alt="Rural students on village path"
                   className="w-full h-full object-cover"
@@ -392,7 +392,7 @@ export function DonorsDirectoryTab({
 
             {/* Right Photo: Crystal-Clear High-Resolution Student Photograph */}
             <div className="lg:col-span-5 xl:col-span-4 h-64 sm:h-72 lg:h-auto relative overflow-hidden bg-slate-900">
-              <img
+              <img loading="lazy"
                 src={sectorEdu1Img}
                 alt="Student writing in classroom"
                 className="w-full h-full object-cover object-top"

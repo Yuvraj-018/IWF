@@ -23,7 +23,7 @@ import {
   Wrench,
 } from "lucide-react";
 import causeEducationImg from "@/assets/cause-education.jpg";
-import causeMedicalImg from "@/assets/cause-medical.png";
+import causeMedicalImg from "@/assets/cause-medical.webp";
 import causeWomenImg from "@/assets/cause-women.jpg";
 import entrepreneurImg from "@/assets/thematic-entrepreneur.jpg";
 import environmentImg from "@/assets/thematic-environment.jpg";

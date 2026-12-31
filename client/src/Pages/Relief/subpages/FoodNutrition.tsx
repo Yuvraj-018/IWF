@@ -5,7 +5,7 @@ import { NotificationTicker, UtilityBar, Header, Footer } from "@/components/lay
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import { Home, ChevronRight, ArrowLeft, ArrowRight, Utensils, Apple, Users, Heart, Package, ShoppingBag, CheckCircle2, ShieldCheck, Soup } from "lucide-react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
-import heroImg from "@/assets/sector_relief_1.png";
+import heroImg from "@/assets/sector_relief_1.webp";
 
 export default function FoodNutrition() {
   const { figure } = useSiteSettings(); // linked to CMS › Impact Figures

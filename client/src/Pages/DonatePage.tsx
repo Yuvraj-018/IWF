@@ -96,7 +96,7 @@ export default function DonatePage() {
         >
           {patient ? (
             <div className="inline-flex items-center gap-3 p-2.5 pe-5 bg-white/10 border border-white/20 rounded-2xl backdrop-blur-md max-w-md">
-              <img
+              <img loading="lazy"
                 src={patient.image}
                 alt={patient.name}
                 className="w-11 h-11 rounded-xl object-cover shrink-0"

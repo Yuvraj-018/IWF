@@ -112,7 +112,7 @@ export function AnnualReportsPage() {
                 >
                   {/* Report Cover */}
                   <div className="relative aspect-[3/4] w-full overflow-hidden bg-slate-100">
-                    <img
+                    <img loading="lazy"
                       src={report.cover}
                       alt={report.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-300"

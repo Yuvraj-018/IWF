@@ -27,12 +27,24 @@ import {
   FileText,
   Lock,
   Megaphone,
+  BellRing,
 } from "lucide-react";
 import { toast } from "sonner";
 import { getClientUrl } from "../services/config";
 import AnnouncementsEditor, { type Announcement } from "./settings/AnnouncementsEditor";
 
 const SETTINGS_TABS = ["organization", "announcements", "compliance", "system"] as const;
+/** Keep in step with ALERT_ADDRESS in the backend's emailService. */
+const ALERT_FORMS = [
+  { key: "donation", label: "Donations", usual: "donations@iwfindia.org" },
+  { key: "volunteer", label: "Volunteer applications", usual: "volunteer@iwfindia.org" },
+  { key: "mentor", label: "Mentor applications", usual: "mentor@iwfindia.org" },
+  { key: "partner", label: "Partner applications", usual: "partner@iwfindia.org" },
+  { key: "sponsor", label: "Sponsor applications", usual: "sponsor@iwfindia.org" },
+  { key: "career", label: "Job applications", usual: "careers@iwfindia.org" },
+  { key: "general", label: "Contact page messages", usual: "the address set on the server" },
+];
+
 // Page counters moved to Website Pages; old links to these tabs open the matching page editor.
 const MOVED_TABS: Record<string, string> = { counters: "/cms/pages/home", milestones: "/cms/pages/outcomes" };
 type SettingsTab = (typeof SETTINGS_TABS)[number];
@@ -83,6 +95,9 @@ export default function SiteSettingsManager() {
     whatsapp: "https://wa.me/919811861633",
   });
 
+  /** Where each form's alert goes; an empty box means the address shown in grey. */
+  const [alertEmails, setAlertEmails] = useState<Record<string, string>>({});
+
   // 4. Statutory Compliance & Reports
   const [statutoryReports, setStatutoryReports] = useState<
     Array<{
@@ -118,6 +133,7 @@ export default function SiteSettingsManager() {
               primaryEmail: res.data.contact_info.primaryEmail || "",
             });
           if (res.data.social_links) setSocialLinks((prev) => ({ ...prev, ...res.data.social_links }));
+          if (res.data.alert_emails) setAlertEmails(res.data.alert_emails);
           if (res.data.statutory_reports?.reports) setStatutoryReports(res.data.statutory_reports.reports);
           if (Array.isArray(res.data.announcements?.items)) setAnnouncements(res.data.announcements.items);
         }
@@ -415,6 +431,53 @@ export default function SiteSettingsManager() {
             </div>
           </form>
 
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const clean = Object.fromEntries(ALERT_FORMS.map((f) => [f.key, (alertEmails[f.key] || "").trim()]));
+              handleSaveSection("alert_emails", clean, "Alert emails saved. New forms go to these addresses.");
+            }}
+            className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-6"
+          >
+            <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+                  <BellRing className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[#071527]">Alert Emails</h3>
+                  <p className="text-xs text-slate-500">Who gets an email when a visitor sends a form. Not shown on the website.</p>
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={savingKey === "alert_emails"}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#071527] hover:bg-[#0c2444] text-white font-bold text-xs transition shadow-xs cursor-pointer disabled:opacity-50"
+              >
+                {savingKey === "alert_emails" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                <span>Save Alert Emails</span>
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <p className="md:col-span-2 text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                Leave a box empty to use the address shown in grey. The mailbox must exist, or the alert is lost.
+              </p>
+              {ALERT_FORMS.map((f) => (
+                <div key={f.key}>
+                  <label htmlFor={`alert-${f.key}`} className="block text-slate-700 font-bold mb-1">{f.label}</label>
+                  <input
+                    id={`alert-${f.key}`}
+                    type="email"
+                    value={alertEmails[f.key] || ""}
+                    placeholder={f.usual}
+                    onChange={(e) => setAlertEmails({ ...alertEmails, [f.key]: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono focus:bg-white focus:border-[#f97316] outline-hidden"
+                  />
+                </div>
+              ))}
+            </div>
+          </form>
+
           {/* Social Links Sub-Form */}
           <form
             onSubmit={(e) => {
@@ -430,7 +493,7 @@ export default function SiteSettingsManager() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-[#071527]">Official Social Channels &amp; Links</h3>
-                  <p className="text-xs text-slate-500">Connected in public navbar, footer, and communications</p>
+                  <p className="text-xs text-slate-500">Icons on every page, the footer, Contact and Careers. Empty a box to remove that icon.</p>
                 </div>
               </div>
               <button

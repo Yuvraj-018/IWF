@@ -147,7 +147,7 @@ export default function CampaignMasterPage() {
                   {/* Card Header & Media */}
                   <div className="space-y-4">
                     <div className="relative h-48 overflow-hidden bg-slate-900">
-                      <img
+                      <img loading="lazy"
                         src={c.heroImage}
                         alt={c.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"

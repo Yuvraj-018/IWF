@@ -32,9 +32,9 @@ import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { formatOrgDate } from "@/components/documents/orgDetails";
 
-import aboutHero from "@/assets/about-hero.jpg";
-import slide1 from "@/assets/hero-carousel/hero-slide-1.jpg";
-import slide2 from "@/assets/hero-carousel/hero-slide-2.jpg";
+import aboutHero from "@/assets/about-hero.webp";
+import slide1 from "@/assets/hero-carousel/hero-slide-1.webp";
+import slide2 from "@/assets/hero-carousel/hero-slide-2.webp";
 
 export default function LegalStatusPage() {
   const { statutoryReports: liveReports, org, settings } = useSiteSettings();

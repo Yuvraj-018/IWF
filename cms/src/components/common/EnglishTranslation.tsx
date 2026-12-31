@@ -22,6 +22,8 @@ export default function EnglishTranslation({
   saved,
   typed,
   canEdit,
+  name,
+  onNamed,
 }: {
   kind: "application" | "contact" | "member" | "donation";
   id: string;
@@ -30,9 +32,13 @@ export default function EnglishTranslation({
   /** What the person wrote, by question. */
   typed?: Record<string, string>;
   canEdit: boolean;
+  /** The saved name, when staff can put it right here. */
+  name?: string;
+  onNamed?: (name: string) => void;
 }) {
   const [value, setValue] = useState(saved);
   const [draft, setDraft] = useState<string | null>(null);
+  const [newName, setNewName] = useState(name || "");
   const [busy, setBusy] = useState(false);
   const own = Object.entries(typed || {});
   if ((!language || language === "en") && !value && !own.length) return null;
@@ -40,7 +46,8 @@ export default function EnglishTranslation({
   const save = async () => {
     setBusy(true);
     try {
-      const res = await api.saveEnglishTranslation(kind, id, draft || "");
+      const res = await api.saveEnglishTranslation(kind, id, draft || "", onNamed && newName.trim() !== name ? newName.trim() : undefined);
+      if (onNamed && newName.trim()) onNamed(newName.trim());
       setValue(res.data || undefined);
       setDraft(null);
       toast.success(res.message);
@@ -59,7 +66,7 @@ export default function EnglishTranslation({
           {own.length > 0 && <span className="font-normal text-slate-600">· answers put into English by Google</span>}
         </span>
         {canEdit && draft === null && (
-          <button type="button" onClick={() => setDraft(value?.text || "")} className="font-bold text-[#c2410c] hover:underline cursor-pointer">
+          <button type="button" onClick={() => (setNewName(name || ""), setDraft(value?.text || ""))} className="font-bold text-[#c2410c] hover:underline cursor-pointer">
             {value ? "Edit the checked English" : own.length ? "Correct the English" : "Add English translation"}
           </button>
         )}
@@ -74,6 +81,17 @@ export default function EnglishTranslation({
       )}
       {draft !== null ? (
         <>
+          {onNamed && (
+            <label className="block font-semibold">
+              Name
+              <input
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                maxLength={120}
+                className="mt-1 w-full px-2.5 py-2 bg-white border border-slate-200 rounded-lg outline-none font-normal focus:border-[#f97316]"
+              />
+            </label>
+          )}
           <textarea
             aria-label="English translation"
             value={draft}

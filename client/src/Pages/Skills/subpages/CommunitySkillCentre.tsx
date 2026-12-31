@@ -5,7 +5,7 @@ import { NotificationTicker, UtilityBar, Header, Footer } from "@/components/lay
 import { Home, ChevronRight, ArrowLeft, ArrowRight, Wrench, Users, Smartphone, Briefcase, CheckCircle2, ShieldCheck, Sparkles, Building2 } from "lucide-react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
-import heroImg from "@/assets/sector_skills_1.png";
+import heroImg from "@/assets/sector_skills_1.webp";
 
 export default function CommunitySkillCentre() {
   const { figure } = useSiteSettings(); // linked to CMS › Impact Figures

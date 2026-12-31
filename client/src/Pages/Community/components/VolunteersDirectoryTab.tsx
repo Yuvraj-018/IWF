@@ -30,8 +30,8 @@ import patient1Img from "@/assets/patient-1.jpg";
 import patient2Img from "@/assets/patient-2.jpg";
 import patient4Img from "@/assets/patient-4.jpg";
 import storyWomenImg from "@/assets/media/story_women.jpg";
-import sectorEdu2Img from "@/assets/sector_education_2.png";
-import overviewHeroImg from "@/assets/overview-hero.jpg";
+import sectorEdu2Img from "@/assets/sector_education_2.webp";
+import overviewHeroImg from "@/assets/overview-hero.webp";
 
 interface VolunteersDirectoryTabProps {
   onSwitchTab?: (tab: CommunityTab) => void;
@@ -370,7 +370,7 @@ export function VolunteersDirectoryTab({
 
               {/* Photo */}
               <div className="h-44 w-full relative overflow-hidden">
-                <img
+                <img loading="lazy"
                   src={overviewHeroImg}
                   alt="Mentor teaching rural student outdoors"
                   className="w-full h-full object-cover"
@@ -387,7 +387,7 @@ export function VolunteersDirectoryTab({
           <div className="grid grid-cols-1 lg:grid-cols-12">
             {/* Left: Mentor Teaching Scene */}
             <div className="lg:col-span-4 h-52 sm:h-64 lg:h-auto relative overflow-hidden bg-slate-900">
-              <img
+              <img loading="lazy"
                 src={sectorEdu2Img}
                 alt="Mentor with community students"
                 className="w-full h-full object-cover opacity-90"

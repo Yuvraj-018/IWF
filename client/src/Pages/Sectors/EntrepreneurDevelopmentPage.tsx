@@ -17,7 +17,7 @@ import { Footer, Header, NotificationTicker, UtilityBar } from "@/components/lay
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import entrepreneurImg from "@/assets/thematic-entrepreneur.jpg";
-import sectorEntrepreneur1 from "@/assets/sector_entrepreneur_1.png";
+import sectorEntrepreneur1 from "@/assets/sector_entrepreneur_1.webp";
 import { ChevronLeft, ChevronRight as ChevronRight2 } from "lucide-react";
 
 type RoleType = "volunteer" | "partner" | "sponsor" | "mentor" | "employee";

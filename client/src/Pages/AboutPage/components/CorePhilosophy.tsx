@@ -64,7 +64,7 @@ export default function CorePhilosophy() {
           {/* RIGHT: Image */}
           <div className="relative group mt-8 lg:mt-0">
             <div className="absolute -inset-2 bg-gradient-to-tr from-brand-green/20 to-brand-orange/10 rounded-3xl blur-lg"></div>
-            <img
+            <img loading="lazy"
               src={imgphilosophy}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />

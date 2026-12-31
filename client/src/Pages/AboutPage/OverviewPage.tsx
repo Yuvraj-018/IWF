@@ -35,10 +35,10 @@ import type { RoleType } from "@/components/forms/RoleFormModal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 
-import overviewHero from "@/assets/overview-hero.jpg";
-import aboutHero from "@/assets/about-hero.jpg";
-import slide1 from "@/assets/hero-carousel/hero-slide-1.jpg";
-import slide2 from "@/assets/hero-carousel/hero-slide-2.jpg";
+import overviewHero from "@/assets/overview-hero.webp";
+import aboutHero from "@/assets/about-hero.webp";
+import slide1 from "@/assets/hero-carousel/hero-slide-1.webp";
+import slide2 from "@/assets/hero-carousel/hero-slide-2.webp";
 
 export default function OverviewPage() {
   // Document links and bank details come from the CMS (Organisation & Documents).
@@ -278,7 +278,7 @@ export default function OverviewPage() {
                     onClick={() => setIsVideoPlaying(true)}
                     className="relative w-full h-full cursor-pointer"
                   >
-                    <img
+                    <img loading="lazy"
                       src={overviewHero}
                       alt="ISLAH in Action"
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"

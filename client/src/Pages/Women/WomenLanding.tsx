@@ -33,7 +33,7 @@ import {
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import causeWomenImg from "@/assets/cause-women.jpg";
-import sectorWomenImg from "@/assets/sector_women_1.png";
+import sectorWomenImg from "@/assets/sector_women_1.webp";
 import thematicWomenImg from "@/assets/thematic-women.jpg";
 import { useMedia } from "@/services/mediaService";
 import InitiativeProgress from "@/components/common/InitiativeProgress";
@@ -316,7 +316,7 @@ export default function WomenLanding() {
                   <div className="relative group">
                     <div className="absolute -inset-1 bg-gradient-to-tr from-brand-green to-brand-orange rounded-2xl opacity-20 blur-sm group-hover:opacity-30 transition-opacity duration-300" />
                     <div className="relative overflow-hidden rounded-2xl shadow-md border border-slate-100 bg-white hover:shadow-xl transition-all duration-300">
-                      <img
+                      <img loading="lazy"
                         src={causeWomenImg}
                         alt="Women & Youth Empowerment in Action"
                         className="w-full h-80 object-cover object-center group-hover:scale-105 transition-transform duration-500"

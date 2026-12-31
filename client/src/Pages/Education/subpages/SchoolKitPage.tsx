@@ -20,7 +20,7 @@ import {
 } from "@/components/layout/SiteLayout";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
-import kitImg from "@/assets/sector_education_2.png";
+import kitImg from "@/assets/sector_education_2.webp";
 import causeEduImg from "@/assets/cause-education.jpg";
 
 export default function SchoolKitPage() {

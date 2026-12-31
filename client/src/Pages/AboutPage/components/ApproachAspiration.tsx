@@ -1,5 +1,5 @@
 import { Leaf, Sparkles, CheckCircle2 } from "lucide-react";
-import img from "@/assets/vision2047/children-running.png"
+import img from "@/assets/vision2047/children-running.webp"
 
 function ImgFallback({ label, className }: { label: string; className?: string }) {
   return (
@@ -67,7 +67,7 @@ export default function ApproachAspiration() {
             </ul>
 
             <div className="mt-6 rounded-xl overflow-hidden h-48 shadow-md">
-              <img
+              <img loading="lazy"
                 src={img}
                 className="w-full h-full object-cover"
               />

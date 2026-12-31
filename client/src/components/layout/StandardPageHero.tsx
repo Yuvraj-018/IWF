@@ -3,13 +3,13 @@ import { HERO_MIN_H, HERO_PADDING, HeroWave } from "@/components/common/HeroWave
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Home, ChevronRight } from "lucide-react";
-import defaultHeroImg from "@/assets/contact-hands-hero.jpg";
-import aboutHero from "@/assets/about-hero.jpg";
+import defaultHeroImg from "@/assets/contact-hands-hero.webp";
+import aboutHero from "@/assets/about-hero.webp";
 import { usePageHeading } from "@/hooks/usePageHeading";
-import slide1 from "@/assets/hero-carousel/hero-slide-1.jpg";
-import slide2 from "@/assets/hero-carousel/hero-slide-2.jpg";
-import slide3 from "@/assets/hero-carousel/hero-slide-3.jpg";
-import slide4 from "@/assets/hero-carousel/hero-slide-4.jpg";
+import slide1 from "@/assets/hero-carousel/hero-slide-1.webp";
+import slide2 from "@/assets/hero-carousel/hero-slide-2.webp";
+import slide3 from "@/assets/hero-carousel/hero-slide-3.webp";
+import slide4 from "@/assets/hero-carousel/hero-slide-4.webp";
 
 const DEFAULT_SLIDES = [aboutHero, slide1, slide2, slide3, slide4];
 

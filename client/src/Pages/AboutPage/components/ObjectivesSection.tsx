@@ -1,10 +1,10 @@
 import { Target, Globe, TrendingUp, Users, Scale, Eye, Binoculars, Rocket } from "lucide-react";
 
-import objVisionImg from "@/assets/kite.png";
-import objMissionImg from "@/assets/logo.png";
+import objVisionImg from "@/assets/kite.webp";
+import objMissionImg from "@/assets/logo.webp";
 import img1 from "@/assets/cervical-cancer.jpg";
 import img2 from "@/assets/thematic-agriculture.jpg";
-import img3 from "@/assets/basic-need.png";
+import img3 from "@/assets/basic-need.webp";
 
 function ImgFallback({ label, className }: { label: string; className?: string }) {
   return (
@@ -57,7 +57,7 @@ export default function ObjectivesSection() {
               ))}
             </div>
             <div>
-              <img
+              <img loading="lazy"
                 src={objVisionImg}
               />
             </div>
@@ -74,7 +74,7 @@ export default function ObjectivesSection() {
               <Binoculars className="text-brand-orange w-5 h-5 shrink-0" />
               <h3 className="text-[#0b1f3b] font-bold text-base">OUR VISION</h3>
             </div>
-            <img
+            <img loading="lazy"
               src={objMissionImg}
               className="w-full h-44 object-cover rounded-lg mb-5"
             />
@@ -108,15 +108,15 @@ export default function ObjectivesSection() {
             </p>
 
             <div className="grid grid-cols-3 gap-2 mt-6">
-              <img
+              <img loading="lazy"
                 src={img1}
                 className="h-24 w-full object-cover rounded-md"
               />
-              <img
+              <img loading="lazy"
                 src={img2}
                 className="h-24 w-full object-cover rounded-md"
               />
-              <img
+              <img loading="lazy"
                 src={img3}
                 className="h-24 w-full object-cover rounded-md"
               />

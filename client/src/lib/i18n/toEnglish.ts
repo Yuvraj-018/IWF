@@ -1,15 +1,20 @@
+import { nameFrom, nameSentence, spellName } from "./personName";
 import { currentLanguage } from "./translator";
 
 /**
  * What a person types in Hindi, Urdu or another script is saved in English, so lists, filters, receipts and cards
  * read the same whatever language the form was filled in. Google Translate makes the English in a hidden frame
  * (public/translate-frame.html); the person's own words go with the form as "typed", for staff to compare.
+ * People's names keep their sound, not their meaning (see personName.ts).
  * Mobile numbers, emails, PAN, IDs, links and files are never handed over.
  */
 const FOREIGN = /[^\p{Script=Latin}\P{L}]/u;
 export const isForeign = (text: unknown): text is string => typeof text === "string" && FOREIGN.test(text);
 
 const PRIVATE = /phone|mobile|whatsapp|email|url$|website|token|pan$|aadhaar|password|signature|^pin|^id$|^documents$|^resume$|^typed$|filename$/i;
+/** Answers that are a person's name. With an organisation in the form, `displayName` may be the organisation. */
+const PERSON = /^(name|fullName|contactName|repName|declRepName|fatherName|donorName|donorDisplayName|patientName|displayName)$/;
+const ORGANISATION = /^(org|legal|company|institution|organi[sz]ation|displayOrg)/i;
 const SCRIPTS: [RegExp, string, string[]][] = [
   [/\p{Script=Devanagari}/u, "hi", ["hi", "mr", "ne", "sa"]],
   [/\p{Script=Arabic}/u, "ur", ["ur", "ar", "fa", "ps", "sd", "ckb"]],
@@ -80,11 +85,20 @@ function helperFor(from: string): Helper {
   return helper;
 }
 
-/** Fetches the English of these texts. Never fails and never takes longer than `ms`. */
-export async function fetchEnglish(texts: string[], ms = 8000): Promise<void> {
+/** Fetches the English of these texts, `names` being people's names. Never fails and never takes longer than `ms`. */
+export async function fetchEnglish(texts: string[], names: string[] = [], ms = 8000): Promise<void> {
   const bySource = new Map<string, Set<string>>();
+  // Sentence sent to Google -> the name in it.
+  const people = new Map<string, string>();
+  for (const name of names.map(tidy)) {
+    if (!isForeign(name) || known.has(name)) continue;
+    const from = sourceOf(name);
+    const sentence = nameSentence(name, from);
+    people.set(sentence, name);
+    bySource.set(from, (bySource.get(from) || new Set()).add(sentence));
+  }
   for (const text of texts) {
-    if (!isForeign(text) || known.has(tidy(text))) continue;
+    if (!isForeign(text) || known.has(tidy(text)) || names.includes(text)) continue;
     for (const line of lines(text)) {
       if (!isForeign(line) || known.has(line)) continue;
       const from = sourceOf(line);
@@ -105,11 +119,19 @@ export async function fetchEnglish(texts: string[], ms = 8000): Promise<void> {
     // Parsed as an inert document: only its text is read.
     const parts = new DOMParser().parseFromString(html, "text/html").querySelectorAll("p");
     items.forEach((item, i) => {
-      const english = tidy(parts[i]?.textContent || "");
+      const answer = tidy(parts[i]?.textContent || "");
+      const name = people.get(item);
+      if (name) {
+        if (!known.has(name)) known.set(name, nameFrom(name, isForeign(answer) ? "" : answer));
+        return;
+      }
+      const english = answer;
       if (english && !isForeign(english) && !known.has(item)) known.set(item, english);
     });
   });
   await Promise.race([Promise.all(work), new Promise((r) => setTimeout(r, ms))]);
+  // Without an answer from Google a name can still be spelt out.
+  for (const name of people.values()) if (!known.has(name) && spellName(name)) known.set(name, spellName(name));
 }
 
 type Visit = (text: string, path: string[]) => string;
@@ -131,9 +153,17 @@ function walk(value: any, visit: Visit, path: string[] = []): any {
 export async function inEnglish<T extends object>(form: T, box: "formData" | "metadata" | null, { wait = true } = {}): Promise<T> {
   if (typeof document === "undefined") return form;
   const texts: string[] = [];
-  walk(form, (t) => (texts.push(t), t));
+  const people = new Set<string>();
+  const organisations = new Set<string>();
+  walk(form, (t, path) => {
+    const key = path[path.length - 1] || "";
+    texts.push(t);
+    if (ORGANISATION.test(key)) organisations.add(t);
+    else if (PERSON.test(key)) people.add(t);
+    return t;
+  });
   if (!texts.length) return form;
-  if (wait) await fetchEnglish(texts);
+  if (wait) await fetchEnglish(texts, [...people].filter((t) => !organisations.has(t)));
   const typed: Record<string, string> = {};
   const seen = new Set<string>();
   const english = walk(form, (text, path) => {

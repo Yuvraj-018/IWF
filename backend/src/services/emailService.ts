@@ -1,5 +1,6 @@
 import { getOrgProfile } from "./orgProfile.js";
 import nodemailer from "nodemailer";
+import { SiteSetting } from "../models/SiteSetting.js";
 import { emailInLanguage } from "./translationService.js";
 import { keepAlive } from "../utils/keepAlive.js";
 import { siteAddress, siteUrl } from "../utils/siteUrl.js";
@@ -855,7 +856,10 @@ export async function sendOtpEmail(to: string, otp: string): Promise<boolean> {
 // TOUCHPOINT 7: FOUNDATION ADMIN INBOUND ALERT
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Which of the foundation's addresses gets the alert. Each one is a mailbox or an alias in Zoho Mail. */
+/**
+ * Which of the foundation's addresses gets the alert, until staff save others in the CMS (Settings › Alert
+ * emails, setting "alert_emails"). Each one is a mailbox or an alias in Zoho Mail.
+ */
 const ALERT_ADDRESS = {
   donation: "donations@iwfindia.org",
   volunteer: "volunteer@iwfindia.org",
@@ -864,6 +868,64 @@ const ALERT_ADDRESS = {
   sponsor: "sponsor@iwfindia.org",
   career: "careers@iwfindia.org",
 } as const;
+
+/** The saved address for a kind of form, or the built-in one. A failed read never stops an alert. */
+async function alertAddress(department?: keyof typeof ALERT_ADDRESS): Promise<string> {
+  const saved: any = await SiteSetting.findOne({ key: "alert_emails" })
+    .select("data")
+    .lean()
+    .catch(() => null);
+  const own = String(saved?.data?.[department || "general"] || "").trim();
+  if (own) return own;
+  return department
+    ? ALERT_ADDRESS[department]
+    : process.env.ADMIN_ALERT_EMAIL || process.env.SMTP_USER || "info@iwfindia.org";
+}
+
+/** A connection for many emails in a row. Close it when done. */
+export function openBulkMailer(atOnce: number): nodemailer.Transporter {
+  const port = parseInt(process.env.SMTP_PORT || "587", 10);
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST || "smtp.gmail.com",
+    port,
+    secure: port === 465,
+    auth: smtpLogin(),
+    pool: true,
+    maxConnections: atOnce,
+    connectionTimeout: 10_000,
+  } as nodemailer.TransportOptions);
+}
+
+/** One broadcast email to one person. Throws when the mail server does not accept it. */
+export async function sendBroadcastEmail(
+  mailer: nodemailer.Transporter,
+  to: string,
+  mail: { title: string; message: string; link?: { label: string; url: string }; name?: string; unsubscribeUrl?: string }
+): Promise<void> {
+  const paragraphs = mail.message.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+  const greeting = mail.name ? `Dear ${mail.name},` : "Dear friend,";
+  const html = await wrapEmailTemplate(
+    escapeHtml(mail.title),
+    escapeHtml(paragraphs[0]?.slice(0, 140) || ""),
+    `
+    <h2 dir="auto" style="font-size: 20px; font-weight: 800; color: #071527; margin: 0 0 16px;">${escapeHtml(mail.title)}</h2>
+    <p dir="auto" style="font-size: 14px; color: #334155; line-height: 1.6; margin: 0 0 14px;">${escapeHtml(greeting)}</p>
+    ${paragraphs.map((p) => `<p dir="auto" style="font-size: 14px; color: #334155; line-height: 1.6; margin: 0 0 14px;">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`).join("")}
+    ${mail.link ? `<p style="margin: 22px 0 8px;"><a href="${escapeHtml(mail.link.url)}" style="display: inline-block; background-color: #c2410c; color: #ffffff; font-size: 14px; font-weight: 700; text-decoration: none; padding: 12px 22px; border-radius: 10px;">${escapeHtml(mail.link.label)}</a></p>` : ""}
+    <p style="font-size: 11px; color: #64748b; line-height: 1.5; margin: 24px 0 0; padding-top: 14px; border-top: 1px solid #e2e8f0;">You get this email because you wrote to, joined or supported ISLAH Welfare Foundation. ${
+      mail.unsubscribeUrl ? `<a href="${escapeHtml(mail.unsubscribeUrl)}" style="color: #64748b;">Unsubscribe</a>` : "The unsubscribe link comes here."
+    }</p>
+  `
+  );
+  await mailer.sendMail({
+    from: `"ISLAH Welfare Foundation" <${process.env.FROM_EMAIL || process.env.SMTP_USER || "info@iwfindia.org"}>`,
+    to,
+    subject: mail.title,
+    html,
+    text: [greeting, ...paragraphs, mail.link ? `${mail.link.label}: ${mail.link.url}` : "", mail.unsubscribeUrl ? `Unsubscribe: ${mail.unsubscribeUrl}` : ""].filter(Boolean).join("\n\n"),
+    ...(mail.unsubscribeUrl ? { headers: { "List-Unsubscribe": `<${mail.unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
+  });
+}
 
 /** Alerts carry what visitors typed into the website's forms. */
 const escapeHtml = (text: unknown) =>
@@ -879,9 +941,7 @@ export async function sendAdminInboundNotificationEmail(
     items: { label: string; value: string }[];
   }
 ): Promise<boolean> {
-  const to = details.department
-    ? ALERT_ADDRESS[details.department]
-    : process.env.ADMIN_ALERT_EMAIL || process.env.SMTP_USER || "info@iwfindia.org";
+  const to = await alertAddress(details.department);
 
   const rows = details.items
     .map(

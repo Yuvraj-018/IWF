@@ -354,7 +354,7 @@ export function PartnersDirectoryTab({
 
               {/* Photo */}
               <div className="h-44 w-full relative overflow-hidden">
-                <img
+                <img loading="lazy"
                   src={plantingTreeImg}
                   alt="Hands holding young sapling"
                   className="w-full h-full object-cover"
@@ -371,7 +371,7 @@ export function PartnersDirectoryTab({
           <div className="grid grid-cols-1 lg:grid-cols-12">
             {/* Left: Landscape Village Image */}
             <div className="lg:col-span-4 h-52 sm:h-64 lg:h-auto relative overflow-hidden">
-              <img
+              <img loading="lazy"
                 src={landscapeImg}
                 alt="Rural village landscape"
                 className="w-full h-full object-cover"

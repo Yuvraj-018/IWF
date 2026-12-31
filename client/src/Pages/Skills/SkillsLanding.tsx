@@ -32,8 +32,8 @@ import {
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import entrepreneurImg from "@/assets/thematic-entrepreneur.jpg";
-import sectorSkillsImg from "@/assets/sector_skills_1.png";
-import sectorEntrepreneurImg from "@/assets/sector_entrepreneur_1.png";
+import sectorSkillsImg from "@/assets/sector_skills_1.webp";
+import sectorEntrepreneurImg from "@/assets/sector_entrepreneur_1.webp";
 import { useMedia } from "@/services/mediaService";
 import InitiativeProgress from "@/components/common/InitiativeProgress";
 
@@ -315,7 +315,7 @@ export default function SkillsLanding() {
                   <div className="relative group">
                     <div className="absolute -inset-1 bg-gradient-to-tr from-brand-green to-brand-orange rounded-2xl opacity-20 blur-sm group-hover:opacity-30 transition-opacity duration-300" />
                     <div className="relative overflow-hidden rounded-2xl shadow-md border border-slate-100 bg-white hover:shadow-xl transition-all duration-300">
-                      <img
+                      <img loading="lazy"
                         src={sectorSkillsImg}
                         alt="Hands-on skills training"
                         className="w-full h-80 object-cover object-center group-hover:scale-105 transition-transform duration-500"

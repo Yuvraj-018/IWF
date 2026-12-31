@@ -12,6 +12,11 @@ import { SuccessStory } from "../models/SuccessStory.js";
 import { REAL_VIDEO } from "./mediaController.js";
 import { ProgrammeInitiative } from "../models/ProgrammeInitiative.js";
 
+/** Settings only staff may read: where the forms' alerts go. */
+const STAFF_ONLY = ["alert_emails"];
+const ALERT_FORMS = ["donation", "volunteer", "mentor", "partner", "sponsor", "career", "general"];
+const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[a-z]{2,}$/i;
+
 /**
  * Website counters the database already knows (news published, photos, videos, stories...).
  * Sent with the settings the website loads anyway, so these numbers are never typed in by hand.
@@ -58,6 +63,8 @@ export async function getSettings(req: Request, res: Response): Promise<void> {
     // The community list also holds staff notes (who is hidden) and cards copied from payments. Visitors get
     // the people from /community/directory, so here only the cards staff added and show.
     if (!(req as any).adminUser) {
+      const open = (settings as any[]).filter((s) => !STAFF_ONLY.includes(s.key));
+      settings.splice(0, settings.length, ...open);
       for (const item of settings as any[]) {
         if (item.key !== "community_directory") continue;
         item.data = {
@@ -82,8 +89,8 @@ export async function getSettings(req: Request, res: Response): Promise<void> {
     res.json({
       success: true,
       data: key && settingsMap[key] ? settingsMap[key] : settingsMap,
-      all: settingsMap,
-      raw: settings,
+      // The CMS's policy editor reads a category from here. The full list is large and is sent once.
+      ...(category ? { all: settingsMap } : {}),
     });
   } catch (error: any) {
     console.error("getSettings error:", error);
@@ -114,6 +121,14 @@ export async function updateSetting(req: Request, res: Response): Promise<void> 
     if (JSON.stringify(data).length > 200_000) {
       res.status(413).json({ success: false, message: "Setting is too large" });
       return;
+    }
+
+    if (key === "alert_emails") {
+      const wrong = Object.entries(data).find(([form, email]) => !ALERT_FORMS.includes(form) || (email !== "" && !EMAIL.test(String(email))));
+      if (wrong) {
+        res.status(400).json({ success: false, message: `"${String(wrong[1]).slice(0, 80)}" is not a valid email address. Nothing was saved.` });
+        return;
+      }
     }
 
     const before: any = await SiteSetting.findOne({ key }).select("data").lean();

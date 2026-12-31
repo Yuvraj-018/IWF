@@ -1,8 +1,8 @@
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
-import img from "@/assets/thematic-women-2.png";
-import aboutHero from "@/assets/about-hero.jpg";
-import slide1 from "@/assets/hero-carousel/hero-slide-1.jpg";
-import slide2 from "@/assets/hero-carousel/hero-slide-2.jpg";
+import img from "@/assets/thematic-women-2.webp";
+import aboutHero from "@/assets/about-hero.webp";
+import slide1 from "@/assets/hero-carousel/hero-slide-1.webp";
+import slide2 from "@/assets/hero-carousel/hero-slide-2.webp";
 
 export default function ObjVisionHero() {
   return (

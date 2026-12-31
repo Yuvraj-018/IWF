@@ -822,7 +822,7 @@ export function ApplicationWizard({ config }: { config: WizardConfig }) {
         className={spanClass(f.span)}
       >
         {f.key === "fullName" && account && nameConfirmed ? <LockedName account={account} /> : control}
-        {/^(fullName|contactName|orgName|displayName)$/.test(f.key) && !(f.key === "fullName" && nameConfirmed) && <EnglishName value={String(v[f.key] || "")} />}
+        {/^(fullName|contactName|orgName|displayName)$/.test(f.key) && !(f.key === "fullName" && nameConfirmed) && <EnglishName value={String(v[f.key] || "")} organisation={f.key === "orgName" || (f.key === "displayName" && v[f.key] === v.orgName)} />}
         {account && f.key === accountField && !account.owner && (
           <ContactInUse
             account={account}

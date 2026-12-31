@@ -32,8 +32,8 @@ import {
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import causeEducationImg from "@/assets/cause-education.jpg";
-import sectorEducation1 from "@/assets/sector_education_1.png";
-import sectorEducation2 from "@/assets/sector_education_2.png";
+import sectorEducation1 from "@/assets/sector_education_1.webp";
+import sectorEducation2 from "@/assets/sector_education_2.webp";
 import { useMedia } from "@/services/mediaService";
 import InitiativeProgress from "@/components/common/InitiativeProgress";
 
@@ -389,12 +389,12 @@ export default function EducationLandingPage() {
                 </ScrollReveal>
 
                 <div className="grid grid-cols-2 gap-4">
-                  <img
+                  <img loading="lazy"
                     src={sectorEducation1}
                     alt="Classroom learning"
                     className="w-full h-40 rounded-2xl object-cover border border-slate-200"
                   />
-                  <img
+                  <img loading="lazy"
                     src={sectorEducation2}
                     alt="School kit distribution"
                     className="w-full h-40 rounded-2xl object-cover border border-slate-200"

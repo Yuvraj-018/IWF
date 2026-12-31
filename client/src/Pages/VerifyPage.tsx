@@ -10,7 +10,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
-import newLogo from "@/assets/new logo.png";
+import newLogo from "@/assets/logo-header.webp";
 import { TranslateButton } from "@/components/TranslateButton";
 import { Field, inputClass } from "@/components/forms/formFields";
 import { apiRequest } from "@/services/apiClient";

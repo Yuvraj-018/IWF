@@ -4,7 +4,7 @@ import { NotificationTicker, UtilityBar, Header, Footer } from "@/components/lay
 import { Home, ChevronRight, ArrowLeft, ArrowRight, Smartphone, Banknote, ShieldCheck, CreditCard, Sparkles, CheckCircle2, TrendingUp, Lock } from "lucide-react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
-import heroImg from "@/assets/sector_women_1.png";
+import heroImg from "@/assets/sector_women_1.webp";
 
 export default function FinancialLiteracy() {
   const STAGES = [

@@ -11,13 +11,13 @@ import { BadgeCheck,
   TrendingUp, Home, Activity, Star, Zap, Leaf as LeafIcon,
   Megaphone, BookMarked, Wind, Sparkles, Pause, Play
 } from "lucide-react";
-import slide1 from "@/assets/hero-carousel/hero-slide-1.jpg";
+import slide1 from "@/assets/hero-carousel/hero-slide-1.webp";
 import patientFallback from "@/assets/medical-aid.jpg";
-import slide2 from "@/assets/hero-carousel/hero-slide-2.jpg";
-import slide3 from "@/assets/hero-carousel/hero-slide-3.jpg";
-import slide4 from "@/assets/hero-carousel/hero-slide-4.jpg";
+import slide2 from "@/assets/hero-carousel/hero-slide-2.webp";
+import slide3 from "@/assets/hero-carousel/hero-slide-3.webp";
+import slide4 from "@/assets/hero-carousel/hero-slide-4.webp";
 import causeEdu from "@/assets/cause-education.jpg";
-import causeMed from "@/assets/cause-medical.png";
+import causeMed from "@/assets/cause-medical.webp";
 import causeWomen from "@/assets/cause-women.jpg";
 import thEnv from "@/assets/thematic-environment.jpg";
 import thEnt from "@/assets/thematic-entrepreneur.jpg";
@@ -30,12 +30,12 @@ import g4 from "@/assets/gallery-4.jpg";
 import g5 from "@/assets/gallery-5.jpg";
 import g6 from "@/assets/gallery-6.jpg";
 import footerBg from "@/assets/footer-bg.jpg";
-import overviewHero from "@/assets/overview-hero.jpg";
+import overviewHero from "@/assets/overview-hero.webp";
 import { CardContainer, CardBody, CardItem } from "@/components/ui/3d-card";
 import { RoleFormModal, type RoleType } from "@/components/forms/RoleFormModal";
 import { PatientCard } from "@/components/healthcare/PatientCard";
 import { URGENT_PATIENTS } from "@/content/patients";
-import newLogo from "@/assets/new logo.png";
+import newLogo from "@/assets/logo-header.webp";
 import { NotificationTicker, UtilityBar, Header, Footer } from "@/components/layout/SiteLayout";
 import { useMedia, fetchGalleryAlbums, type GalleryAlbum } from "@/services/mediaService";
 import { VideoPlayer, videoPoster } from "@/components/media/VideoPlayer";
@@ -339,7 +339,7 @@ function HeroSection({ lang }: LanguageProp) {
                     className="relative w-full h-full block cursor-pointer group focus:outline-none"
                     aria-label="Play Video"
                   >
-                    <img
+                    <img loading="lazy"
                       src={overviewHero}
                       alt="Video thumbnail"
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -472,7 +472,7 @@ function FeaturedCauses({ lang }: LanguageProp) {
             {causes.map((c) => (
               <div key={c.title} className="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 overflow-hidden flex flex-col">
                 <div className="relative h-36 w-full">
-                  <img src={c.img} alt={c.title} className="w-full h-full object-cover" />
+                  <img loading="lazy" src={c.img} alt={c.title} className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                   <div className="absolute bottom-2 start-2 w-8 h-8 rounded-full bg-white shadow flex items-center justify-center">
                     <c.icon className="w-4 h-4 text-brand-green" />
@@ -1319,7 +1319,7 @@ function GallerySection({ lang }: LanguageProp) {
                       : "border-white/20 opacity-60 hover:opacity-100"
                       }`}
                   >
-                    <img src={item.videoUrl ? videoPoster(item.thumbnailUrl || item.url, item.videoUrl, g1) : item.thumbnailUrl || item.url} alt={item.title} className="w-full h-full object-cover" />
+                    <img loading="lazy" src={item.videoUrl ? videoPoster(item.thumbnailUrl || item.url, item.videoUrl, g1) : item.thumbnailUrl || item.url} alt={item.title} className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>

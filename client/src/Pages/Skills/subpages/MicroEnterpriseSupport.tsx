@@ -32,7 +32,7 @@ import {
   FolderKanban,
 } from "lucide-react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
-import heroImg from "@/assets/sector_skills_1.png";
+import heroImg from "@/assets/sector_skills_1.webp";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 

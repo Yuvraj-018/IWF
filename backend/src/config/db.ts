@@ -20,9 +20,10 @@ import { attachDatabasePool } from "@vercel/functions";
 const ON_VERCEL = Boolean(process.env.VERCEL);
 let connecting: Promise<typeof mongoose> | null = null;
 
-export async function connectDB(): Promise<void> {
+/** True when connected (or reconnecting by itself), false when the database could not be reached. */
+export async function connectDB(): Promise<boolean> {
   // 1 = connected
-  if (mongoose.connection.readyState === 1) return;
+  if (mongoose.connection.readyState === 1) return true;
 
   if (!connecting) {
     const uri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/islah_db";
@@ -59,10 +60,12 @@ export async function connectDB(): Promise<void> {
 
   try {
     await connecting;
+    return true;
   } catch (error) {
     console.error("[MongoDB] Connection error:", error);
     // In local dev, allow server to continue running if MongoDB is not yet started
     console.warn("[MongoDB] Please ensure MongoDB is running or configure MONGODB_URI in .env");
+    return false;
   }
 }
 

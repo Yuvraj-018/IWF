@@ -239,7 +239,7 @@ export function SuccessStoriesPage() {
                       className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-md transition flex flex-col group"
                     >
                       <div className="relative h-48 w-full overflow-hidden bg-slate-100 flex items-center justify-center">
-                        <img
+                        <img loading="lazy"
                           src={story.image || getInitialsAvatar(story.personName, story.category)}
                           alt={story.title}
                           onError={(e) => {

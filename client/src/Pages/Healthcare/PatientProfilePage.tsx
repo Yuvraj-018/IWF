@@ -159,7 +159,7 @@ export default function PatientProfilePage() {
               <div className="grid grid-cols-1 md:grid-cols-[300px_1fr] gap-6 items-start bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
                 {/* Photo Card */}
                 <div className="relative rounded-2xl overflow-hidden shadow-md bg-slate-900 group">
-                  <img
+                  <img loading="lazy"
                     src={patient.image}
                     alt={patient.name}
                     className="w-full h-72 md:h-84 object-cover object-center group-hover:scale-105 transition-transform duration-500"

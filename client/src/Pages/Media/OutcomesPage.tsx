@@ -236,7 +236,7 @@ export function OutcomesPage() {
                 >
                   <div className="relative h-28 w-full overflow-hidden bg-slate-100">
                     {area.image && (
-                      <img
+                      <img loading="lazy"
                         src={area.image}
                       alt={area.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
@@ -505,7 +505,7 @@ export function OutcomesPage() {
                 >
                   <div className="relative h-48 w-full overflow-hidden bg-slate-100">
                     {story.image && (
-                      <img
+                      <img loading="lazy"
                         src={story.image}
                       alt={story.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-500"

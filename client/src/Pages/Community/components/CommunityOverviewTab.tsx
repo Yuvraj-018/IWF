@@ -540,7 +540,7 @@ export function CommunityOverviewTab({
         <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[320px] items-stretch">
           {/* Left Column: Handcrafted Image Section with Luminous Right Fade */}
           <div className="lg:col-span-5 relative min-h-[260px] sm:min-h-[300px] lg:min-h-full overflow-hidden bg-slate-100">
-            <img
+            <img loading="lazy"
               src={landscapeVillageImg}
               alt="Rural mountain community and landscape"
               className="w-full h-full object-cover object-left"

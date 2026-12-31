@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
-import heroImg from "@/assets/sector_relief_1.png";
+import heroImg from "@/assets/sector_relief_1.webp";
 import { useMedia } from "@/services/mediaService";
 import InitiativeProgress from "@/components/common/InitiativeProgress";
 

@@ -813,7 +813,7 @@ export function DonationForm({
       }}
       className={`${inputClass(Boolean(errors[key]))} ${opts.upper ? "uppercase font-mono tracking-wider" : ""}`}
     />
-    {(opts.name || /^(legalName|orgName|displayOrgName)$/.test(key)) && <EnglishName value={String(v[key] ?? "")} />}
+    {(opts.name || /^(legalName|orgName|displayOrgName)$/.test(key)) && <EnglishName value={String(v[key] ?? "")} organisation={/^(legalName|orgName|displayOrgName)$/.test(key)} />}
     </>
   );
   const err = (key: string) => errors[key];

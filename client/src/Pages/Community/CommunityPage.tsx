@@ -14,7 +14,7 @@ import { MembersDirectoryTab } from "./components/MembersDirectoryTab";
 import { DonorsDirectoryTab } from "./components/DonorsDirectoryTab";
 import { PartnersDirectoryTab } from "./components/PartnersDirectoryTab";
 import { VolunteersDirectoryTab } from "./components/VolunteersDirectoryTab";
-import aboutHero from "@/assets/about-hero.jpg";
+import aboutHero from "@/assets/about-hero.webp";
 
 interface CommunityPageProps {
   initialTab?: CommunityTab;

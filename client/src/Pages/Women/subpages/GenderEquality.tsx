@@ -4,7 +4,7 @@ import { NotificationTicker, UtilityBar, Header, Footer } from "@/components/lay
 import { Home, ChevronRight, ArrowLeft, ArrowRight, Users, BookOpen, GraduationCap, Heart, Megaphone, Shield, CheckCircle2, Lightbulb, Sparkles } from "lucide-react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
-import heroImg from "@/assets/sector_women_1.png";
+import heroImg from "@/assets/sector_women_1.webp";
 
 export default function GenderEquality() {
   const PILLARS = [

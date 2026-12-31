@@ -14,12 +14,12 @@ import { Link } from "@tanstack/react-router";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { Footer, Header, NotificationTicker, RoleFormModal, UtilityBar } from "@/components/layout/SiteLayout";
 import type { RoleType } from "@/components/forms/RoleFormModal";
-import contactHandsImg from "@/assets/contact-hands-hero.jpg";
+import contactHandsImg from "@/assets/contact-hands-hero.webp";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import Turnstile from "@/components/common/Turnstile";
-import aboutHero from "@/assets/about-hero.jpg";
-import slide1 from "@/assets/hero-carousel/hero-slide-1.jpg";
-import slide2 from "@/assets/hero-carousel/hero-slide-2.jpg";
+import aboutHero from "@/assets/about-hero.webp";
+import slide1 from "@/assets/hero-carousel/hero-slide-1.webp";
+import slide2 from "@/assets/hero-carousel/hero-slide-2.webp";
 
 import {
   blockNumbersOnKeyDown,
@@ -28,6 +28,7 @@ import {
   sanitizeDigits,
 } from "@/utils/formValidation";
 import { PhoneCodeSelect } from "@/components/forms/PhoneCodeSelect";
+import { EnglishName } from "@/components/forms/EnglishName";
 import { CityField } from "@/components/forms/formFields";
 import { isValidPhone, maxDigits, phoneError, phonePlaceholder } from "@/components/forms/phone";
 import { INDIAN_STATES } from "@/content/locations";
@@ -361,6 +362,7 @@ function ContactForm() {
                   className={inputCls}
                 />
                 <FieldError msg={errors.fullName?.message} />
+                <EnglishName value={watch("fullName") || ""} />
               </div>
 
               {/* Email Address & Phone Number */}

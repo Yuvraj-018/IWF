@@ -37,8 +37,8 @@ import {
 } from "lucide-react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
-import causeMedImg from "@/assets/cause-medical.png";
-import overviewHero from "@/assets/overview-hero.jpg";
+import causeMedImg from "@/assets/cause-medical.webp";
+import overviewHero from "@/assets/overview-hero.webp";
 import { useMedia } from "@/services/mediaService";
 import InitiativeProgress from "@/components/common/InitiativeProgress";
 
@@ -375,7 +375,7 @@ export default function HealthcareLanding() {
               <div className="lg:col-span-5">
                 <ScrollReveal delay={0.1}>
                   <div className="relative overflow-hidden rounded-2xl shadow-md border border-slate-200 bg-white">
-                    <img
+                    <img loading="lazy"
                       src={causeMedImg}
                       alt="Healthcare in Rural India"
                       className="w-full h-80 object-cover object-center"

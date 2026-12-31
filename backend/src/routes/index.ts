@@ -38,6 +38,7 @@ import { isEmailConfigured } from "../services/emailService.js";
 import { getPublicFinancialSummary } from "../controllers/transparencyController.js";
 import { orderRateLimiter, apiGlobalLimiter } from "../middlewares/rateLimiter.js";
 import { authenticate, requirePermission } from "../middlewares/rbac.js";
+import { unsubscribePage } from "../controllers/broadcastController.js";
 import { getDashboardSummary, getCmsSummary } from "../controllers/dashboardController.js";
 
 export const apiRouter = Router();
@@ -94,6 +95,7 @@ apiRouter.use("/stories", storyRouter);
 apiRouter.use("/finance", financeRouter);
 apiRouter.use("/programmes", programmeRouter);
 apiRouter.use("/broadcasts", broadcastRouter);
+apiRouter.route("/unsubscribe").get(unsubscribePage).post(unsubscribePage);
 apiRouter.use("/volunteer-tasks", volunteerRouter);
 apiRouter.use("/partner-agreements", partnerRouter);
 

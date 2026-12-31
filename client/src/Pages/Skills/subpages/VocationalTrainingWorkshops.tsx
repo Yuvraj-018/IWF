@@ -4,7 +4,7 @@ import { NotificationTicker, UtilityBar, Header, Footer } from "@/components/lay
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import { Home, ChevronRight, ArrowLeft, ArrowRight, Wrench, Shield, CheckCircle2, ShieldCheck, Sparkles, Sun, Smartphone, Scissors } from "lucide-react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
-import heroImg from "@/assets/sector_skills_1.png";
+import heroImg from "@/assets/sector_skills_1.webp";
 
 export default function VocationalTrainingWorkshops() {
   const WORKSHOPS = [

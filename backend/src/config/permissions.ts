@@ -192,7 +192,7 @@ export const PERMISSIONS: PermissionDefinition[] = [
 
   // ==================== COMMUNICATIONS MODULE ====================
   { key: "comms.broadcast:view", module: "comms", resource: "broadcast", action: "view", name: "View Broadcasts", description: "View outbound broadcast history" },
-  { key: "comms.broadcast:create", module: "comms", resource: "broadcast", action: "create", name: "Create Broadcast", description: "Queue an outbound communication" },
+  { key: "comms.broadcast:create", module: "comms", resource: "broadcast", action: "create", name: "Create Broadcast", description: "Write and send emails to donors, members, volunteers and other groups" },
 
   // ==================== GOVERNANCE & AUDIT ====================
   { key: "governance.report:view", module: "governance", resource: "report", action: "view", name: "View Governance Reports", description: "View governance reports and meeting minutes" },

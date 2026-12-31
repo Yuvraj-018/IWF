@@ -36,7 +36,7 @@ import { URGENT_PATIENTS } from "@/content/patients";
 import { usePatients } from "@/services/patientService";
 import { fetchSuccessStories } from "@/services/storyService";
 import type { SuccessStoryItem } from "@/content/mediaContent";
-import criticalLifeSupportImg from "@/assets/critical_life_support.png";
+import criticalLifeSupportImg from "@/assets/critical_life_support.webp";
 import MedicalEmergencyWorkflow from "@/components/healthcare/MedicalEmergencyWorkflow";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
@@ -417,7 +417,7 @@ function OverviewSection() {
           </div>
 
           <div className="space-y-4">
-            <img
+            <img loading="lazy"
               src={criticalLifeSupportImg}
               alt="Critical Life & Emergency Support"
               className="w-full h-56 sm:h-64 object-cover rounded-2xl border border-slate-200"

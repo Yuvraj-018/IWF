@@ -1,10 +1,10 @@
 import { GraduationCap, HeartPulse, Home, Wrench, Users } from "lucide-react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import imgedu from "@/assets/cause-education.jpg"
-import imghealt from "@/assets/cause-medical.png"
-import imghome from "@/assets/basic-need.png"
-import imgskill from "@/assets/vision2047/skill.png"
-import imgwomen from "@/assets/thematic-women-2.png"
+import imghealt from "@/assets/cause-medical.webp"
+import imghome from "@/assets/basic-need.webp"
+import imgskill from "@/assets/vision2047/skill.webp"
+import imgwomen from "@/assets/thematic-women-2.webp"
 
 
 function ImgFallback({ label, className }: { label: string; className?: string }) {
@@ -70,7 +70,7 @@ const AREAS = [
   {
     title: "Skill Development & Livelihood",
     Icon: Wrench,
-    // image available @assets/thematic-women-2.png
+    // image available @assets/thematic-women-2.webp
     img: imgskill,
     // imgLabel: "v2047-focus-skills.jpg",
     bullets: [
@@ -82,7 +82,7 @@ const AREAS = [
   {
     title: "Women Empowerment",
     Icon: Users,
-    // image available @assets/thematic-women-2.png
+    // image available @assets/thematic-women-2.webp
     img: imgwomen,
     // imgLabel: "v2047-focus-women.jpg",
     bullets: [
@@ -108,7 +108,7 @@ export default function StrategicFocusAreas() {
               >
                 {/* Image Placeholder */}
                 <div className="relative h-40 overflow-hidden">
-                  <img
+                  <img loading="lazy"
                     src={area.img}
                     alt={area.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

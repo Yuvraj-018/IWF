@@ -8,17 +8,16 @@ import { apiRouter } from "./routes/index.js";
 import { notFoundHandler, globalErrorHandler } from "./middlewares/errorHandler.js";
 import { securitySanitizer } from "./middlewares/securitySanitizer.js";
 import { connectDB } from "./config/db.js";
+import { hasCopy } from "./middlewares/cache.js";
 
 export function createApp() {
   const app = express();
 
   // Lazy DB connection middleware for serverless environments (e.g. Vercel)
-  app.use(async (_req, _res, next) => {
-    try {
-      await connectDB();
-    } catch (err) {
-      console.error("[DB Middleware] Connection error:", err);
-    }
+  // A public page's data that is in memory does not wait for it, so the website stays up when it is down.
+  app.use(async (req, _res, next) => {
+    if (hasCopy(req)) void connectDB();
+    else (req as any).dbDown = !(await connectDB());
     next();
   });
 
@@ -89,6 +88,13 @@ export function createApp() {
   } catch (err) {
     console.warn("[APP] Bypassed local uploads directory creation (read-only serverless environment):", err);
   }
+
+  // Without the database every other request would wait 10 seconds more and then fail anyway.
+  app.use("/api", (req, res, next) => {
+    if (!(req as any).dbDown || req.path === "/health") return next();
+    res.setHeader("Retry-After", 30);
+    res.status(503).json({ success: false, message: "The service is not available for a moment. Please try again shortly." });
+  });
 
   // API Routes - strictly mounted at /api
   app.use("/api", apiRouter);

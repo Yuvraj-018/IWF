@@ -1,27 +1,31 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { spellName } from "@/lib/i18n/personName";
 import { englishOf, fetchEnglish, isForeign, setEnglish } from "@/lib/i18n/toEnglish";
 
 /**
  * Under a name typed in Hindi, Urdu or another script: its English spelling, which goes on the card, receipt and
- * certificate. The person can correct it.
+ * certificate. The person can correct it. An organisation's name is translated, a person's only spelt.
  */
-export function EnglishName({ value }: { value: string }) {
+export function EnglishName({ value, organisation = false }: { value: string; organisation?: boolean }) {
   const name = value.trim();
   const foreign = isForeign(name) && name.length > 1;
   const [english, setSpelling] = useState("");
+  const corrected = useRef(false);
 
   useEffect(() => {
     if (!foreign) return;
     let alive = true;
-    setSpelling(englishOf(name) || "");
+    corrected.current = false;
+    // Something to read at once; Google's usual spelling follows.
+    setSpelling(englishOf(name) || (organisation ? "" : spellName(name)));
     const timer = setTimeout(() => {
-      fetchEnglish([name]).then(() => alive && setSpelling((now) => now || englishOf(name) || ""));
+      fetchEnglish([name], organisation ? [] : [name]).then(() => alive && !corrected.current && setSpelling((now) => englishOf(name) || now));
     }, 700);
     return () => {
       alive = false;
       clearTimeout(timer);
     };
-  }, [foreign, name]);
+  }, [foreign, name, organisation]);
 
   if (!foreign) return null;
   return (
@@ -36,6 +40,7 @@ export function EnglishName({ value }: { value: string }) {
         autoComplete="off"
         onChange={(e) => {
           const next = e.target.value.replace(/[^\p{Script=Latin}\p{M}\s.'’&,()-]/gu, "");
+          corrected.current = true;
           setSpelling(next);
           setEnglish(name, next);
         }}

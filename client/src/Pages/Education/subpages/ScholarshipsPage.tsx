@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
-import heroImg from "@/assets/sector_education_1.png";
+import heroImg from "@/assets/sector_education_1.webp";
 
 export default function ScholarshipsPage() {
   const HIGHLIGHT_RIBBON = [

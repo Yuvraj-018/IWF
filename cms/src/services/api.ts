@@ -449,15 +449,28 @@ export const api = {
 
   async createBroadcast(data: {
     title: string;
-    targetAudience: string;
-    recipientCount: number;
-    channel: string;
     message: string;
+    link?: { url: string; label: string };
+    audiences: string[];
+    expectedRecipients: number;
   }) {
     return apiFetch("/broadcasts", {
       method: "POST",
       body: JSON.stringify(data),
     });
+  },
+
+  async getBroadcastAudiences(groups: string[]) {
+    return apiFetch(`/broadcasts/audiences${toQuery({ groups: groups.join(",") })}`);
+  },
+
+  async sendTestBroadcast(data: { title: string; message: string; link?: { url: string; label: string } }) {
+    return apiFetch("/broadcasts/test", { method: "POST", body: JSON.stringify(data) });
+  },
+
+  /** Sends the next part of a broadcast; call again while people are left. */
+  async sendBroadcast(id: string, retryFailed = false) {
+    return apiFetch(`/broadcasts/${id}/send`, { method: "POST", body: JSON.stringify({ retryFailed }) });
   },
 
   // ── Media CMS (Cached: 5 mins) ──
@@ -868,8 +881,8 @@ export const api = {
   },
 
   /** Staff's English of a form filled in another language. */
-  async saveEnglishTranslation(kind: "application" | "contact" | "member" | "donation", id: string, text: string) {
-    const res = await fetch(`${API_BASE_URL}/translations/records/${kind}/${id}`, { method: "PUT", headers: getHeaders(), body: JSON.stringify({ text }) });
+  async saveEnglishTranslation(kind: "application" | "contact" | "member" | "donation", id: string, text: string, name?: string) {
+    const res = await fetch(`${API_BASE_URL}/translations/records/${kind}/${id}`, { method: "PUT", headers: getHeaders(), body: JSON.stringify({ text, name }) });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data?.success) throw new Error(data?.message || "Could not save the translation");
     apiCache.clear();

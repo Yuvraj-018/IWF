@@ -219,7 +219,7 @@ export function NewsEventsPage() {
                       className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-md transition flex flex-col group"
                     >
                       <div className="relative h-48 w-full overflow-hidden bg-slate-100">
-                        <img
+                        <img loading="lazy"
                           src={item.image}
                           alt={item.title}
                           className="w-full h-full object-cover group-hover:scale-105 transition duration-500"

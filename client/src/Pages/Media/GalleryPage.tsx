@@ -281,7 +281,7 @@ export function GalleryPage() {
                   className="group relative bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-xl transition duration-300 cursor-pointer flex flex-col"
                 >
                   <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
-                    <img
+                    <img loading="lazy"
                       src={item.thumbnail || item.image}
                       alt={item.title}
                       className="w-full h-full object-cover group-hover:scale-110 transition duration-500"

@@ -427,7 +427,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       icon: MessageSquare,
       prefix: "/communications",
       subItems: [
-        { label: "Campaigns & Inquiries", path: "/communications", permission: "comms.broadcast:view" },
+        { label: "Broadcasts", path: "/communications", permission: "comms.broadcast:view" },
         { label: "Announcements & News", path: "/communications/announcements", permission: "cms.news:view" },
       ],
     },

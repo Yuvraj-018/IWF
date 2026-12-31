@@ -28,7 +28,7 @@ import {
   HandMetal,
 } from "lucide-react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
-import heroImg from "@/assets/contact-hands-hero.jpg";
+import heroImg from "@/assets/contact-hands-hero.webp";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 

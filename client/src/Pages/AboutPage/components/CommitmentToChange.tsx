@@ -64,7 +64,7 @@ export default function CommitmentToChange() {
             {/* <p className="text-white font-semibold text-lg leading-relaxed italic">
               Vision 2047 is not just a goal—it is a commitment to build an empowered, equitable, and self-reliant India where no one is left behind.
             </p> */}
-            <img
+            <img loading="lazy"
               src={img}
               className="w-full h-full object-cover rounded-lg"
             />

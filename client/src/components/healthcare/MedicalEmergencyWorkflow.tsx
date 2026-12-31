@@ -18,7 +18,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import workflowImg from "@/assets/how_we_work_medical_emergency.png";
+import workflowImg from "@/assets/how_we_work_medical_emergency.webp";
 
 export interface MedicalEmergencyWorkflowProps {
   className?: string;
@@ -163,7 +163,7 @@ export default function MedicalEmergencyWorkflow({
 
         {viewOriginal ? (
           <div className="bg-white rounded-3xl p-4 sm:p-6 shadow-xl border border-slate-200 max-w-5xl mx-auto overflow-hidden">
-            <img
+            <img loading="lazy"
               src={workflowImg}
               alt="How We Work - From Need to Support: A Transparent, Compassionate & Accountable Process"
               className="w-full h-auto rounded-2xl"

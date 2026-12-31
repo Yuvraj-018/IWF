@@ -100,6 +100,8 @@ export async function saveEnglishTranslation(req: RbacRequest, res: Response): P
   const kind = RECORDS[String(req.params.kind)];
   const id = String(req.params.id);
   const text = typeof req.body?.text === "string" ? req.body.text.trim() : null;
+  // An enquiry's name goes nowhere but the list, so staff can put a wrongly translated one right here.
+  const name = req.params.kind === "contact" && typeof req.body?.name === "string" ? req.body.name.replace(/\s+/g, " ").trim().slice(0, 120) : "";
   if (!kind || !/^[a-f0-9]{24}$/i.test(id) || text === null || text.length > 10000) {
     res.status(400).json({ success: false, message: "The translation could not be read" });
     return;
@@ -116,9 +118,9 @@ export async function saveEnglishTranslation(req: RbacRequest, res: Response): P
     }
     const actor = getActor(req);
     const englishTranslation = text ? { text, by: actor.name || actor.email, at: new Date() } : undefined;
-    await kind.model.updateOne({ _id: id }, text ? { $set: { englishTranslation } } : { $unset: { englishTranslation: 1 } });
-    await logAudit({ req, action: "record.translate", resourceType: String(req.params.kind), resourceId: id, reason: text ? "English translation saved" : "English translation removed" });
-    res.json({ success: true, message: text ? "English translation saved" : "English translation removed", data: englishTranslation || null });
+    await kind.model.updateOne({ _id: id }, { $set: { ...(text ? { englishTranslation } : {}), ...(name ? { name } : {}) }, ...(text ? {} : { $unset: { englishTranslation: 1 } }) });
+    await logAudit({ req, action: "record.translate", resourceType: String(req.params.kind), resourceId: id, reason: `${text ? "English translation saved" : "English translation removed"}${name ? "; name corrected" : ""}` });
+    res.json({ success: true, message: text ? "English translation saved" : name ? "Name saved" : "English translation removed", data: englishTranslation || null });
   } catch (error) {
     console.error("saveEnglishTranslation error:", error);
     res.status(500).json({ success: false, message: "Internal server error" });

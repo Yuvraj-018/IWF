@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
-import heroImg from "@/assets/sector_education_2.png";
+import heroImg from "@/assets/sector_education_2.webp";
 
 export default function KnowledgeResearchPage() {
   const CONTINUUM_RIBBON = [

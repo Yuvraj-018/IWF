@@ -22,12 +22,12 @@ import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import { StandardPageHero } from "@/components/layout/StandardPageHero";
 
 import causeEducationImg from "@/assets/cause-education.jpg";
-import causeMedicalImg from "@/assets/cause-medical.png";
+import causeMedicalImg from "@/assets/cause-medical.webp";
 import causeWomenImg from "@/assets/cause-women.jpg";
 import entrepreneurImg from "@/assets/thematic-entrepreneur.jpg";
 import environmentImg from "@/assets/thematic-environment.jpg";
 import agricultureImg from "@/assets/thematic-agriculture.jpg";
-import programsHeroImg from "@/assets/programs-hero.jpg";
+import programsHeroImg from "@/assets/programs-hero.webp";
 
 type RoleType = "volunteer" | "partner" | "sponsor" | "mentor" | "employee";
 
@@ -337,7 +337,7 @@ export default function ProgramsMasterPage() {
                       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between h-full group">
                         <div>
                           <div className="relative h-48 overflow-hidden">
-                            <img
+                            <img loading="lazy"
                               src={prog.image}
                               alt={prog.title}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"

@@ -917,7 +917,7 @@ export function MembershipApplicationForm({
           className={inputClass(has(key))}
           {...rest}
         />
-        {/^(fullName|orgLegalName|orgCommonName|repName|declRepName)$/.test(key) && <EnglishName value={String(v[key] || "")} />}
+        {/^(fullName|orgLegalName|orgCommonName|repName|declRepName)$/.test(key) && <EnglishName value={String(v[key] || "")} organisation={key.startsWith("org")} />}
       </>
     );
   };

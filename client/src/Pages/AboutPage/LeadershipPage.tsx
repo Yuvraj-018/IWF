@@ -33,11 +33,11 @@ import type { RoleType } from "@/components/forms/RoleFormModal";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
-import aboutHero from "@/assets/about-hero.jpg";
-import slide1 from "@/assets/hero-carousel/hero-slide-1.jpg";
-import slide2 from "@/assets/hero-carousel/hero-slide-2.jpg";
-import slide3 from "@/assets/hero-carousel/hero-slide-3.jpg";
-import slide4 from "@/assets/hero-carousel/hero-slide-4.jpg";
+import aboutHero from "@/assets/about-hero.webp";
+import slide1 from "@/assets/hero-carousel/hero-slide-1.webp";
+import slide2 from "@/assets/hero-carousel/hero-slide-2.webp";
+import slide3 from "@/assets/hero-carousel/hero-slide-3.webp";
+import slide4 from "@/assets/hero-carousel/hero-slide-4.webp";
 
 // ─── Data from CollegProject/ISLAH.docx ───────────────────────────────────────
 
@@ -293,7 +293,7 @@ function PhotoAvatar({
 
   if (image) {
     return (
-      <img
+      <img loading="lazy"
         src={image}
         alt={name}
         className={`rounded-2xl object-cover shrink-0 border-2 border-white/90 ring-1 ring-slate-200/80 shadow-2xs ${sizeClasses} ${className}`}

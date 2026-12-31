@@ -26,8 +26,8 @@ import {
 } from "lucide-react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
-import heroImg from "@/assets/sector_entrepreneur_1.png";
-import overviewHero from "@/assets/overview-hero.jpg";
+import heroImg from "@/assets/sector_entrepreneur_1.webp";
+import overviewHero from "@/assets/overview-hero.webp";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
@@ -193,7 +193,7 @@ export default function YouthCareerEntrepreneurship() {
                   <div className="relative group">
                     <div className="absolute -inset-1 bg-gradient-to-tr from-brand-green to-brand-orange rounded-2xl opacity-15 blur-sm group-hover:opacity-25 transition-opacity duration-300" />
                     <div className="relative overflow-hidden rounded-2xl shadow-md border border-slate-100 bg-white hover:shadow-xl transition-all duration-300">
-                      <img
+                      <img loading="lazy"
                         src={overviewHero}
                         alt="Rural youth mentorship"
                         className="w-full h-72 object-cover object-center group-hover:scale-105 transition-transform duration-500"

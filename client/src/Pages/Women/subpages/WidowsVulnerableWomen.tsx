@@ -4,7 +4,7 @@ import { NotificationTicker, UtilityBar, Header, Footer } from "@/components/lay
 import { Home, ChevronRight, ArrowLeft, ArrowRight, Heart, Banknote, Users, BookOpen, Shield, Home as HomeIcon, CheckCircle2, HandHeart, Sparkles } from "lucide-react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
-import heroImg from "@/assets/sector_women_1.png";
+import heroImg from "@/assets/sector_women_1.webp";
 
 export default function WidowsVulnerableWomen() {
   const SUPPORT_SERVICES = [

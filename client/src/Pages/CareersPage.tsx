@@ -55,25 +55,21 @@ const SOCIALS = [
   {
     label: "Facebook",
     Icon: Facebook,
-    href: "https://www.facebook.com/islahindia/",
     className: "bg-[#1877f2]",
   },
   {
     label: "LinkedIn",
     Icon: Linkedin,
-    href: "https://www.linkedin.com/in/islahindia/",
     className: "bg-[#0077b5]",
   },
   {
     label: "Instagram",
     Icon: Instagram,
-    href: "https://www.instagram.com/islahindia/",
     className: "bg-gradient-to-tr from-[#f9cb2f] via-[#e5195f] to-[#8134af]",
   },
   {
     label: "YouTube",
     Icon: Youtube,
-    href: "https://www.youtube.com/channel/UC5sty9L25QQwC89JwGmEIVw/",
     className: "bg-[#ff0000]",
   },
 ];
@@ -679,10 +675,10 @@ export default function CareersPage() {
                   Follow Us
                 </h4>
                 <div className="flex sm:justify-end gap-2 mt-2.5">
-                  {SOCIALS.map((s) => (
+                  {SOCIALS.map((s) => ({ ...s, href: (socialLinks as Record<string, string | undefined>)[s.label.toLowerCase()] })).filter((s) => s.href).map((s) => (
                     <a
                       key={s.label}
-                      href={(socialLinks as Record<string, string | undefined>)[s.label.toLowerCase()] || s.href}
+                      href={s.href}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={s.label}

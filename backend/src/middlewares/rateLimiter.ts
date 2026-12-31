@@ -125,13 +125,57 @@ export const orderRateLimiter = createRateLimiter({
   message: "Too many checkout attempts initiated. Please wait a few minutes before trying again.",
 });
 
+const addressOf = (req: Request) =>
+  (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || req.socket.remoteAddress || "unknown_client";
+
+/**
+ * 3b. Public pages' data: a mobile network puts many visitors behind one address, and each page asks for
+ * several things, so what is answered from memory has a limit no real crowd behind one address reaches.
+ */
+const publicReadLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 3000,
+  message: "Too many requests. Please slow down.",
+});
+
+/** 3c. Public data that is not in memory and has to be read from the database: 300 a minute per address. */
+export const cacheMissLimiter = (() => {
+  const MAX = 300;
+  let minute = 0;
+  let counts = new Map<string, number>();
+  return {
+    allows(req: Request): boolean {
+      const now = Math.floor(Date.now() / 60_000);
+      if (now !== minute) {
+        minute = now;
+        counts = new Map();
+      }
+      const count = (counts.get(addressOf(req)) || 0) + 1;
+      counts.set(addressOf(req), count);
+      return count <= MAX;
+    },
+    refuse(_req: Request, res: Response): void {
+      const wait = 60 - (Math.floor(Date.now() / 1000) % 60);
+      res.setHeader("Retry-After", wait);
+      res.status(429).json({ success: false, message: "Too many requests. Please slow down.", retryAfterSeconds: wait });
+    },
+  };
+})();
+
+/** The website's own data, all of it answered through cacheResponse. */
+const PUBLIC_READ = /^\/(?:(?:settings|translations|careers|media|news|patients|publications|stories)(?:\/[^/]+)?|community\/directory|members|public\/programmes)\/?$/;
+
 /**
  * 4. Global API Limiter:
- * Max 150 requests per minute per IP for general endpoints.
+ * Max 150 requests per minute per IP for general endpoints; reading the public pages' data has its own limit.
  */
-export const apiGlobalLimiter = createRateLimiter({
+const generalLimiter = createRateLimiter({
   windowMs: 60 * 1000,
   max: 150,
   message: "Too many requests. Please slow down.",
 });
 
+export function apiGlobalLimiter(req: Request, res: Response, next: NextFunction): void {
+  const publicRead = req.method === "GET" && !req.headers.authorization && !req.query.token && PUBLIC_READ.test(req.path);
+  (publicRead ? publicReadLimiter : generalLimiter)(req, res, next);
+}

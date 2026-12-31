@@ -4,7 +4,7 @@ import { NotificationTicker, UtilityBar, Header, Footer } from "@/components/lay
 import SubpageHeroCarousel from "@/components/common/SubpageHeroCarousel";
 import { Home, ChevronRight, ArrowLeft, ArrowRight, Heart, GraduationCap, Banknote, Shield, Users, CheckCircle2, HandHeart, Sparkles } from "lucide-react";
 import ScrollReveal from "@/components/healthcare/ScrollReveal";
-import heroImg from "@/assets/sector_relief_1.png";
+import heroImg from "@/assets/sector_relief_1.webp";
 
 export default function WidowsOrphans() {
   const STAGES = [

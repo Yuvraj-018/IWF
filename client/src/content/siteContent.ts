@@ -14,32 +14,32 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
-import heroImg from "@/assets/hero.png";
-import aboutHeroImg from "@/assets/about-hero.jpg";
+import heroImg from "@/assets/hero.webp";
+import aboutHeroImg from "@/assets/about-hero.webp";
 import causeEducationImg from "@/assets/cause-education.jpg";
-import causeMedicalImg from "@/assets/cause-medical.png";
+import causeMedicalImg from "@/assets/cause-medical.webp";
 import causeWomenImg from "@/assets/cause-women.jpg";
 import womenImg from "@/assets/thematic-women.jpg";
-import womenAltImg from "@/assets/thematic-women-2.png";
+import womenAltImg from "@/assets/thematic-women-2.webp";
 import environmentImg from "@/assets/thematic-environment.jpg";
 import entrepreneurImg from "@/assets/thematic-entrepreneur.jpg";
 import agricultureImg from "@/assets/thematic-agriculture.jpg";
-import programsHeroImg from "@/assets/programs-hero.jpg";
+import programsHeroImg from "@/assets/programs-hero.webp";
 import gallery1 from "@/assets/gallery-1.jpg";
 import gallery2 from "@/assets/gallery-2.jpg";
 import gallery3 from "@/assets/gallery-3.jpg";
 import gallery4 from "@/assets/gallery-4.jpg";
 import gallery5 from "@/assets/gallery-5.jpg";
 import gallery6 from "@/assets/gallery-6.jpg";
-import sectorEducation1 from "@/assets/sector_education_1.png";
-import sectorEducation2 from "@/assets/sector_education_2.png";
-import sectorHealthcare1 from "@/assets/sector_healthcare_1.png";
-import sectorWomen1 from "@/assets/sector_women_1.png";
-import sectorSkills1 from "@/assets/sector_skills_1.png";
-import sectorEnvironment1 from "@/assets/sector_environment_1.png";
-import sectorAgriculture1 from "@/assets/sector_agriculture_1.png";
-import sectorRelief1 from "@/assets/sector_relief_1.png";
-import sectorEntrepreneur1 from "@/assets/sector_entrepreneur_1.png";
+import sectorEducation1 from "@/assets/sector_education_1.webp";
+import sectorEducation2 from "@/assets/sector_education_2.webp";
+import sectorHealthcare1 from "@/assets/sector_healthcare_1.webp";
+import sectorWomen1 from "@/assets/sector_women_1.webp";
+import sectorSkills1 from "@/assets/sector_skills_1.webp";
+import sectorEnvironment1 from "@/assets/sector_environment_1.webp";
+import sectorAgriculture1 from "@/assets/sector_agriculture_1.webp";
+import sectorRelief1 from "@/assets/sector_relief_1.webp";
+import sectorEntrepreneur1 from "@/assets/sector_entrepreneur_1.webp";
 
 export type SectorContent = {
   slug: "education" | "skills-development" | "women-empowerment";
