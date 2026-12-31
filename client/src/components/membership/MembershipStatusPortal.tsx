@@ -1,3 +1,4 @@
+import { PasswordInput } from "@/components/forms/PasswordInput";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -762,9 +763,7 @@ export function MembershipStatusPortal() {
             </label>
             <label className="block">
               <span className="block text-sm font-semibold text-slate-700 mb-1.5">Password</span>
-              <input
-                type="password"
-                autoComplete="current-password"
+              <PasswordInput autoComplete="current-password"
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);

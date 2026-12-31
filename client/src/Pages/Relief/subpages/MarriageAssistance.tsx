@@ -101,7 +101,7 @@ export default function MarriageAssistance() {
             <Link to="/programs/relief-and-rehabilitation/widows-orphans" className="inline-flex items-center gap-2 text-sm font-bold text-brand-green-dark hover:text-brand-green border border-slate-300 bg-white hover:bg-slate-50 px-5 py-2.5 rounded-lg transition-all shadow-sm">
               <ArrowLeft className="w-4 h-4" /> Prev: Widows & Orphans
             </Link>
-            <Link to="/programs/relief-and-rehabilitation/seasonal-relief" className="inline-flex items-center gap-2 text-sm font-bold text-white bg-brand-orange hover:bg-orange-600 px-5 py-2.5 rounded-lg transition-all shadow-sm">
+            <Link to="/programs/relief-and-rehabilitation/seasonal-disaster-relief" className="inline-flex items-center gap-2 text-sm font-bold text-white bg-brand-orange hover:bg-orange-600 px-5 py-2.5 rounded-lg transition-all shadow-sm">
               Next: Seasonal Relief <ArrowRight className="w-4 h-4" />
             </Link>
           </div>

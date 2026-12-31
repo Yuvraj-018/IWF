@@ -1,16 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { OutcomesPage } from "@/Pages/Media/OutcomesPage";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** An older address of the same page: old links keep working, and the page has one address to edit in the CMS. */
 export const Route = createFileRoute("/impact-statistics")({
-  head: () => ({
-    meta: [
-      { title: "Outcomes & Impact — Islah Welfare Foundation" },
-      {
-        name: "description",
-        content:
-          "Verified metrics, district reach, and cumulative impact data of Islah Welfare Foundation.",
-      },
-    ],
-  }),
-  component: OutcomesPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/media/outcomes", replace: true });
+  },
 });

@@ -275,7 +275,7 @@ function HeroSection({ lang }: LanguageProp) {
                   <span className="w-1.5 h-5 bg-brand-orange rounded-full"></span>
                   {t.eventsNotices}
                 </h2>
-                <a href="/news-and-events" className="text-xs font-bold text-brand-orange hover:underline">
+                <a href="/media/news-and-events" className="text-xs font-bold text-brand-orange hover:underline">
                   View All →
                 </a>
               </div>
@@ -311,7 +311,7 @@ function HeroSection({ lang }: LanguageProp) {
                         <div className="flex-1 min-w-0">
                           <h4 className="font-semibold text-xs sm:text-sm text-black truncate group-hover:text-brand-orange transition-colors">{e.title}</h4>
                         </div>
-                        <a href="/news-and-events" className="text-xs font-bold text-brand-orange hover:underline shrink-0">
+                        <a href="/media/news-and-events" className="text-xs font-bold text-brand-orange hover:underline shrink-0">
                           {t.readMore} →
                         </a>
                       </div>

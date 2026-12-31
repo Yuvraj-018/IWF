@@ -377,6 +377,12 @@ export default function ProgrammesConsole({ initialTab }: { initialTab?: "initia
         </div>
       </div>
 
+      {activeTab === "initiatives" && !loading && initiatives.length > 0 && !initiatives.some((i) => (i as any).publicationStatus === "published") && (
+        <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5">
+          No initiative is on the website yet, so the progress section on the programme pages stays hidden. Open an initiative and publish it to show it there.
+        </p>
+      )}
+
       {/* ── INITIATIVES TABLE ── */}
       {activeTab === "initiatives" && (
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">

@@ -1,6 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { NewsEventsPage } from "@/Pages/Media/NewsEventsPage";
 
+const view = {
+  category: "Press Releases",
+  title: "Press Releases",
+  description: "Official statements, public notices and partnership announcements from Islah Welfare Foundation.",
+};
+
 export const Route = createFileRoute("/media/press-releases")({
   head: () => ({
     meta: [
@@ -12,5 +18,5 @@ export const Route = createFileRoute("/media/press-releases")({
       },
     ],
   }),
-  component: NewsEventsPage,
+  component: () => <NewsEventsPage view={view} />,
 });

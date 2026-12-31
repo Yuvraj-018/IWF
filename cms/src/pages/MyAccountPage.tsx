@@ -1,3 +1,4 @@
+import { PasswordInput } from "../components/common/PasswordInput";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
@@ -179,9 +180,7 @@ export default function MyAccountPage() {
                 <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
                   Current Password
                 </label>
-                <input
-                  type="password"
-                  required
+                <PasswordInput required
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="Enter current password"
@@ -194,9 +193,7 @@ export default function MyAccountPage() {
                   <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
                     New Password
                   </label>
-                  <input
-                    type="password"
-                    required
+                  <PasswordInput required
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="At least 8 characters"
@@ -207,9 +204,7 @@ export default function MyAccountPage() {
                   <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
                     Confirm New Password
                   </label>
-                  <input
-                    type="password"
-                    required
+                  <PasswordInput required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter new password"

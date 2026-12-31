@@ -66,6 +66,8 @@ export const MEGA_DATA: Record<string, MegaSection> = {
     cols: 3,
     items: [
       "Overview",
+      "Our Objective & Vision",
+      "Vision 2047",
       "Legal Status & Registration",
       "Governance & Transparency",
       "Leadership & Management",
@@ -111,6 +113,8 @@ export const MEGA_DATA: Record<string, MegaSection> = {
       "Outcomes & Impact",
       "Success Stories",
       "News & Events",
+      "Latest Updates",
+      "Press Releases",
       "Annual Reports",
       "Photo & Video Gallery",
     ],
@@ -181,7 +185,9 @@ function getMegaHref(menu: string, item: string) {
   if (menu === "Media" && (item === "Media Hub" || item === "Overview" || item === "Media")) return "/media";
   if (menu === "Media" && (item === "Outcomes & Impact" || item === "Our Outcomes" || item === "Outcomes" || item === "Impact Statistics" || item === "Impact" || item === "Our Impact")) return "/media/outcomes";
   if (menu === "Media" && item === "Success Stories") return "/media/success-stories";
-  if (menu === "Media" && (item === "News & Events" || item === "Latest Updates" || item === "Press Releases" || item === "Press Release")) return "/media/news-and-events";
+  if (menu === "Media" && item === "News & Events") return "/media/news-and-events";
+  if (menu === "Media" && item === "Latest Updates") return "/media/latest-updates";
+  if (menu === "Media" && item === "Press Releases") return "/media/press-releases";
   if (menu === "Media" && item === "Annual Reports") return "/media/annual-reports";
   if (menu === "Media" && (item === "Photo & Video Gallery" || item === "Gallery" || item === "Photo Gallery")) return "/media/gallery";
   // Get Involved

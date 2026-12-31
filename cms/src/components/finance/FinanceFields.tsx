@@ -53,6 +53,32 @@ export function InitiativeSelect({
   );
 }
 
+/** The patient a donation or bill belongs to, among the open cases. */
+export function PatientSelect({
+  taxonomy,
+  value,
+  onChange,
+  className,
+}: {
+  taxonomy: FinanceTaxonomy | null;
+  value: string;
+  onChange: (slug: string) => void;
+  className?: string;
+}) {
+  const options = taxonomy?.patients || [];
+  return (
+    <select aria-label="Patient" value={value} onChange={(e) => onChange(e.target.value)} className={className || field}>
+      <option value="">Not for one patient</option>
+      {value && !options.some((p) => p.slug === value) && <option value={value}>{value}</option>}
+      {options.map((p) => (
+        <option key={p.slug} value={p.slug}>
+          {p.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** Work area, initiative and office: the same three choices on the dashboard and in the reports. */
 export function ScopeFilters({ value, onChange }: { value: FinanceScope; onChange: (scope: FinanceScope) => void }) {
   const taxonomy = useFinanceTaxonomy();
@@ -98,8 +124,8 @@ export function ScopeFilters({ value, onChange }: { value: FinanceScope; onChang
   );
 }
 
-/** Uploaded bills are private: the backend opens them only for finance staff. */
-function evidenceHref(url: string): string {
+/** Uploaded bills and patient papers are private: the backend opens them only for staff who may see them. */
+export function evidenceHref(url: string): string {
   const key = url.match(/^\/api\/upload\/private\/(.+)$/)?.[1];
   if (!key) return url;
   return `${API_BASE_URL}/upload/private?key=${encodeURIComponent(key)}&token=${localStorage.getItem("islah_admin_token") || ""}`;

@@ -1,3 +1,4 @@
+import { PasswordInput } from "../components/common/PasswordInput";
 import { useState } from "react";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -101,10 +102,8 @@ export default function AcceptInvitePage() {
                 New Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="password"
-                  required
+                <Lock className="w-4 h-4 text-slate-400 absolute z-10 pointer-events-none left-3.5 top-1/2 -translate-y-1/2" />
+                <PasswordInput required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter strong password"
@@ -118,10 +117,8 @@ export default function AcceptInvitePage() {
                 Confirm Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="password"
-                  required
+                <Lock className="w-4 h-4 text-slate-400 absolute z-10 pointer-events-none left-3.5 top-1/2 -translate-y-1/2" />
+                <PasswordInput required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter password"

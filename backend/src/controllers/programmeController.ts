@@ -8,8 +8,10 @@ import { Expense } from "../models/Expense.js";
 import { invalidateCache } from "../middlewares/cache.js";
 import { RbacRequest } from "../middlewares/rbac.js";
 import { getActor, logAudit } from "../services/auditService.js";
+import { csvFile } from "../utils/csv.js";
+import { istDay, istDayRange } from "../utils/dateUtils.js";
 import { checkSeparationOfDuties } from "../services/separationOfDuties.js";
-import { isOffice, LEGACY_WORK_AREA_ALIASES } from "../config/financeTaxonomy.js";
+import { isOffice, LEGACY_WORK_AREA_ALIASES, workAreaName } from "../config/financeTaxonomy.js";
 
 /** Spec code for a sector, accepting the older non-standard codes. */
 const specSector = (value: unknown) => {
@@ -209,6 +211,12 @@ export async function createInitiative(req: RbacRequest, res: Response): Promise
       return;
     }
 
+    // Publishing on the website is a separate permission, for a new initiative too.
+    if (fields.publicationStatus === "published" && !isUnrestricted(req) && !req.adminUser?.permissionsSet.has("programme.initiative:publish")) {
+      res.status(403).json({ success: false, message: "You do not have permission to publish initiatives." });
+      return;
+    }
+
     const initiative = await ProgrammeInitiative.create({
       targetBeneficiaries: 0,
       allocatedBudget: 0,
@@ -217,6 +225,7 @@ export async function createInitiative(req: RbacRequest, res: Response): Promise
       createdBy: req.adminUser?.id,
       updatedBy: actorLabel(req),
     });
+    invalidateCache("programmes");
     await logAudit({
       req,
       actor: getActor(req),
@@ -388,6 +397,129 @@ export async function listUpdates(req: RbacRequest, res: Response): Promise<void
   }
 }
 
+/**
+ * What the programmes did in a period, across initiatives (GET /programmes/reports/impact), or as a file with &format=csv.
+ * Money comes from the expense register: only bills that are paid.
+ */
+export async function impactReport(req: RbacRequest, res: Response): Promise<void> {
+  try {
+    const { sector, status = "approved", from, to, format } = req.query;
+    const range = istDayRange(from, to);
+    const area = sector && sector !== "all" ? { sectorCode: { $in: sectorVariants(sector) } } : {};
+    const scope = { $and: [scopeFilter(req), area] };
+    const within = range.from || range.to ? { ...(range.from ? { $gte: range.from } : {}), ...(range.to ? { $lte: range.to } : {}) } : null;
+
+    const wanted: Record<string, unknown> = { ...scope, supersededAt: { $exists: false } };
+    if (status !== "all") wanted.status = String(status);
+    if (within) wanted.periodTo = within;
+    const [updates, initiatives] = await Promise.all([
+      ProgrammeUpdate.find(wanted)
+        .sort({ periodTo: -1 })
+        .limit(2000)
+        .lean(),
+      ProgrammeInitiative.find({ ...scope, status: { $ne: "Archived" } })
+        .select("title code sectorCode status progressPct targetBeneficiaries leadOfficer location publicationStatus")
+        .sort({ title: 1 })
+        .limit(1000)
+        .lean(),
+    ]);
+    const missing = updates.map((u) => u.initiativeId).filter((id) => !initiatives.some((i) => String(i._id) === String(id)));
+    const known = [
+      ...initiatives,
+      ...(missing.length ? await ProgrammeInitiative.find({ _id: { $in: missing } }).select("title code sectorCode status progressPct targetBeneficiaries leadOfficer location publicationStatus").lean() : []),
+    ];
+    const spent = await Expense.aggregate<{ _id: string; paise: number }>([
+      {
+        $match: {
+          initiativeId: { $in: known.map((i) => String(i._id)) },
+          status: "approved",
+          "payment.status": "paid",
+          ...(within ? { "payment.date": within } : {}),
+        },
+      },
+      { $group: { _id: "$initiativeId", paise: { $sum: "$amountPaise" } } },
+    ]);
+    const spentOf = new Map(spent.map((s) => [s._id, s.paise / 100]));
+    const byId = new Map(known.map((i) => [String(i._id), i]));
+
+    const rows = updates.map((u) => {
+      const i = byId.get(String(u.initiativeId));
+      return {
+        id: String(u._id),
+        initiativeId: String(u.initiativeId),
+        initiative: i?.title || "Removed initiative",
+        code: i?.code || "",
+        sectorCode: specSector(u.sectorCode),
+        sector: workAreaName(specSector(u.sectorCode)),
+        periodFrom: u.periodFrom,
+        periodTo: u.periodTo,
+        activities: u.activities,
+        outputs: u.outputs,
+        outcomes: u.outcomes,
+        targetsResults: u.targetsResults,
+        challenges: u.challenges,
+        nextSteps: u.nextSteps,
+        location: u.location || i?.location || "",
+        peopleReached: u.beneficiariesReached || 0,
+        countingMethod: u.countingMethod || "",
+        status: u.status,
+        submittedBy: u.submittedBy || u.createdBy,
+        reviewedBy: u.reviewedBy || "",
+      };
+    });
+
+    if (format === "csv") {
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="impact-report-${istDay(new Date())}.csv"`);
+      res.send(
+        csvFile(
+          ["Initiative", "Code", "Work area", "From", "To", "What was done", "Results", "What changed", "People reached", "How counted", "Place", "Difficulties", "Next steps", "Status", "Reported by", "Checked by"],
+          rows.map((r) => [
+            r.initiative, r.code, r.sector, istDay(r.periodFrom), istDay(r.periodTo), r.activities, r.outputs, r.outcomes, r.peopleReached,
+            r.countingMethod, r.location, r.challenges, r.nextSteps, r.status, r.submittedBy, r.reviewedBy,
+          ])
+        )
+      );
+      return;
+    }
+
+    const reported = new Set(rows.map((r) => r.initiativeId));
+    res.json({
+      success: true,
+      data: {
+        rows,
+        initiatives: known.map((i) => {
+          const own = rows.filter((r) => r.initiativeId === String(i._id));
+          return {
+            id: String(i._id),
+            title: i.title,
+            code: i.code || "",
+            sectorCode: specSector(i.sectorCode),
+            sector: workAreaName(specSector(i.sectorCode)),
+            status: i.status,
+            published: i.publicationStatus === "published",
+            progressPct: i.progressPct || 0,
+            target: i.targetBeneficiaries || 0,
+            reports: own.length,
+            peopleReached: own.reduce((sum, r) => sum + r.peopleReached, 0),
+            spentRupees: spentOf.get(String(i._id)) || 0,
+          };
+        }),
+        totals: {
+          reports: rows.length,
+          initiatives: reported.size,
+          peopleReached: rows.reduce((sum, r) => sum + r.peopleReached, 0),
+          spentRupees: spent.reduce((sum, s) => sum + s.paise, 0) / 100,
+          withoutReport: initiatives.filter((i) => i.status === "Active" && !reported.has(String(i._id))).length,
+        },
+      },
+    });
+  } catch (error) {
+    console.error("impactReport error:", error);
+    res.status(500).json({ success: false, message: "Failed to prepare the impact report." });
+  }
+}
+
 export async function createUpdate(req: RbacRequest, res: Response): Promise<void> {
   try {
     const initiative = await ProgrammeInitiative.findById(req.params.id).select("sectorCode").lean();
@@ -500,11 +632,11 @@ export async function submitUpdate(req: RbacRequest, res: Response): Promise<voi
   try {
     const who = actorLabel(req);
     const update = await ProgrammeUpdate.findOneAndUpdate(
-      { _id: req.params.updateId, status: { $in: ["draft", "rejected"] }, supersededAt: { $exists: false } },
+      { _id: req.params.updateId, status: { $in: ["draft", "rejected"] }, supersededAt: { $exists: false }, ...scopeFilter(req) },
       { $set: { status: "submitted", submittedBy: who, submittedAt: new Date() } },
       { new: true }
     );
-    if (!update || !inScope(req, update.sectorCode)) {
+    if (!update) {
       res.status(409).json({ success: false, message: "Only draft or rejected updates can be submitted." });
       return;
     }

@@ -43,6 +43,8 @@ export interface IExpense extends Document {
   head: string;
   workAreaId: string;
   initiativeId?: string;
+  /** The patient case this was spent on. */
+  patientSlug?: string;
   payee: IExpensePayee;
   invoiceRef?: string;
   description: string;
@@ -73,6 +75,7 @@ const ExpenseSchema = new Schema<IExpense>(
     head: { type: String, required: true, index: true },
     workAreaId: { type: String, required: true, index: true },
     initiativeId: { type: String, index: true },
+    patientSlug: { type: String },
     payee: {
       name: { type: String, required: true },
       pan: { type: String },
@@ -114,6 +117,7 @@ const ExpenseSchema = new Schema<IExpense>(
 );
 
 ExpenseSchema.index({ status: 1, date: -1 });
+ExpenseSchema.index({ patientSlug: 1 }, { partialFilterExpression: { patientSlug: { $type: "string" } } });
 ExpenseSchema.index({ workAreaId: 1, date: -1 });
 ExpenseSchema.index({ "payment.status": 1, "payment.date": -1 });
 

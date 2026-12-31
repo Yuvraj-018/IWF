@@ -1,15 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import CommunityLearningCentrePage from "@/Pages/Education/subpages/CommunityLearningCentrePage";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** An older address of the same page: old links keep working, and the page has one address to edit in the CMS. */
 export const Route = createFileRoute("/programs/education/cilc")({
-  head: () => ({
-    meta: [
-      { title: "Community Learning Centre (CLC) - Islah | Islah Welfare Foundation" },
-      {
-        name: "description",
-        content: "Promoting values, character building, life skills, and community development for rural youth.",
-      },
-    ],
-  }),
-  component: CommunityLearningCentrePage,
+  beforeLoad: () => {
+    throw redirect({ to: "/programs/education/community-learning-centre", replace: true });
+  },
 });

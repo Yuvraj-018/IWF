@@ -4,7 +4,7 @@ import { CheckCircle2, Clock, Heart, Loader2, X, XCircle } from "lucide-react";
 import { financeApi, FinancialDashboardOverviewData } from "../../services/financeApi";
 import { useAuth } from "../../context/AuthContext";
 import { Link } from "react-router-dom";
-import { EvidenceField, EvidenceLinks, InitiativeSelect, useFinanceTaxonomy } from "../../components/finance/FinanceFields";
+import { EvidenceField, EvidenceLinks, InitiativeSelect, PatientSelect, useFinanceTaxonomy } from "../../components/finance/FinanceFields";
 
 const inputCls =
   "w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none";
@@ -34,6 +34,7 @@ export function RecordIncomeModal({ onClose, onSuccess }: { onClose: () => void;
     incomeHead: "individual_donation",
     workAreaId: "GEN",
     initiativeId: "",
+    patientSlug: "",
     evidenceUrls: [] as string[],
     office: "",
     financialType: "General Donation",
@@ -67,6 +68,7 @@ export function RecordIncomeModal({ onClose, onSuccess }: { onClose: () => void;
         incomeHead: form.incomeHead,
         workAreaId: form.workAreaId,
         initiativeId: form.initiativeId || undefined,
+        patientSlug: (form.workAreaId === "HLT" && form.patientSlug) || undefined,
         evidenceUrls: form.evidenceUrls,
         office: form.office || undefined,
         financialType: form.financialType,
@@ -173,6 +175,12 @@ export function RecordIncomeModal({ onClose, onSuccess }: { onClose: () => void;
               <label className={labelCls}>Initiative</label>
               <InitiativeSelect taxonomy={taxonomy} workArea={form.workAreaId} value={form.initiativeId} onChange={(initiativeId) => set({ initiativeId })} className={inputCls} />
             </div>
+            {form.workAreaId === "HLT" && (
+              <div>
+                <label className={labelCls}>Patient (if given for one patient)</label>
+                <PatientSelect taxonomy={taxonomy} value={form.patientSlug} onChange={(patientSlug) => set({ patientSlug })} className={inputCls} />
+              </div>
+            )}
             <div>
               <label className={labelCls}>Receiving Office</label>
               <select value={form.office} onChange={(e) => set({ office: e.target.value })} className={inputCls}>
@@ -411,7 +419,7 @@ export function ManualIncomeApprovals({ onChange }: { onChange?: () => void }) {
                   </td>
                   <td className="py-2 pr-3 font-bold">{formatINR(r.amount)}</td>
                   <td className="py-2 pr-3">{r.paymentMode}<div className="font-mono text-[10px] text-slate-500">{r.transactionId}</div></td>
-                  <td className="py-2 pr-3">{r.incomeHead?.replace(/_/g, " ")}<div className="text-[10px] text-slate-500">{r.workAreaId}{r.office ? ` · ${r.office}` : ""}</div></td>
+                  <td className="py-2 pr-3">{r.incomeHead?.replace(/_/g, " ")}<div className="text-[10px] text-slate-500">{r.workAreaId}{r.patientSlug ? ` · patient ${r.patientSlug}` : ""}{r.office ? ` · ${r.office}` : ""}</div></td>
                   <td className="py-2 pr-3">{r.receivedDate ? new Date(r.receivedDate).toLocaleDateString("en-IN") : "—"}</td>
                   <td className="py-2 pr-3 text-slate-500">{r.submittedBy}</td>
                   <td className="py-2 text-right whitespace-nowrap">

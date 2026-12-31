@@ -1,19 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
-import SuccessStoriesPage from "@/Pages/Media/SuccessStoriesPage";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** An older address of the same page: old links keep working, and the page has one address to edit in the CMS. */
 export const Route = createFileRoute("/success-stories")({
   validateSearch: (search: Record<string, unknown>): { category?: string } => ({
     category: typeof search.category === "string" ? search.category : undefined,
   }),
-  head: () => ({
-    meta: [
-      { title: "Grassroots Success Stories — Islah Welfare Foundation" },
-      {
-        name: "description",
-        content:
-          "Read personal narratives of resilience, transformation and hope from communities supported by Islah Welfare Foundation.",
-      },
-    ],
-  }),
-  component: SuccessStoriesPage,
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: "/media/success-stories", search, replace: true });
+  },
 });

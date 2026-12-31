@@ -1,3 +1,4 @@
+import { PasswordInput } from "./PasswordInput";
 import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { ShieldCheck, Lock, X, Loader2, AlertTriangle } from "lucide-react";
@@ -66,10 +67,8 @@ export function ReauthModal() {
               Current Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="password"
-                autoFocus
+              <Lock className="w-4 h-4 text-slate-400 absolute z-10 pointer-events-none left-3.5 top-1/2 -translate-y-1/2" />
+              <PasswordInput autoFocus
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

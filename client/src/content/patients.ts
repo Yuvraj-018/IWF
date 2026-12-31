@@ -90,6 +90,11 @@ export type Patient = {
   // Timeline
   updates: PatientUpdate[];
   donationHistory: DonationEntry[];
+
+  /** Donations are taken only while the case is Active. */
+  status?: "Active" | "Completed" | "Closed";
+  /** Approved closing report, when the family agreed to show it. */
+  closing?: { closedOn: string; outcome: string; summary: string; receivedRupees?: number; paidRupees?: number };
 };
 
 // ─── Data ────────────────────────────────────────────────────────────────────

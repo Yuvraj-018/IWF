@@ -1,3 +1,4 @@
+import { openPatientError } from "../services/patientRecords.js";
 import { Request, Response } from "express";
 import { Expense } from "../models/Expense.js";
 import { LedgerEntry } from "../models/LedgerEntry.js";
@@ -30,7 +31,10 @@ function expenseLifecycle(e: { status: string; payment?: { status?: string }; re
 
 /** The typed part of a voucher, or what is wrong with it. */
 function readVoucher(body: Record<string, any>): { error: string } | { error?: undefined; fields: Record<string, unknown> } {
-  const { date, amount, head, workAreaId, payeeName, description, office, fundingSource } = body;
+  const { date, amount, head, payeeName, description, office, fundingSource } = body;
+  // What is spent on a patient is healthcare.
+  const patientSlug = body.patientSlug ? String(body.patientSlug) : undefined;
+  const workAreaId = patientSlug ? "HLT" : body.workAreaId;
   if (!amount || !head || !workAreaId || !payeeName || !description) return { error: "Missing required expense voucher fields" };
   if (!(Number(amount) > 0)) return { error: "Amount must be greater than zero" };
   if (office && !isOffice(office)) return { error: "Unknown office" };
@@ -42,6 +46,7 @@ function readVoucher(body: Record<string, any>): { error: string } | { error?: u
       head,
       workAreaId: normalizeWorkArea(workAreaId),
       initiativeId: body.initiativeId || undefined,
+      patientSlug,
       office: office || undefined,
       fundingSource: fundingSource || "general",
       payee: { name: payeeName, pan: body.payeePan, gstin: body.payeeGstin, bankDetails: body.payeeBankDetails },
@@ -58,6 +63,11 @@ export async function createExpense(req: Request, res: Response): Promise<void> 
     const voucher = readVoucher(req.body);
     if (voucher.error !== undefined) {
       res.status(400).json({ success: false, message: voucher.error });
+      return;
+    }
+    const caseError = voucher.fields.patientSlug ? await openPatientError(String(voucher.fields.patientSlug)) : null;
+    if (caseError) {
+      res.status(400).json({ success: false, message: caseError });
       return;
     }
     const expenseNo = await getNextExpenseNo((voucher.fields.date as Date).getFullYear());
@@ -108,6 +118,11 @@ export async function correctExpense(req: Request, res: Response): Promise<void>
     const voucher = readVoucher(req.body);
     if (voucher.error !== undefined) {
       res.status(400).json({ success: false, message: voucher.error });
+      return;
+    }
+    const caseError = voucher.fields.patientSlug ? await openPatientError(String(voucher.fields.patientSlug)) : null;
+    if (caseError) {
+      res.status(400).json({ success: false, message: caseError });
       return;
     }
     const before = { amount: expense.amountPaise / 100, head: expense.head, workAreaId: expense.workAreaId, payee: expense.payee?.name };

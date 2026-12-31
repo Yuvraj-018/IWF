@@ -19,6 +19,8 @@ import DashboardOverview from "./pages/DashboardOverview";
 import NewsManager from "./pages/NewsManager";
 import MediaManager from "./pages/MediaManager";
 import PatientsManager from "./pages/PatientsManager";
+import PatientReports from "./pages/patients/PatientReports";
+import ImpactReports from "./pages/programmes/ImpactReports";
 import MembersManager from "./pages/MembersManager";
 import ApplicationsManager from "./pages/ApplicationsManager";
 import SiteSettingsManager from "./pages/SiteSettingsManager";
@@ -65,7 +67,7 @@ import {
 
 import { Toaster } from "sonner";
 import { EditGate } from "./components/common/Allowed";
-import { CAREER_APPLICATIONS, COMMUNITY_OVERVIEW, DONOR_LIST, FORMS_HUB, MEMBER_LIST, PARTNERS, VOLUNTEERS } from "./config/access";
+import { CAREER_APPLICATIONS, COMMUNITY_OVERVIEW, DONOR_LIST, FORMS_HUB, MEMBER_LIST, PARTNERS, PATIENT_RECORDS, VOLUNTEERS } from "./config/access";
 import PageErrorBoundary from "./components/common/PageErrorBoundary";
 
 function ProtectedRoute({
@@ -437,8 +439,16 @@ export default function App() {
           <Route
             path="/programmes/reports"
             element={
-              <ProtectedRoute permission="finance.report:view" moduleName="Impact Reports">
-                <FinancialReportsManager />
+              <ProtectedRoute permission="programme.impact:view" moduleName="Impact Reports">
+                <ImpactReports />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/programmes/patient-reports"
+            element={
+              <ProtectedRoute anyOf={PATIENT_RECORDS} moduleName="Patient Case Reports">
+                <PatientReports />
               </ProtectedRoute>
             }
           />

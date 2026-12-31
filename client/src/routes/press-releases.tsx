@@ -1,16 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { NewsEventsPage } from "@/Pages/Media/NewsEventsPage";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** An older address of the same page: old links keep working, and the page has one address to edit in the CMS. */
 export const Route = createFileRoute("/press-releases")({
-  head: () => ({
-    meta: [
-      { title: "Press Releases & Announcements — Islah Welfare Foundation" },
-      {
-        name: "description",
-        content:
-          "Official press statements, programmatic announcements and media kits from Islah Welfare Foundation.",
-      },
-    ],
-  }),
-  component: NewsEventsPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/media/press-releases", replace: true });
+  },
 });

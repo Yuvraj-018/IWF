@@ -35,6 +35,9 @@ export const DONOR_LIST = ["community.directory:view"];
 /** Messages sent from the website: the "Contact Inquiries" tab of the forms hub. */
 export const CONTACT_ENQUIRIES = "/applications?tab=contact_inquiries";
 
+/** Reports of patient cases: patient staff, and those who read finance reports. */
+export const PATIENT_RECORDS = ["cms.patient:view", "finance.report:view"];
+
 const FINANCE_PAGES: Array<[string, string[]]> = [
   ["/finance/expenses", ["finance.expense:view"]],
   ["/finance/reconciliation", ["finance.reconciliation:view"]],
@@ -61,7 +64,8 @@ const PAGES: Array<[string, string[]]> = [
   ["/governance/financial-reports", ["finance.report:view"]],
   ["/governance", ["governance.report:view"]],
   ["/programmes/initiatives", ["programme.initiative:view"]],
-  ["/programmes/reports", ["finance.report:view"]],
+  ["/programmes/reports", ["programme.impact:view"]],
+  ["/programmes/patient-reports", PATIENT_RECORDS],
   ["/programmes", ["programme.overview:view"]],
   ["/cms/approvals", ["cms.content:review"]],
   ["/cms/", ["cms.settings:view"]],

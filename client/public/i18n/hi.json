@@ -140,7 +140,19 @@
   "ISLAH": "इस्लाह",
   "ISLAH WELFARE FOUNDATION": "इस्लाह वेलफ़ेयर फ़ाउंडेशन",
   "Islah Welfare Foundation": "इस्लाह वेलफ़ेयर फ़ाउंडेशन",
-  "ISLAH Welfare Foundation": "इस्लाह वेलफ़ेयर फ़ाउंडेशन"
+  "ISLAH Welfare Foundation": "इस्लाह वेलफ़ेयर फ़ाउंडेशन",
+  "More of our work in this area": "इस क्षेत्र में हमारे और काम",
+  "Water Conservation & Irrigation": "जल संरक्षण और सिंचाई",
+  "Food & Nutrition Support": "भोजन और पोषण सहायता",
+  "Marriage Assistance Programme": "विवाह सहायता कार्यक्रम",
+  "Widows & Orphans Care": "विधवाओं और अनाथों की देखभाल",
+  "Community Skill Centre (CSC)": "सामुदायिक कौशल केंद्र (CSC)",
+  "Vocational Training Workshops": "व्यावसायिक प्रशिक्षण कार्यशालाएँ",
+  "Entrepreneur Development": "उद्यमी विकास",
+  "Financial Literacy for Women": "महिलाओं के लिए वित्तीय साक्षरता",
+  "Gender Equality & Advocacy": "लैंगिक समानता और पैरवी",
+  "Rural Women Entrepreneurship": "ग्रामीण महिला उद्यमिता",
+  "Widows & Vulnerable Women Support": "विधवाओं और ज़रूरतमंद महिलाओं की सहायता"
  },
  "navigation": {
   "Islah Home": "इस्लाह होम",
@@ -241,7 +253,8 @@
   "Care | Empower | Uplift": "देखभाल | सशक्तिकरण | उत्थान",
   "Islah empowers underprivileged communities through education, healthcare, women empowerment, skill development and social welfare initiatives.": "इस्लाह शिक्षा, स्वास्थ्य सेवा, महिला सशक्तिकरण, कौशल विकास और समाज कल्याण के कार्यों से वंचित समुदायों को सशक्त बनाता है।",
   "Islah Logo": "इस्लाह का लोगो",
-  "ISLAH Logo": "इस्लाह का लोगो"
+  "ISLAH Logo": "इस्लाह का लोगो",
+  "Vision 2047": "विज़न 2047"
  },
  "homepage": {
   "OUR CAMPAIGNS": "हमारे अभियान",
@@ -618,7 +631,9 @@
   "Who told you?": "आपको किसने बताया?",
   "Their name": "उनका नाम",
   "Agreement": "सहमति",
-  "Purpose": "उद्देश्य"
+  "Purpose": "उद्देश्य",
+  "Show password": "पासवर्ड दिखाएँ",
+  "Hide password": "पासवर्ड छिपाएँ"
  },
  "validation": {
   "Mobile number": "मोबाइल नंबर",
@@ -1197,7 +1212,8 @@
   "OUR VISION": "हमारी दृष्टि",
   "Quarterly": "त्रैमासिक",
   "Registered Name": "पंजीकृत नाम",
-  "View All →": "सभी देखें →"
+  "View All →": "सभी देखें →",
+  "Read the full Vision 2047": "पूरा विज़न 2047 पढ़ें"
  },
  "getInvolved": {
   "GET INVOLVED": "हमसे जुड़ें",
@@ -1222,7 +1238,14 @@
   "EXPERIENCE": "अनुभव",
   "PLAN": "योजना",
   "Learn more": "और जानें",
-  "Other / Cross-Sectoral Interests": "अन्य / कई क्षेत्रों से जुड़ी रुचियाँ"
+  "Other / Cross-Sectoral Interests": "अन्य / कई क्षेत्रों से जुड़ी रुचियाँ",
+  "Closing report": "समापन रिपोर्ट",
+  "Donations received": "मिला हुआ दान",
+  "Paid for treatment": "इलाज पर ख़र्च",
+  "This case is closed. Thank you to everyone who helped.": "यह केस बंद हो चुका है। मदद करने वाले सभी लोगों का धन्यवाद।",
+  "The full amount has been raised. Thank you to everyone who helped.": "पूरी राशि जमा हो चुकी है। मदद करने वाले सभी लोगों का धन्यवाद।",
+  "Fundraising for this case has ended": "इस केस के लिए दान लेना बंद हो चुका है",
+  "Case cleared for public fundraising": "यह केस दान लेने के लिए मंज़ूर है"
  },
  "community": {
   "COMMUNITY": "समुदाय",
@@ -1238,7 +1261,9 @@
   "NEWS & EVENTS": "समाचार और कार्यक्रम",
   "ANNUAL REPORTS": "वार्षिक रिपोर्ट",
   "PHOTO & VIDEO GALLERY": "फ़ोटो और वीडियो गैलरी",
-  "women empowerment": "महिला सशक्तिकरण"
+  "women empowerment": "महिला सशक्तिकरण",
+  "The newest reports from our field coordinators, volunteers and programme teams.": "हमारे फ़ील्ड समन्वयकों, स्वयंसेवकों और कार्यक्रम टीमों की सबसे नई रिपोर्टें।",
+  "Official statements, public notices and partnership announcements from Islah Welfare Foundation.": "इस्लाह वेलफेयर फाउंडेशन के आधिकारिक बयान, सार्वजनिक सूचनाएँ और साझेदारी की घोषणाएँ।"
  },
  "legal": {
   "All policies": "सभी नीतियाँ",

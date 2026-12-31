@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { financeApi, ExpenseItem } from "../../services/financeApi";
-import { EvidenceField, EvidenceLinks, InitiativeSelect, financialYears, useFinanceTaxonomy } from "../../components/finance/FinanceFields";
+import { EvidenceField, EvidenceLinks, InitiativeSelect, PatientSelect, financialYears, useFinanceTaxonomy } from "../../components/finance/FinanceFields";
 import { useAuth } from "../../context/AuthContext";
 import { AllowedLink } from "../../components/common/Allowed";
 import { PiiField } from "../../components/common/PiiField";
@@ -573,6 +573,14 @@ export default function ExpensesManager() {
                   </p>
                 </div>
               )}
+              {selectedExpense.patientSlug && (
+                <div>
+                  <p className="text-[10px] text-slate-400 font-medium">Patient</p>
+                  <AllowedLink to={`/programmes/patient-reports?case=${selectedExpense.patientSlug}`} className="font-bold text-blue-700 hover:underline">
+                    {taxonomy?.patients?.find((p) => p.slug === selectedExpense.patientSlug)?.name || selectedExpense.patientSlug}
+                  </AllowedLink>
+                </div>
+              )}
               <div>
                 <p className="text-[10px] text-slate-400 font-medium">Bill / invoice files</p>
                 {selectedExpense.evidenceUrls?.length ? <EvidenceLinks urls={selectedExpense.evidenceUrls} /> : <p className="text-slate-500">No file attached</p>}
@@ -940,6 +948,7 @@ function AddExpenseVoucherModal({
     office: returned?.office || "",
     fundingSource: returned?.fundingSource || "general",
     initiativeId: returned?.initiativeId || "",
+    patientSlug: returned?.patientSlug || "",
     payeeName: returned?.payee.name || "",
     payeePan: "",
     invoiceRef: returned?.invoiceRef || "",
@@ -963,6 +972,7 @@ function AddExpenseVoucherModal({
         head: formData.head,
         workAreaId: formData.workAreaId,
         initiativeId: formData.initiativeId || undefined,
+        patientSlug: (formData.workAreaId === "HLT" && formData.patientSlug) || undefined,
         payeeName: formData.payeeName,
         payeePan: formData.payeePan || undefined,
         invoiceRef: formData.invoiceRef || undefined,
@@ -1138,6 +1148,19 @@ function AddExpenseVoucherModal({
               />
             </div>
           </div>
+
+          {formData.workAreaId === "HLT" && (
+            <div>
+              <label className="text-[11px] font-bold text-slate-700">Patient (for a treatment bill)</label>
+              <PatientSelect
+                taxonomy={taxonomy}
+                value={formData.patientSlug}
+                onChange={(patientSlug) => setFormData({ ...formData, patientSlug })}
+                className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-purple-500 focus:outline-none"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">The bill is then part of this patient's case report.</p>
+            </div>
+          )}
 
           <div>
             <label className="text-[11px] font-bold text-slate-700">Description / Justification *</label>

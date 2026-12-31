@@ -1,16 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import GalleryPage from "@/Pages/Media/GalleryPage";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** An older address of the same page: old links keep working, and the page has one address to edit in the CMS. */
 export const Route = createFileRoute("/gallery")({
-  head: () => ({
-    meta: [
-      { title: "Programme Gallery - Islah | Islah Welfare Foundation" },
-      {
-        name: "description",
-        content:
-          "Explore photographs and field impact from Islah Welfare Foundation programmes across education, healthcare, livelihoods, agriculture, environment and disaster relief.",
-      },
-    ],
-  }),
-  component: GalleryPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/media/gallery", replace: true });
+  },
 });

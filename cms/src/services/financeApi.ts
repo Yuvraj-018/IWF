@@ -75,11 +75,15 @@ export interface FinanceTaxonomy {
   offices: TaxonomyItem[];
   fundingSources: TaxonomyItem[];
   initiatives: Array<{ id: string; name: string; workArea: string }>;
+  /** Open patient cases. */
+  patients?: Array<{ slug: string; name: string }>;
   /** ISLAH's bank account as saved in the CMS, e.g. "Bihar Gramin Bank, A/c ending 9725". */
   bankAccount: string;
 }
 
 let taxonomyCache: FinanceTaxonomy | null = null;
+/** Read again after a minute, so a new initiative or patient can be chosen. */
+let taxonomyReadAt = 0;
 
 export interface OverviewQueryParams extends FinanceScope {
   from?: string;
@@ -281,6 +285,7 @@ export interface ExpenseItem {
   head: string;
   workAreaId: string;
   initiativeId?: string;
+  patientSlug?: string;
   payee: {
     name: string;
     pan?: string;
@@ -488,6 +493,8 @@ export const financeApi = {
    * Record manual offline donation (Dual-entry ledger + Atomic Counter)
    */
   async recordManualDonation(payload: {
+    /** The patient case it is for. */
+    patientSlug?: string;
     donorName: string;
     donorType?: string;
     email?: string;
@@ -522,11 +529,12 @@ export const financeApi = {
 
   /** Classification lists (work areas, income/expense heads, offices, funding sources). Cached for the session. */
   async getTaxonomy(): Promise<FinanceTaxonomy> {
-    if (taxonomyCache) return taxonomyCache;
+    if (taxonomyCache && Date.now() - taxonomyReadAt < 60_000) return taxonomyCache;
     const res = await fetch(`${API_BASE_URL}/finance/taxonomy`, { headers: getHeaders() });
     const data = await res.json();
     if (!res.ok || !data.success) throw new Error(data.message || "Failed to load finance classifications");
     taxonomyCache = data.data as FinanceTaxonomy;
+    taxonomyReadAt = Date.now();
     return taxonomyCache;
   },
 
@@ -636,6 +644,8 @@ export const financeApi = {
    * Record an expense voucher
    */
   async addExpense(payload: {
+    /** The patient case it is for. */
+    patientSlug?: string;
     date: string;
     amount: number;
     head: string;

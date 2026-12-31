@@ -140,7 +140,19 @@
   "ISLAH": "إصلاح",
   "ISLAH WELFARE FOUNDATION": "مؤسسة إصلاح الخيرية",
   "Islah Welfare Foundation": "مؤسسة إصلاح الخيرية",
-  "ISLAH Welfare Foundation": "مؤسسة إصلاح الخيرية"
+  "ISLAH Welfare Foundation": "مؤسسة إصلاح الخيرية",
+  "More of our work in this area": "المزيد من أعمالنا في هذا المجال",
+  "Water Conservation & Irrigation": "الحفاظ على المياه والري",
+  "Food & Nutrition Support": "الدعم الغذائي والتغذية",
+  "Marriage Assistance Programme": "برنامج المساعدة على الزواج",
+  "Widows & Orphans Care": "رعاية الأرامل والأيتام",
+  "Community Skill Centre (CSC)": "مركز المهارات المجتمعي (CSC)",
+  "Vocational Training Workshops": "ورش التدريب المهني",
+  "Entrepreneur Development": "تنمية رواد الأعمال",
+  "Financial Literacy for Women": "التثقيف المالي للنساء",
+  "Gender Equality & Advocacy": "المساواة بين الجنسين والمناصرة",
+  "Rural Women Entrepreneurship": "ريادة الأعمال للمرأة الريفية",
+  "Widows & Vulnerable Women Support": "دعم الأرامل والنساء المحتاجات"
  },
  "navigation": {
   "Islah Home": "الصفحة الرئيسية لإصلاح",
@@ -241,7 +253,8 @@
   "Care | Empower | Uplift": "رعاية | تمكين | نهوض",
   "Islah empowers underprivileged communities through education, healthcare, women empowerment, skill development and social welfare initiatives.": "تمكّن إصلاح المجتمعات المحرومة من خلال التعليم والرعاية الصحية وتمكين المرأة وتنمية المهارات ومبادرات الرعاية الاجتماعية.",
   "Islah Logo": "شعار إصلاح",
-  "ISLAH Logo": "شعار إصلاح"
+  "ISLAH Logo": "شعار إصلاح",
+  "Vision 2047": "رؤية 2047"
  },
  "homepage": {
   "OUR CAMPAIGNS": "حملاتنا",
@@ -618,7 +631,9 @@
   "Who told you?": "من أخبرك؟",
   "Their name": "اسمه",
   "Agreement": "الموافقة",
-  "Purpose": "الغرض"
+  "Purpose": "الغرض",
+  "Show password": "إظهار كلمة المرور",
+  "Hide password": "إخفاء كلمة المرور"
  },
  "validation": {
   "Mobile number": "رقم الجوال",
@@ -1197,7 +1212,8 @@
   "OUR VISION": "رؤيتنا",
   "Quarterly": "كل ثلاثة أشهر",
   "Registered Name": "الاسم المسجل",
-  "View All →": "عرض الكل →"
+  "View All →": "عرض الكل →",
+  "Read the full Vision 2047": "اقرأ رؤية 2047 كاملة"
  },
  "getInvolved": {
   "GET INVOLVED": "شارك معنا",
@@ -1222,7 +1238,14 @@
   "EXPERIENCE": "الخبرة",
   "PLAN": "الخطة",
   "Learn more": "اعرف المزيد",
-  "Other / Cross-Sectoral Interests": "أخرى / اهتمامات متعددة المجالات"
+  "Other / Cross-Sectoral Interests": "أخرى / اهتمامات متعددة المجالات",
+  "Closing report": "تقرير الإغلاق",
+  "Donations received": "التبرعات المستلمة",
+  "Paid for treatment": "المدفوع للعلاج",
+  "This case is closed. Thank you to everyone who helped.": "أُغلقت هذه الحالة. شكرًا لكل من ساعد.",
+  "The full amount has been raised. Thank you to everyone who helped.": "تم جمع المبلغ كاملًا. شكرًا لكل من ساعد.",
+  "Fundraising for this case has ended": "انتهى جمع التبرعات لهذه الحالة",
+  "Case cleared for public fundraising": "تمت الموافقة على جمع التبرعات لهذه الحالة"
  },
  "community": {
   "COMMUNITY": "المجتمع",
@@ -1238,7 +1261,9 @@
   "NEWS & EVENTS": "الأخبار والفعاليات",
   "ANNUAL REPORTS": "التقارير السنوية",
   "PHOTO & VIDEO GALLERY": "معرض الصور والفيديو",
-  "women empowerment": "تمكين المرأة"
+  "women empowerment": "تمكين المرأة",
+  "The newest reports from our field coordinators, volunteers and programme teams.": "أحدث التقارير من منسقينا الميدانيين ومتطوعينا وفرق برامجنا.",
+  "Official statements, public notices and partnership announcements from Islah Welfare Foundation.": "البيانات الرسمية والإشعارات العامة وإعلانات الشراكة من مؤسسة إصلاح للرعاية."
  },
  "legal": {
   "All policies": "جميع السياسات",

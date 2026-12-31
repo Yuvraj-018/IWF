@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MapPin } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import { apiRequest } from "@/services/apiClient";
 
 interface PublicInitiative {
@@ -26,6 +26,51 @@ interface PublicInitiative {
 
 const day = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
+/** Programme pages of a work area that its cards above do not already open. */
+const MORE_PAGES: Record<string, Array<{ title: string; href: string }>> = {
+  AGR: [{ title: "Water Conservation & Irrigation", href: "/programs/agriculture/water-conservation" }],
+  HRR: [
+    { title: "Food & Nutrition Support", href: "/programs/relief-and-rehabilitation/food-nutrition" },
+    { title: "Marriage Assistance Programme", href: "/programs/relief-and-rehabilitation/marriage-assistance" },
+    { title: "Widows & Orphans Care", href: "/programs/relief-and-rehabilitation/widows-orphans" },
+  ],
+  SLE: [
+    { title: "Community Skill Centre (CSC)", href: "/programs/skills-development/community-skill-centre" },
+    { title: "Vocational Training Workshops", href: "/programs/skills-development/vocational-training-workshops" },
+    { title: "Entrepreneur Development", href: "/programs/entrepreneur-development" },
+  ],
+  WYE: [
+    { title: "Financial Literacy for Women", href: "/programs/women-empowerment/financial-literacy" },
+    { title: "Gender Equality & Advocacy", href: "/programs/women-empowerment/gender-equality" },
+    { title: "Rural Women Entrepreneurship", href: "/programs/women-empowerment/rural-women-entrepreneurship" },
+    { title: "Widows & Vulnerable Women Support", href: "/programs/women-empowerment/widows-vulnerable-women" },
+  ],
+};
+
+function MorePages({ sector }: { sector: string }) {
+  const pages = MORE_PAGES[sector];
+  if (!pages) return null;
+  return (
+    <section id="more-programmes" className="py-12 bg-white border-t border-slate-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 className="text-2xl md:text-3xl font-bold text-[#071527]">More of our work in this area</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+          {pages.map((p) => (
+            <a
+              key={p.href}
+              href={p.href}
+              className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 hover:border-brand-orange px-4 py-4 text-sm font-semibold text-[#071527] transition-colors"
+            >
+              {p.title}
+              <ArrowRight className="w-4 h-4 shrink-0 text-brand-orange rtl:-scale-x-100" aria-hidden />
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /** Initiatives of one work area published in the CMS, with their newest approved report. Nothing published, nothing shown. */
 export default function InitiativeProgress({ sector }: { sector: string }) {
   const [items, setItems] = useState<PublicInitiative[]>([]);
@@ -40,8 +85,9 @@ export default function InitiativeProgress({ sector }: { sector: string }) {
     };
   }, [sector]);
 
-  if (!items.length) return null;
+  if (!items.length) return <MorePages sector={sector} />;
   return (
+    <>
     <section id="initiative-progress" className="py-14 bg-slate-50 border-t border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <h2 className="text-2xl md:text-3xl font-bold text-[#071527]">Our initiatives and their progress</h2>
@@ -103,5 +149,7 @@ export default function InitiativeProgress({ sector }: { sector: string }) {
         </div>
       </div>
     </section>
+    <MorePages sector={sector} />
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import { PasswordInput } from "../components/common/PasswordInput";
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -121,7 +122,7 @@ export default function LoginPage() {
               Login ID (your email)
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-slate-400 absolute z-10 pointer-events-none left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 required
@@ -138,10 +139,8 @@ export default function LoginPage() {
               Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="password"
-                required
+              <Lock className="w-4 h-4 text-slate-400 absolute z-10 pointer-events-none left-3.5 top-1/2 -translate-y-1/2" />
+              <PasswordInput required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"

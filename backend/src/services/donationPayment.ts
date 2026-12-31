@@ -78,7 +78,7 @@ export async function markAttemptPaid(orderId: string | undefined, paymentId: st
 }
 
 /** Adds a donation to its patient's raised total exactly once, however many times the payment is processed. */
-async function creditPatientOnce(donation: { _id: any; patientSlug?: string; amount: number }) {
+export async function creditPatientOnce(donation: { _id: any; patientSlug?: string; amount: number }) {
   if (!donation.patientSlug) return;
   const first = await Donation.updateOne(
     { _id: donation._id, patientCreditedAt: { $exists: false } },

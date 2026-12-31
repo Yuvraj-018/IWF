@@ -106,7 +106,8 @@ export default function PatientProfilePage() {
   }
 
   const cond = conditionStyles(patient.condition);
-  const remaining = patient.neededAmount - patient.raisedAmount;
+  const remaining = Math.max(0, patient.neededAmount - patient.raisedAmount);
+  const open = !patient.status || patient.status === "Active";
   const firstName = patient.name.split(" ")[0].toUpperCase();
 
   const handleShare = () => {
@@ -169,12 +170,12 @@ export default function PatientProfilePage() {
                       URGENT
                     </span>
                   )}
-                  <div
+                  {patient.status !== "Closed" && <div
                     className={`absolute top-3.5 end-3.5 flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border backdrop-blur-md ${cond.bg} ${cond.text} ${cond.border}`}
                   >
                     <span className={`w-2 h-2 rounded-full ${cond.dot} animate-pulse`} />
                     {patient.condition}
-                  </div>
+                  </div>}
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4">
                     <p className="text-white font-black text-lg leading-tight">{patient.name}</p>
                     <p className="text-white/80 text-xs mt-0.5">
@@ -253,6 +254,27 @@ export default function PatientProfilePage() {
 
               {/* Main Content: Story + Verification */}
               <div className="space-y-6">
+                {patient.closing && (
+                  <div className="bg-emerald-50 rounded-2xl p-5 sm:p-6 border border-emerald-200">
+                    <h2 className="text-xl font-semibold text-emerald-950">Closing report</h2>
+                    <p className="text-sm font-bold text-emerald-900 mt-1">
+                      <span>{patient.closing.outcome}</span> · {formatDate(patient.closing.closedOn)}
+                    </p>
+                    <p className="text-sm text-slate-800 leading-relaxed mt-3 whitespace-pre-line">{patient.closing.summary}</p>
+                    {patient.closing.receivedRupees !== undefined && (
+                      <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                        <div>
+                          <dt className="text-slate-600">Donations received</dt>
+                          <dd className="font-black text-slate-900">₹{patient.closing.receivedRupees.toLocaleString("en-IN")}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-slate-600">Paid for treatment</dt>
+                          <dd className="font-black text-slate-900">₹{(patient.closing.paidRupees || 0).toLocaleString("en-IN")}</dd>
+                        </div>
+                      </dl>
+                    )}
+                  </div>
+                )}
                 {/* PATIENT STORY */}
                 <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
                   <span className="text-xs font-bold text-brand-orange uppercase tracking-widest block mb-2">
@@ -397,7 +419,7 @@ export default function PatientProfilePage() {
                       <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                         <span className="text-xs font-bold text-emerald-800">
-                          Case cleared for public fundraising
+                          {open ? "Case cleared for public fundraising" : "Fundraising for this case has ended"}
                         </span>
                       </div>
                     </div>
@@ -480,17 +502,23 @@ export default function PatientProfilePage() {
 
                   {/* Action CTAs */}
                   <div className="pt-2 space-y-2.5">
+                    {open ? (
                     <Link
                       to="/donate" hash="donation-form"
                       search={{
                         patientId: patient.slug,
-                        amount: String(remaining),
+                        amount: remaining ? String(remaining) : undefined,
                       }}
                       className="w-full bg-[#ea580c] hover:bg-orange-600 hover:scale-[1.02] text-white font-bold text-sm py-4 px-6 rounded-2xl flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 shadow-md shadow-orange-500/20 text-center"
                     >
                       <Heart className="w-5 h-5 fill-white" />
                       DONATE FOR {firstName}
                     </Link>
+                    ) : (
+                      <p className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-center text-sm font-bold text-emerald-900">
+                        {patient.status === "Closed" ? "This case is closed. Thank you to everyone who helped." : "The full amount has been raised. Thank you to everyone who helped."}
+                      </p>
+                    )}
 
                     <button
                       onClick={handleShare}

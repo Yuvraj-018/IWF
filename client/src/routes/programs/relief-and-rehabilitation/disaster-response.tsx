@@ -1,15 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import DisasterResponse from "@/Pages/Relief/subpages/DisasterResponse";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** An older address of the same page: old links keep working, and the page has one address to edit in the CMS. */
 export const Route = createFileRoute("/programs/relief-and-rehabilitation/disaster-response")({
-  head: () => ({
-    meta: [
-      { title: "Emergency Relief & Disaster Response (EDR) — ISLAH Relief" },
-      {
-        name: "description",
-        content: "Rapid emergency relief, dry food rations, clean drinking water, and crisis assistance.",
-      },
-    ],
-  }),
-  component: DisasterResponse,
+  beforeLoad: () => {
+    throw redirect({ to: "/programs/relief-and-rehabilitation/emergency-disaster-response", replace: true });
+  },
 });

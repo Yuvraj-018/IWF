@@ -1,16 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import EnvironmentalAwareness from "@/Pages/Environment/subpages/EnvironmentalAwareness";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** An older address of the same page: old links keep working, and the page has one address to edit in the CMS. */
 export const Route = createFileRoute("/programs/environment/climate-change-awareness")({
-  head: () => ({
-    meta: [
-      { title: "Environmental Awareness Programme (EAP) — ISLAH Environment" },
-      {
-        name: "description",
-        content: "Grassroots climate literacy, ecological education, and community adaptation.",
-      },
-    ],
-  }),
-  component: EnvironmentalAwareness,
+  beforeLoad: () => {
+    throw redirect({ to: "/programs/environment/environmental-awareness", replace: true });
+  },
 });
-

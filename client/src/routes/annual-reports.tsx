@@ -1,16 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import AnnualReportsPage from "@/Pages/Media/AnnualReportsPage";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** An older address of the same page: old links keep working, and the page has one address to edit in the CMS. */
 export const Route = createFileRoute("/annual-reports")({
-  head: () => ({
-    meta: [
-      { title: "Annual Reports & Governance — Islah Welfare Foundation" },
-      {
-        name: "description",
-        content:
-          "Download audited annual reports, financial disclosures, and impact evaluations of Islah Welfare Foundation.",
-      },
-    ],
-  }),
-  component: AnnualReportsPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/media/annual-reports", replace: true });
+  },
 });

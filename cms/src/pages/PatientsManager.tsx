@@ -2,8 +2,10 @@ import { useState, useEffect } from "react";
 import { api, type Pagination as PageMeta } from "../services/api";
 import Pagination from "../components/common/Pagination";
 import { getClientUrl } from "../services/config";
-import { Plus, HeartPulse, Loader2, X, Building2, AlertTriangle, RefreshCw, Upload, Link as LinkIcon, CheckCircle2, Pencil, Trash2 } from "lucide-react";
+import { FileText, Plus, HeartPulse, Loader2, X, Building2, AlertTriangle, RefreshCw, Upload, Link as LinkIcon, CheckCircle2, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import PatientCaseReport, { CaseState } from "./patients/PatientCaseReport";
+import { CaseTabs } from "./patients/PatientReports";
 import PatientCaseDetails, { type CaseDetails } from "./patients/PatientCaseDetails";
 import { Can } from "../components/common/Allowed";
 
@@ -41,6 +43,11 @@ export default function PatientsManager() {
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState<PageMeta | null>(null);
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState("active");
+  const [counts, setCounts] = useState<Record<string, number>>();
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [reportOf, setReportOf] = useState<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPatient, setEditingPatient] = useState<any | null>(null);
@@ -99,17 +106,18 @@ export default function PatientsManager() {
   };
 
   const handleDelete = async (slug: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete patient appeal for "${name}"?`)) return;
+    const reason = window.prompt(`Take the case of "${name}" off the website? Its information and documents are kept under Removed.\n\nReason:`);
+    if (reason === null) return;
     try {
-      const res = await api.deletePatient(slug);
+      const res = await api.deletePatient(slug, reason);
       if (res.success) {
-        toast.success("Patient appeal deleted from database");
-        setPatients(patients.filter((p) => p.slug !== slug));
+        toast.success(res.message);
+        loadPatients();
       } else {
-        toast.error(res.message || "Failed to delete patient");
+        toast.error(res.message || "The case could not be removed");
       }
     } catch (err: any) {
-      toast.error(err.message || "Delete failed");
+      toast.error(err.message || "The case could not be removed");
     }
   };
 
@@ -131,20 +139,30 @@ export default function PatientsManager() {
     }
   };
 
-  const loadPatients = (force = false) => {
+  const loadPatients = () => {
     setLoading(true);
-    api.listPatients({ force }, { page, limit: 18 }).then((res) => {
-      if (res.success && res.data) {
+    api.listPatientRecords({ tab, search: query, page, limit: 18 }).catch(() => null).then((res) => {
+      if (res?.success && res.data) {
+        setCounts(res.counts);
         setPatients(res.data);
         setMeta(res.pagination || null);
-      }
+      } else toast.error(res?.message || "The cases could not be loaded");
       setLoading(false);
     });
   };
 
   useEffect(() => {
-    loadPatients(false);
-  }, [page]);
+    loadPatients();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, tab, query]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setQuery(search.trim());
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [search]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -156,11 +174,17 @@ export default function PatientsManager() {
     setSubmitting(true);
     try {
       if (editingPatient) {
-        const res = await api.updatePatient(editingPatient.slug, formData);
+        // Donations may have come in since the form was opened: these figures are sent only when changed here.
+        const { raisedAmount, donorsCount, ...changes } = formData;
+        const res = await api.updatePatient(editingPatient.slug, {
+          ...changes,
+          ...(raisedAmount !== (editingPatient.raisedAmount || 0) ? { raisedAmount } : {}),
+          ...(donorsCount !== (editingPatient.donorsCount || 0) ? { donorsCount } : {}),
+        });
         if (res.success) {
           toast.success(`Patient appeal updated: ${formData.name}`);
           setModalOpen(false);
-          loadPatients(true);
+          loadPatients();
         } else {
           toast.error(res.message || "Failed to update patient");
         }
@@ -177,7 +201,7 @@ export default function PatientsManager() {
         if (res.success) {
           toast.success(`Patient appeal created: ${formData.name}`);
           setModalOpen(false);
-          loadPatients(true);
+          loadPatients();
         } else {
           toast.error(res.message || "Failed to create patient appeal");
         }
@@ -198,10 +222,10 @@ export default function PatientsManager() {
         </div>
         <div className="flex items-center gap-3">
           <button
-            onClick={() => loadPatients(true)}
+            onClick={() => loadPatients()}
             disabled={loading}
             className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold border border-slate-200 transition cursor-pointer disabled:opacity-50 shadow-2xs"
-            title="Bypass cache and sync live with MongoDB"
+            title="Load again"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-orange-500" : ""}`} />
             <span className="hidden sm:inline">Refresh</span>
@@ -218,6 +242,15 @@ export default function PatientsManager() {
         </div>
       </div>
 
+      <CaseTabs value={tab} counts={counts} onChange={(t) => { setTab(t); setPage(1); }} />
+      <input
+        aria-label="Search cases"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Search by name, illness, hospital or case number"
+        className="w-full sm:w-80 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 outline-none focus:border-orange-500"
+      />
+
       {loading ? (
         <div className="p-16 flex flex-col items-center justify-center text-slate-400 gap-2">
           <Loader2 className="w-6 h-6 animate-spin text-orange-500" />
@@ -225,7 +258,7 @@ export default function PatientsManager() {
         </div>
       ) : patients.length === 0 ? (
         <div className="p-16 rounded-2xl bg-white border border-slate-200 text-center text-slate-500 text-xs shadow-2xs">
-          No critical patient records found.
+          No patient case here.
         </div>
       ) : (
         <>
@@ -258,6 +291,7 @@ export default function PatientsManager() {
 
                   <div className="p-4 space-y-3">
                     <div>
+                      <div className="mb-1.5"><CaseState state={p.state} /></div>
                       <h3 className="text-base font-extrabold text-[#071527] transition">
                         {p.name} <span className="text-xs font-bold text-slate-500">({p.age} Yrs, {p.gender})</span>
                       </h3>
@@ -285,17 +319,19 @@ export default function PatientsManager() {
                 </div>
 
                 <div className="p-4 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs bg-slate-50/70">
-                  <a
+                  <button onClick={() => setReportOf(p.slug)} className="text-xs font-bold text-[#071527] hover:text-orange-700 flex items-center gap-1 cursor-pointer">
+                    <FileText className="w-3.5 h-3.5" /> Case report
+                  </button>
+                  {["Raising funds", "Goal met", "Waiting to close"].includes(p.state) && <a
                     href={`${getClientUrl()}/patients/${p.slug}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-orange-600 hover:text-orange-700 hover:underline font-bold flex items-center gap-1 font-mono truncate max-w-[150px]"
+                    className="text-xs text-orange-600 hover:text-orange-700 hover:underline font-bold flex items-center gap-1 font-mono truncate"
                   >
-                    <span>/{p.slug}</span>
-                    <span>↗</span>
-                  </a>
+                    Website ↗
+                  </a>}
                   <div className="flex items-center gap-1">
-                    <Can do="cms.patient:edit">
+                    {["Raising funds", "Goal met"].includes(p.state) && <Can do="cms.patient:edit">
                       <button
                         onClick={() => handleEdit(p)}
                         title="Edit patient appeal"
@@ -304,16 +340,16 @@ export default function PatientsManager() {
                         <Pencil className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Edit</span>
                       </button>
-                    </Can>
-                    <Can do="cms.patient:delete">
+                    </Can>}
+                    {p.state !== "Removed" && <Can do="cms.patient:delete">
                       <button
                         onClick={() => handleDelete(p.slug, p.name)}
-                        title="Delete appeal"
+                        title="Take off the website"
                         className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
-                    </Can>
+                    </Can>}
                   </div>
                 </div>
               </div>
@@ -325,6 +361,8 @@ export default function PatientsManager() {
         )}
         </>
       )}
+
+      {reportOf && <PatientCaseReport key={reportOf} slug={reportOf} onClose={() => setReportOf(null)} onChanged={loadPatients} />}
 
       {/* New / Edit Patient Modal */}
       {modalOpen && (
@@ -470,7 +508,6 @@ export default function PatientsManager() {
                     >
                       <option value="Active">Active (raising funds)</option>
                       <option value="Completed">Completed (goal met)</option>
-                      <option value="Closed">Closed</option>
                     </select>
                   </div>
                 </div>

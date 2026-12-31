@@ -25,9 +25,16 @@ import {
   FALLBACK_UPCOMING_EVENTS,
 } from "@/services/newsService";
 
-export function NewsEventsPage() {
+/** Latest Updates and Press Releases are this page opened on one kind of news. */
+interface NewsView {
+  category: string;
+  title: string;
+  description: string;
+}
+
+export function NewsEventsPage({ view }: { view?: NewsView } = {}) {
   const { contactDetails } = useSiteSettings();
-  const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const [selectedCategory, setSelectedCategory] = useState<string>(view?.category || "All");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [activeStory, setActiveStory] = useState<SuccessStoryItem | null>(null);
 
@@ -117,11 +124,11 @@ export function NewsEventsPage() {
         {/* 1. Hero Section */}
         <MediaSubpageHero
           badge={NEWS_EVENTS_DATA.hero.badge}
-          title={NEWS_EVENTS_DATA.hero.title}
-          description={NEWS_EVENTS_DATA.hero.description}
+          title={view?.title || NEWS_EVENTS_DATA.hero.title}
+          description={view?.description || NEWS_EVENTS_DATA.hero.description}
           breadcrumb={[
             { label: "Media & Updates", href: "/media" },
-            { label: "News & Events" },
+            { label: view?.title || "News & Events" },
           ]}
           image={NEWS_EVENTS_DATA.hero.image}
           imageAlt="Islah News & Events"

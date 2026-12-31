@@ -140,7 +140,19 @@
   "ISLAH": "اصلاح",
   "ISLAH WELFARE FOUNDATION": "اصلاح ویلفیئر فاؤنڈیشن",
   "Islah Welfare Foundation": "اصلاح ویلفیئر فاؤنڈیشن",
-  "ISLAH Welfare Foundation": "اصلاح ویلفیئر فاؤنڈیشن"
+  "ISLAH Welfare Foundation": "اصلاح ویلفیئر فاؤنڈیشن",
+  "More of our work in this area": "اس شعبے میں ہمارے مزید کام",
+  "Water Conservation & Irrigation": "پانی کا تحفظ اور آبپاشی",
+  "Food & Nutrition Support": "خوراک اور غذائیت کی مدد",
+  "Marriage Assistance Programme": "شادی امداد پروگرام",
+  "Widows & Orphans Care": "بیواؤں اور یتیموں کی دیکھ بھال",
+  "Community Skill Centre (CSC)": "کمیونٹی اسکل سینٹر (CSC)",
+  "Vocational Training Workshops": "پیشہ ورانہ تربیتی ورکشاپس",
+  "Entrepreneur Development": "کاروباری ترقی",
+  "Financial Literacy for Women": "خواتین کے لیے مالی خواندگی",
+  "Gender Equality & Advocacy": "صنفی مساوات اور وکالت",
+  "Rural Women Entrepreneurship": "دیہی خواتین کی کاروباری صلاحیت",
+  "Widows & Vulnerable Women Support": "بیواؤں اور ضرورت مند خواتین کی مدد"
  },
  "navigation": {
   "Islah Home": "اصلاح ہوم",
@@ -241,7 +253,8 @@
   "Care | Empower | Uplift": "نگہداشت | بااختیار بنانا | ترقی",
   "Islah empowers underprivileged communities through education, healthcare, women empowerment, skill development and social welfare initiatives.": "اصلاح تعلیم، صحت، خواتین کو بااختیار بنانے، ہنر کی ترقی اور سماجی بہبود کے کاموں کے ذریعے محروم طبقات کو بااختیار بناتا ہے۔",
   "Islah Logo": "اصلاح کا لوگو",
-  "ISLAH Logo": "اصلاح کا لوگو"
+  "ISLAH Logo": "اصلاح کا لوگو",
+  "Vision 2047": "وژن 2047"
  },
  "homepage": {
   "OUR CAMPAIGNS": "ہماری مہمات",
@@ -618,7 +631,9 @@
   "Who told you?": "آپ کو کس نے بتایا؟",
   "Their name": "ان کا نام",
   "Agreement": "رضامندی",
-  "Purpose": "مقصد"
+  "Purpose": "مقصد",
+  "Show password": "پاس ورڈ دکھائیں",
+  "Hide password": "پاس ورڈ چھپائیں"
  },
  "validation": {
   "Mobile number": "موبائل نمبر",
@@ -1197,7 +1212,8 @@
   "OUR VISION": "ہمارا وژن",
   "Quarterly": "سہ ماہی",
   "Registered Name": "رجسٹرڈ نام",
-  "View All →": "سب دیکھیں →"
+  "View All →": "سب دیکھیں →",
+  "Read the full Vision 2047": "مکمل وژن 2047 پڑھیں"
  },
  "getInvolved": {
   "GET INVOLVED": "ہمارے ساتھ شامل ہوں",
@@ -1222,7 +1238,14 @@
   "EXPERIENCE": "تجربہ",
   "PLAN": "پلان",
   "Learn more": "مزید جانیں",
-  "Other / Cross-Sectoral Interests": "دیگر / کئی شعبوں سے جڑی دلچسپیاں"
+  "Other / Cross-Sectoral Interests": "دیگر / کئی شعبوں سے جڑی دلچسپیاں",
+  "Closing report": "اختتامی رپورٹ",
+  "Donations received": "موصول عطیات",
+  "Paid for treatment": "علاج پر خرچ",
+  "This case is closed. Thank you to everyone who helped.": "یہ کیس بند ہو چکا ہے۔ مدد کرنے والے سبھی لوگوں کا شکریہ۔",
+  "The full amount has been raised. Thank you to everyone who helped.": "پوری رقم جمع ہو چکی ہے۔ مدد کرنے والے سبھی لوگوں کا شکریہ۔",
+  "Fundraising for this case has ended": "اس کیس کے لیے عطیات لینا بند ہو چکا ہے",
+  "Case cleared for public fundraising": "یہ کیس عطیات لینے کے لیے منظور ہے"
  },
  "community": {
   "COMMUNITY": "کمیونٹی",
@@ -1238,7 +1261,9 @@
   "NEWS & EVENTS": "خبریں اور تقریبات",
   "ANNUAL REPORTS": "سالانہ رپورٹس",
   "PHOTO & VIDEO GALLERY": "تصویری اور ویڈیو گیلری",
-  "women empowerment": "خواتین کو بااختیار بنانا"
+  "women empowerment": "خواتین کو بااختیار بنانا",
+  "The newest reports from our field coordinators, volunteers and programme teams.": "ہمارے فیلڈ کوآرڈینیٹرز، رضاکاروں اور پروگرام ٹیموں کی تازہ ترین رپورٹیں۔",
+  "Official statements, public notices and partnership announcements from Islah Welfare Foundation.": "اصلاح ویلفیئر فاؤنڈیشن کے سرکاری بیانات، عوامی اطلاعات اور شراکت داری کے اعلانات۔"
  },
  "legal": {
   "All policies": "تمام پالیسیاں",

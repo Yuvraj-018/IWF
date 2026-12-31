@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, ExternalLink, ListPlus, Plus, Trash2 } from "lucide-react";
 import { api } from "../../services/api";
+import { evidenceHref } from "../../components/finance/FinanceFields";
 import FilePickButtons from "../../components/common/FilePickButtons";
 import ReorderButtons, { moveItem } from "../../components/common/ReorderButtons";
 
@@ -114,7 +115,7 @@ export default function PatientCaseDetails({
   const uploadDocument = async (i: number, file: File) => {
     setUploading(i);
     try {
-      const res = await api.uploadSingleFile(file);
+      const res = await api.uploadPatientDocument(file);
       const url = res?.file?.url;
       if (!res?.success || !url) throw new Error(res?.message || "Upload failed");
       setDoc(i, { fileUrl: url, verified: true });
@@ -237,7 +238,7 @@ export default function PatientCaseDetails({
               />
               {d.fileUrl && (
                 <>
-                  <a href={d.fileUrl} target="_blank" rel="noreferrer" className="font-bold text-emerald-700 flex items-center gap-1">
+                  <a href={evidenceHref(d.fileUrl)} target="_blank" rel="noreferrer" className="font-bold text-emerald-700 flex items-center gap-1">
                     <ExternalLink className="w-3 h-3" /> Open
                   </a>
                   <button type="button" onClick={() => setDoc(i, { fileUrl: "", public: false })} className="text-slate-400 hover:text-rose-600 cursor-pointer">

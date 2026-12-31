@@ -30,6 +30,7 @@ import {
   Globe,
   Briefcase,
   FileCheck2,
+  HeartPulse,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -122,9 +123,9 @@ export default function DashboardOverview() {
 
   // Items waiting for a staff decision, counted by the backend per queue.
   const queue = {
-    membership: 0, volunteers: 0, mentors: 0, partners: 0, sponsors: 0, careers: 0, content: 0, expenses: 0, total: 0,
+    membership: 0, volunteers: 0, mentors: 0, partners: 0, sponsors: 0, careers: 0, content: 0, expenses: 0, patients: 0, total: 0,
     ...(dbStats?.approvalQueue || {}),
-  } as Record<"membership" | "volunteers" | "mentors" | "partners" | "sponsors" | "careers" | "content" | "expenses" | "total", number>;
+  } as Record<"membership" | "volunteers" | "mentors" | "partners" | "sponsors" | "careers" | "content" | "expenses" | "patients" | "total", number>;
   // Both kinds are counted in one row, which opens the list where someone is waiting.
   const volunteerList = queue.mentors && queue.mentors === queue.volunteers ? "/volunteers/mentor-applications" : "/volunteers/applications";
   const partnerList = queue.sponsors && queue.sponsors === queue.partners ? "/partners/sponsors-enquiries" : "/partners/enquiries";
@@ -674,6 +675,19 @@ export default function DashboardOverview() {
                   {queue.expenses}
                 </span>
               </AllowedLink>
+
+              {/* Item 6: patient cases somebody asked to close */}
+              {queue.patients > 0 && (
+                <AllowedLink to="/programmes/patient-reports?tab=waiting" className="flex items-center justify-between p-2 rounded-md hover:bg-slate-50 transition">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-md bg-rose-50 text-rose-600 flex items-center justify-center">
+                      <HeartPulse className="w-3.5 h-3.5" />
+                    </div>
+                    <span className="text-xs font-semibold text-slate-700">Patient cases to close</span>
+                  </div>
+                  <span className="min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center shadow-2xs bg-rose-600 text-white">{queue.patients}</span>
+                </AllowedLink>
+              )}
             </div>
           </div>
         </Can>

@@ -10,6 +10,7 @@ import {
   editUpdate,
   submitUpdate,
   reviewUpdate,
+  impactReport,
 } from "../controllers/programmeController.js";
 
 export const programmeRouter = Router();
@@ -18,6 +19,8 @@ programmeRouter.use(authenticate);
 programmeRouter.get("/initiatives", requirePermission("programme.initiative:view"), listInitiatives);
 programmeRouter.post("/initiatives", requirePermission("programme.initiative:create"), createInitiative);
 programmeRouter.put("/initiatives/:id", requirePermission("programme.initiative:edit"), updateInitiative);
+
+programmeRouter.get("/reports/impact", requirePermission("programme.impact:view"), impactReport);
 
 // Periodic progress / impact updates with review and version history
 programmeRouter.get("/updates", requirePermission("programme.impact:view"), listUpdates);

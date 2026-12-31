@@ -1,15 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import TreePlantationGreening from "@/Pages/Environment/subpages/TreePlantationGreening";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** An older address of the same page: old links keep working, and the page has one address to edit in the CMS. */
 export const Route = createFileRoute("/programs/environment/tree-plantation-green-village")({
-  head: () => ({
-    meta: [
-      { title: "Tree Plantation & Community Greening (TPCG) — ISLAH Environment" },
-      {
-        name: "description",
-        content: "Community tree plantation, sapling survival care, native greening drives.",
-      },
-    ],
-  }),
-  component: TreePlantationGreening,
+  beforeLoad: () => {
+    throw redirect({ to: "/programs/environment/tree-plantation-greening", replace: true });
+  },
 });

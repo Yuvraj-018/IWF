@@ -749,6 +749,12 @@ export default function OverviewPage() {
                 Positioning ISLAH as a catalyst and community-level contributor within India&apos;s centenary
                 development journey.
               </p>
+              <a
+                href="/about/vision-2047"
+                className="inline-flex items-center gap-1.5 mt-4 bg-[#0b1f3b] hover:bg-[#143263] text-white font-bold text-sm px-5 py-2.5 rounded-lg transition-colors"
+              >
+                Read the full Vision 2047 <span aria-hidden className="rtl:-scale-x-100">→</span>
+              </a>
             </div>
           </div>
         </ScrollReveal>

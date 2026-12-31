@@ -216,7 +216,7 @@ export default function GovernanceConsole() {
             <div>
               <h3 className="text-sm font-bold text-[#071527]">Public Financial Transparency Snapshots</h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Financial statement summaries published directly to the public website's transparency page (`/transparency`).
+                Yearly income and spending figures shown on the website's Financial Transparency page (/financial-transparency-policy).
               </p>
             </div>
             <a
@@ -238,7 +238,7 @@ export default function GovernanceConsole() {
                   <div>
                     <h4 className="text-xs font-bold text-[#071527]">{s.title || `FY ${s.fy} Financial Summary`}</h4>
                     <p className="text-[11px] text-slate-500">
-                      Total Income: ₹{s.totalIncome?.toLocaleString("en-IN")} • Total Spent: ₹{s.totalExpenditure?.toLocaleString("en-IN")}
+                      Total Income: ₹{(s.totalDonationsRupees ?? 0).toLocaleString("en-IN")} • Total Spent: ₹{(s.totalExpenditureRupees ?? 0).toLocaleString("en-IN")}
                     </p>
                   </div>
 

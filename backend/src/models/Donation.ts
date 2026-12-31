@@ -182,6 +182,7 @@ DonationSchema.index(
   }
 );
 DonationSchema.index({ email: 1 });
+DonationSchema.index({ patientSlug: 1 }, { partialFilterExpression: { patientSlug: { $type: "string" } } });
 DonationSchema.index({ phone: 1 });
 DonationSchema.index({ workAreaId: 1, createdAt: -1 });
 // Unfiltered "latest donations" list in the CMS sorts on createdAt alone.

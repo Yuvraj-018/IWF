@@ -4,7 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import { getClientUrl } from "../../services/config";
 import { api } from "../../services/api";
 import { AllowedLink } from "../common/Allowed";
-import { ANY_APPLICATION, CAREER_APPLICATIONS, CONTACT_ENQUIRIES, COMMUNITY_OVERVIEW, DONOR_LIST, FORMS_HUB, MEMBER_LIST, PARTNERS, VOLUNTEERS } from "../../config/access";
+import { ANY_APPLICATION, CAREER_APPLICATIONS, CONTACT_ENQUIRIES, COMMUNITY_OVERVIEW, DONOR_LIST, FORMS_HUB, MEMBER_LIST, PARTNERS, PATIENT_RECORDS, VOLUNTEERS } from "../../config/access";
 import { ReauthModal } from "../common/ReauthModal";
 import {
   LayoutDashboard,
@@ -408,7 +408,8 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       subItems: [
         { label: "Programmes Overview", path: "/programmes", permission: "programme.overview:view" },
         { label: "Initiatives & Activities", path: "/programmes/initiatives", permission: "programme.initiative:view" },
-        { label: "Impact Reports", path: "/programmes/reports", permission: "finance.report:view" },
+        { label: "Impact Reports", path: "/programmes/reports", permission: "programme.impact:view" },
+        { label: "Patient Case Reports", path: "/programmes/patient-reports", anyOf: PATIENT_RECORDS },
       ],
     },
     {

@@ -244,7 +244,7 @@ export default function ProgrammesDashboard() {
                       <td className="py-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <AllowedLink
-                            to="/programmes/initiatives"
+                            to={`/programmes/initiatives?sector=${sector.code}`}
                             className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition"
                           >
                             Initiatives

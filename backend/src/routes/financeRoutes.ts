@@ -64,6 +64,7 @@ import {
   listSettlements,
 } from "../controllers/paymentController.js";
 import { getTaxonomy, normalizeWorkArea } from "../config/financeTaxonomy.js";
+import { Patient } from "../models/Patient.js";
 import { ProgrammeInitiative } from "../models/ProgrammeInitiative.js";
 import { getOrgProfile } from "../services/orgProfile.js";
 
@@ -111,8 +112,10 @@ financeRouter.post(
 
 /** Classification lists, the initiatives to choose from, and the bank account saved in the CMS. */
 financeRouter.get("/taxonomy", authenticate, async (_req, res) => {
-  const [initiatives, org] = await Promise.all([
+  const [initiatives, patients, org] = await Promise.all([
+
     ProgrammeInitiative.find({ status: { $ne: "Archived" } }).select("title code sectorCode").sort({ title: 1 }).limit(500).lean().catch(() => []),
+    Patient.find({ status: { $ne: "Closed" }, "closing.status": { $ne: "requested" }, archivedAt: { $exists: false } }).select("slug name verificationId").sort({ name: 1 }).limit(500).lean().catch(() => []),
     getOrgProfile(),
   ]);
   res.json({
@@ -124,6 +127,8 @@ financeRouter.get("/taxonomy", authenticate, async (_req, res) => {
         name: i.code ? `${i.title} (${i.code})` : i.title,
         workArea: normalizeWorkArea(i.sectorCode),
       })),
+      // Open patient cases, to say which patient a donation or bill belongs to.
+      patients: patients.map((p) => ({ slug: p.slug, name: `${p.name} (${p.verificationId})` })),
       bankAccount: [org.bankName, org.bankAccountNo && `A/c ending ${org.bankAccountNo.slice(-4)}`].filter(Boolean).join(", "),
     },
   });

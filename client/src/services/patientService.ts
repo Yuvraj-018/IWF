@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { apiRequest } from "./apiClient";
+import { API_BASE_URL, apiRequest } from "./apiClient";
 import { URGENT_PATIENTS } from "@/content/patients";
 import type { Patient } from "@/content/patients";
 
@@ -38,7 +38,9 @@ export async function fetchPatientBySlug(slug: string): Promise<Patient | null> 
   try {
     const res = await apiRequest<SinglePatientResponse>(`/patients/${encodeURIComponent(slug)}`);
     if (res && res.success && res.patient) {
-      return res.patient;
+      // Private files are opened through the backend.
+      const documents = (res.patient.documents || []).map((d) => (d.fileUrl?.startsWith("/patients/") ? { ...d, fileUrl: `${API_BASE_URL}${d.fileUrl}` } : d));
+      return { ...res.patient, documents };
     }
   } catch (error) {
     console.warn(`Could not fetch patient '${slug}' from backend:`, error);

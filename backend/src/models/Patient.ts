@@ -40,6 +40,29 @@ export interface IDonationHistory {
   message?: string;
 }
 
+export type PatientOutcome = "treated" | "recovering" | "passed_away" | "withdrawn" | "other";
+
+/** How a case was ended: asked for by one person and approved by another. */
+export interface IPatientClosing {
+  status: "requested" | "approved" | "returned" | "withdrawn" | "reopened";
+  outcome: PatientOutcome;
+  closedOn: string;
+  summary: string;
+  /** Where money that is left over goes, or how a shortfall was met. */
+  balanceNote?: string;
+  /** Keep the page on the website, with this summary. Off: the page is taken down when the case closes. */
+  publicReport: boolean;
+  requestedBy: string;
+  requestedAt: Date;
+  reviewedBy?: string;
+  reviewedAt?: Date;
+  comments?: string;
+  reopenedBy?: string;
+  reopenedAt?: Date;
+  /** The accounts of the case on the day it was closed. */
+  accounts?: { receivedRupees: number; paidRupees: number; balanceRupees: number };
+}
+
 export interface IPatient extends Document {
   slug: string;
   name: string;
@@ -67,9 +90,40 @@ export interface IPatient extends Document {
   updates?: IPatientUpdate[];
   donationHistory?: IDonationHistory[];
   status: "Active" | "Completed" | "Closed";
+  closing?: IPatientClosing;
+  /** Earlier requests that were returned, withdrawn or reopened. */
+  pastClosings?: IPatientClosing[];
+  /** Files taken off the case, kept with it for the record. */
+  removedDocuments?: Array<IPatientDocument & { removedAt: Date; removedBy: string }>;
+  /** Taken off the website and out of the lists. The record stays and can be brought back. */
+  archivedAt?: Date;
+  archivedBy?: string;
+  archiveReason?: string;
+  createdBy?: string;
+  updatedBy?: string;
   createdAt: Date;
   updatedAt: Date;
 }
+
+const ClosingSchema = new Schema<IPatientClosing>(
+  {
+    status: { type: String, enum: ["requested", "approved", "returned", "withdrawn", "reopened"], required: true },
+    outcome: { type: String, enum: ["treated", "recovering", "passed_away", "withdrawn", "other"], required: true },
+    closedOn: { type: String, required: true },
+    summary: { type: String, required: true },
+    balanceNote: { type: String },
+    publicReport: { type: Boolean, default: false },
+    requestedBy: { type: String, required: true },
+    requestedAt: { type: Date, required: true },
+    reviewedBy: { type: String },
+    reviewedAt: { type: Date },
+    comments: { type: String },
+    reopenedBy: { type: String },
+    reopenedAt: { type: Date },
+    accounts: { type: new Schema({ receivedRupees: Number, paidRupees: Number, balanceRupees: Number }, { _id: false }) },
+  },
+  { _id: false }
+);
 
 const PatientSchema = new Schema<IPatient>(
   {
@@ -134,8 +188,28 @@ const PatientSchema = new Schema<IPatient>(
       },
     ],
     status: { type: String, enum: ["Active", "Completed", "Closed"], default: "Active" },
+    closing: { type: ClosingSchema },
+    pastClosings: [ClosingSchema],
+    removedDocuments: [
+      {
+        label: { type: String },
+        type: { type: String },
+        verified: { type: Boolean },
+        fileUrl: { type: String },
+        public: { type: Boolean },
+        removedAt: { type: Date },
+        removedBy: { type: String },
+      },
+    ],
+    archivedAt: { type: Date },
+    archivedBy: { type: String },
+    archiveReason: { type: String },
+    createdBy: { type: String },
+    updatedBy: { type: String },
   },
   { timestamps: true }
 );
+
+PatientSchema.index({ status: 1, createdAt: -1 });
 
 export const Patient = mongoose.model<IPatient>("Patient", PatientSchema);

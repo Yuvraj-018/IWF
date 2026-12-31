@@ -1,15 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import ShelterClothingNecessities from "@/Pages/Relief/subpages/ShelterClothingNecessities";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** An older address of the same page: old links keep working, and the page has one address to edit in the CMS. */
 export const Route = createFileRoute("/programs/relief-and-rehabilitation/housing-necessities")({
-  head: () => ({
-    meta: [
-      { title: "Shelter, Clothing & Necessities (SCN) — ISLAH Relief" },
-      {
-        name: "description",
-        content: "Emergency shelter materials, warm seasonal clothing, bedding, and essential household utility kits.",
-      },
-    ],
-  }),
-  component: ShelterClothingNecessities,
+  beforeLoad: () => {
+    throw redirect({ to: "/programs/relief-and-rehabilitation/shelter-clothing-necessities", replace: true });
+  },
 });

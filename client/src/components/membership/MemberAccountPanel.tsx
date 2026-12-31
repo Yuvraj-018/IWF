@@ -1,3 +1,4 @@
+import { PasswordInput } from "@/components/forms/PasswordInput";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -511,16 +512,16 @@ export function MemberAccountTab({
         {needsCurrent && (
           <label className="block">
             <span className="text-xs font-semibold text-slate-600">Current password</span>
-            <input type="password" autoComplete="current-password" className={input} value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+            <PasswordInput autoComplete="current-password" className={input} value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
           </label>
         )}
         <label className="block">
           <span className="text-xs font-semibold text-slate-600">New Password</span>
-          <input type="password" autoComplete="new-password" className={input} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+          <PasswordInput autoComplete="new-password" className={input} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
         </label>
         <label className="block">
           <span className="text-xs font-semibold text-slate-600">Confirm Password</span>
-          <input type="password" autoComplete="new-password" className={input} value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} />
+          <PasswordInput autoComplete="new-password" className={input} value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} />
         </label>
         <p className="text-[13px] text-slate-500">At least 8 characters, with letters and a number.</p>
         <div className="flex justify-end">

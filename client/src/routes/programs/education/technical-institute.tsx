@@ -1,21 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import TechnicalVocationalPage from "@/Pages/Education/subpages/TechnicalVocationalPage";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-export const Route = createFileRoute(
-  "/programs/education/technical-institute"
-)({
-  head: () => ({
-    meta: [
-      {
-        title:
-          "Technical & Vocational Education and Training (TVET) - Islah | Islah Welfare Foundation",
-      },
-      {
-        name: "description",
-        content:
-          "Technical Institute is now part of Islah Technical & Vocational Education and Training (TVET) initiative.",
-      },
-    ],
-  }),
-  component: TechnicalVocationalPage,
+/** An older address of the same page: old links keep working, and the page has one address to edit in the CMS. */
+export const Route = createFileRoute("/programs/education/technical-institute")({
+  beforeLoad: () => {
+    throw redirect({ to: "/programs/education/technical-vocational-training", replace: true });
+  },
 });

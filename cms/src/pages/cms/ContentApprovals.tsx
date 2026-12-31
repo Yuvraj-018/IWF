@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ClipboardCheck, Newspaper, FileText, Award, Loader2, RefreshCw, CheckCircle2, XCircle, Send, ArrowRight } from "lucide-react";
+import { HeartPulse, ClipboardCheck, Newspaper, FileText, Award, Loader2, RefreshCw, CheckCircle2, XCircle, Send, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 
-type Queue = { news: any[]; publications: any[]; updates: any[] };
+type Queue = { news: any[]; publications: any[]; updates: any[]; patients: any[] };
 
 const when = (d?: string) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 
@@ -20,23 +20,26 @@ export default function ContentApprovals() {
   const canReviewNews = canPublishNews || can("cms.content:review");
   const canApproveDocs = can("cms.publication:publish") || can("cms.content:approve");
   const canApproveUpdates = can("programme.impact:approve");
+  const canClosePatients = can("cms.patient:publish");
 
-  const [queue, setQueue] = useState<Queue>({ news: [], publications: [], updates: [] });
+  const [queue, setQueue] = useState<Queue>({ news: [], publications: [], updates: [], patients: [] });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
-    const [submitted, approved, docs, updates] = await Promise.all([
+    const [submitted, approved, docs, updates, patients] = await Promise.all([
       canReviewNews ? api.listNews({ status: "submitted", page: 1, limit: 50 }, { force: true }) : null,
       canPublishNews ? api.listNews({ status: "approved", page: 1, limit: 50 }, { force: true }) : null,
       canApproveDocs ? api.listPublications({ approvalStatus: "pending", page: 1, limit: 50 }, { force: true }) : null,
       canApproveUpdates ? api.listProgrammeUpdates("submitted") : null,
+      canClosePatients ? api.listPatientRecords({ tab: "waiting", page: 1, limit: 50 }) : null,
     ]);
     setQueue({
       news: [...(submitted?.data || []), ...(approved?.data || [])],
       publications: docs?.data || [],
       updates: updates?.data || [],
+      patients: patients?.data || [],
     });
     setLoading(false);
   };
@@ -63,7 +66,7 @@ export default function ContentApprovals() {
     return note && note.trim() ? note.trim() : null;
   };
 
-  const total = queue.news.length + queue.publications.length + queue.updates.length;
+  const total = queue.news.length + queue.publications.length + queue.updates.length + queue.patients.length;
   const btn = "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer disabled:opacity-50";
 
   const Section = ({ icon: Icon, title, count, manageTo, children }: { icon: any; title: string; count: number; manageTo: string; children: React.ReactNode }) => (
@@ -173,6 +176,20 @@ export default function ContentApprovals() {
                       <CheckCircle2 className="w-3 h-3" /> Approve
                     </button>
                   </div>
+                </div>
+              ))}
+            </Section>
+          )}
+
+          {canClosePatients && queue.patients.length > 0 && (
+            <Section icon={HeartPulse} title="Patient cases to close" count={queue.patients.length} manageTo="/programmes/patient-reports?tab=waiting">
+              {queue.patients.map((p) => (
+                <div key={p.slug} className="px-5 py-3 text-xs flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-bold text-[#071527]">{p.name}</p>
+                    <p className="text-[11px] text-slate-500">{p.closing?.summary} · asked by {p.closing?.requestedBy}</p>
+                  </div>
+                  <Link to={`/programmes/patient-reports?tab=waiting&case=${p.slug}`} className={`${btn} bg-emerald-50 text-emerald-700 hover:bg-emerald-100 shrink-0`}>Check and decide</Link>
                 </div>
               ))}
             </Section>

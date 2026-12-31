@@ -1,3 +1,5 @@
+import { openPatientError } from "../services/patientRecords.js";
+import { creditPatientOnce } from "../services/donationPayment.js";
 import { Request, Response } from "express";
 import { Donation, type IDonation } from "../models/Donation.js";
 import { Verification } from "../models/Verification.js";
@@ -373,6 +375,7 @@ export async function createManualDonation(req: Request, res: Response): Promise
       pan,
       notes,
       evidenceUrls,
+      patientSlug,
       isPublicConsent = false,
     } = req.body;
 
@@ -399,6 +402,12 @@ export async function createManualDonation(req: Request, res: Response): Promise
     }
     if (taxExemption && pan && !isValidPan(pan)) {
       res.status(400).json({ success: false, message: "Invalid PAN. Must be 10 characters: 5 letters, 4 digits, 1 letter (e.g. ABCPE1234F)" });
+      return;
+    }
+
+    const caseError = patientSlug ? await openPatientError(String(patientSlug)) : null;
+    if (caseError) {
+      res.status(400).json({ success: false, message: caseError });
       return;
     }
 
@@ -433,8 +442,9 @@ export async function createManualDonation(req: Request, res: Response): Promise
       grossPaise: amountPaise,
       feePaise: 0,
       netPaise: amountPaise,
-      workAreaId: normalizeWorkArea(workAreaId),
+      workAreaId: patientSlug ? "HLT" : normalizeWorkArea(workAreaId),
       initiativeId,
+      patientSlug: patientSlug ? String(patientSlug) : undefined,
       source: paymentMode === "Cash" ? "cash" : paymentMode === "Cheque" ? "cheque" : "bank_transfer",
       taxExemption: Boolean(taxExemption),
       pan: pan ? String(pan).toUpperCase() : undefined,
@@ -479,7 +489,7 @@ export async function listPendingManualDonations(req: Request, res: Response): P
     const data = await Donation.find({ approvalStatus: status })
       .sort({ createdAt: -1 })
       .limit(100)
-      .select("donorName donorType amount paymentMode transactionId financialType incomeHead office workAreaId receivedDate submittedBy approval notes evidenceUrls initiativeId createdAt")
+      .select("donorName donorType amount paymentMode transactionId financialType incomeHead office workAreaId receivedDate submittedBy approval notes evidenceUrls initiativeId patientSlug createdAt")
       .lean();
     res.json({ success: true, data });
   } catch (error: any) {
@@ -583,6 +593,9 @@ export async function reviewManualDonation(req: Request, res: Response): Promise
     } catch (ledgerErr: any) {
       if (ledgerErr?.code !== 11000) console.warn("Manual income ledger post warning:", ledgerErr);
     }
+
+    // A gift for a patient counts towards what was raised for them, as an online one does.
+    await creditPatientOnce(claimed);
 
     const financialType = claimed.financialType;
     await Verification.findOneAndUpdate(

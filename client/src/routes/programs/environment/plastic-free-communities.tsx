@@ -1,16 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import GreenVillageCleanCommunity from "@/Pages/Environment/subpages/GreenVillageCleanCommunity";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** An older address of the same page: old links keep working, and the page has one address to edit in the CMS. */
 export const Route = createFileRoute("/programs/environment/plastic-free-communities")({
-  head: () => ({
-    meta: [
-      { title: "Green Village & Clean Community (GCC) — ISLAH Environment" },
-      {
-        name: "description",
-        content: "Eliminating single-use plastics and promoting sustainable clean communities.",
-      },
-    ],
-  }),
-  component: GreenVillageCleanCommunity,
+  beforeLoad: () => {
+    throw redirect({ to: "/programs/environment/green-village-clean-community", replace: true });
+  },
 });
-

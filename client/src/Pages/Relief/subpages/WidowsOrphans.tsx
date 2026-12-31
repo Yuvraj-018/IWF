@@ -131,7 +131,7 @@ export default function WidowsOrphans() {
         {/* Navigation */}
         <section className="py-8 bg-slate-100 border-t border-slate-200">
           <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <Link to="/programs/relief-and-rehabilitation/housing-necessities" className="inline-flex items-center gap-2 text-sm font-bold text-brand-green-dark hover:text-brand-green border border-slate-300 bg-white hover:bg-slate-50 px-5 py-2.5 rounded-lg transition-all shadow-sm">
+            <Link to="/programs/relief-and-rehabilitation/shelter-clothing-necessities" className="inline-flex items-center gap-2 text-sm font-bold text-brand-green-dark hover:text-brand-green border border-slate-300 bg-white hover:bg-slate-50 px-5 py-2.5 rounded-lg transition-all shadow-sm">
               <ArrowLeft className="w-4 h-4" /> Prev: Housing & Necessities
             </Link>
             <Link to="/programs/relief-and-rehabilitation/marriage-assistance" className="inline-flex items-center gap-2 text-sm font-bold text-white bg-brand-orange hover:bg-orange-600 px-5 py-2.5 rounded-lg transition-all shadow-sm">

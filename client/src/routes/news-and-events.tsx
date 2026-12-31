@@ -1,12 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import NewsEventsPage from "@/Pages/Media/NewsEventsPage";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** An older address of the same page: old links keep working, and the page has one address to edit in the CMS. */
 export const Route = createFileRoute("/news-and-events")({
-  head: () => ({
-    meta: [
-      { title: "News & Events — Islah | Islah Welfare Foundation" },
-      { name: "description", content: "Stay updated with Islah's latest news — health camps, scholarships, women empowerment events, partnerships, and community impact stories from rural Bihar." },
-    ],
-  }),
-  component: NewsEventsPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/media/news-and-events", replace: true });
+  },
 });

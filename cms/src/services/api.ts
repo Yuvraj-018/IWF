@@ -675,6 +675,56 @@ export const api = {
     return data;
   },
 
+  /** Every case on record: open, closed and removed. Always read fresh. */
+  async listPatientRecords(params: Record<string, string | number | undefined>) {
+    const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+    return apiFetch(`/patients/records?${q}`);
+  },
+
+  async getPatientRecord(slug: string) {
+    return apiFetch(`/patients/records/${encodeURIComponent(slug)}`);
+  },
+
+  /** close, close/withdraw, close/review, reopen or restore */
+  async patientStep(slug: string, step: string, body: Record<string, unknown> = {}) {
+    const res = await apiFetch(`/patients/${encodeURIComponent(slug)}/${step}`, { method: "POST", body: JSON.stringify(body) });
+    if (res?.success) {
+      apiCache.invalidateTag("patients");
+      apiCache.invalidateTag("dashboard");
+    }
+    return res;
+  },
+
+  /** Medical papers and identity proofs go to private storage. */
+  async uploadPatientDocument(file: File): Promise<{ success: boolean; file?: { url: string }; message?: string }> {
+    const fd = new FormData();
+    fd.append("folder", "islah/patients/confidential");
+    fd.append("isPrivate", "true");
+    try {
+      fd.append("file", await fitForUpload(file));
+    } catch (err: any) {
+      return { success: false, message: err.message };
+    }
+    const res = await fetch(`${API_BASE_URL}/upload/single`, { method: "POST", headers: getHeaders(true), body: fd });
+    return res.json();
+  },
+
+  async getImpactReport(params: Record<string, string>) {
+    return apiFetch(`/programmes/reports/impact?${new URLSearchParams(params)}`);
+  },
+
+  /** Saves a file the backend makes, e.g. a list for Excel. */
+  async downloadFile(path: string, name: string) {
+    const res = await fetch(`${API_BASE_URL}${path}`, { headers: getHeaders() });
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || "The file could not be prepared");
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  },
+
   async createPatient(payload: any) {
     const res = await fetch(`${API_BASE_URL}/patients`, {
       method: "POST",
@@ -703,10 +753,12 @@ export const api = {
     return data;
   },
 
-  async deletePatient(slug: string) {
+  /** Takes the case off the website; its record is kept. */
+  async deletePatient(slug: string, reason = "") {
     const res = await fetch(`${API_BASE_URL}/patients/${slug}`, {
       method: "DELETE",
       headers: getHeaders(),
+      body: JSON.stringify({ reason }),
     });
     const data = await res.json();
     if (res.ok) {

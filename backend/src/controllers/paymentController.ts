@@ -7,6 +7,7 @@ import {
 } from "../services/razorpayService.js";
 import { RAZORPAY_CONFIG, razorpayInstance } from "../config/razorpay.js";
 import { Donation } from "../models/Donation.js";
+import { Patient } from "../models/Patient.js";
 import { PaymentAttempt } from "../models/PaymentAttempt.js";
 import { PaymentDispute } from "../models/PaymentDispute.js";
 import { PaymentEvent } from "../models/PaymentEvent.js";
@@ -105,6 +106,19 @@ export async function createOrderController(req: Request, res: Response): Promis
     } else if (!(Number(amount) >= MIN_DONATION_RUPEES)) {
       res.status(400).json({ success: false, message: `The smallest donation is ₹${MIN_DONATION_RUPEES}.` });
       return;
+    }
+
+    // Money is collected only for a case that is still open.
+    if (!forMembership && notes?.patientSlug) {
+      const patient = await Patient.findOne({ slug: String(notes.patientSlug) }).select("status archivedAt").lean();
+      if (!patient || patient.archivedAt || patient.status !== "Active") {
+        res.status(409).json({
+          success: false,
+          code: "PATIENT_CLOSED",
+          message: "This patient's appeal is closed. Please choose another patient or programme.",
+        });
+        return;
+      }
     }
 
     const order = await createRazorpayOrder({

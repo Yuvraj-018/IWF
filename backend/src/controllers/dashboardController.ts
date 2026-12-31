@@ -31,6 +31,7 @@ const SEES = {
   news: ["cms.news:view"],
   updates: ["programme.impact:view", "cms.content:review"],
   approvals: ["cms.content:review"],
+  patientClosings: ["cms.patient:publish"],
   website: ["cms.dashboard:view", "cms.settings:view"],
 };
 type Area = keyof typeof SEES;
@@ -40,7 +41,7 @@ const count = (allowed: boolean, query: () => PromiseLike<number>): PromiseLike<
 /** Items waiting for a staff decision, per queue (what the dashboard's Pending Approvals lists). */
 async function countApprovalQueue(sees: Sees) {
   const waiting = { $in: ["Pending", "Under Review"] as Array<"Pending" | "Under Review"> };
-  const [membership, volunteers, mentors, partners, sponsors, careers, news, updates, documents, expenses, volunteersOnRecord] = await Promise.all([
+  const [membership, volunteers, mentors, partners, sponsors, careers, news, updates, documents, expenses, patients, volunteersOnRecord] = await Promise.all([
     count(sees("membershipQueue"), () => Member.countDocuments({ status: "Pending" })),
     ...(["volunteer", "mentor"] as const).map((type) => count(sees("volunteers"), () => Application.countDocuments({ type, status: waiting }))),
     ...(["partner", "sponsor"] as const).map((type) => count(sees("partners"), () => Application.countDocuments({ type, status: waiting }))),
@@ -49,16 +50,17 @@ async function countApprovalQueue(sees: Sees) {
     count(sees("approvals"), () => ProgrammeUpdate.countDocuments({ status: "submitted" })),
     count(sees("approvals"), () => Publication.countDocuments({ approvalStatus: "pending" })),
     count(sees("expenses"), () => Expense.countDocuments({ status: "submitted" })),
+    count(sees("patientClosings"), () => Patient.countDocuments({ "closing.status": "requested", archivedAt: { $exists: false } })),
     count(sees("volunteers"), () => Application.countDocuments({ type: { $in: ["volunteer", "mentor"] }, status: { $ne: "Archived" } })),
   ]);
   const content = news + updates + documents;
   return {
     queue: {
-      membership, careers, content, expenses,
+      membership, careers, content, expenses, patients,
       // Counted together on the dashboard; mentors and sponsors also apart, to open the right list.
       volunteers: volunteers + mentors, mentors,
       partners: partners + sponsors, sponsors,
-      total: membership + volunteers + mentors + partners + sponsors + careers + content + expenses,
+      total: membership + volunteers + mentors + partners + sponsors + careers + content + expenses + patients,
     },
     volunteersOnRecord,
   };
@@ -131,7 +133,7 @@ export async function getDashboardSummary(req: RbacRequest, res: Response): Prom
       count(sees("members"), () => Member.countDocuments({})),
       count(sees("donations"), () => Donation.countDocuments({})),
       count(types.length > 0, () => Application.countDocuments({ type: { $in: types } })),
-      count(website || holds(req.adminUser, "cms.patient:view"), () => Patient.countDocuments({ status: "Active" })),
+      count(website || holds(req.adminUser, "cms.patient:view"), () => Patient.countDocuments({ status: "Active", archivedAt: { $exists: false } })),
       count(website, () => NewsEvent.countDocuments({})),
       count(website, () => Media.countDocuments({})),
       count(website, () => CareerOpening.countDocuments(careerViewFilter("active"))),

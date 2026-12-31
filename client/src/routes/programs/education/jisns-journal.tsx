@@ -1,19 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import KnowledgeResearchPage from "@/Pages/Education/subpages/KnowledgeResearchPage";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** An older address of the same page: old links keep working, and the page has one address to edit in the CMS. */
 export const Route = createFileRoute("/programs/education/jisns-journal")({
-  head: () => ({
-    meta: [
-      {
-        title:
-          "Knowledge, Research & Publication (KRP) - Islah | Islah Welfare Foundation",
-      },
-      {
-        name: "description",
-        content:
-          "JISNS Journal is now part of Islah Knowledge, Research & Publication (KRP) initiative.",
-      },
-    ],
-  }),
-  component: KnowledgeResearchPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/programs/education/knowledge-research-publication", replace: true });
+  },
 });
